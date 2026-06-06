@@ -1,6 +1,5 @@
 import { FilterQuery, ObjectQuery } from '@mikro-orm/core';
 import {
-  BadRequestException,
   Body,
   Controller,
   Get,
@@ -9,19 +8,12 @@ import {
   Post,
   Query,
   UseGuards,
-  UseInterceptors,
 } from '@nestjs/common';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import { Roles } from 'src/auth/decorators/roles.decorator';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { RolesGuard } from 'src/auth/guards/roles.guard';
 import { OrderEntity, ProductType } from 'src/billing/order/order.entity';
-import {
-  OptionalOrganization,
-  ValidatedOrganization,
-  ValidatedOrganizationResult,
-} from 'src/organization/decorators/validated-organization.decorator';
-import { ValidatedOrganizationInterceptor } from 'src/organization/interceptors/validated-organization.interceptor';
 import { Role } from 'src/roles/roles.constants';
 import { UserEntity } from 'src/user/user.entity';
 import { CreateTransactionRequestDto } from './dtos/create-transaction-request.dto';
@@ -33,19 +25,17 @@ import { TransactionEntity } from './transaction.entity';
 import { TransactionService } from './transaction.service';
 
 @Controller('transactions')
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class TransactionController {
   constructor(private readonly transactionService: TransactionService) {}
 
   @Post()
-  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
   async createTransaction(
     @Body() createTransactionDto: CreateTransactionRequestDto,
   ): Promise<TransactionResponseDto> {
-    const order = createTransactionDto.orderId;
-
     const transaction = await this.transactionService.create({
-      order: order,
+      order: createTransactionDto.orderId,
       amount: createTransactionDto.amount,
       type: createTransactionDto.type,
       status: TransactionStatus.PENDING,
@@ -63,24 +53,12 @@ export class TransactionController {
   }
 
   @Get()
-  @UseInterceptors(ValidatedOrganizationInterceptor)
-  @OptionalOrganization()
-  @UseGuards(JwtAuthGuard, RolesGuard)
   async findAll(
     @Query() filterDto: TransactionFilterDto,
     @CurrentUser() user: UserEntity,
-    @ValidatedOrganization()
-    orgData: ValidatedOrganizationResult | null,
   ) {
-    if (filterDto.organizationId && !orgData) {
-      throw new BadRequestException('شناسه سازمان نامعتبر است.');
-    }
-    const targetUserId = filterDto.organizationId
-      ? orgData?.owner?.id
-      : user.id;
-
     const filter: FilterQuery<TransactionEntity> = {
-      order: { customer: targetUserId },
+      order: { customer: user.id },
     };
 
     if (filterDto.orderId) {
@@ -107,7 +85,6 @@ export class TransactionController {
       filter.gatewayRefId = filterDto.gatewayRefId;
     }
 
-    // Date range filter
     if (filterDto.fromDate || filterDto.toDate) {
       filter.created_at = {};
       if (filterDto.fromDate) {
@@ -118,7 +95,6 @@ export class TransactionController {
       }
     }
 
-    // Search filter (searches in description, gateway transaction ID, card holder name)
     if (filterDto.search) {
       filter.$or = [
         { description: { $like: `%${filterDto.search}%` } },
@@ -128,7 +104,6 @@ export class TransactionController {
       ];
     }
 
-    // Determine sort order
     const sortBy = filterDto.sortBy ?? 'created_at';
     const sortOrder = filterDto.sortOrder ?? 'DESC';
 
@@ -156,7 +131,6 @@ export class TransactionController {
   }
 
   @Get(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
   async findOne(@Param('id') id: string): Promise<TransactionResponseDto> {
     const transaction = await this.transactionService.findOne({ id: +id });
@@ -164,7 +138,6 @@ export class TransactionController {
   }
 
   @Get('user/:userId')
-  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
   async findByUser(
     @Param('userId') userId: string,
@@ -178,12 +151,7 @@ export class TransactionController {
   }
 
   @Get('orders/:orderId')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  async findByOrder(
-    @Param('orderId') orderId: string,
-    // TODO: authorize based on order ownership
-    // @CurrentUser() user: UserEntity,
-  ) {
+  async findByOrder(@Param('orderId') orderId: string) {
     const orderFilter: ObjectQuery<OrderEntity> = {
       id: +orderId,
     };
@@ -204,7 +172,6 @@ export class TransactionController {
   }
 
   @Patch(':id/status')
-  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
   async updateStatus(
     @Param('id') id: string,
@@ -246,10 +213,8 @@ export class TransactionController {
       completedAt: transaction.completedAt,
       created_at: transaction.created_at,
       updated_at: transaction.updated_at,
-      // Order details
       orderStatus: order?.status,
       orderAmount: order?.amount,
-      // Subscription plan info
       subscriptionPlanName:
         order?.productType === ProductType.SUBSCRIPTION
           ? order.productMetadata?.name
@@ -258,7 +223,6 @@ export class TransactionController {
         order?.productType === ProductType.SUBSCRIPTION
           ? order.productMetadata?.tier
           : undefined,
-      // Wallet top-up indicator
       isWalletTopUp: order?.productType === ProductType.WALLET_TOPUP,
     };
   }

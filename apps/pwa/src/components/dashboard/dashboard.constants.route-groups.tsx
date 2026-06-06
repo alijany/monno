@@ -1,6 +1,6 @@
 'use client';
 
-import { IconDashboard, IconNotification, IconUser, IconUsers } from "@tabler/icons-react";
+import { IconCreditCard, IconDashboard, IconNotification, IconReceipt2, IconUser, IconUsers } from "@tabler/icons-react";
 import { Role } from "../auth/auth.constants.roles";
 
 export interface RouteItem {
@@ -39,7 +39,19 @@ export const RouteItems = {
     label: "پیشخوان",
     roles: false as const,
     icon: <IconDashboard className="size-5" />
-  }
+  },
+  transactions: {
+    href: "/dashboard/transaction",
+    label: "تراکنش‌ها",
+    roles: false as const,
+    icon: <IconReceipt2 className="size-5" />
+  },
+  paymentReceipts: {
+    href: "/dashboard/payments",
+    label: "فیش‌های پرداخت",
+    roles: [Role.ADMIN],
+    icon: <IconCreditCard className="size-5" />
+  },
 };
 
 // Define routes with role requirements
@@ -51,5 +63,12 @@ export const routeGroups: RouteGroup[] = [
       RouteItems.profile,
       RouteItems.notifications,
     ]
-  }
+  },
+  {
+    label: "مالی",
+    routes: [
+      RouteItems.transactions,
+      RouteItems.paymentReceipts,
+    ]
+  },
 ];

@@ -1,11 +1,11 @@
 'use client';
 
 import { IconReceipt, IconWallet, IconCrown, IconArrowRight } from '@tabler/icons-react';
-import { 
-    Transaction, 
-    transactionStatusMap, 
+import {
+    Transaction,
+    transactionStatusBadgeMap,
+    transactionStatusMap,
     transactionTypeMap,
-    TransactionStatus,
     TransactionType
 } from './transaction.types';
 
@@ -37,21 +37,11 @@ export function TransactionCard({ transaction, onClick }: TransactionCardProps) 
         return <IconReceipt className="w-6 h-6 text-slate-600" />;
     };
 
-    const getStatusBadge = () => {
-        const statusClasses = {
-            [TransactionStatus.SUCCESSFUL]: 'bg-green-100 text-green-700 border-green-200',
-            [TransactionStatus.FAILED]: 'bg-red-100 text-red-700 border-red-200',
-            [TransactionStatus.PENDING]: 'bg-amber-100 text-amber-700 border-amber-200',
-            [TransactionStatus.PROCESSING]: 'bg-blue-100 text-blue-700 border-blue-200',
-            [TransactionStatus.CANCELED]: 'bg-gray-100 text-gray-700 border-gray-200',
-        };
-
-        return (
-            <span className={`px-3 py-1 text-xs font-semibold rounded-full border ${statusClasses[transaction.status]}`}>
-                {transactionStatusMap[transaction.status]}
-            </span>
-        );
-    };
+    const getStatusBadge = () => (
+        <span className={`px-3 py-1 text-xs font-semibold rounded-full border ${transactionStatusBadgeMap[transaction.status]}`}>
+            {transactionStatusMap[transaction.status]}
+        </span>
+    );
 
     const getTransactionTitle = () => {
         if (transaction.isWalletTopUp) {

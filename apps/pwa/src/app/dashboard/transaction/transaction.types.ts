@@ -17,10 +17,8 @@ export enum TransactionType {
 
 export enum OrderStatus {
   PENDING = 'pending',
-  PAID = 'paid',
+  SUCCESSFUL = 'successful',
   FAILED = 'failed',
-  CANCELED = 'canceled',
-  EXPIRED = 'expired',
 }
 
 export interface Transaction {
@@ -107,10 +105,16 @@ export const transactionTypeIconMap: Record<TransactionType, string> = {
 
 export const orderStatusMap: Record<OrderStatus, string> = {
   [OrderStatus.PENDING]: 'در انتظار',
-  [OrderStatus.PAID]: 'پرداخت شده',
+  [OrderStatus.SUCCESSFUL]: 'پرداخت شده',
   [OrderStatus.FAILED]: 'ناموفق',
-  [OrderStatus.CANCELED]: 'لغو شده',
-  [OrderStatus.EXPIRED]: 'منقضی شده'
+};
+
+export const transactionStatusBadgeMap: Record<TransactionStatus, string> = {
+  [TransactionStatus.PENDING]: 'bg-amber-100 text-amber-700 border-amber-200',
+  [TransactionStatus.SUCCESSFUL]: 'bg-green-100 text-green-700 border-green-200',
+  [TransactionStatus.FAILED]: 'bg-red-100 text-red-700 border-red-200',
+  [TransactionStatus.PROCESSING]: 'bg-blue-100 text-blue-700 border-blue-200',
+  [TransactionStatus.CANCELED]: 'bg-gray-100 text-gray-700 border-gray-200',
 };
 
 

@@ -8,8 +8,6 @@ import {
   Query,
   UseGuards,
   ValidationPipe,
-  BadRequestException,
-  UseInterceptors,
 } from '@nestjs/common';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
@@ -17,13 +15,6 @@ import { RolesGuard } from 'src/auth/guards/roles.guard';
 import { UserEntity } from 'src/user/user.entity';
 import { OrderService } from './order.service';
 import { CreateOrderData } from './dtos/order.create.dto';
-import {
-  OptionalOrganization,
-  ValidatedOrganization,
-  ValidatedOrganizationResult,
-} from 'src/organization/decorators/validated-organization.decorator';
-import { ValidatedOrganizationInterceptor } from 'src/organization/interceptors/validated-organization.interceptor';
-import { Role } from 'src/roles/roles.constants';
 import {
   OrderDetailResponseDto,
   OrdersResponseDto,
@@ -61,32 +52,12 @@ export class OrderController {
   }
 
   @Post()
-  @UseInterceptors(ValidatedOrganizationInterceptor)
-  @OptionalOrganization()
   async createOrder(
     @Body() createOrderDto: CreateOrderData,
     @CurrentUser() user: UserEntity,
-    @ValidatedOrganization()
-    orgData: ValidatedOrganizationResult | null,
   ) {
-    // If the order is for an organization, ensure the current user has MANAGER or OWNER role
-    let customer = user;
-    if (createOrderDto.organizationId) {
-      if (!orgData) {
-        throw new BadRequestException('شناسه سازمان نامعتبر است.');
-      }
-      const role = orgData.userRole?.role;
-      const hasAccess = role && [Role.MANAGER, Role.OWNER].includes(role);
-      if (!hasAccess) {
-        throw new BadRequestException(
-          'شما اجازه ایجاد سفارش برای این سازمان را ندارید.',
-        );
-      }
-      customer = orgData.owner;
-    }
-
     const { order, redirectUrl, clientReferenceNumber } =
-      await this.order.createOrder(createOrderDto, customer);
+      await this.order.createOrder(createOrderDto, user);
 
     return {
       ...this.order.mapOrderDetail(order),

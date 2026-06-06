@@ -8,9 +8,8 @@ import {
 } from '@mikro-orm/core';
 import { BaseEntity } from 'src/libs/orm/orm.entity.base';
 import { UserEntity } from 'src/user/user.entity';
-import { OrderStatus } from './order.constanst';
+import { OrderStatus } from './order.constants';
 import { TransactionEntity } from '../transaction/transaction.entity';
-import { DiscountCodeEntity } from 'src/discount/entities/discount-code.entity';
 
 export enum ProductType {
   SUBSCRIPTION = 'subscription',
@@ -73,12 +72,6 @@ export class OrderEntity extends BaseEntity {
   @OneToMany(() => TransactionEntity, (transaction) => transaction.order)
   transactions = new Collection<TransactionEntity>(this);
 
-  /**
-   * Optional relation to discount code - set when a discount is applied to this order
-   */
-  @ManyToOne(() => DiscountCodeEntity, {
-    nullable: true,
-    fieldName: 'discount_code_id',
-  })
-  discountCode?: DiscountCodeEntity;
+  @Property({ nullable: true, fieldName: 'discount_code_id' })
+  discountCodeId?: number;
 }

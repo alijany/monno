@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { OrderService } from './order.service';
-import { OrderStatus } from './order.constanst';
+import { OrderStatus } from './order.constants';
 import { TransactionStatus } from '../transaction/transaction.constants';
 
 export interface OrderReceiptData {
@@ -34,7 +35,10 @@ export interface OrderReceiptData {
 
 @Injectable()
 export class OrderReceiptService {
-  constructor(private readonly orderService: OrderService) {}
+  constructor(
+    private readonly orderService: OrderService,
+    private readonly configService: ConfigService,
+  ) {}
 
   async generateReceiptData(
     orderId: number,
@@ -65,13 +69,14 @@ export class OrderReceiptService {
     );
 
     return {
-      // Company information (hardcoded for now, could be moved to config)
-      // TODO: add company info to config
-      companyName: 'مونو',
-      companyRegistrationNumber: '1115',
-      companyPhone: '013-33352174',
-      companyEmail: 'info@monno.ir',
-      companyWebsite: 'https://monno.ir',
+      companyName: this.configService.get('COMPANY_NAME', ''),
+      companyRegistrationNumber: this.configService.get(
+        'COMPANY_REGISTRATION_NUMBER',
+        '',
+      ),
+      companyPhone: this.configService.get('COMPANY_PHONE', ''),
+      companyEmail: this.configService.get('COMPANY_EMAIL', ''),
+      companyWebsite: this.configService.get('COMPANY_WEBSITE', ''),
 
       // Receipt information
       receiptNumber: `RCP-${order.id}`,

@@ -2,7 +2,7 @@
 
 import { RoleProtectedRoute } from '@/components/auth/auth.component.role-protected-route';
 import { RouteItems } from '@/components/dashboard/dashboard.constants.route-groups';
-import { RootLayout } from '@/components/dashboard/dashboard.layout';
+import { DashbaordLayout } from '@/components/dashboard/dashboard.layout';
 import { Button, Card, CardContent, Dropdown } from '@/ui/atoms';
 import { DataView, Pagination } from '@/ui/molecules';
 import {
@@ -32,7 +32,6 @@ export default function PaymentReceiptsPage() {
     const [filters, setFilters] = useState<PaymentReceiptFilterDto>({
         page: 1,
         limit: 10,
-        status: PaymentReceiptStatus.PENDING
     });
 
     const [selectedReceiptId, setSelectedReceiptId] = useState<number | null>(null);
@@ -118,7 +117,7 @@ export default function PaymentReceiptsPage() {
 
     return (
         <RoleProtectedRoute allowedRoles={RouteItems.paymentReceipts.roles}>
-            <RootLayout>
+            <DashbaordLayout>
                 <div className='space-y-3 grow flex flex-col overflow-hidden'>
                     <div className='p-4 rounded-2xl bg-white flex items-center gap-4 justify-between'>
                         <div className='font-bold grow'>مدیریت فیش‌های پرداخت</div>
@@ -328,8 +327,9 @@ export default function PaymentReceiptsPage() {
                     </div>
                 </div>
 
-                {selectedReceiptId && updateAction && selectedReceipt && (
+                {updateAction && selectedReceipt && (
                     <VerifyPaymentReceiptModal
+                        isOpen={!!selectedReceiptId}
                         receiptId={selectedReceipt.id}
                         clientReferenceId={selectedReceipt.clientReferenceNumber}
                         action={updateAction}
@@ -349,7 +349,7 @@ export default function PaymentReceiptsPage() {
                         }}
                     />
                 )}
-            </RootLayout>
+            </DashbaordLayout>
         </RoleProtectedRoute>
     );
 }

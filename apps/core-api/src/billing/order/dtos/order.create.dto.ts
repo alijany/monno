@@ -5,7 +5,6 @@ import {
   IsOptional,
   IsString,
 } from 'class-validator';
-import { DiscountCodeEntity } from 'src/discount/entities/discount-code.entity';
 import { PaymentMethod } from 'src/billing/payment/enums/payment-method.enum';
 import { ProductType } from '../order.entity';
 
@@ -29,11 +28,9 @@ export class CreateOrderData {
   @IsOptional()
   productMetadata?: Record<string, any>;
 
-  /**
-   * Optional discount code - when set, the order has a discount applied
-   */
   @IsOptional()
-  discountCode?: DiscountCodeEntity;
+  @IsNumber()
+  discountCodeId?: number;
 
   /**
    * Original amount before discount (if discount applied)

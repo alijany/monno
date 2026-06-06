@@ -12,6 +12,8 @@ import {
   PaymentVerificationData,
   PaymentVerificationResponse,
 } from '../interfaces/payment-provider.interface';
+import { BankDepositService } from '../providers/bank-deposit.service';
+import { CardToCardService } from '../providers/card-to-card.service';
 import { JibitGatewayService } from '../providers/jibit-gateway.service';
 import { MockGatewayService } from '../providers/mock-gateway.service';
 import { ZibalGatewayService } from '../providers/zibal-gateway.service';
@@ -26,17 +28,18 @@ export class PaymentService {
     private readonly jibitGatewayService: JibitGatewayService,
     private readonly zibalGatewayService: ZibalGatewayService,
     private readonly mockGatewayService: MockGatewayService,
+    private readonly cardToCardService: CardToCardService,
+    private readonly bankDepositService: BankDepositService,
   ) {
     this.initializeProviders();
   }
 
   private initializeProviders() {
-    // Register all payment providers
-    // this.providers.set(PaymentMethod.JIBIT, this.jibitGatewayService);
+    this.providers.set(PaymentMethod.JIBIT, this.jibitGatewayService);
     this.providers.set(PaymentMethod.ZIBAL, this.zibalGatewayService);
     this.providers.set(PaymentMethod.MOCK, this.mockGatewayService);
-    // this.providers.set(PaymentMethod.CARD_TO_CARD, this.cardToCardService);
-    // this.providers.set(PaymentMethod.BANK_DEPOSIT, this.bankDepositService);
+    this.providers.set(PaymentMethod.CARD_TO_CARD, this.cardToCardService);
+    this.providers.set(PaymentMethod.BANK_DEPOSIT, this.bankDepositService);
   }
 
   async getAvailablePaymentMethods(): Promise<

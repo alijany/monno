@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsEnum, IsNumber, IsOptional, Min } from 'class-validator';
-import { OrderStatus } from '../order.constanst';
+import { OrderStatus } from '../order.constants';
 
 export class GetOrdersQueryDto {
   @IsOptional()

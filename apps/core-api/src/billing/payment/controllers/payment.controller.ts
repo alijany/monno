@@ -16,22 +16,17 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import { Roles } from 'src/auth/decorators/roles.decorator';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { RolesGuard } from 'src/auth/guards/roles.guard';
-import { NotificationType } from 'src/notification/notification.constants';
-import { NotificationService } from 'src/notification/services/notification.service';
 import { OrderService } from 'src/billing/order/order.service';
-import { ProductType } from 'src/billing/order/order.entity';
-import { SubscriptionLifecycleService } from 'src/subscription/services/subscription-lifecycle.service';
-import { SubscriptionService } from 'src/subscription/services/subscription.service';
 import { UserEntity } from 'src/user/user.entity';
-import { WalletService } from 'src/wallet/wallet.service';
 import { Public } from '../../../auth/decorators/public.decorator';
-import { OrderStatus } from '../../order/order.constanst';
+import { OrderStatus } from '../../order/order.constants';
 import { Role } from '../../../roles/roles.constants';
 import { TransactionStatus } from '../../transaction/transaction.constants';
 import { TransactionService } from '../../transaction/transaction.service';
@@ -46,6 +41,13 @@ import { PaymentReceipt } from '../entities/payment-receipt.entity';
 import { PaymentMethod } from '../enums/payment-method.enum';
 import { PaymentService } from '../services/payment.service';
 import { PaymentReceiptService } from '../services/payment.service.receipt';
+import {
+  BillingEventTypes,
+  PaymentFailedEvent,
+  PaymentSuccessfulEvent,
+} from '../../billing.events';
+import { OrderEntity } from '../../order/order.entity';
+import { TransactionEntity } from '../../transaction/transaction.entity';
 
 @Controller('payment')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -58,11 +60,34 @@ export class PaymentController {
     private readonly orderService: OrderService,
     private readonly configService: ConfigService,
     private readonly paymentReceiptService: PaymentReceiptService,
-    private readonly subscriptionService: SubscriptionService,
-    private readonly subscriptionLifecycleService: SubscriptionLifecycleService,
-    private readonly walletService: WalletService,
-    private readonly notificationService: NotificationService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
+
+  private async _handlePaymentSuccess(
+    order: OrderEntity,
+    transaction: TransactionEntity,
+  ): Promise<void> {
+    await this.eventEmitter.emitAsync(BillingEventTypes.PAYMENT_SUCCESSFUL, {
+      orderId: order.id,
+      transactionId: transaction.id,
+      customerId: order.customer.id,
+      amount: Number(order.amount),
+      productType: order.productType,
+      productMetadata: order.productMetadata,
+    } as PaymentSuccessfulEvent);
+  }
+
+  private async _handlePaymentFailed(
+    order: OrderEntity,
+    transaction: TransactionEntity,
+  ): Promise<void> {
+    await this.eventEmitter.emitAsync(BillingEventTypes.PAYMENT_FAILED, {
+      orderId: order.id,
+      transactionId: transaction.id,
+      customerId: order.customer?.id,
+      productType: order.productType,
+    } as PaymentFailedEvent);
+  }
 
   @Get('methods')
   @Public()
@@ -116,14 +141,12 @@ export class PaymentController {
   async submitPaymentReceipt(
     @Body() dto: SubmitPaymentReceiptDto,
     @UploadedFile() file: Express.Multer.File,
-    // @CurrentUser() user: UserEntity,
   ) {
     if (!file) {
       throw new BadRequestException('Receipt file is required');
     }
 
-    // Determine payment method from the request (you might want to add this to the DTO)
-    const method = PaymentMethod.CARD_TO_CARD; // Default, or get from DTO
+    const method = PaymentMethod.CARD_TO_CARD;
 
     try {
       const result = await this.paymentService.submitManualPaymentReceipt(
@@ -156,7 +179,6 @@ export class PaymentController {
     try {
       const { page = 1, limit = 10, status, paymentMethod, search } = filters;
 
-      // Build filter conditions
       const where: FilterQuery<PaymentReceipt> = {};
       if (status) {
         where.status = status;
@@ -217,9 +239,7 @@ export class PaymentController {
         },
       );
 
-      // Update transaction status based on verification result
       if (dto.status === 'approved') {
-        // Find and update the related transaction
         const transaction = await this.transactionService.findOne(
           dto.clientReferenceId,
           {
@@ -241,11 +261,18 @@ export class PaymentController {
             },
           );
 
-          // Update order status
           if (transaction.order) {
             await this.orderService.updateOne(transaction.order.id, {
               status: OrderStatus.SUCCESSFUL,
             });
+
+            const order = await this.orderService.findOne(
+              { id: transaction.order.id },
+              { populate: ['customer'] as never },
+            );
+            if (order?.customer) {
+              await this._handlePaymentSuccess(order, transaction);
+            }
           }
         }
       }
@@ -260,7 +287,6 @@ export class PaymentController {
     }
   }
 
-  // Legacy Jibit callback - maintain backward compatibility
   @Public()
   @Get('jibit-callback')
   async handleJibitCallback(
@@ -287,14 +313,13 @@ export class PaymentController {
         return;
       }
 
-      // Find the transaction by clientReferenceNumber
       const transaction = await this.transactionService.findOne(transactionId, {
         populate: ['order'] as never,
       });
 
       if (!transaction) {
         this.logger.error(
-          `Transaction not found for clientReferenceNumber: ${query.clientReferenceNumber} and Jibit orderId: ${query.orderId}`,
+          `Transaction not found for clientReferenceNumber: ${query.clientReferenceNumber}`,
         );
         redirectUrl = `${frontendCallbackBaseUrl}/${query.clientReferenceNumber}?status=error&code=TXN_NOT_FOUND`;
         res.redirect(redirectUrl);
@@ -302,13 +327,12 @@ export class PaymentController {
         return;
       }
 
-      // Prevent reprocessing if already completed or failed
       if (
         transaction.status === TransactionStatus.SUCCESSFUL ||
         transaction.status === TransactionStatus.FAILED
       ) {
         this.logger.warn(
-          `Transaction ${transaction.id} already processed with status: ${transaction.status}. Jibit status: ${query.status}`,
+          `Transaction ${transaction.id} already processed with status: ${transaction.status}`,
         );
         redirectUrl = `${frontendCallbackBaseUrl}/${transaction.id}?status=${
           transaction.status === TransactionStatus.SUCCESSFUL
@@ -334,7 +358,7 @@ export class PaymentController {
 
         if (verificationResult.status === 'SUCCESSFUL') {
           this.logger.log(
-            `Jibit verification successful for Jibit orderId: ${query.orderId}, clientRef: ${verificationResult.clientReferenceNumber}`,
+            `Jibit verification successful for orderId: ${query.orderId}`,
           );
 
           await this.transactionService.updateTransactionStatus(
@@ -356,80 +380,13 @@ export class PaymentController {
               status: OrderStatus.SUCCESSFUL,
             });
 
-            // Fetch order with all relations
             const order = await this.orderService.findOne(
               { id: transaction.order.id },
-              {
-                populate: ['customer'] as never,
-              },
+              { populate: ['customer'] as never },
             );
 
-            // Activate subscription if order has a subscription plan relation
-            if (
-              order?.productType === ProductType.SUBSCRIPTION &&
-              order?.customer
-            ) {
-              const planId = order.productMetadata?.planId;
-              const planTier = order.productMetadata?.tier;
-
-              if (planId && planTier) {
-                this.logger.log(
-                  `Activating subscription plan ${planTier} for user ${order.customer.id}`,
-                );
-
-                // Find plan entity
-                const plan = await this.subscriptionService.getPlanByTier(
-                  planTier,
-                );
-
-                if (plan) {
-                  await this.subscriptionLifecycleService.createSubscription(
-                    order.customer,
-                    plan,
-                    { orderId: order.id },
-                  );
-                }
-              }
-            }
-
-            // Complete wallet deposit if order has a wallet transaction relation
-            if (
-              order?.productType === ProductType.WALLET_TOPUP &&
-              order.productMetadata?.walletTransactionId
-            ) {
-              const walletTransactionId =
-                order.productMetadata.walletTransactionId;
-              this.logger.log(
-                `Completing wallet deposit for wallet transaction ${walletTransactionId}`,
-              );
-              await this.walletService.completePendingDeposit(
-                walletTransactionId,
-              );
-
-              // Notify user about successful wallet top-up logic here (copying the same logic)
-              try {
-                const wallet = await this.walletService.getWallet(
-                  order.customer.id,
-                );
-                await this.notificationService.sendToUser(
-                  order.customer.id,
-                  `کیف پول شما با موفقیت شارژ شد (+${order.amount})`,
-                  {
-                    metadata: {
-                      category: 'wallet',
-                      event: 'wallet_topup_success',
-                      orderId: order.id,
-                      walletTransactionId: walletTransactionId,
-                      newBalance: wallet.balance,
-                    },
-                    preferredChannels: [NotificationType.SYSTEM],
-                  },
-                );
-              } catch (e) {
-                this.logger.warn(
-                  `Failed to send wallet top-up notification: ${e?.message}`,
-                );
-              }
+            if (order?.customer) {
+              await this._handlePaymentSuccess(order, transaction);
             }
           }
 
@@ -439,7 +396,7 @@ export class PaymentController {
           }
         } else {
           this.logger.warn(
-            `Jibit verification failed or unverifiable for Jibit orderId: ${query.orderId}. Status: ${verificationResult.status}`,
+            `Jibit verification failed for orderId: ${query.orderId}. Status: ${verificationResult.status}`,
           );
 
           await this.transactionService.updateTransactionStatus(
@@ -461,46 +418,12 @@ export class PaymentController {
               status: OrderStatus.FAILED,
             });
 
-            // Fail wallet transaction if order has a wallet transaction relation
-            const order = await this.orderService.findOne({
-              id: transaction.order.id,
-            });
-
-            if (
-              order?.productType === ProductType.WALLET_TOPUP &&
-              order.productMetadata?.walletTransactionId
-            ) {
-              await this.walletService.failPendingDeposit(
-                order.productMetadata.walletTransactionId,
-              );
-
-              // Notify user about failed wallet top-up (if user context known)
-              try {
-                const fullOrder = await this.orderService.findOne(
-                  { id: order.id },
-                  { populate: ['customer'] as never },
-                );
-                if (fullOrder?.customer) {
-                  await this.notificationService.sendToUser(
-                    fullOrder.customer.id,
-                    `پرداخت برای شارژ کیف پول ناموفق بود`,
-                    {
-                      metadata: {
-                        category: 'wallet',
-                        event: 'wallet_topup_failed',
-                        orderId: order.id,
-                      },
-                      preferredChannels: [NotificationType.SYSTEM],
-                    },
-                  );
-                }
-              } catch (e) {
-                this.logger.warn(
-                  `Failed to send wallet top-up failure notification: ${
-                    e?.message || e
-                  }`,
-                );
-              }
+            const order = await this.orderService.findOne(
+              { id: transaction.order.id },
+              { populate: ['customer'] as never },
+            );
+            if (order) {
+              await this._handlePaymentFailed(order, transaction);
             }
           }
 
@@ -511,7 +434,7 @@ export class PaymentController {
         }
       } else {
         this.logger.warn(
-          `Payment failed or was cancelled on Jibit side for Jibit orderId: ${query.orderId}. Status: ${query.status}`,
+          `Payment failed or was cancelled on Jibit side. Status: ${query.status}`,
         );
 
         await this.transactionService.updateTransactionStatus(
@@ -533,17 +456,11 @@ export class PaymentController {
             status: OrderStatus.FAILED,
           });
 
-          // Fail wallet transaction if order has a wallet transaction relation
           const order = await this.orderService.findOne({
             id: transaction.order.id,
           });
-          if (
-            order?.productType === ProductType.WALLET_TOPUP &&
-            order.productMetadata?.walletTransactionId
-          ) {
-            await this.walletService.failPendingDeposit(
-              order.productMetadata.walletTransactionId,
-            );
+          if (order) {
+            await this._handlePaymentFailed(order, transaction);
           }
         }
 
@@ -554,7 +471,7 @@ export class PaymentController {
       }
     } catch (error) {
       this.logger.error(
-        `Error processing Jibit callback for Jibit orderId: ${query.orderId}, clientRef: ${query.clientReferenceNumber}:`,
+        `Error processing Jibit callback for clientRef: ${query.clientReferenceNumber}:`,
         error,
       );
       redirectUrl = `${frontendCallbackBaseUrl}?status=error&code=PROCESSING_ERROR`;
@@ -566,7 +483,6 @@ export class PaymentController {
     }
   }
 
-  // Zibal callback handler
   @Public()
   @Get('zibal-callback')
   async handleZibalCallback(
@@ -582,7 +498,6 @@ export class PaymentController {
     try {
       this.logger.log(`Zibal callback received: ${JSON.stringify(query)}`);
 
-      // Zibal sends orderId as our clientReferenceNumber
       const transactionId = Number(query.orderId);
       if (!isFinite(transactionId)) {
         this.logger.error(
@@ -594,14 +509,13 @@ export class PaymentController {
         return;
       }
 
-      // Find the transaction by our clientReferenceNumber (orderId in Zibal terms)
       const transaction = await this.transactionService.findOne(transactionId, {
         populate: ['order'] as never,
       });
 
       if (!transaction) {
         this.logger.error(
-          `Transaction not found for orderId: ${query.orderId}, Zibal trackId: ${query.trackId}`,
+          `Transaction not found for orderId: ${query.orderId}`,
         );
         redirectUrl = `${frontendCallbackBaseUrl}/${query.orderId}?status=error&code=TXN_NOT_FOUND`;
         res.redirect(redirectUrl);
@@ -609,13 +523,12 @@ export class PaymentController {
         return;
       }
 
-      // Prevent reprocessing if already completed or failed
       if (
         transaction.status === TransactionStatus.SUCCESSFUL ||
         transaction.status === TransactionStatus.FAILED
       ) {
         this.logger.warn(
-          `Transaction ${transaction.id} already processed with status: ${transaction.status}. Zibal success: ${query.success}`,
+          `Transaction ${transaction.id} already processed with status: ${transaction.status}`,
         );
         redirectUrl = `${frontendCallbackBaseUrl}/${transaction.id}?status=${
           transaction.status === TransactionStatus.SUCCESSFUL
@@ -638,7 +551,6 @@ export class PaymentController {
         (status === ZibalPaymentStatus.PAID_VERIFIED ||
           status === ZibalPaymentStatus.PAID_NOT_VERIFIED)
       ) {
-        // Verify the payment with Zibal
         const verificationResult =
           await this.paymentService.verifyGatewayPayment(
             PaymentMethod.ZIBAL,
@@ -647,7 +559,7 @@ export class PaymentController {
 
         if (verificationResult.status === 'SUCCESSFUL') {
           this.logger.log(
-            `Zibal verification successful for trackId: ${query.trackId}, clientRef: ${query.orderId}`,
+            `Zibal verification successful for trackId: ${query.trackId}`,
           );
 
           await this.transactionService.updateTransactionStatus(
@@ -669,81 +581,13 @@ export class PaymentController {
               status: OrderStatus.SUCCESSFUL,
             });
 
-            // Fetch order with all relations
             const order = await this.orderService.findOne(
               { id: transaction.order.id },
-              {
-                populate: ['customer'] as never,
-              },
+              { populate: ['customer'] as never },
             );
 
-            // Activate subscription if order has a subscription plan relation
-            if (
-              order?.productType === ProductType.SUBSCRIPTION &&
-              order?.customer
-            ) {
-              const planId = order.productMetadata?.planId;
-              const planTier = order.productMetadata?.tier;
-
-              if (planId && planTier) {
-                this.logger.log(
-                  `Activating subscription plan ${planTier} for user ${order.customer.id}`,
-                );
-
-                // Find plan entity
-                const plan = await this.subscriptionService.getPlanByTier(
-                  planTier,
-                );
-
-                if (plan) {
-                  await this.subscriptionLifecycleService.createSubscription(
-                    order.customer,
-                    plan,
-                    { orderId: order.id },
-                  );
-                }
-              }
-            }
-
-            // Complete wallet deposit if order has a wallet transaction relation
-            if (
-              order?.productType === ProductType.WALLET_TOPUP &&
-              order.productMetadata?.walletTransactionId
-            ) {
-              const walletTransactionId =
-                order.productMetadata.walletTransactionId;
-
-              this.logger.log(
-                `Completing wallet deposit for wallet transaction ${walletTransactionId}`,
-              );
-              await this.walletService.completePendingDeposit(
-                walletTransactionId,
-              );
-
-              // Notify user about successful wallet top-up logic here (copying the same logic)
-              try {
-                const wallet = await this.walletService.getWallet(
-                  order.customer.id,
-                );
-                await this.notificationService.sendToUser(
-                  order.customer.id,
-                  `کیف پول شما با موفقیت شارژ شد (+${order.amount})`,
-                  {
-                    metadata: {
-                      category: 'wallet',
-                      event: 'wallet_topup_success',
-                      orderId: order.id,
-                      walletTransactionId: walletTransactionId,
-                      newBalance: wallet.balance,
-                    },
-                    preferredChannels: [NotificationType.SYSTEM],
-                  },
-                );
-              } catch (e) {
-                this.logger.warn(
-                  `Failed to send wallet top-up notification: ${e?.message}`,
-                );
-              }
+            if (order?.customer) {
+              await this._handlePaymentSuccess(order, transaction);
             }
           }
 
@@ -775,46 +619,11 @@ export class PaymentController {
               status: OrderStatus.FAILED,
             });
 
-            // Fail wallet transaction if order has a wallet transaction relation
             const order = await this.orderService.findOne({
               id: transaction.order.id,
             });
-
-            if (
-              order?.productType === ProductType.WALLET_TOPUP &&
-              order.productMetadata?.walletTransactionId
-            ) {
-              await this.walletService.failPendingDeposit(
-                order.productMetadata.walletTransactionId,
-              );
-
-              // Notify user about failed wallet top-up (if user context known)
-              try {
-                const fullOrder = await this.orderService.findOne(
-                  { id: order.id },
-                  { populate: ['customer'] as never },
-                );
-                if (fullOrder?.customer) {
-                  await this.notificationService.sendToUser(
-                    fullOrder.customer.id,
-                    `پرداخت برای شارژ کیف پول ناموفق بود`,
-                    {
-                      metadata: {
-                        category: 'wallet',
-                        event: 'wallet_topup_failed',
-                        orderId: order.id,
-                      },
-                      preferredChannels: [NotificationType.SYSTEM],
-                    },
-                  );
-                }
-              } catch (e) {
-                this.logger.warn(
-                  `Failed to send wallet top-up failure notification: ${
-                    e?.message || e
-                  }`,
-                );
-              }
+            if (order) {
+              await this._handlePaymentFailed(order, transaction);
             }
           }
 
@@ -825,7 +634,7 @@ export class PaymentController {
         }
       } else {
         this.logger.warn(
-          `Payment failed or was cancelled on Zibal side for trackId: ${query.trackId}. Success: ${query.success}, Status: ${query.status}`,
+          `Payment failed or was cancelled on Zibal side. Success: ${query.success}, Status: ${query.status}`,
         );
 
         await this.transactionService.updateTransactionStatus(
@@ -848,17 +657,11 @@ export class PaymentController {
             status: OrderStatus.FAILED,
           });
 
-          // Fail wallet transaction if order has a wallet transaction relation
           const order = await this.orderService.findOne({
             id: transaction.order.id,
           });
-          if (
-            order?.productType === ProductType.WALLET_TOPUP &&
-            order.productMetadata?.walletTransactionId
-          ) {
-            await this.walletService.failPendingDeposit(
-              order.productMetadata.walletTransactionId,
-            );
+          if (order) {
+            await this._handlePaymentFailed(order, transaction);
           }
         }
 
@@ -869,7 +672,7 @@ export class PaymentController {
       }
     } catch (error) {
       this.logger.error(
-        `Error processing Zibal callback for trackId: ${query.trackId}, orderId: ${query.orderId}:`,
+        `Error processing Zibal callback for trackId: ${query.trackId}:`,
         error,
       );
       redirectUrl = `${frontendCallbackBaseUrl}?status=error&code=PROCESSING_ERROR`;

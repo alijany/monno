@@ -24,7 +24,7 @@ import { TransactionService } from '../transaction/transaction.service';
 import { UserEntity } from 'src/user/user.entity';
 import { CreateOrderData } from './dtos/order.create.dto';
 import { GetOrdersQueryDto, OrdersResponseDto } from './dtos/order.dto';
-import { OrderStatus } from './order.constanst';
+import { OrderStatus } from './order.constants';
 import { OrderEntity } from './order.entity';
 
 @Injectable()
@@ -137,7 +137,7 @@ export class OrderService extends BaseRepositoryService<OrderEntity> {
       productType: data.productType,
       productId: data.productId,
       productMetadata: data.productMetadata,
-      discountCode: data.discountCode,
+      discountCodeId: data.discountCodeId,
       originalAmount: data.originalAmount,
       discountAmount: data.discountAmount,
     });

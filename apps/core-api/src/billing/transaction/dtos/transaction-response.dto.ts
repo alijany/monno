@@ -1,5 +1,5 @@
 import { TransactionStatus, TransactionType } from '../transaction.constants';
-import { OrderStatus } from 'src/billing/order/order.constanst';
+import { OrderStatus } from 'src/billing/order/order.constants';
 
 export class TransactionResponseDto {
   id: number;

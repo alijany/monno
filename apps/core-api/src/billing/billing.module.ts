@@ -1,4 +1,4 @@
-import { Module, forwardRef } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { ConfigModule } from '@nestjs/config';
 import { HttpModule } from '@nestjs/axios';
@@ -24,8 +24,8 @@ import { OrderReceiptService } from './order/order.service.receipt';
 import { JibitGatewayService } from './payment/providers/jibit-gateway.service';
 import { ZibalGatewayService } from './payment/providers/zibal-gateway.service';
 import { MockGatewayService } from './payment/providers/mock-gateway.service';
-// import { CardToCardService } from './payment/providers/card-to-card.service';
-// import { BankDepositService } from './payment/providers/bank-deposit.service';
+import { CardToCardService } from './payment/providers/card-to-card.service';
+import { BankDepositService } from './payment/providers/bank-deposit.service';
 
 // Configs
 import jibitConfig from './payment/jibit.config';
@@ -35,8 +35,6 @@ import zibalConfig from './payment/zibal.config';
 import { UserModule } from '../user/user.module';
 import { S3StorageModule } from '../storage/s3-storage.module';
 import { NotificationModule } from '../notification/notification.module';
-import { WalletModule } from '../wallet/wallet.module';
-import { SubscriptionModule } from '../subscription/subscription.module';
 
 @Module({
   imports: [
@@ -47,8 +45,6 @@ import { SubscriptionModule } from '../subscription/subscription.module';
     UserModule,
     S3StorageModule,
     NotificationModule,
-    forwardRef(() => WalletModule),
-    forwardRef(() => SubscriptionModule),
   ],
   controllers: [OrderController, TransactionController, PaymentController],
   providers: [
@@ -60,6 +56,8 @@ import { SubscriptionModule } from '../subscription/subscription.module';
     JibitGatewayService,
     ZibalGatewayService,
     MockGatewayService,
+    CardToCardService,
+    BankDepositService,
   ],
   exports: [
     OrderService,

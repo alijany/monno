@@ -3,7 +3,7 @@
 import { RoleProtectedRoute } from '@/components/auth/auth.component.role-protected-route';
 import { useAuth } from '@/components/auth/auth.context.provider';
 import { RouteItems } from '@/components/dashboard/dashboard.constants.route-groups';
-import { RootLayout } from '@/components/dashboard/dashboard.layout';
+import { DashbaordLayout } from '@/components/dashboard/dashboard.layout';
 import { Button } from '@/ui/atoms';
 import { DataView, Pagination } from '@/ui/molecules';
 import { IconReceipt2, IconRefresh } from '@tabler/icons-react';
@@ -56,7 +56,7 @@ export default function TransactionsPage() {
 
     return (
         <RoleProtectedRoute allowedRoles={RouteItems.transactions.roles}>
-            <RootLayout>
+            <DashbaordLayout>
                 <div className='space-y-4 grow flex flex-col overflow-hidden'>
                     {/* Header */}
                     <div className='p-6 rounded-2xl bg-gradient-to-br from-white to-slate-50 border border-slate-200 shadow-sm'>
@@ -141,7 +141,7 @@ export default function TransactionsPage() {
                     isOpen={isDetailModalOpen}
                     onClose={handleCloseDetailModal}
                 />
-            </RootLayout>
+            </DashbaordLayout>
         </RoleProtectedRoute>
     );
 }

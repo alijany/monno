@@ -1,12 +1,13 @@
 'use client';
 
-import { Button } from '@/ui/atoms';
-import { IconAlertCircle, IconCheck, IconX, IconEye } from '@tabler/icons-react';
+import { Button, Modal } from '@/ui/atoms';
+import { IconAlertCircle, IconCheck, IconEye, IconX } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useVerifyPaymentReceipt } from './payments.api';
-import { VerifyPaymentReceiptDto, PaymentReceiptStatus, PaymentMethod } from './payments.types';
+import { PaymentMethod, PaymentReceiptStatus, VerifyPaymentReceiptDto } from './payments.types';
 
 interface VerifyPaymentReceiptModalProps {
+    isOpen: boolean;
     receiptId: number;
     clientReferenceId: number;
     method: PaymentMethod;
@@ -18,6 +19,7 @@ interface VerifyPaymentReceiptModalProps {
 }
 
 export function VerifyPaymentReceiptModal({
+    isOpen,
     receiptId,
     clientReferenceId,
     action,
@@ -82,8 +84,8 @@ export function VerifyPaymentReceiptModal({
     const config = getActionConfig();
 
     return (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={onClose}>
-            <div className="bg-white p-5 rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <Modal isOpen={isOpen} onClose={onClose}>
+            <div className="p-5">
                 <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
                     {config.icon}
                     {config.title}
@@ -179,6 +181,6 @@ export function VerifyPaymentReceiptModal({
                     </div>
                 </form>
             </div>
-        </div>
+        </Modal>
     );
 }
