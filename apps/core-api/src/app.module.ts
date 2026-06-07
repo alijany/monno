@@ -4,6 +4,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { AiModule } from './ai/ai.module';
 import { AuthModule } from './auth/auth.module';
 import { postgresModuleFactory } from './libs/orm/orm.provider.base';
 import { NotificationModule } from './notification/notification.module';
@@ -41,6 +42,7 @@ import { S3StorageModule } from './storage/s3-storage.module';
     AuthModule,
     RolesModule,
     S3StorageModule,
+    AiModule,
   ],
 })
 export class AppModule {}
