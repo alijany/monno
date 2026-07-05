@@ -24,14 +24,6 @@ State lives on `CrawlSessionEntity` (one row per target): `authStatus`, `phone`,
 `challengeRef` (correlates start→verify), `sessionData` (opaque provider payload — cookies,
 tokens), `expiresAt`, `lastError`.
 
-## Components
-
-| Piece | Where | Role |
-|---|---|---|
-| `CrawlSessionService` | `sessions/crawl-session.service.ts` | Owns transitions; persists state; delegates the actual auth work |
-| `CrawlerAuthProvider` | `providers/crawler-auth.interface.ts` | Site-specific auth strategy (implemented by your domain module) |
-| OTP modal | `apps/pwa/.../crawler.component.otp-login-modal.tsx` | Two-step UI: phone → code |
-
 ## HTTP contract (admin-guarded)
 
 | Method & path | Body | Result (sanitized `AuthView`) |
@@ -40,9 +32,38 @@ tokens), `expiresAt`, `lastError`.
 | `POST /crawler/targets/:id/auth/start` | `{ phone }` | `authStatus: OTP_PENDING` |
 | `POST /crawler/targets/:id/auth/verify` | `{ otp }` | `authStatus: LOGGED_IN` (or `ERROR`) |
 | `POST /crawler/targets/:id/auth/logout` | — | `authStatus: LOGIN_REQUIRED` |
+| `POST /crawler/targets/:id/auth/reconcile` | — | re-validates live; flips to `LOGIN_REQUIRED` if invalid/expired |
+| `POST /crawler/targets/:id/auth/reset` | — | hard-reset (see below); `authStatus: LOGIN_REQUIRED` |
 
 > **Security:** the controller never returns `sessionData`. Only the sanitized `AuthView`
 > (`toAuthView`) leaves the server.
+
+## Session persistence & reset
+
+Not every site needs the interactive OTP flow — some providers (e.g. one that just needs a
+"warmed", un-blocked browser profile) can persist a session themselves via a port on
+`CrawlContext`, without an operator ever seeing a login screen:
+
+- **`ctx.saveSession(data, opts?)`** — wired to `CrawlSessionService.saveSession(targetId,
+  data, opts)`. Call it from `provider.crawl()` after a successful warm-up/refresh to persist
+  cookies/tokens as `sessionData`. Defaults `authStatus` to `LOGGED_IN` (pass `opts.status` to
+  set `ERROR` etc., and `opts.expiresAt` for a TTL). This is how a provider stays DB-free
+  while still keeping a durable session across runs.
+- **`resetSession(targetId)`** (`CrawlSessionService`, exposed as `POST
+  .../auth/reset`) — hard-resets a target: destroys the server-side Camoufox profile/cookies
+  (`BrowserGateway.destroySession`) and clears the session row back to `LOGIN_REQUIRED`, even
+  if there's no `sessionData` to speak of. Use it when a profile gets stuck
+  blocked/CAPTCHA'd — the dashboard exposes this as the "بازنشانی نشست" button on each target
+  card. Unlike `logout`, it always destroys the profile, so the next crawl starts completely
+  clean.
+
+## Components
+
+| Piece | Where | Role |
+|---|---|---|
+| `CrawlSessionService` | `sessions/crawl-session.service.ts` | Owns transitions; persists state; delegates the actual auth work |
+| `CrawlerAuthProvider` | `providers/crawler-auth.interface.ts` | Site-specific auth strategy (implemented by your domain module) |
+| OTP modal | `apps/pwa/.../crawler.component.otp-login-modal.tsx` | Two-step UI: phone → code |
 
 See [browser-gateway-camofox.md](../developer/browser-gateway-camofox.md) and
 [authentication-providers.md](../developer/authentication-providers.md) for how to implement

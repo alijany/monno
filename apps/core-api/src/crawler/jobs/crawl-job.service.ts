@@ -4,12 +4,7 @@ import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Queue } from 'bull';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
-import {
-  CRAWL_JOBS_QUEUE,
-  CrawlJobStatus,
-  CrawlJobType,
-} from '../crawler.constants';
-import { CrawlerProviderRegistry } from '../providers/crawler-provider.registry';
+import { CRAWL_JOBS_QUEUE, CrawlJobStatus } from '../crawler.constants';
 import { CrawlTargetService } from '../targets/crawl-target.service';
 import { CrawlJobEntity } from './crawl-job.entity';
 import { CrawlJobFilterDto, CreateCrawlJobDto } from './dtos/crawl-job.dto';
@@ -17,7 +12,6 @@ import { CrawlJobFilterDto, CreateCrawlJobDto } from './dtos/crawl-job.dto';
 /** Payload pushed onto the Bull queue. Keep it minimal — load the rest by id. */
 export interface CrawlJobPayload {
   jobId: number;
-  maxItems?: number;
 }
 
 @Injectable()
@@ -28,7 +22,6 @@ export class CrawlJobService extends BaseRepositoryService<CrawlJobEntity> {
     @InjectQueue(CRAWL_JOBS_QUEUE)
     private readonly queue: Queue<CrawlJobPayload>,
     private readonly targetService: CrawlTargetService,
-    private readonly registry: CrawlerProviderRegistry,
   ) {
     super(repository);
   }
@@ -39,24 +32,15 @@ export class CrawlJobService extends BaseRepositoryService<CrawlJobEntity> {
     dto: CreateCrawlJobDto,
   ): Promise<CrawlJobEntity> {
     const target = await this.targetService.getByIdOrThrow(targetId);
-    const provider = this.registry.get(target.siteKey);
-    const type = dto.type ?? CrawlJobType.FULL_SCAN;
-
-    if (!provider.metadata.supportedJobTypes.includes(type)) {
-      throw new BadRequestException(
-        `Provider "${target.siteKey}" does not support job type "${type}"`,
-      );
-    }
 
     const job = await this.create({
       target,
-      type,
       params: dto.params,
       status: CrawlJobStatus.PENDING,
     });
 
     await this.queue.add(
-      { jobId: job.id, maxItems: dto.maxItems },
+      { jobId: job.id },
       { removeOnComplete: 100, removeOnFail: 100 },
     );
 

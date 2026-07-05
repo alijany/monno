@@ -131,6 +131,16 @@ export class CrawlTargetController {
     return toAuthView(await this.sessionService.reconcile(id));
   }
 
+  /**
+   * Hard-reset the persisted browser profile (destroys the server-side Camoufox
+   * profile/cookies and clears the session row). Use when a profile is stuck
+   * blocked/CAPTCHA'd so the next crawl warms a clean profile.
+   */
+  @Post(':id/auth/reset')
+  async authReset(@Param('id', ParseIntPipe) id: number) {
+    return toAuthView(await this.sessionService.resetSession(id));
+  }
+
   // --- jobs ---
 
   @Post(':id/jobs')

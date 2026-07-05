@@ -1,4 +1,4 @@
-import { CrawlJobType } from '../crawler.constants';
+import { CrawlerAuthStatus } from '../crawler.constants';
 import { BrowserScreenshot } from '../browser/browser.types';
 import { AuthSessionData, CrawlerAuthProvider } from './crawler-auth.interface';
 
@@ -43,14 +43,21 @@ export interface RawCrawlItem {
 export interface CrawlContext {
   targetId: number;
   jobId: number;
-  jobType: CrawlJobType;
   baseUrl: string;
-  /** Provider-specific job params (page count, filters, single-ad url, ...). */
+  /** Provider-specific job params (queries, filters, pagination, ...). */
   params?: Record<string, unknown>;
   /** Stored auth session, if the target is logged in. */
   session?: AuthSessionData;
-  /** Soft cap so mock/real runs stay bounded. */
-  maxItems?: number;
+  /**
+   * Persist refreshed session material for this target (cookies, warm-up
+   * metadata, expiry). Lets a provider keep a session durable across runs
+   * without touching the DB — the engine wires this to the session store.
+   * Providers stay DB-free: they call this port, not the ORM.
+   */
+  saveSession?: (
+    data: AuthSessionData,
+    opts?: { status?: CrawlerAuthStatus; expiresAt?: Date },
+  ) => Promise<void>;
   /** When true, the provider should emit debug steps via {@link recordStep}. */
   debug?: boolean;
   /**
@@ -65,7 +72,6 @@ export interface ProviderMetadata {
   displayName: string;
   /** Whether this provider needs a logged-in session to crawl. */
   requiresAuth: boolean;
-  supportedJobTypes: CrawlJobType[];
 }
 
 /**

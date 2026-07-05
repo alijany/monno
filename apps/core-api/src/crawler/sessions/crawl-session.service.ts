@@ -1,8 +1,14 @@
 import { EntityRepository } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
-import { CrawlerAuthStatus } from '../crawler.constants';
+import { BROWSER_GATEWAY, CrawlerAuthStatus } from '../crawler.constants';
+import { BrowserGateway } from '../browser/browser-gateway.interface';
 import { CrawlerProviderRegistry } from '../providers/crawler-provider.registry';
 import { CrawlTargetService } from '../targets/crawl-target.service';
 import { CrawlSessionEntity } from './crawl-session.entity';
@@ -23,6 +29,7 @@ export class CrawlSessionService extends BaseRepositoryService<CrawlSessionEntit
     protected repository: EntityRepository<CrawlSessionEntity>,
     private readonly targetService: CrawlTargetService,
     private readonly registry: CrawlerProviderRegistry,
+    @Inject(BROWSER_GATEWAY) private readonly browser: BrowserGateway,
   ) {
     super(repository);
   }
@@ -37,6 +44,30 @@ export class CrawlSessionService extends BaseRepositoryService<CrawlSessionEntit
 
     const target = await this.targetService.getByIdOrThrow(targetId);
     return this.create({ target });
+  }
+
+  /**
+   * Persist refreshed session material for a target (the `saveSession` port
+   * handed to providers via {@link CrawlContext}). Used for non-interactive
+   * sessions (e.g. a provider's own warm-up flow), where "logged in" means
+   * "warm & un-blocked". Defaults the status to LOGGED_IN so a warmed session
+   * is reused next run.
+   */
+  async saveSession(
+    targetId: number,
+    data: Record<string, any>,
+    opts: { status?: CrawlerAuthStatus; expiresAt?: Date } = {},
+  ): Promise<CrawlSessionEntity> {
+    const session = await this.getOrCreate(targetId);
+    session.sessionData = data;
+    session.authStatus = opts.status ?? CrawlerAuthStatus.LOGGED_IN;
+    session.expiresAt = opts.expiresAt;
+    session.lastError =
+      session.authStatus === CrawlerAuthStatus.ERROR
+        ? data?.lastError ?? 'Session blocked'
+        : undefined;
+    await this.persistAndFlush(session);
+    return session;
   }
 
   async getStatus(targetId: number): Promise<CrawlSessionEntity> {
@@ -170,6 +201,35 @@ export class CrawlSessionService extends BaseRepositoryService<CrawlSessionEntit
     session.challengeRef = undefined;
     session.expiresAt = undefined;
     await this.persistAndFlush(session);
+    return session;
+  }
+
+  /**
+   * Hard-reset the persisted browser profile for a target: destroy the
+   * server-side Camoufox profile/cookies (`target-<id>`) and clear the local
+   * session row back to LOGIN_REQUIRED. Unlike {@link logout}, this always
+   * destroys the profile even when there's no stored `sessionData` (e.g. the
+   * session was blocked or never warmed) — the next crawl starts from a clean
+   * profile. Useful when a profile gets "stuck" CAPTCHA'd/blocked.
+   */
+  async resetSession(targetId: number): Promise<CrawlSessionEntity> {
+    const session = await this.getOrCreate(targetId);
+    try {
+      await this.browser.destroySession(this.sessionKey(targetId));
+    } catch (err: any) {
+      this.logger.warn(
+        `Reset: failed to destroy browser profile for target ${targetId}: ${
+          err?.message ?? err
+        }`,
+      );
+    }
+    session.authStatus = CrawlerAuthStatus.LOGIN_REQUIRED;
+    session.sessionData = undefined;
+    session.challengeRef = undefined;
+    session.expiresAt = undefined;
+    session.lastError = undefined;
+    await this.persistAndFlush(session);
+    this.logger.log(`Reset persisted session for target ${targetId}.`);
     return session;
   }
 

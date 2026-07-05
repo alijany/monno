@@ -1,6 +1,5 @@
-import { Entity, Enum, ManyToOne, Property, Unique } from '@mikro-orm/core';
+import { Entity, ManyToOne, Property, Unique } from '@mikro-orm/core';
 import { BaseEntity } from 'src/libs/orm/orm.entity.base';
-import { CrawlJobType } from '../crawler.constants';
 import { CrawlTargetEntity } from '../targets/crawl-target.entity';
 
 /**
@@ -25,13 +24,6 @@ export class CrawlScheduleEntity extends BaseEntity {
   /** IANA timezone the cron is evaluated in. */
   @Property({ default: 'UTC' })
   timezone: string = 'UTC';
-
-  @Enum({ items: () => CrawlJobType, default: CrawlJobType.INCREMENTAL })
-  jobType: CrawlJobType = CrawlJobType.INCREMENTAL;
-
-  /** Soft cap on items per scheduled run. */
-  @Property({ default: 24 })
-  maxItems: number = 24;
 
   /** Politeness: per-item delay passed to the provider (ms). */
   @Property({ nullable: true })

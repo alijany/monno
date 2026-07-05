@@ -11,7 +11,7 @@ import {
   useSchedule,
   useUpsertSchedule,
 } from './crawler.api';
-import { CrawlJobType, CrawlTarget } from './crawler.types';
+import { CrawlTarget } from './crawler.types';
 
 interface ScheduleModalProps {
   target: CrawlTarget;
@@ -30,7 +30,7 @@ const CRON_PRESETS: { label: string; value: string }[] = [
 const fmt = (iso?: string) =>
   iso ? new Date(iso).toLocaleString('fa-IR') : '—';
 
-/** Admin schedule manager for one target: cron, job type, limits, run-now, delete. */
+/** Admin schedule manager for one target: cron, politeness, run-now, delete. */
 export function ScheduleModal({
   target,
   isOpen,
@@ -45,8 +45,6 @@ export function ScheduleModal({
   const [enabled, setEnabled] = useState(false);
   const [cron, setCron] = useState('0 */6 * * *');
   const [timezone, setTimezone] = useState('Asia/Tehran');
-  const [jobType, setJobType] = useState<CrawlJobType>(CrawlJobType.INCREMENTAL);
-  const [maxItems, setMaxItems] = useState('24');
   const [maxScrolls, setMaxScrolls] = useState('');
   const [crawlDelayMs, setCrawlDelayMs] = useState('');
   const [hint, setHint] = useState<string | undefined>();
@@ -59,8 +57,6 @@ export function ScheduleModal({
       setEnabled(data.enabled);
       setCron(data.cron);
       setTimezone(data.timezone);
-      setJobType(data.jobType);
-      setMaxItems(String(data.maxItems));
       setMaxScrolls(data.maxScrolls != null ? String(data.maxScrolls) : '');
       setCrawlDelayMs(data.crawlDelayMs != null ? String(data.crawlDelayMs) : '');
     }
@@ -72,8 +68,6 @@ export function ScheduleModal({
       await upsert.submit({
         cron: cron.trim(),
         timezone: timezone.trim() || 'UTC',
-        jobType,
-        maxItems: Number(maxItems) || 24,
         maxScrolls: maxScrolls ? Number(maxScrolls) : undefined,
         crawlDelayMs: crawlDelayMs ? Number(crawlDelayMs) : undefined,
         enabled,
@@ -164,24 +158,6 @@ export function ScheduleModal({
             dir="ltr"
             className="ltr:text-left"
           />
-          <div className="flex flex-col">
-            <label className="font-medium mb-2 text-slate-700">نوع کراول</label>
-            <select
-              value={jobType}
-              onChange={(e) => setJobType(e.target.value as CrawlJobType)}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
-            >
-              <option value={CrawlJobType.INCREMENTAL}>افزایشی</option>
-              <option value={CrawlJobType.FULL_SCAN}>کامل</option>
-            </select>
-          </div>
-          <Input
-            label="حداکثر آگهی"
-            type="number"
-            value={maxItems}
-            onChange={(e) => setMaxItems(e.target.value)}
-            min={1}
-          />
           <Input
             label="عمق اسکرول"
             type="number"
@@ -192,7 +168,7 @@ export function ScheduleModal({
             max={50}
           />
           <Input
-            label="تأخیر بین آگهی (ms)"
+            label="تأخیر بین آیتم‌ها (ms)"
             type="number"
             value={crawlDelayMs}
             onChange={(e) => setCrawlDelayMs(e.target.value)}

@@ -74,6 +74,7 @@ providers can call into via `ctx.recordStep()` — see [crawler-lifecycle.md](./
 | Providers | `providers/` | `CrawlerProvider`/`CrawlerAuthProvider` interfaces + registry (no concrete impls) |
 | Sink | `sink/` | `CrawlResultSink` interface + registry (the domain seam) |
 | Browser | `browser/` | `BrowserGateway` interface + `CamofoxBrowserGateway` HTTP client |
+| Metrics | `metrics/` | `ResourceMetricsService` (capacity model) + `CadvisorClient` + `GET /crawler/metrics` |
 
 ### Domain module (you write this)
 
@@ -111,6 +112,16 @@ full checklist.
    Created by the processor when a job runs with `debug: true`. Providers call
    `ctx.recordStep({ name, info, url, screenshot })` to leave a breadcrumb; screenshots are
    uploaded to object storage and the trace is persisted onto the job for the dashboard.
+
+6. **`saveSession` / `resetSession`** (`CrawlContext.saveSession`, `CrawlSessionService`)
+   Lets a provider persist or hard-reset session material without an interactive OTP flow or
+   any DB access of its own — see
+   [authentication-lifecycle.md](./authentication-lifecycle.md#session-persistence--reset).
+
+7. **`ResourceMetricsService`** (`crawler/metrics/resource-metrics.service.ts`)
+   Samples CPU/RAM continuously and accounts per-job cost (`beginJob`/`endJob`), powering
+   `GET /crawler/metrics` and the dashboard's live gauges — see
+   [scaling-strategy.md](./scaling-strategy.md#resource-metrics--capacity-model).
 
 ## Why this shape
 

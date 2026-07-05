@@ -5,7 +5,7 @@ import { Modal } from '@/ui/atoms/ui.modal';
 import { IconBug, IconPlayerPlay, IconX } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 import { useEnqueueJob } from './crawler.api';
-import { CrawlJobType, CrawlTarget } from './crawler.types';
+import { CrawlTarget } from './crawler.types';
 
 interface RunCrawlModalProps {
   target: CrawlTarget;
@@ -15,9 +15,9 @@ interface RunCrawlModalProps {
 }
 
 /**
- * Configure and start a one-off crawl job: job type, item count, scroll depth
- * and the delay between actions. Maps to `POST /crawler/targets/:id/jobs`
- * ({ type, maxItems, params: { maxScrolls, crawlDelayMs, debug } }).
+ * Configure and start a one-off crawl job: scroll depth, the delay between
+ * actions, and an optional debug trace. Maps to
+ * `POST /crawler/targets/:id/jobs` ({ params: { maxScrolls, crawlDelayMs, debug } }).
  */
 export function RunCrawlModal({
   target,
@@ -27,8 +27,6 @@ export function RunCrawlModal({
 }: RunCrawlModalProps) {
   const enqueue = useEnqueueJob(target.id);
 
-  const [jobType, setJobType] = useState<CrawlJobType>(CrawlJobType.FULL_SCAN);
-  const [maxItems, setMaxItems] = useState('12');
   const [maxScrolls, setMaxScrolls] = useState('25');
   const [crawlDelayMs, setCrawlDelayMs] = useState('');
   const [debug, setDebug] = useState(false);
@@ -42,8 +40,6 @@ export function RunCrawlModal({
     setHint(undefined);
     try {
       await enqueue.submit({
-        type: jobType,
-        maxItems: Number(maxItems) || 12,
         params: {
           maxScrolls: Number(maxScrolls) || 25,
           ...(crawlDelayMs ? { crawlDelayMs: Number(crawlDelayMs) } : {}),
@@ -73,25 +69,6 @@ export function RunCrawlModal({
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col">
-            <label className="font-medium mb-2 text-slate-700">نوع کراول</label>
-            <select
-              value={jobType}
-              onChange={(e) => setJobType(e.target.value as CrawlJobType)}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm"
-            >
-              <option value={CrawlJobType.FULL_SCAN}>کامل</option>
-              <option value={CrawlJobType.INCREMENTAL}>افزایشی</option>
-            </select>
-          </div>
-          <Input
-            label="تعداد آیتم"
-            type="number"
-            value={maxItems}
-            onChange={(e) => setMaxItems(e.target.value)}
-            min={1}
-            max={60}
-          />
           <Input
             label="عمق اسکرول"
             type="number"
@@ -111,9 +88,8 @@ export function RunCrawlModal({
         </div>
 
         <div className="text-[11px] text-slate-400 leading-5">
-          تعداد آیتم، حداکثر تعداد آیتم برای جمع‌آوری است. عمق اسکرول، سقف
-          اسکرول‌ها برای بارگذاری آیتم‌های بیشتر را تعیین می‌کند. تأخیر بین
-          اقدامات، فاصلهٔ زمانی بین واکشی هر آیتم است.
+          عمق اسکرول، سقف اسکرول‌ها برای بارگذاری آیتم‌های بیشتر را تعیین
+          می‌کند. تأخیر بین اقدامات، فاصلهٔ زمانی بین واکشی هر آیتم است.
         </div>
 
         <div className="flex items-start justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5">
@@ -129,7 +105,7 @@ export function RunCrawlModal({
           <ToggleSwitch checked={debug} onChange={setDebug} aria-label="debug" />
         </div>
 
-        <Button onClick={run} disabled={enqueue.isLoading || !maxItems}>
+        <Button onClick={run} disabled={enqueue.isLoading}>
           <IconPlayerPlay className="size-4 ml-1" />
           {enqueue.isLoading ? 'در حال صف‌بندی...' : 'اجرای کراول'}
         </Button>

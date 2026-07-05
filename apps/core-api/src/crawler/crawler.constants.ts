@@ -51,16 +51,6 @@ export enum CrawlJobStatus {
   CANCELED = 'canceled',
 }
 
-/** What a crawl job is meant to do. Providers may support a subset. */
-export enum CrawlJobType {
-  /** Crawl the full listing from scratch. */
-  FULL_SCAN = 'full_scan',
-  /** Crawl only new/changed items since the last run. */
-  INCREMENTAL = 'incremental',
-  /** Fetch a single item by id/url. */
-  SINGLE_AD = 'single_ad',
-}
-
 /** Bull queue name for crawl jobs. */
 export const CRAWL_JOBS_QUEUE = 'crawl-jobs';
 

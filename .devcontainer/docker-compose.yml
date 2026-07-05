@@ -49,11 +49,15 @@ services:
       - app
 
   # Optional Camoufox stealth-browser sidecar for the crawler. Only needed by
-  # providers that drive a real browser; uncomment + set
+  # providers that drive a real browser. Built from ../comuafox, which patches
+  # the stock @askjo/camofox-browser image to force GeoIP on (so the browser
+  # fingerprint matches the host's real exit IP instead of a hard-coded US
+  # locale — see comuafox/README.md). Uncomment + set
   # CAMOFOX_BASE_URL=http://camofox:9377 to do real browser automation.
   # See docs/developer/browser-gateway-camofox.md
   camofox:
-    image: ghcr.io/jo-inc/camofox-browser:latest
+    build:
+      context: ../comuafox
     env_file:
       - ./.env.example
     volumes:

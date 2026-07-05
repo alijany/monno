@@ -1,13 +1,11 @@
 import {
   IsBoolean,
-  IsEnum,
   IsInt,
   IsOptional,
   IsString,
   Max,
   Min,
 } from 'class-validator';
-import { CrawlJobType } from '../../crawler.constants';
 
 /** Create/replace a target's schedule. */
 export class UpsertCrawlScheduleDto {
@@ -18,16 +16,6 @@ export class UpsertCrawlScheduleDto {
   @IsOptional()
   @IsString()
   timezone?: string;
-
-  @IsOptional()
-  @IsEnum(CrawlJobType)
-  jobType?: CrawlJobType;
-
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Max(500)
-  maxItems?: number;
 
   @IsOptional()
   @IsInt()

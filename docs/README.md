@@ -2,15 +2,17 @@
 
 This directory documents the **AI-friendly crawling infrastructure** included in this
 boilerplate: a domain-agnostic engine for running scheduled or one-off crawl jobs against any
-number of target websites, with an admin dashboard, interactive OTP auth, and a step-by-step
-debug mode.
+number of target websites, with an admin dashboard, interactive OTP auth (plus non-interactive
+session persistence/reset), a step-by-step debug mode, and a live resource-metrics panel.
 
 > **Status.** The engine (`core-api/src/crawler/`) is complete and ships with **no concrete
 > site provider** — it's a foundation, not a worked example. Plug in your own domain module
 > (entity + `CrawlResultSink` + one or more `CrawlerProvider`s) to onboard a real site; see
 > [adding-a-website-integration.md](./developer/adding-a-website-integration.md). Everything
-> else — targets, sessions, the job queue/worker, scheduling, and **debug-mode screenshots** —
-> is live and dashboard-controlled today. See [roadmap.md](./roadmap.md).
+> else — targets, sessions (+ persistence/reset), the job queue/worker, scheduling,
+> **debug-mode screenshots**, a GeoIP-patched Camoufox image (`comuafox/`), and the
+> **resource-metrics/capacity model** — is live and dashboard-controlled today. See
+> [roadmap.md](./roadmap.md).
 
 ## How the docs are organized
 

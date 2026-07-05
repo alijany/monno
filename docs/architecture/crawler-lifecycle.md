@@ -20,13 +20,12 @@ interactive OTP flow — see [authentication-lifecycle.md](./authentication-life
 
 `POST /crawler/targets/:id/jobs` → `CrawlJobService.enqueue`:
 
-1. Validates the requested `CrawlJobType` against the provider's `supportedJobTypes`.
-2. Creates a `CrawlJobEntity` in `PENDING`.
-3. Adds a minimal payload (`{ jobId, maxItems }`) to the Bull `crawl-jobs` queue.
-4. Moves the job to `QUEUED`.
+1. Creates a `CrawlJobEntity` in `PENDING` with the request's free-form `params`
+   (queries, filters, pagination, `debug`, ... — whatever the provider expects).
+2. Adds a minimal payload (`{ jobId }`) to the Bull `crawl-jobs` queue.
+3. Moves the job to `QUEUED`.
 
 Job status (`CrawlJobStatus`): `PENDING → QUEUED → RUNNING → COMPLETED | FAILED | CANCELED`
-Job types (`CrawlJobType`): `FULL_SCAN · INCREMENTAL · SINGLE_AD`
 
 ## 4. Processing (the worker)
 
@@ -46,6 +45,13 @@ flowchart TD
 
 On success the target is set back to `READY` and `lastCrawledAt` is stamped. On failure the
 target goes to `ERROR` with `lastError`.
+
+The processor also opens a `ResourceMetricsService.beginJob()` accounting window before
+calling the provider and closes it with `endJob()` after, persisting measured CPU/RAM/
+throughput onto `stats.resource` — see [scaling-strategy.md](./scaling-strategy.md#resource-metrics--capacity-model).
+And it hands the provider a `saveSession` port on `CrawlContext` so a provider can persist
+refreshed session material (cookies, warm-up tokens) without touching the DB directly — see
+[authentication-lifecycle.md](./authentication-lifecycle.md#session-persistence--reset).
 
 ## 5. Storage & display
 

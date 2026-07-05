@@ -13,7 +13,6 @@ import {
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { CronJob } from 'cron';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
-import { CrawlJobType } from '../crawler.constants';
 import { CrawlJobService } from '../jobs/crawl-job.service';
 import { CrawlTargetService } from '../targets/crawl-target.service';
 import { CrawlScheduleEntity } from './crawl-schedule.entity';
@@ -73,8 +72,6 @@ export class CrawlScheduleService
     const patch = {
       cron: dto.cron,
       timezone: dto.timezone ?? schedule?.timezone ?? 'UTC',
-      jobType: dto.jobType ?? schedule?.jobType ?? CrawlJobType.INCREMENTAL,
-      maxItems: dto.maxItems ?? schedule?.maxItems ?? 24,
       crawlDelayMs: dto.crawlDelayMs ?? schedule?.crawlDelayMs,
       maxScrolls: dto.maxScrolls ?? schedule?.maxScrolls,
       enabled: dto.enabled ?? schedule?.enabled ?? false,
@@ -115,8 +112,6 @@ export class CrawlScheduleService
   async runNow(targetId: number) {
     const schedule = await this.getByTarget(targetId);
     return this.jobService.enqueue(targetId, {
-      type: schedule?.jobType ?? CrawlJobType.INCREMENTAL,
-      maxItems: schedule?.maxItems,
       params: schedule ? this.paramsFor(schedule) : undefined,
     });
   }
@@ -210,8 +205,6 @@ export class CrawlScheduleService
     if (!schedule || !schedule.enabled) return;
     try {
       const job = await this.jobService.enqueue(schedule.target.id, {
-        type: schedule.jobType,
-        maxItems: schedule.maxItems,
         params: this.paramsFor(schedule),
       });
       schedule.lastRunAt = new Date();

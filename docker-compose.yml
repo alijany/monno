@@ -94,10 +94,13 @@ services:
   # Uncomment to enable real browser automation; only needed by crawler
   # providers that drive a real browser. The api reads
   # CAMOFOX_BASE_URL=http://camofox:9377.
+  # Built from ./comuafox — patches the stock image to force GeoIP on so the
+  # browser fingerprint matches the real exit IP (see comuafox/README.md).
   # See docs/developer/browser-gateway-camofox.md
   # camofox:
   #   container_name: ${PROJECT_NAME}-camofox
-  #   image: ghcr.io/jo-inc/camofox-browser:latest
+  #   build:
+  #     context: ./comuafox
   #   restart: always
   #   env_file:
   #     - .env
@@ -107,6 +110,25 @@ services:
   #     - browser_data:/root/.camofox
   #   security_opt:
   #     - no-new-privileges:true
+
+  # cAdvisor — exposes each container's true cgroup CPU/RAM (optional).
+  # The crawler's ResourceMetricsService scrapes it for the Camoufox container's
+  # real Firefox-process footprint, which /health does NOT report. Without this,
+  # browser per-tab CPU/RAM stays an estimate (tab counts only).
+  # The api reads CADVISOR_BASE_URL=http://cadvisor:8080.
+  # cadvisor:
+  #   container_name: ${PROJECT_NAME}-cadvisor
+  #   image: gcr.io/cadvisor/cadvisor:v0.49.1
+  #   restart: always
+  #   privileged: true
+  #   networks:
+  #     - app
+  #   volumes:
+  #     - /:/rootfs:ro
+  #     - /var/run:/var/run:ro
+  #     - /sys:/sys:ro
+  #     - /var/lib/docker/:/var/lib/docker:ro
+  #     - /dev/disk/:/dev/disk:ro
 
 
 volumes:

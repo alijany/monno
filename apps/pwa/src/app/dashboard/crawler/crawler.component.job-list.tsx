@@ -7,12 +7,6 @@ import { useCrawlJobs } from './crawler.api';
 import { JobDebugModal } from './crawler.component.job-debug-modal';
 import { JobStatusPill } from './crawler.component.status-pill';
 
-const JOB_TYPE_LABEL: Record<string, string> = {
-  full_scan: 'اسکن کامل',
-  incremental: 'افزایشی',
-  single_ad: 'تک‌آگهی',
-};
-
 /** Recent crawl jobs across all targets (latest first). */
 export function JobList() {
   const { data, error, isLoading, refresh } = useCrawlJobs();
@@ -46,7 +40,7 @@ export function JobList() {
             >
               <div className="flex flex-col">
                 <span className="flex items-center gap-1.5 font-semibold text-slate-600">
-                  {job.target?.name} · {JOB_TYPE_LABEL[job.type] ?? job.type}
+                  {job.target?.name}
                   {hasDebug && <IconBug className="size-3.5 text-slate-400" />}
                 </span>
                 <span className="text-slate-400">

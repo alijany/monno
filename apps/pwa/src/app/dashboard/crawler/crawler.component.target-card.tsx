@@ -6,9 +6,14 @@ import {
   IconLogin2,
   IconPlayerPlay,
   IconRefresh,
+  IconTrash,
 } from '@tabler/icons-react';
 import { useState } from 'react';
-import { useReconcileSession, useTargetAuth } from './crawler.api';
+import {
+  useReconcileSession,
+  useResetSession,
+  useTargetAuth,
+} from './crawler.api';
 import { OtpLoginModal } from './crawler.component.otp-login-modal';
 import { RunCrawlModal } from './crawler.component.run-modal';
 import { ScheduleModal } from './crawler.component.schedule-modal';
@@ -32,6 +37,7 @@ export function TargetCard({ target, onRefresh }: TargetCardProps) {
 
   const { data: auth, refresh: refreshAuth } = useTargetAuth(target.id);
   const reconcile = useReconcileSession(target.id);
+  const reset = useResetSession(target.id);
 
   const authStatus = auth?.authStatus ?? CrawlerAuthStatus.LOGIN_REQUIRED;
   const needsLogin =
@@ -50,6 +56,25 @@ export function TargetCard({ target, onRefresh }: TargetCardProps) {
       refreshAuth();
     } catch {
       setMessage('بررسی نشست ناموفق بود.');
+    }
+  };
+
+  const handleReset = async () => {
+    setMessage(undefined);
+    if (
+      !window.confirm(
+        'نشست مرورگر این هدف بازنشانی شود؟ پروفایل و کوکی‌های ذخیره‌شده پاک می‌شوند و کراول بعدی از نو گرم می‌شود.',
+      )
+    ) {
+      return;
+    }
+    try {
+      await reset.submit(undefined);
+      setMessage('نشست بازنشانی شد؛ کراول بعدی پروفایل تازه می‌سازد.');
+      refreshAuth();
+      onRefresh?.();
+    } catch {
+      setMessage('بازنشانی نشست ناموفق بود.');
     }
   };
 
@@ -118,6 +143,18 @@ export function TargetCard({ target, onRefresh }: TargetCardProps) {
             {reconcile.isLoading ? 'در حال بررسی...' : 'بررسی نشست'}
           </Button>
         )}
+
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleReset}
+          disabled={reset.isLoading}
+          title="حذف پروفایل ذخیره‌شدهٔ مرورگر و شروع از نو"
+          className="text-rose-500 hover:text-rose-600"
+        >
+          <IconTrash className="size-4 ml-1" />
+          {reset.isLoading ? 'در حال بازنشانی...' : 'بازنشانی نشست'}
+        </Button>
       </div>
 
       {message && <div className="text-[11px] text-slate-500">{message}</div>}

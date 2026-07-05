@@ -19,7 +19,7 @@ interface OtpLoginModalProps {
 /**
  * Drives the interactive OTP login from the dashboard:
  *   enter phone -> "start" (target sends OTP) -> enter code -> "verify".
- * Backed by the backend state machine; the Mock target accepts any 4-digit code.
+ * Backed by the backend state machine (see `CrawlerAuthProvider`).
  */
 export function OtpLoginModal({
   target,

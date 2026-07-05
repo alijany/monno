@@ -7,6 +7,7 @@ import {
   CrawlJobStatus,
   CrawlTargetStatus,
 } from '../crawler.constants';
+import { ResourceMetricsService } from '../metrics/resource-metrics.service';
 import { CrawlerProviderRegistry } from '../providers/crawler-provider.registry';
 import { CrawlResultSinkRegistry } from '../sink/crawl-sink.registry';
 import { CrawlSessionService } from '../sessions/crawl-session.service';
@@ -40,13 +41,14 @@ export class CrawlJobProcessor {
     private readonly sessionService: CrawlSessionService,
     private readonly registry: CrawlerProviderRegistry,
     private readonly sinks: CrawlResultSinkRegistry,
+    private readonly metrics: ResourceMetricsService,
     private readonly s3: S3StorageService,
   ) {}
 
   @Process()
   @CreateRequestContext()
   async handle(job: Job<CrawlJobPayload>): Promise<void> {
-    const { jobId, maxItems } = job.data;
+    const { jobId } = job.data;
     const crawlJob = await this.jobService.findOne(
       { id: jobId },
       { populate: ['target'] as never },
@@ -71,6 +73,10 @@ export class CrawlJobProcessor {
 
     let stats: CrawlJobStats = { found: 0, created: 0, updated: 0, skipped: 0 };
 
+    // Open a resource-accounting window so this run's measured CPU/RAM/throughput
+    // is persisted onto the job (the per-crawl half of the capacity model).
+    const accounting = this.metrics.beginJob();
+
     // Debug mode (set via job params): record step-by-step breadcrumbs +
     // screenshots so a run can be inspected from the dashboard. The recorder
     // uploads screenshots to object storage and never throws.
@@ -85,17 +91,26 @@ export class CrawlJobProcessor {
       const items = await provider.crawl({
         targetId: target.id,
         jobId: crawlJob.id,
-        jobType: crawlJob.type,
         baseUrl: target.baseUrl + (target.startPath ?? ''),
         params: crawlJob.params,
         session: session.sessionData,
-        maxItems,
+        // Lets a provider keep its session durable across runs (e.g. warm-up
+        // cookies/tokens) without touching the DB itself.
+        saveSession: (data, opts) =>
+          this.sessionService
+            .saveSession(target.id, data, opts)
+            .then(() => undefined),
         debug,
         recordStep: recorder ? (step) => recorder.record(step) : undefined,
       });
 
+      // Take a fresh sample so peak tabs/memory reflect the just-finished crawl.
+      await this.metrics.sampleOnce().catch(() => undefined);
+      this.metrics.observePeaks(accounting);
+
       const result = await sink.consume(items, { target, job: crawlJob });
       stats = { found: items.length, ...result };
+      stats.resource = this.metrics.endJob(accounting, items.length);
 
       crawlJob.status = CrawlJobStatus.COMPLETED;
       crawlJob.stats = stats;
@@ -111,6 +126,8 @@ export class CrawlJobProcessor {
       const message = err?.message ?? String(err);
       crawlJob.status = CrawlJobStatus.FAILED;
       crawlJob.error = message;
+      this.metrics.observePeaks(accounting);
+      stats.resource = this.metrics.endJob(accounting, stats.found ?? 0);
       crawlJob.stats = stats;
       if (recorder) crawlJob.debug = recorder.getSteps();
       crawlJob.finishedAt = new Date();

@@ -6,20 +6,31 @@ dependency, not calendar.
 
 ## Foundation ✅ (this boilerplate)
 
-- Crawler module architecture + four core abstractions (`CrawlerProvider`,
-  `CrawlerAuthProvider`, `BrowserGateway`, `CrawlResultSink`), fully domain-agnostic — no
-  concrete site provider ships by default.
+- Crawler module architecture + core abstractions (`CrawlerProvider`, `CrawlerAuthProvider`,
+  `BrowserGateway`, `CrawlResultSink`), fully domain-agnostic — no concrete site provider
+  ships by default, and there's no job-type/item-count concept baked into the engine (that
+  was a leftover from an earlier real-estate-specific prototype); shape run parameters
+  however your provider needs via the free-form `params` bag.
 - Bull-backed job queue + worker, with per-target status and scheduling
   (`CrawlScheduleEntity` + `@nestjs/schedule`, full admin dashboard control: CRUD +
   enable/disable/run-now, cron presets, politeness delay).
 - Camoufox stealth-browser sidecar integration (`CamofoxBrowserGateway`): tabs, navigation,
   accessibility snapshots, screenshots, cookie import, session destruction, health
-  monitoring, typed errors with retry/backoff.
-- Interactive OTP auth state machine + dashboard UI (phone → code → session).
+  monitoring, typed errors with retry/backoff. The shipped `camofox` compose service builds a
+  **GeoIP-patched custom image** (`comuafox/`) so the browser fingerprint matches the real
+  exit IP instead of a hard-coded US locale.
+- Interactive OTP auth state machine + dashboard UI (phone → code → session), plus
+  non-interactive **session persistence** (`ctx.saveSession`) and a hard **session reset**
+  (`resetSession`, `POST .../auth/reset`) for stuck/blocked profiles. See
+  [authentication-lifecycle.md](./architecture/authentication-lifecycle.md#session-persistence--reset).
 - **Debug mode**: any job can run with `params.debug = true` to get a step-by-step trace
   (`CrawlDebugRecorder`) with screenshots uploaded to object storage, inspectable from the
   dashboard's job list. See
   [crawler-lifecycle.md](./architecture/crawler-lifecycle.md#debug-mode).
+- **Resource metrics & capacity model**: continuous CPU/RAM sampling (`ResourceMetricsService`),
+  optional cAdvisor integration for true browser-container cgroup stats, per-job resource
+  accounting, and a live dashboard panel. See
+  [scaling-strategy.md](./architecture/scaling-strategy.md#resource-metrics--capacity-model).
 - Documentation under `/docs`.
 
 ## Next — Your first domain module
@@ -49,8 +60,8 @@ Nothing crawls anything until a domain module exists. See
 - Onboard additional sites as new providers (no core changes) per
   [adding-a-website-integration.md](./developer/adding-a-website-integration.md).
 - Each new vertical gets its own entity + sink rather than overloading a shared table.
-- Scale the browser fleet + proxy rotation; add observability (queue depth, success rate,
-  per-job timings) to the dashboard — see
+- Scale the browser fleet + proxy rotation; add queue-depth/success-rate observability on top
+  of the per-job resource stats and metrics panel that already ship — see
   [scaling-strategy.md](./architecture/scaling-strategy.md).
 
 ## Cross-cutting backlog

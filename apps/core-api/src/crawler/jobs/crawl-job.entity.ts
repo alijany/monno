@@ -1,6 +1,7 @@
 import { Entity, Enum, ManyToOne, Property } from '@mikro-orm/core';
 import { BaseEntity } from 'src/libs/orm/orm.entity.base';
-import { CrawlJobStatus, CrawlJobType } from '../crawler.constants';
+import { CrawlJobStatus } from '../crawler.constants';
+import { JobResourceStats } from '../metrics/resource-metrics.types';
 import { CrawlTargetEntity } from '../targets/crawl-target.entity';
 
 /** Stats accumulated while a job runs. */
@@ -9,6 +10,11 @@ export interface CrawlJobStats {
   created?: number;
   updated?: number;
   skipped?: number;
+  /**
+   * Measured resource cost of this run (CPU/RAM/throughput) — the per-crawl
+   * half of the data-driven capacity model. Populated by the processor.
+   */
+  resource?: JobResourceStats;
 }
 
 /**
@@ -36,13 +42,10 @@ export class CrawlJobEntity extends BaseEntity {
   @ManyToOne(() => CrawlTargetEntity)
   target: CrawlTargetEntity;
 
-  @Enum({ items: () => CrawlJobType, default: CrawlJobType.FULL_SCAN })
-  type: CrawlJobType = CrawlJobType.FULL_SCAN;
-
   @Enum({ items: () => CrawlJobStatus, default: CrawlJobStatus.PENDING })
   status: CrawlJobStatus = CrawlJobStatus.PENDING;
 
-  /** Provider-specific run params (pages, filters, single-ad url, ...). */
+  /** Provider-specific run params (queries, filters, pagination, debug, ...). */
   @Property({ type: 'json', nullable: true })
   params?: Record<string, any>;
 

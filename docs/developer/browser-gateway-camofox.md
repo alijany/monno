@@ -42,6 +42,16 @@ PROXY_HOST= PROXY_PORT= PROXY_USERNAME= PROXY_PASSWORD= PROXY_STRATEGY=backconne
 A commented `camofox` service block is included in `docker-compose.yml` and
 `.devcontainer/docker-compose.yml` — uncomment to run it alongside the stack.
 
+### Custom image: GeoIP forced on
+
+Both compose files build the `camofox` service from **`./comuafox`** rather than pulling the
+stock image. The stock `@askjo/camofox-browser` image only enables Camoufox's GeoIP alignment
+when a proxy is configured; with no proxy it hard-codes a US locale/timezone/geolocation on
+every context, which is a glaring mismatch on a non-US IP and gets flagged by bot detection on
+sight. `comuafox/Dockerfile` patches the stock image so GeoIP is always on, deriving the
+fingerprint from the real exit IP instead. See `comuafox/README.md` for details and how to
+rebuild it.
+
 ## The interface
 
 ```ts
@@ -91,8 +101,9 @@ extraction (Phase 6). `PageSnapshot.tree` is reserved for a future parser and is
 
 Cookie **import** is bearer-gated. There is **no cookie-export endpoint** — Camoufox persists
 profiles/cookies server-side per `userId` (the persistence plugin, backed by the `browser-data`
-volume). `exportCookies()` therefore throws a `BrowserGatewayError`; durable session
-export/reconciliation against `CrawlSessionEntity` is **Phase 4**.
+volume). `exportCookies()` therefore throws a `BrowserGatewayError`; durable session state
+lives on `CrawlSessionEntity` instead, via the `saveSession` port and `resetSession` — see
+[authentication-lifecycle.md](../architecture/authentication-lifecycle.md#session-persistence--reset).
 
 ### Reliability
 

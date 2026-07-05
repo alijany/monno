@@ -17,7 +17,6 @@ export class AcmeCrawlerProvider implements CrawlerProvider {
     siteKey: 'acme',
     displayName: 'Acme listings',
     requiresAuth: false,
-    supportedJobTypes: [CrawlJobType.FULL_SCAN, CrawlJobType.INCREMENTAL],
   };
 
   constructor(
@@ -31,9 +30,11 @@ export class AcmeCrawlerProvider implements CrawlerProvider {
 
   async crawl(ctx: CrawlContext): Promise<RawCrawlItem[]> {
     // 1. (if requiresAuth) use ctx.session
-    // 2. fetch/snapshot listing pages from ctx.baseUrl, up to ctx.maxItems
+    // 2. fetch/snapshot listing pages from ctx.baseUrl, honoring ctx.params
+    //    (queries, pagination, politeness delay, ...)
     // 3. (optional) leave debug breadcrumbs — see "Debug mode" below
-    // 4. map each item to a RawCrawlItem (stable externalId + a `data` bag)
+    // 4. (optional) ctx.saveSession(...) to persist refreshed cookies/tokens
+    // 5. map each item to a RawCrawlItem (stable externalId + a `data` bag)
     return [];
   }
 }
@@ -45,12 +46,16 @@ export class AcmeCrawlerProvider implements CrawlerProvider {
 - `externalId` must be stable per item (it's half the upsert key).
 - Put loose values in `data`; your sink's normalization step parses them. Keep the source
   payload in `raw`.
-- Honor `ctx.maxItems` and any politeness config.
+- Honor any pagination/count limits and politeness config you define in `ctx.params` — the
+  engine doesn't impose one.
 
 ## 2. Add an auth provider (if `requiresAuth`)
 
 See [authentication-providers.md](./authentication-providers.md). If the site needs no
-login, set `requiresAuth: false`.
+login, set `requiresAuth: false`. If your provider instead manages its own non-interactive
+session (e.g. warming a browser profile), call `ctx.saveSession()`/rely on `resetSession`
+directly instead — see
+[authentication-lifecycle.md](../architecture/authentication-lifecycle.md#session-persistence--reset).
 
 ## 3. Debug mode (optional but recommended)
 

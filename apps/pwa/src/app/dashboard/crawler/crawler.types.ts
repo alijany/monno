@@ -30,12 +30,6 @@ export enum CrawlJobStatus {
   CANCELED = 'canceled',
 }
 
-export enum CrawlJobType {
-  FULL_SCAN = 'full_scan',
-  INCREMENTAL = 'incremental',
-  SINGLE_AD = 'single_ad',
-}
-
 export interface CrawlTarget {
   id: number;
   siteKey: string;
@@ -62,7 +56,6 @@ export interface ProviderMetadata {
   siteKey: string;
   displayName: string;
   requiresAuth: boolean;
-  supportedJobTypes: CrawlJobType[];
 }
 
 export interface BrowserHealth {
@@ -75,14 +68,64 @@ export interface BrowserHealth {
   error?: string;
 }
 
+// --- resource metrics (capacity model) --------------------------------
+// Mirror of apps/core-api/src/crawler/metrics/resource-metrics.types.ts
+
+export interface ResourceSample {
+  at: number;
+  api: {
+    cgroupMemBytes?: number;
+    cgroupMemLimitBytes?: number | null;
+    cgroupCpuUsageUsec?: number;
+    nodeRssBytes: number;
+    nodeHeapUsedBytes: number;
+    nodeCpuUsec: number;
+  };
+  browser: {
+    available: boolean;
+    browserRunning?: boolean;
+    activeTabs?: number;
+    activeSessions?: number;
+    sidecarRssMb?: number;
+    containerMemBytes?: number;
+    containerCpuUsec?: number;
+  };
+}
+
+export interface DerivedMetrics {
+  windowMs: number;
+  apiCpuCores?: number;
+  browserCpuCores?: number;
+  apiMemMb?: number;
+  browserMemMb?: number;
+  activeTabs?: number;
+  memMbPerTab?: number;
+  cpuCoresPerTab?: number;
+}
+
+export interface MetricsSnapshot {
+  sample: ResourceSample;
+  derived: DerivedMetrics;
+  host: { cpuCount: number; totalMemMb: number };
+}
+
+export interface JobResourceStats {
+  wallMs: number;
+  apiCpuMs: number;
+  peakApiMemMb?: number;
+  peakBrowserMemMb?: number;
+  peakActiveTabs?: number;
+  items?: number;
+  itemsPerMinute?: number;
+  apiCpuSecPerItem?: number;
+}
+
 export interface CrawlSchedule {
   targetId: number;
   target?: { id: number; name: string; siteKey: string };
   enabled: boolean;
   cron: string;
   timezone: string;
-  jobType: CrawlJobType;
-  maxItems: number;
   crawlDelayMs?: number;
   maxScrolls?: number;
   lastRunAt?: string;
@@ -93,8 +136,6 @@ export interface CrawlSchedule {
 export interface UpsertScheduleDto {
   cron: string;
   timezone?: string;
-  jobType?: CrawlJobType;
-  maxItems?: number;
   crawlDelayMs?: number;
   maxScrolls?: number;
   enabled?: boolean;
@@ -105,6 +146,7 @@ export interface CrawlJobStats {
   created?: number;
   updated?: number;
   skipped?: number;
+  resource?: JobResourceStats;
 }
 
 /** One persisted debug breadcrumb (mirror of backend CrawlDebugStep). */
@@ -120,7 +162,6 @@ export interface CrawlDebugStep {
 export interface CrawlJob {
   id: number;
   target: CrawlTarget;
-  type: CrawlJobType;
   status: CrawlJobStatus;
   stats?: CrawlJobStats;
   /** Step-by-step trace with screenshots; present only for debug-mode runs. */
@@ -137,7 +178,5 @@ export interface CrawlJobsResponse {
 }
 
 export interface CreateJobDto {
-  type?: CrawlJobType;
-  maxItems?: number;
   params?: Record<string, unknown>;
 }

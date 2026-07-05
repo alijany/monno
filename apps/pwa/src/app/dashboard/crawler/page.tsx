@@ -9,6 +9,7 @@ import { Button } from '@/ui/atoms';
 import { useCrawlTargets } from './crawler.api';
 import { BrowserStatus } from './crawler.component.browser-status';
 import { JobList } from './crawler.component.job-list';
+import { MetricsPanel } from './crawler.component.metrics-panel';
 import { TargetCard } from './crawler.component.target-card';
 
 export default function CrawlerPage() {
@@ -48,6 +49,8 @@ export default function CrawlerPage() {
                 <TargetCard key={target.id} target={target} onRefresh={refresh} />
               ))}
             </DataView>
+
+            <MetricsPanel />
 
             <div className="p-4 rounded-2xl bg-white flex flex-col gap-3">
               <div className="font-semibold text-slate-600 text-sm">

@@ -37,8 +37,6 @@ export class CrawlScheduleController {
       enabled: schedule.enabled,
       cron: schedule.cron,
       timezone: schedule.timezone,
-      jobType: schedule.jobType,
-      maxItems: schedule.maxItems,
       crawlDelayMs: schedule.crawlDelayMs,
       maxScrolls: schedule.maxScrolls,
       lastRunAt: schedule.lastRunAt,

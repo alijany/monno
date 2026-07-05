@@ -18,6 +18,7 @@ import {
   CrawlSchedule,
   CrawlTarget,
   CreateJobDto,
+  MetricsSnapshot,
   ProviderMetadata,
   UpsertScheduleDto,
 } from './crawler.types';
@@ -37,6 +38,15 @@ export function useCrawlerProviders() {
 export function useBrowserStatus() {
   const swr = useSWR<BrowserHealth>('/crawler/targets/browser', fetcher, {
     refreshInterval: 30_000,
+  });
+  return useSwrHelper(swr);
+}
+
+// --- resource metrics (capacity model) --------------------------------
+
+export function useCrawlerMetrics() {
+  const swr = useSWR<MetricsSnapshot>('/crawler/metrics', fetcher, {
+    refreshInterval: 5_000,
   });
   return useSwrHelper(swr);
 }
@@ -78,6 +88,15 @@ export function useLogoutTarget(targetId: number) {
 export function useReconcileSession(targetId: number) {
   const swr = useSWRMutation(
     `/crawler/targets/${targetId}/auth/reconcile`,
+    postFetcher<undefined, AuthView>,
+  );
+  return useSwrMutationHelper(swr);
+}
+
+/** Hard-reset the persisted browser profile (destroys Camoufox profile/cookies). */
+export function useResetSession(targetId: number) {
+  const swr = useSWRMutation(
+    `/crawler/targets/${targetId}/auth/reset`,
     postFetcher<undefined, AuthView>,
   );
   return useSwrMutationHelper(swr);
