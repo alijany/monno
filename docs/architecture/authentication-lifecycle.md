@@ -1,8 +1,8 @@
 # Authentication Lifecycle
 
-Some targets (e.g. Divar) require a logged-in session before crawling. Login is **OTP-based
-and interactive**: a human starts it, the target sends a one-time code to a phone, and the
-human enters that code back in the dashboard. The platform models this as a per-target state
+Some target sites require a logged-in session before crawling. Login is **OTP-based and
+interactive**: a human starts it, the target sends a one-time code to a phone, and the human
+enters that code back in the dashboard. The platform models this as a per-target state
 machine.
 
 ## State machine
@@ -29,9 +29,7 @@ tokens), `expiresAt`, `lastError`.
 | Piece | Where | Role |
 |---|---|---|
 | `CrawlSessionService` | `sessions/crawl-session.service.ts` | Owns transitions; persists state; delegates the actual auth work |
-| `CrawlerAuthProvider` | `providers/crawler-auth.interface.ts` | Site-specific auth strategy |
-| `MockAuthProvider` | `providers/mock/` | Works; "sends" a code, accepts any 4–6 digit code |
-| `DivarAuthProvider` | `providers/divar/` | Scaffold over `BrowserGateway`; throws `NotImplemented` |
+| `CrawlerAuthProvider` | `providers/crawler-auth.interface.ts` | Site-specific auth strategy (implemented by your domain module) |
 | OTP modal | `apps/pwa/.../crawler.component.otp-login-modal.tsx` | Two-step UI: phone → code |
 
 ## HTTP contract (admin-guarded)
@@ -46,14 +44,6 @@ tokens), `expiresAt`, `lastError`.
 > **Security:** the controller never returns `sessionData`. Only the sanitized `AuthView`
 > (`toAuthView`) leaves the server.
 
-## Intended Divar flow (future)
-
-`DivarAuthProvider` is wired with the `BrowserGateway`. When implemented:
-
-1. `startLogin`: open a tab → navigate to login → type phone → submit (Divar SMSes a code).
-   Return the tab id as `challengeRef`.
-2. `submitOtp`: reuse the tab → type the OTP → verify → `exportCookies` as `sessionData`.
-3. `checkSession`: re-validate stored cookies; `logout`: clear them.
-
 See [browser-gateway-camofox.md](../developer/browser-gateway-camofox.md) and
-[authentication-providers.md](../developer/authentication-providers.md).
+[authentication-providers.md](../developer/authentication-providers.md) for how to implement
+a `CrawlerAuthProvider` against a real site.

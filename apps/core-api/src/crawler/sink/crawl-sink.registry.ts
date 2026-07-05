@@ -3,8 +3,8 @@ import { CrawlResultSink } from './crawl-sink.interface';
 
 /**
  * Lookup of {@link CrawlResultSink}s by `siteKey`. Domain modules register a
- * sink for each site they own (e.g. the real-estate module registers the same
- * advertisement sink for `mock` and `divar`).
+ * sink for each site they own (typically the same sink instance for every
+ * `siteKey` in that domain).
  *
  * Mirrors {@link CrawlerProviderRegistry}: registration is explicit (called from
  * a domain module's bootstrap) so the engine never imports domain code.

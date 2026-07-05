@@ -36,13 +36,6 @@ export enum CrawlJobType {
   SINGLE_AD = 'single_ad',
 }
 
-export enum RealEstateCategory {
-  SALE = 'sale',
-  RENT = 'rent',
-  MORTGAGE = 'mortgage',
-  UNKNOWN = 'unknown',
-}
-
 export interface CrawlTarget {
   id: number;
   siteKey: string;
@@ -114,12 +107,24 @@ export interface CrawlJobStats {
   skipped?: number;
 }
 
+/** One persisted debug breadcrumb (mirror of backend CrawlDebugStep). */
+export interface CrawlDebugStep {
+  name: string;
+  at: string;
+  info?: string;
+  url?: string;
+  level?: 'info' | 'warn' | 'error';
+  screenshotUrl?: string;
+}
+
 export interface CrawlJob {
   id: number;
   target: CrawlTarget;
   type: CrawlJobType;
   status: CrawlJobStatus;
   stats?: CrawlJobStats;
+  /** Step-by-step trace with screenshots; present only for debug-mode runs. */
+  debug?: CrawlDebugStep[];
   error?: string;
   startedAt?: string;
   finishedAt?: string;
@@ -135,47 +140,4 @@ export interface CreateJobDto {
   type?: CrawlJobType;
   maxItems?: number;
   params?: Record<string, unknown>;
-}
-
-export interface Advertisement {
-  id: number;
-  target: CrawlTarget;
-  externalId: string;
-  sourceUrl?: string;
-  title?: string;
-  description?: string;
-  category: RealEstateCategory;
-  totalPrice?: number;
-  deposit?: number;
-  rent?: number;
-  pricePerMeter?: number;
-  area?: number;
-  rooms?: number;
-  yearBuilt?: number;
-  floor?: number;
-  province?: string;
-  city?: string;
-  district?: string;
-  images?: string[];
-  attributes?: Record<string, unknown>;
-  postedAt?: string;
-  crawledAt?: string;
-}
-
-export interface AdvertisementsResponse {
-  items: Advertisement[];
-  meta: { page: number; limit: number; total: number; pageCount: number };
-}
-
-export interface AdvertisementFilters {
-  page?: number;
-  limit?: number;
-  targetId?: number;
-  category?: RealEstateCategory;
-  city?: string;
-  district?: string;
-  rooms?: number;
-  minPrice?: number;
-  maxPrice?: number;
-  q?: string;
 }

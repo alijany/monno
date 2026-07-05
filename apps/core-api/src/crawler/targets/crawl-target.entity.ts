@@ -3,12 +3,12 @@ import { BaseEntity } from 'src/libs/orm/orm.entity.base';
 import { CrawlTargetStatus, TargetAccessibility } from '../crawler.constants';
 
 /**
- * A registered website the platform can crawl. One row per site (e.g. Divar).
+ * A registered website the platform can crawl. One row per site.
  * `siteKey` links the target to its {@link CrawlerProvider} implementation.
  */
 @Entity()
 export class CrawlTargetEntity extends BaseEntity {
-  /** Provider key, e.g. 'divar' | 'mock'. Matches the registry. */
+  /** Provider key, matching a registered `CrawlerProvider.metadata.siteKey`. */
   @Property()
   @Unique()
   siteKey: string;
@@ -19,7 +19,7 @@ export class CrawlTargetEntity extends BaseEntity {
   @Property()
   baseUrl: string;
 
-  /** Default entry path/url to crawl (e.g. the Gilan real-estate listing). */
+  /** Default entry path/url to crawl. */
   @Property({ nullable: true })
   startPath?: string;
 

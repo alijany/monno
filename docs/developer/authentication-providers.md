@@ -35,17 +35,39 @@ interface CrawlerAuthProvider {
   `LOGIN_REQUIRED`). **`logout`** should best-effort revoke server-side, then the service
   clears local state.
 
-## Reference implementations
+## A browser-driven implementation, sketched
 
-- **`MockAuthProvider`** — fully working. `startLogin` returns a challenge; `submitOtp`
-  accepts any 4–6 digit code and returns a fake session. Use it as the template.
-- **`DivarAuthProvider`** — scaffold over the `BrowserGateway`. Intended flow:
-  `startLogin` → open tab, navigate to login, type phone, submit (site SMSes a code), return
-  the tab id; `submitOtp` → type code, verify, `exportCookies` as the session. Methods throw
-  `NotImplemented` until a live browser is available.
+For a site whose login lives behind a real browser (via `BrowserGateway`):
+
+```ts
+@Injectable()
+export class AcmeAuthProvider implements CrawlerAuthProvider {
+  constructor(@Inject(BROWSER_GATEWAY) private readonly browser: BrowserGateway) {}
+
+  async startLogin({ sessionId, phone }: StartLoginInput): Promise<AuthChallenge> {
+    const tab = await this.browser.createTab({ sessionId, url: 'https://acme.example/login' });
+    // navigate to login, type phone, submit — the site SMSes a code
+    return { challengeRef: tab.id };
+  }
+
+  async submitOtp({ sessionId, otp, challengeRef }: SubmitOtpInput): Promise<AuthResult> {
+    // reuse challengeRef as the tab id, type the OTP, verify
+    const cookies = await this.browser.exportCookies(sessionId); // see caveat below
+    return { status: CrawlerAuthStatus.LOGGED_IN, session: { cookies } };
+  }
+
+  async checkSession(): Promise<CrawlerAuthStatus> { /* re-validate stored cookies */ }
+  async logout(): Promise<void> { /* clear local/server state */ }
+}
+```
+
+> The shipped `CamofoxBrowserGateway.exportCookies()` throws — Camoufox persists
+> profiles/cookies server-side per `userId` rather than exposing an export endpoint. Real
+> session persistence should rely on `destroySession`/re-probing instead; see
+> [browser-gateway-camofox.md](./browser-gateway-camofox.md).
 
 ## Wiring
 
-Register the auth provider class in `crawler.module.ts` and return it from your
+Register the auth provider class in your domain module and return it from your
 `CrawlerProvider.getAuthProvider()`. The `CrawlSessionService` resolves it through the
 provider — you never call it directly from controllers.

@@ -91,8 +91,9 @@ services:
       - traefik.http.services.${PROJECT_NAME}-pwa.loadbalancer.server.port=4000
 
   # Camoufox stealth-browser sidecar for the crawler (optional).
-  # Uncomment to enable real browser automation. The Mock crawler target works
-  # without it. The api reads CAMOFOX_BASE_URL=http://camofox:9377.
+  # Uncomment to enable real browser automation; only needed by crawler
+  # providers that drive a real browser. The api reads
+  # CAMOFOX_BASE_URL=http://camofox:9377.
   # See docs/developer/browser-gateway-camofox.md
   # camofox:
   #   container_name: ${PROJECT_NAME}-camofox

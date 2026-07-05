@@ -48,9 +48,10 @@ services:
     depends_on:
       - app
 
-  # Optional Camoufox stealth-browser sidecar for the crawler. The Mock target
-  # works without it; uncomment + set CAMOFOX_BASE_URL=http://camofox:9377 to do
-  # real browser automation. See docs/developer/browser-gateway-camofox.md
+  # Optional Camoufox stealth-browser sidecar for the crawler. Only needed by
+  # providers that drive a real browser; uncomment + set
+  # CAMOFOX_BASE_URL=http://camofox:9377 to do real browser automation.
+  # See docs/developer/browser-gateway-camofox.md
   camofox:
     image: ghcr.io/jo-inc/camofox-browser:latest
     env_file:

@@ -3,12 +3,10 @@
 import { Button } from '@/ui/atoms';
 import {
   IconCalendarClock,
-  IconExternalLink,
   IconLogin2,
   IconPlayerPlay,
   IconRefresh,
 } from '@tabler/icons-react';
-import Link from 'next/link';
 import { useState } from 'react';
 import { useReconcileSession, useTargetAuth } from './crawler.api';
 import { OtpLoginModal } from './crawler.component.otp-login-modal';
@@ -120,13 +118,6 @@ export function TargetCard({ target, onRefresh }: TargetCardProps) {
             {reconcile.isLoading ? 'در حال بررسی...' : 'بررسی نشست'}
           </Button>
         )}
-
-        <Link href={`/dashboard/crawler/ads?targetId=${target.id}`}>
-          <Button variant="ghost" size="sm">
-            <IconExternalLink className="size-4 ml-1" />
-            آگهی‌ها
-          </Button>
-        </Link>
       </div>
 
       {message && <div className="text-[11px] text-slate-500">{message}</div>}

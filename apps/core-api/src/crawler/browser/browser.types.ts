@@ -52,6 +52,14 @@ export interface CreateTabOptions {
   url?: string;
 }
 
+/** A captured page screenshot. `data` is base64-encoded image bytes. */
+export interface BrowserScreenshot {
+  /** Base64-encoded image bytes (no data: URI prefix). */
+  data: string;
+  /** e.g. `image/png`. */
+  mimeType: string;
+}
+
 /** An image found on a page (from the browser's image extraction). */
 export interface BrowserImage {
   src: string;

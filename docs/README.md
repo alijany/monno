@@ -1,22 +1,24 @@
 # Crawler Platform Documentation
 
-This directory documents the **AI-friendly crawling infrastructure** introduced as a
-foundation for a multi-site crawling platform. The first target is Divar real-estate
-(`https://divar.ir/s/gilan-province/real-estate`), but the architecture is site-agnostic.
+This directory documents the **AI-friendly crawling infrastructure** included in this
+boilerplate: a domain-agnostic engine for running scheduled or one-off crawl jobs against any
+number of target websites, with an admin dashboard, interactive OTP auth, and a step-by-step
+debug mode.
 
-> **Status: Phases 1–5 done.** The crawler is split into a generic **engine**
-> (`core-api/src/crawler/`) and a **real-estate** domain module (`core-api/src/real-estate/`)
-> that uses it. Live-validated end-to-end: the **Divar** crawler (close map → infinite scroll
-> → per-ad detail enrichment → normalize → persist), **session persistence/reconcile** (Phase
-> 4), and **cron scheduling** with full admin dashboard control (Phase 5). See [roadmap.md](./roadmap.md).
+> **Status.** The engine (`core-api/src/crawler/`) is complete and ships with **no concrete
+> site provider** — it's a foundation, not a worked example. Plug in your own domain module
+> (entity + `CrawlResultSink` + one or more `CrawlerProvider`s) to onboard a real site; see
+> [adding-a-website-integration.md](./developer/adding-a-website-integration.md). Everything
+> else — targets, sessions, the job queue/worker, scheduling, and **debug-mode screenshots** —
+> is live and dashboard-controlled today. See [roadmap.md](./roadmap.md).
 
 ## How the docs are organized
 
 ### Architecture
 - [overview.md](./architecture/overview.md) — components, module map, key abstractions
-- [crawler-lifecycle.md](./architecture/crawler-lifecycle.md) — target → job → provider → pipeline → store
+- [crawler-lifecycle.md](./architecture/crawler-lifecycle.md) — target → job → provider → sink, plus debug mode
 - [authentication-lifecycle.md](./architecture/authentication-lifecycle.md) — interactive OTP state machine
-- [data-flow.md](./architecture/data-flow.md) — raw → normalized → persisted → dashboard
+- [data-flow.md](./architecture/data-flow.md) — the raw → persisted seam a domain module implements
 - [scaling-strategy.md](./architecture/scaling-strategy.md) — queues, proxies, multi-site, multi-worker
 
 ### Developer guides
@@ -31,8 +33,11 @@ foundation for a multi-site crawling platform. The first target is Divar real-es
 
 ## TL;DR for the impatient
 
-- Generic engine: [`apps/core-api/src/crawler/`](../apps/core-api/src/crawler)
-- Real-estate domain (entity, providers, Divar): [`apps/core-api/src/real-estate/`](../apps/core-api/src/real-estate)
+- Engine: [`apps/core-api/src/crawler/`](../apps/core-api/src/crawler) — targets, auth
+  sessions, jobs/queue, scheduling, provider + sink registries, browser gateway.
 - Frontend dashboard: [`apps/pwa/src/app/dashboard/crawler/`](../apps/pwa/src/app/dashboard/crawler)
-- Both the **Mock** and **Divar** targets work end-to-end today (enqueue a job → see ads in
-  the dashboard). Divar drives a real Camoufox browser; Mock needs no browser.
+- No domain module ships by default — see
+  [adding-a-website-integration.md](./developer/adding-a-website-integration.md) to add one.
+- Run any job with `debug: true` in its params to get a step-by-step trace with screenshots,
+  inspectable from the dashboard's job list — see
+  [crawler-lifecycle.md](./architecture/crawler-lifecycle.md#debug-mode).

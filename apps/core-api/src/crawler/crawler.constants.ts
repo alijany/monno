@@ -2,9 +2,9 @@
  * Shared enums and constants for the crawler subsystem.
  *
  * These values are intentionally site-agnostic. A "target" is any external
- * website the platform can crawl (Divar being the first). Everything below is
- * referenced by entities, DTOs, providers and the dashboard so the lifecycle
- * stays consistent end-to-end.
+ * website the platform can crawl. Everything below is referenced by entities,
+ * DTOs, providers and the dashboard so the lifecycle stays consistent
+ * end-to-end.
  */
 
 /** Operational state of a registered crawl target. */
@@ -57,7 +57,7 @@ export enum CrawlJobType {
   FULL_SCAN = 'full_scan',
   /** Crawl only new/changed items since the last run. */
   INCREMENTAL = 'incremental',
-  /** Fetch a single advertisement by id/url. */
+  /** Fetch a single item by id/url. */
   SINGLE_AD = 'single_ad',
 }
 

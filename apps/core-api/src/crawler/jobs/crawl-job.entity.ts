@@ -12,6 +12,22 @@ export interface CrawlJobStats {
 }
 
 /**
+ * One persisted debug breadcrumb for a job (only populated when the job was
+ * run in debug mode). Screenshots are uploaded to object storage; only their
+ * public URL is kept here so the row stays small.
+ */
+export interface CrawlDebugStep {
+  name: string;
+  /** ISO timestamp. */
+  at: string;
+  info?: string;
+  url?: string;
+  level?: 'info' | 'warn' | 'error';
+  /** Public URL of the uploaded screenshot, if one was captured. */
+  screenshotUrl?: string;
+}
+
+/**
  * A single crawl run against a target. Created in PENDING, enqueued to Bull,
  * then progressed by the processor through RUNNING -> COMPLETED/FAILED.
  */
@@ -32,6 +48,10 @@ export class CrawlJobEntity extends BaseEntity {
 
   @Property({ type: 'json', nullable: true })
   stats?: CrawlJobStats;
+
+  /** Step-by-step debug trace (info + screenshot URLs). Set only in debug mode. */
+  @Property({ type: 'json', nullable: true })
+  debug?: CrawlDebugStep[];
 
   @Property({ type: 'text', nullable: true })
   error?: string;

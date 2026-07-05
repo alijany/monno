@@ -1,12 +1,34 @@
 import { CrawlJobType } from '../crawler.constants';
+import { BrowserScreenshot } from '../browser/browser.types';
 import { AuthSessionData, CrawlerAuthProvider } from './crawler-auth.interface';
+
+/**
+ * A debug breadcrumb a provider emits while crawling (only when `ctx.debug`).
+ * The engine timestamps it, uploads any attached screenshot to object
+ * storage, and persists the result onto the job — so providers stay
+ * storage/DB-free.
+ */
+export interface CrawlDebugInput {
+  /** Short step name, e.g. `warm:search` or `captcha:detected`. */
+  name: string;
+  /** Human-readable detail for the step. */
+  info?: string;
+  /** Page URL at the moment of the step, if known. */
+  url?: string;
+  level?: 'info' | 'warn' | 'error';
+  /** Optional captured screenshot to persist alongside the step. */
+  screenshot?: BrowserScreenshot;
+}
+
+/** Port a provider calls to record a debug step (wired by the engine). */
+export type RecordStepFn = (step: CrawlDebugInput) => Promise<void>;
 
 /**
  * A single raw record emitted by a provider's `crawl()`. The engine is
  * domain-agnostic: it only knows that an item has a stable `externalId`
  * (so `(target, externalId)` can be used as an upsert key) and an opaque
  * `data` bag. The target's {@link CrawlResultSink} interprets `data` into a
- * domain entity (e.g. a real-estate advertisement).
+ * domain entity (e.g. a product listing, a search result).
  */
 export interface RawCrawlItem {
   externalId: string;
@@ -29,6 +51,13 @@ export interface CrawlContext {
   session?: AuthSessionData;
   /** Soft cap so mock/real runs stay bounded. */
   maxItems?: number;
+  /** When true, the provider should emit debug steps via {@link recordStep}. */
+  debug?: boolean;
+  /**
+   * Record a debug breadcrumb (step info + optional screenshot). No-op unless
+   * {@link debug} is set. The engine handles screenshot upload + persistence.
+   */
+  recordStep?: RecordStepFn;
 }
 
 export interface ProviderMetadata {

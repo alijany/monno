@@ -19,8 +19,8 @@ export interface CrawlSinkResult {
  * Domain seam between the generic crawl engine and a domain's persistence.
  *
  * The engine resolves a sink by `siteKey` and hands it the raw items a provider
- * produced; the sink normalizes and persists them into a domain store (e.g. the
- * real-estate module turns items into advertisements). This keeps the engine —
+ * produced; the sink normalizes and persists them into a domain store (e.g. a
+ * domain module turning items into product listings). This keeps the engine —
  * targets, sessions, jobs, queue, browser — free of any domain entity.
  *
  * Implementations register themselves with the {@link CrawlResultSinkRegistry}.

@@ -9,8 +9,8 @@ const ROSE = { bg: 'bg-rose-50', text: 'text-rose-700', dot: 'bg-rose-500' };
 const SLATE = { bg: 'bg-slate-50', text: 'text-slate-600', dot: 'bg-slate-400' };
 
 /**
- * Compact health indicator for the Camoufox browser backend. Real-browser
- * crawlers (e.g. Divar) need it; the Mock target does not.
+ * Compact health indicator for the Camoufox browser backend. Providers that
+ * drive a real browser need it; providers that don't need no browser at all.
  */
 export function BrowserStatus() {
   const { data, isLoading } = useBrowserStatus();

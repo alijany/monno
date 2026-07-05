@@ -6,13 +6,17 @@ End-to-end checklist for onboarding a new target site. Builds on
 
 ## Backend
 
-1. **Provider + auth.** Implement `CrawlerProvider` (and `CrawlerAuthProvider` if the site
-   needs login) in the relevant domain module (e.g. `real-estate/providers/<site>/`). Pick a
-   unique `siteKey`. Providers return generic `RawCrawlItem[]`.
-2. **Register.** Add them to the domain module's `providers`, then register the provider (and
-   a sink for its `siteKey`) in the domain's `*.registration.ts` — the engine never imports
-   provider code.
-3. **Seed a target.** Add a default in the domain's `*.bootstrap.service.ts` (idempotent —
+1. **Domain module (first time only).** If this is the first site you're onboarding, create a
+   domain module under `apps/core-api/src/<domain>/` with its own entity + `CrawlResultSink`
+   (see [data-flow.md](../architecture/data-flow.md)). It imports `CrawlerModule` and exports
+   nothing the engine needs.
+2. **Provider + auth.** Implement `CrawlerProvider` (and `CrawlerAuthProvider` if the site
+   needs login) under `<domain>/providers/<site>/`. Pick a unique `siteKey`. Providers return
+   generic `RawCrawlItem[]`.
+3. **Register.** Add them to the domain module's `providers`, then register the provider (and
+   a sink for its `siteKey`) in the domain's `<domain>.registration.ts` — the engine never
+   imports provider code.
+4. **Seed a target.** Add a default in the domain's `*.bootstrap.service.ts` (idempotent —
    keyed by `siteKey`) so the dashboard shows it out of the box:
 
    ```ts
@@ -26,20 +30,17 @@ End-to-end checklist for onboarding a new target site. Builds on
    }
    ```
 
-4. **Schema + sink.** If the site is real-estate, reuse `RealEstateAdvertisementEntity` and
-   the existing `RealEstateSink` (register it for your `siteKey`). For a different vertical,
-   create a **new domain module** with its own entity + `CrawlResultSink` (+ optional
-   `ExtractionPipeline`, see [extraction-pipelines.md](./extraction-pipelines.md)) rather than
-   overloading the table. New entities auto-migrate on startup (`MigrationService`).
+5. New entities auto-migrate on startup (`MigrationService` diffs entities against the schema
+   snapshot and runs the generated migration automatically in non-production environments).
 
 ## Frontend
 
 The dashboard is **data-driven** — it lists whatever targets the API returns, so a new
-target appears automatically with status pills, login (if `requiresAuth`), run, and an ads
-link. No per-site UI is required.
+target appears automatically with status pills, login (if `requiresAuth`), run (with a
+debug-mode toggle), and scheduling. No per-site UI is required.
 
-Only touch the frontend if the site needs bespoke config UI or a vertical-specific ad card
-(then extend `apps/pwa/src/app/dashboard/crawler/`).
+Only touch the frontend if the site needs bespoke config UI or a domain-specific results view
+(then add a route under `apps/pwa/src/app/dashboard/<domain>/`).
 
 ## Config
 
@@ -50,5 +51,7 @@ Only touch the frontend if the site needs bespoke config UI or a vertical-specif
 
 ## Verify
 
-`build` + `lint` both apps, start the API (target seeds + migrates), then exercise the flow:
-optional login → enqueue job → ads appear in `/dashboard/crawler/ads`.
+`lint` both apps (per the root `CLAUDE.md`, this also type-checks), start the API (target
+seeds + migrates), then exercise the flow: optional login → enqueue job → records appear via
+your domain's search endpoint. Try one run with the debug toggle on and confirm the trace
+shows up in the job list.

@@ -11,6 +11,8 @@ import { CrawlerProviderRegistry } from '../providers/crawler-provider.registry'
 import { CrawlResultSinkRegistry } from '../sink/crawl-sink.registry';
 import { CrawlSessionService } from '../sessions/crawl-session.service';
 import { CrawlTargetService } from '../targets/crawl-target.service';
+import { S3StorageService } from '../../storage/s3-storage.service';
+import { CrawlDebugRecorder } from './crawl-debug.recorder';
 import { CrawlJobStats } from './crawl-job.entity';
 import { CrawlJobPayload, CrawlJobService } from './crawl-job.service';
 
@@ -38,6 +40,7 @@ export class CrawlJobProcessor {
     private readonly sessionService: CrawlSessionService,
     private readonly registry: CrawlerProviderRegistry,
     private readonly sinks: CrawlResultSinkRegistry,
+    private readonly s3: S3StorageService,
   ) {}
 
   @Process()
@@ -68,6 +71,14 @@ export class CrawlJobProcessor {
 
     let stats: CrawlJobStats = { found: 0, created: 0, updated: 0, skipped: 0 };
 
+    // Debug mode (set via job params): record step-by-step breadcrumbs +
+    // screenshots so a run can be inspected from the dashboard. The recorder
+    // uploads screenshots to object storage and never throws.
+    const debug = !!crawlJob.params?.debug;
+    const recorder = debug
+      ? new CrawlDebugRecorder(this.s3, crawlJob.id, this.logger)
+      : undefined;
+
     try {
       const session = await this.sessionService.getOrCreate(target.id);
 
@@ -79,6 +90,8 @@ export class CrawlJobProcessor {
         params: crawlJob.params,
         session: session.sessionData,
         maxItems,
+        debug,
+        recordStep: recorder ? (step) => recorder.record(step) : undefined,
       });
 
       const result = await sink.consume(items, { target, job: crawlJob });
@@ -86,6 +99,7 @@ export class CrawlJobProcessor {
 
       crawlJob.status = CrawlJobStatus.COMPLETED;
       crawlJob.stats = stats;
+      if (recorder) crawlJob.debug = recorder.getSteps();
       crawlJob.finishedAt = new Date();
       await this.jobService.persistAndFlush(crawlJob);
 
@@ -98,6 +112,7 @@ export class CrawlJobProcessor {
       crawlJob.status = CrawlJobStatus.FAILED;
       crawlJob.error = message;
       crawlJob.stats = stats;
+      if (recorder) crawlJob.debug = recorder.getSteps();
       crawlJob.finishedAt = new Date();
       await this.jobService.persistAndFlush(crawlJob);
       await this.targetService.setStatus(

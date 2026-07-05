@@ -8,7 +8,6 @@ import { AuthModule } from './auth/auth.module';
 import { CrawlerModule } from './crawler/crawler.module';
 import { postgresModuleFactory } from './libs/orm/orm.provider.base';
 import { NotificationModule } from './notification/notification.module';
-import { RealEstateModule } from './real-estate/real-estate.module';
 import { RolesModule } from './roles/roles.module';
 import { S3StorageModule } from './storage/s3-storage.module';
 
@@ -44,7 +43,6 @@ import { S3StorageModule } from './storage/s3-storage.module';
     RolesModule,
     S3StorageModule,
     CrawlerModule,
-    RealEstateModule,
   ],
 })
 export class AppModule {}

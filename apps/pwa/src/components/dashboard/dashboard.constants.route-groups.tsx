@@ -1,6 +1,6 @@
 'use client';
 
-import { IconDashboard, IconList, IconNotification, IconSpider, IconUser, IconUsers } from "@tabler/icons-react";
+import { IconDashboard, IconNotification, IconSpider, IconUser, IconUsers } from "@tabler/icons-react";
 import { Role } from "../auth/auth.constants.roles";
 
 export interface RouteItem {
@@ -46,12 +46,6 @@ export const RouteItems = {
     roles: [Role.ADMIN],
     icon: <IconSpider className="size-5" />
   },
-  crawlerAds: {
-    href: "/dashboard/crawler/ads",
-    label: "آگهی‌های گردآوری‌شده",
-    roles: [Role.ADMIN],
-    icon: <IconList className="size-5" />
-  }
 };
 
 // Define routes with role requirements
@@ -60,7 +54,6 @@ export const routeGroups: RouteGroup[] = [
     label: "پیشخوان",
     routes: [
       RouteItems.crawler,
-      RouteItems.crawlerAds,
       RouteItems.users,
       RouteItems.profile,
       RouteItems.notifications,

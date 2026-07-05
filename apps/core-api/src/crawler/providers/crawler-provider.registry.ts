@@ -5,9 +5,9 @@ import { CrawlerProvider } from './crawler-provider.interface';
  * Central lookup of crawler providers by `siteKey`.
  *
  * The engine stays domain-agnostic: providers are registered explicitly by the
- * domain module that owns them (see the real-estate module's registration),
- * not imported here. To add a website: implement {@link CrawlerProvider} in a
- * domain module and call {@link register} during that module's bootstrap.
+ * domain module that owns them (see `<domain>.registration.ts`), not imported
+ * here. To add a website: implement {@link CrawlerProvider} in a domain
+ * module and call {@link register} during that module's bootstrap.
  */
 @Injectable()
 export class CrawlerProviderRegistry {

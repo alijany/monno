@@ -2,6 +2,7 @@ import {
   BrowserCookie,
   BrowserHealth,
   BrowserImage,
+  BrowserScreenshot,
   BrowserTab,
   CreateTabOptions,
   PageSnapshot,
@@ -30,6 +31,9 @@ export interface BrowserGateway {
 
   /** Accessibility snapshot with stable element refs. */
   snapshot(tabId: string): Promise<PageSnapshot>;
+
+  /** Capture a screenshot of the current page (base64 image bytes). */
+  screenshot(tabId: string): Promise<BrowserScreenshot>;
 
   /** Extract the images present on the current page. */
   listImages(tabId: string): Promise<BrowserImage[]>;

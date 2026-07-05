@@ -39,8 +39,8 @@ export interface AuthResult {
  * Implementations drive the interactive OTP state machine:
  *   LOGIN_REQUIRED --startLogin--> OTP_PENDING --submitOtp--> LOGGED_IN
  *
- * The mock implementation accepts any code; the Divar implementation is a
- * scaffold that will drive the browser gateway in a later phase.
+ * A simple implementation can accept a fixed/any code for local testing; a
+ * real one typically drives the browser gateway to complete the site's login.
  */
 export interface CrawlerAuthProvider {
   /** Begin a login. Conceptually triggers an OTP to the user's phone. */

@@ -1,38 +1,39 @@
 # Extending Extraction Pipelines
 
-The pipeline turns a provider's `RawAdvertisement` into a typed, persistable record. It is
-defined by a small generic interface so it can be composed and extended.
+Once a provider hands the engine `RawCrawlItem[]`, your `CrawlResultSink` decides how to turn
+`data`/`raw` into a typed, persistable record. For anything beyond a trivial field mapping,
+it helps to define a small pipeline interface rather than growing one giant method.
 
-## The interface
+## A minimal pipeline interface
 
 ```ts
 interface ExtractionPipeline<TOut> {
-  extract(raw: RawAdvertisement, ctx?: ExtractionContext): Promise<TOut> | TOut;
+  extract(raw: RawCrawlItem, ctx?: ExtractionContext): Promise<TOut> | TOut;
 }
 ```
 
-Today there's one implementation: **`NormalizationService`**
-(`pipeline/normalization.service.ts`) → `NormalizedAdvertisement`, used by
-`CrawlJobProcessor` before `AdvertisementService.upsert`.
+Implement one per domain (e.g. `NormalizationService implements ExtractionPipeline<NormalizedProduct>`)
+and call it from your sink before upserting.
 
-## What normalization does
+## What a normalization stage typically does
 
-- Persian/Arabic → ASCII digits via `normalizeNumbers` (`src/libs/utils/pipe.normalizeNumbers.ts`).
-- Pulls integers out of unit-suffixed strings (`"۱۲۰ متر"` → `120`) into typed columns.
-- Keeps the original `attributes` and stores the untouched source as `rawPayload` so records
-  can be re-normalized later without re-crawling.
+- Converts locale-specific digits/units into typed columns (e.g. Persian/Arabic digits via a
+  shared `normalizeNumbers`-style util, or `"$1,234"` → `1234`).
+- Pulls structured fields out of loosely-typed strings in `data`.
+- Keeps the original `data`/`raw` payload alongside the normalized fields so records can be
+  re-processed later without re-crawling.
 
 ## Adding a stage (recommended pattern)
 
-Compose stages in the processor rather than growing one giant method. For example, an AI
+Compose stages in the sink rather than growing one giant method. For example, an AI
 enrichment stage:
 
 ```ts
 @Injectable()
-export class AiEnrichmentService implements ExtractionPipeline<NormalizedAdvertisement> {
+export class AiEnrichmentService implements ExtractionPipeline<NormalizedProduct> {
   async extract(raw, ctx) {
     const base = this.normalization.extract(raw);
-    if (base.totalPrice == null /* or missing geo, etc. */) {
+    if (base.price == null /* or missing category, etc. */) {
       // call an LLM with raw.raw or a page snapshot to fill gaps
     }
     return base;
@@ -40,24 +41,22 @@ export class AiEnrichmentService implements ExtractionPipeline<NormalizedAdverti
 }
 ```
 
-Then swap which pipeline the processor injects, or chain them. Keep each stage:
+Then swap which pipeline the sink injects, or chain them. Keep each stage:
 - **pure-ish** (input → output, no hidden side effects),
 - **null-safe** (sources are messy), and
-- **idempotent** (re-running on stored `rawPayload` yields the same result).
+- **idempotent** (re-running on stored `raw` yields the same result).
 
-## Adding a new vertical (non-real-estate)
+## Multiple verticals
 
-The `RealEstateAdvertisementEntity` is intentionally specific. For another vertical:
-
-1. Add a sibling entity (e.g. `VehicleAdvertisementEntity`).
-2. Implement an `ExtractionPipeline<NormalizedVehicle>`.
-3. Add a service with its own `upsert`/`search`, and route the processor by target/provider.
-
-This keeps each vertical's schema clean instead of overloading one wide table.
+Each vertical should get its own entity + `ExtractionPipeline<T>` + sink rather than
+overloading one wide table — `RawCrawlItem.data` is intentionally untyped so different
+domains can shape it however they need.
 
 ## Future: AI-powered extraction
 
 The Camoufox gateway returns **accessibility snapshots** (small, ~90% smaller than HTML)
-with stable element refs — a strong input for an LLM extractor. A future provider could skip
-hand-written selectors entirely: snapshot → LLM → `RawAdvertisement`, then the existing
-normalization stage applies. See [the roadmap](../roadmap.md).
+with stable element refs — a strong input for an LLM extractor. A provider can skip
+hand-written selectors entirely: snapshot → LLM → `RawCrawlItem`, then your normalization
+stage applies. Debug-mode screenshots (see
+[crawler-lifecycle.md](../architecture/crawler-lifecycle.md#debug-mode)) are a useful input
+for the same kind of vision-based extraction or troubleshooting.

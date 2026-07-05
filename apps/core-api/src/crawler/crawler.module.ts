@@ -2,6 +2,7 @@ import { HttpModule } from '@nestjs/axios';
 import { BullModule } from '@nestjs/bull';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
+import { S3StorageModule } from '../storage/s3-storage.module';
 import { BROWSER_GATEWAY, CRAWL_JOBS_QUEUE } from './crawler.constants';
 import { CamofoxBrowserGateway } from './browser/camofox.browser.gateway';
 import { CrawlJobController } from './jobs/crawl-job.controller';
@@ -24,8 +25,8 @@ import { CrawlTargetService } from './targets/crawl-target.service';
  * job queue + worker, the browser gateway, and the provider/sink registries.
  *
  * It knows nothing about any specific site or domain entity. Domain modules
- * (e.g. {@link RealEstateModule}) import this module and register their
- * providers + sinks against the exported registries.
+ * import this module and register their providers + sinks against the
+ * exported registries.
  *
  * Extension points:
  *  - add a website   -> implement CrawlerProvider in a domain module + register
@@ -49,6 +50,8 @@ import { CrawlTargetService } from './targets/crawl-target.service';
       CrawlJobEntity,
       CrawlScheduleEntity,
     ]),
+    // Debug-mode screenshots are uploaded here (RustFS/S3).
+    S3StorageModule,
   ],
   controllers: [
     CrawlTargetController,

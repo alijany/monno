@@ -1,8 +1,8 @@
 'use client';
 
-import { Button, Input } from '@/ui/atoms';
+import { Button, Input, ToggleSwitch } from '@/ui/atoms';
 import { Modal } from '@/ui/atoms/ui.modal';
-import { IconPlayerPlay, IconX } from '@tabler/icons-react';
+import { IconBug, IconPlayerPlay, IconX } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 import { useEnqueueJob } from './crawler.api';
 import { CrawlJobType, CrawlTarget } from './crawler.types';
@@ -15,9 +15,9 @@ interface RunCrawlModalProps {
 }
 
 /**
- * Configure and start a one-off crawl job: job type, ad count, scroll depth and
- * the delay between actions. Maps to `POST /crawler/targets/:id/jobs`
- * ({ type, maxItems, params: { maxScrolls, crawlDelayMs } }).
+ * Configure and start a one-off crawl job: job type, item count, scroll depth
+ * and the delay between actions. Maps to `POST /crawler/targets/:id/jobs`
+ * ({ type, maxItems, params: { maxScrolls, crawlDelayMs, debug } }).
  */
 export function RunCrawlModal({
   target,
@@ -31,6 +31,7 @@ export function RunCrawlModal({
   const [maxItems, setMaxItems] = useState('12');
   const [maxScrolls, setMaxScrolls] = useState('25');
   const [crawlDelayMs, setCrawlDelayMs] = useState('');
+  const [debug, setDebug] = useState(false);
   const [hint, setHint] = useState<string | undefined>();
 
   useEffect(() => {
@@ -46,6 +47,7 @@ export function RunCrawlModal({
         params: {
           maxScrolls: Number(maxScrolls) || 25,
           ...(crawlDelayMs ? { crawlDelayMs: Number(crawlDelayMs) } : {}),
+          ...(debug ? { debug: true } : {}),
         },
       });
       setHint('کراول در صف اجرا قرار گرفت.');
@@ -83,7 +85,7 @@ export function RunCrawlModal({
             </select>
           </div>
           <Input
-            label="تعداد آگهی"
+            label="تعداد آیتم"
             type="number"
             value={maxItems}
             onChange={(e) => setMaxItems(e.target.value)}
@@ -109,9 +111,22 @@ export function RunCrawlModal({
         </div>
 
         <div className="text-[11px] text-slate-400 leading-5">
-          تعداد آگهی، حداکثر تعداد آگهی برای جمع‌آوری است. عمق اسکرول، سقف
-          اسکرول‌ها برای بارگذاری آگهی‌های بیشتر را تعیین می‌کند. تأخیر بین
-          اقدامات، فاصلهٔ زمانی بین واکشی هر آگهی است.
+          تعداد آیتم، حداکثر تعداد آیتم برای جمع‌آوری است. عمق اسکرول، سقف
+          اسکرول‌ها برای بارگذاری آیتم‌های بیشتر را تعیین می‌کند. تأخیر بین
+          اقدامات، فاصلهٔ زمانی بین واکشی هر آیتم است.
+        </div>
+
+        <div className="flex items-start justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5">
+          <div className="flex flex-col">
+            <span className="flex items-center gap-1.5 font-medium text-slate-700">
+              <IconBug className="size-4" />
+              حالت اشکال‌زدایی
+            </span>
+            <span className="mt-0.5 text-[11px] text-slate-400">
+              ثبت گام‌به‌گام مراحل کراول همراه با اسکرین‌شات (برای بررسی بلاک‌شدن).
+            </span>
+          </div>
+          <ToggleSwitch checked={debug} onChange={setDebug} aria-label="debug" />
         </div>
 
         <Button onClick={run} disabled={enqueue.isLoading || !maxItems}>

@@ -1,14 +1,14 @@
 # Adding a Crawler (Provider)
 
-A "crawler" is a `CrawlerProvider` implementation for one site. Providers live in a **domain
-module** (e.g. `real-estate`), not in the generic engine. This guide adds a provider to an
-**existing** domain. (A brand-new website end-to-end — target seed, dashboard, env — is in
-[adding-a-website-integration.md](./adding-a-website-integration.md); a non-real-estate
-*vertical* additionally needs its own entity + `CrawlResultSink`.)
+A "crawler" is a `CrawlerProvider` implementation for one site. Providers live in **your
+domain module**, not in the generic engine. This guide adds a provider to an **existing**
+domain. (A brand-new website end-to-end — target seed, dashboard, env — is in
+[adding-a-website-integration.md](./adding-a-website-integration.md); a brand-new *vertical*
+additionally needs its own entity + `CrawlResultSink`.)
 
 ## 1. Implement `CrawlerProvider`
 
-Create `apps/core-api/src/real-estate/providers/<site>/<site>.crawler.provider.ts`:
+Create `apps/core-api/src/<domain>/providers/<site>/<site>.crawler.provider.ts`:
 
 ```ts
 @Injectable()
@@ -32,8 +32,8 @@ export class AcmeCrawlerProvider implements CrawlerProvider {
   async crawl(ctx: CrawlContext): Promise<RawCrawlItem[]> {
     // 1. (if requiresAuth) use ctx.session
     // 2. fetch/snapshot listing pages from ctx.baseUrl, up to ctx.maxItems
-    // 3. map each listing to a RawCrawlItem (stable externalId + a `data` bag)
-    //    real-estate providers use toRawAdvertisement({ externalId, fields, ... })
+    // 3. (optional) leave debug breadcrumbs — see "Debug mode" below
+    // 4. map each item to a RawCrawlItem (stable externalId + a `data` bag)
     return [];
   }
 }
@@ -42,42 +42,64 @@ export class AcmeCrawlerProvider implements CrawlerProvider {
 **Rules of thumb**
 - Keep providers free of NestJS HTTP/DB concerns — in, a `CrawlContext`; out,
   `RawCrawlItem[]`.
-- `externalId` must be stable per listing (it's half the upsert key).
-- Put loose values in `data` (for real-estate, inside `fields.attributes`); the sink's
-  normalization step parses them. Keep the source payload in `raw`.
+- `externalId` must be stable per item (it's half the upsert key).
+- Put loose values in `data`; your sink's normalization step parses them. Keep the source
+  payload in `raw`.
 - Honor `ctx.maxItems` and any politeness config.
-
-Use `providers/mock/mock.crawler.provider.ts` (simple) or `providers/divar/` (real browser,
-close map → infinite scroll → detail enrichment) as references.
 
 ## 2. Add an auth provider (if `requiresAuth`)
 
 See [authentication-providers.md](./authentication-providers.md). If the site needs no
 login, set `requiresAuth: false`.
 
-## 3. Register it
+## 3. Debug mode (optional but recommended)
 
-Providers are registered with the engine by the domain module, not imported by the engine.
-Add the class to the domain module `providers`, then register it in
-`real-estate.registration.ts` (which runs on `onModuleInit`):
+If a provider drives a real browser (or does anything worth inspecting step-by-step), call
+`ctx.recordStep?.()` at meaningful points — it's a no-op unless the job runs with
+`debug: true`:
 
 ```ts
-for (const provider of [this.mock, this.divar, this.acme]) {
+async crawl(ctx: CrawlContext): Promise<RawCrawlItem[]> {
+  await ctx.recordStep?.({ name: 'open:listing', url: ctx.baseUrl });
+
+  const tab = await this.browser.createTab({ sessionId: `target-${ctx.targetId}`, url: ctx.baseUrl });
+  // ... navigate, click, scroll ...
+
+  if (looksBlocked) {
+    const screenshot = await this.browser.screenshot(tab.id);
+    await ctx.recordStep?.({ name: 'blocked', level: 'warn', screenshot });
+  }
+
+  return items;
+}
+```
+
+The engine (not the provider) uploads screenshots and persists the trace — see
+[crawler-lifecycle.md](../architecture/crawler-lifecycle.md#debug-mode).
+
+## 4. Register it
+
+Providers are registered with the engine by the domain module, not imported by the engine.
+Add the class to the domain module's `providers`, then register it in your
+`<domain>.registration.ts` (which runs on `onModuleInit`):
+
+```ts
+for (const provider of [this.acme /* , ... */]) {
   this.providers.register(provider);
   this.sinks.register(provider.metadata.siteKey, this.sink); // reuse the domain sink
 }
 ```
 
 If your provider feeds a **different** domain, register its own `CrawlResultSink` for that
-site key instead of the real-estate sink.
+site key instead.
 
-## 4. Create a target row
+## 5. Create a target row
 
 Either add it to the domain's `*.bootstrap.service.ts` defaults or `POST /crawler/targets`
 with a `siteKey` matching `metadata.siteKey`.
 
-## 5. Verify
+## 6. Verify
 
 `pnpm --filter core-api build && pnpm --filter core-api lint`, start the API, enqueue a job
-(`POST /crawler/targets/:id/jobs`) and confirm records appear (real-estate:
-`GET /real-estate/advertisements`).
+(`POST /crawler/targets/:id/jobs`) and confirm records appear via your domain's search
+endpoint. Re-run with `params: { debug: true }` and confirm the job's `debug` trace populates.

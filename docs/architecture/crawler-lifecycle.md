@@ -1,13 +1,12 @@
 # Crawler Lifecycle
 
-The journey of a crawl from "press run" to "ads in the dashboard".
+The journey of a crawl from "press run" to persisted records in the dashboard.
 
 ## 1. Target registration
 
 A **target** is a registered website (`CrawlTargetEntity`). Targets are seeded on startup by
-`CrawlerBootstrapService` (Mock + Divar) and can also be created via
-`POST /crawler/targets`. Each target carries a `siteKey` that links it to a
-`CrawlerProvider` in the registry.
+a domain module's `*.bootstrap.service.ts` and can also be created via `POST /crawler/targets`.
+Each target carries a `siteKey` that links it to a `CrawlerProvider` in the registry.
 
 Target status (`CrawlTargetStatus`): `READY · RUNNING · ERROR · NOT_CONFIGURED`
 Reachability (`TargetAccessibility`): `ONLINE · OFFLINE · UNKNOWN`
@@ -16,7 +15,6 @@ Reachability (`TargetAccessibility`): `ONLINE · OFFLINE · UNKNOWN`
 
 If `target.requiresAuth` is true, an operator must establish a session first via the
 interactive OTP flow — see [authentication-lifecycle.md](./authentication-lifecycle.md).
-The Mock target needs no auth; the Divar target does.
 
 ## 3. Job creation & enqueue
 
@@ -40,13 +38,10 @@ flowchart TD
     A([RUNNING]) --> B[Resolve provider\nCrawlerProviderRegistry.get\(target.siteKey\)]
     B --> C[Load stored session]
     C --> D[provider.crawl\(ctx\)]
-    D --> E{For each raw ad}
-    E --> F[NormalizationService.extract\(raw\)\n→ NormalizedAdvertisement]
-    F --> G[AdvertisementService.upsert\(target, job\)\n→ update stats]
-    G --> E
-    E -->|done| H{Result}
-    H -->|success| I([COMPLETED\nstats persisted])
-    H -->|error| J([FAILED\nerror persisted])
+    D --> E[sink.consume\(items\)\n→ update stats]
+    E --> F{Result}
+    F -->|success| G([COMPLETED\nstats + debug trace persisted])
+    F -->|error| H([FAILED\nerror + debug trace persisted])
 ```
 
 On success the target is set back to `READY` and `lastCrawledAt` is stamped. On failure the
@@ -54,11 +49,38 @@ target goes to `ERROR` with `lastError`.
 
 ## 5. Storage & display
 
-Normalized ads are upserted into `RealEstateAdvertisementEntity`, keyed by
-`(target, externalId)` so re-crawls update rather than duplicate. They surface in the
-dashboard at `/dashboard/crawler/ads` via `GET /crawler/advertisements` (filter/search/paginate).
+The resolved `CrawlResultSink` interprets each `RawCrawlItem.data` and persists it into
+whatever entity the domain module owns, keyed by `(target, externalId)` so re-crawls update
+rather than duplicate. See [data-flow.md](./data-flow.md) for the raw → persisted seam.
 
-## Sequence (mock, happy path)
+## Debug mode
+
+Any job can be run with a step-by-step trace instead of (or alongside) its normal output —
+useful for seeing exactly where a crawl got blocked, captcha'd, or stuck.
+
+1. **Enable it** by passing `debug: true` inside the job's `params` when enqueuing
+   (`POST /crawler/targets/:id/jobs`, or the "حالت اشکال‌زدایی" toggle in the dashboard's run
+   modal).
+2. The processor checks `crawlJob.params?.debug` and, if set, constructs a
+   `CrawlDebugRecorder` (`crawler/jobs/crawl-debug.recorder.ts`) and passes `debug: true` +
+   `recordStep` on the `CrawlContext` handed to `provider.crawl()`.
+3. Inside `crawl()`, a provider calls `ctx.recordStep?.({ name, info?, url?, screenshot? })`
+   at any point worth capturing. `screenshot` comes from `BrowserGateway.screenshot(tabId)`
+   (base64 PNG) when the provider drives a real browser.
+4. The recorder uploads each screenshot to object storage
+   (`crawler-debug/job-<id>/<n>-<ts>.png`) and buffers `{ name, at, info, url, level,
+   screenshotUrl }` steps. It **never throws** — a broken upload can't fail the crawl it's
+   observing.
+5. On both the success and failure path, the processor sets `crawlJob.debug = recorder.getSteps()`
+   before persisting the job.
+6. The dashboard's job list flags jobs that have a debug trace (bug icon); clicking one opens
+   `JobDebugModal`, which fetches `GET /crawler/jobs/:id` and renders each step with its
+   screenshot.
+
+Debug mode is entirely additive: a provider that never calls `recordStep` behaves exactly as
+before, and `debug`/`recordStep` are optional on `CrawlContext`.
+
+## Sequence (happy path, debug mode on)
 
 ```mermaid
 sequenceDiagram
@@ -67,18 +89,21 @@ sequenceDiagram
     participant B as Bull
     participant P as Processor
     participant Pr as Provider
+    participant S3 as Object storage
     participant DB as DB
 
-    D->>A: POST /targets/:id/jobs
+    D->>A: POST /targets/:id/jobs { params: { debug: true } }
     A->>B: create + enqueue
     A-->>D: QUEUED
     B->>P: job
-    P->>Pr: crawl(ctx)
+    P->>Pr: crawl(ctx) with recordStep
+    Pr->>P: recordStep({ name, screenshot })
+    P->>S3: upload screenshot
     Pr-->>P: raw[]
-    P->>DB: normalize + upsert
+    P->>DB: sink.consume + persist debug trace
     P->>DB: COMPLETED
-    D->>A: GET /crawler/advertisements
+    D->>A: GET /crawler/jobs/:id
     A->>DB: query
-    DB-->>A: results
-    A-->>D: items
+    DB-->>A: job + debug steps
+    A-->>D: steps + screenshot URLs
 ```

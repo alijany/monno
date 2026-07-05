@@ -149,3 +149,12 @@ export function useCrawlJobs(targetId?: number) {
   const swr = useSWR<CrawlJobsResponse>(`/crawler/jobs${query}`, fetcher);
   return useSwrHelper(swr);
 }
+
+/** Single job with its full debug trace (GET /crawler/jobs/:id). */
+export function useCrawlJob(jobId?: number) {
+  const swr = useSWR<CrawlJob>(
+    jobId ? `/crawler/jobs/${jobId}` : null,
+    fetcher,
+  );
+  return useSwrHelper(swr);
+}

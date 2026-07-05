@@ -9,6 +9,7 @@ import {
   BrowserCookie,
   BrowserHealth,
   BrowserImage,
+  BrowserScreenshot,
   BrowserTab,
   CreateTabOptions,
   PageSnapshot,
@@ -136,6 +137,24 @@ export class CamofoxBrowserGateway implements BrowserGateway {
       text: data.snapshot ?? '',
       refsCount: data.refsCount,
       raw: data,
+    };
+  }
+
+  async screenshot(tabId: string): Promise<BrowserScreenshot> {
+    // GET /tabs/:id/screenshot?userId= returns the raw PNG bytes (image/png),
+    // not JSON — read it as binary and base64-encode for transport/storage.
+    const data = await this.request<ArrayBuffer>(
+      'screenshot',
+      'get',
+      `/tabs/${tabId}/screenshot`,
+      {
+        query: { userId: this.userIdFor(tabId) },
+        responseType: 'arraybuffer',
+      },
+    );
+    return {
+      data: Buffer.from(data).toString('base64'),
+      mimeType: 'image/png',
     };
   }
 
@@ -270,6 +289,7 @@ export class CamofoxBrowserGateway implements BrowserGateway {
       auth?: boolean;
       timeout?: number;
       retries?: number;
+      responseType?: 'json' | 'arraybuffer';
     } = {},
   ): Promise<T> {
     if (!this.baseUrl) {
@@ -286,6 +306,7 @@ export class CamofoxBrowserGateway implements BrowserGateway {
       params: opts.query,
       timeout: opts.timeout ?? this.timeoutMs,
       headers: opts.auth ? this.authHeaders : undefined,
+      responseType: opts.responseType ?? 'json',
     };
 
     const retries = opts.retries ?? this.maxRetries;

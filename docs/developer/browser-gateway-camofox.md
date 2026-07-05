@@ -7,8 +7,9 @@ sidecar.
 
 > **Status:** validated (Phase 2). `CamofoxBrowserGateway` has been exercised against a live
 > camofox-browser **v1.11.x** sidecar — the request/response mapping, bearer auth, health
-> wiring, and retry/timeout handling below reflect the real API. The Mock provider never
-> touches the browser, so the platform still runs without Camoufox.
+> wiring, and retry/timeout handling below reflect the real API. Providers that don't need a
+> browser (e.g. one that hits a JSON API directly) never touch this gateway, so the platform
+> still runs without Camoufox configured.
 
 ## What is Camoufox?
 
@@ -50,6 +51,7 @@ interface BrowserGateway {
   createTab(opts: { sessionId; url? }): Promise<BrowserTab>;
   navigate(tabId, url): Promise<void>;
   snapshot(tabId): Promise<PageSnapshot>;      // accessibility text + refs
+  screenshot(tabId): Promise<BrowserScreenshot>; // base64 PNG, used by debug mode
   click(tabId, ref): Promise<void>;
   type(tabId, ref, text): Promise<void>;
   importCookies(sessionId, cookies): Promise<void>;
@@ -73,6 +75,7 @@ cleared in `closeTab`) and injects `userId` on each call.
 | `createTab` | `POST /tabs` `{ userId, sessionKey, url }` | returns `{ tabId, url }` (mapped to `BrowserTab.id`) |
 | `navigate` | `POST /tabs/:id/navigate` `{ userId, url }` | |
 | `snapshot` | `GET /tabs/:id/snapshot?userId=` | returns `{ url, snapshot, refsCount }`; `snapshot` is **text** |
+| `screenshot` | `GET /tabs/:id/screenshot?userId=` | returns raw PNG bytes (not JSON); gateway reads them as `arraybuffer` and base64-encodes for [debug mode](../architecture/crawler-lifecycle.md#debug-mode) |
 | `click` | `POST /tabs/:id/click` `{ userId, ref }` | |
 | `type` | `POST /tabs/:id/type` `{ userId, ref, text }` | |
 | `importCookies` | `POST /sessions/:userId/cookies` | **bearer** auth (`Authorization: Bearer $CAMOFOX_API_KEY`) |
