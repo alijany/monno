@@ -123,11 +123,20 @@ full checklist.
    `GET /crawler/metrics` and the dashboard's live gauges — see
    [scaling-strategy.md](./scaling-strategy.md#resource-metrics--capacity-model).
 
+8. **`CheerioCrawlerProvider`** (`crawler/providers/cheerio/cheerio-crawler.provider.ts`)
+   An optional abstract base for public, SSR-rendered sites — a lightweight alternative to a
+   `BrowserGateway`-driven provider. Handles HTTP fetch (with retry/backoff), pagination, and
+   debug-step recording generically; a subclass only implements selector-based parsing. See
+   [cheerio-crawler-provider.md](../developer/cheerio-crawler-provider.md).
+
 ## Why this shape
 
 - **Engine vs domain.** The engine never imports domain code; domain modules register
   providers + sinks against the engine's registries (`*.registration.ts`). Onboarding a new
   vertical is a new module + entity + sink — no engine changes.
+- **Two provider styles, one engine.** A provider can drive a real browser
+  (`BrowserGateway`/Camoufox) or fetch plain HTML (`CheerioCrawlerProvider`) — the engine
+  doesn't care which; both return the same `RawCrawlItem[]` shape.
 - **Decoupling.** Providers/sinks are plain classes behind interfaces; the registries are the
   only place that knows concrete types.
 - **Debuggable by construction.** Any provider gets step-by-step screenshot tracing for free

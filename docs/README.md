@@ -29,6 +29,7 @@ session persistence/reset), a step-by-step debug mode, and a live resource-metri
 - [authentication-providers.md](./developer/authentication-providers.md)
 - [extraction-pipelines.md](./developer/extraction-pipelines.md)
 - [browser-gateway-camofox.md](./developer/browser-gateway-camofox.md)
+- [cheerio-crawler-provider.md](./developer/cheerio-crawler-provider.md) — lightweight, no-browser provider for public SSR sites
 
 ### Roadmap
 - [roadmap.md](./roadmap.md) — recommended implementation path for future phases

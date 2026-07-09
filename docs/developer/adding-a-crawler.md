@@ -8,7 +8,12 @@ additionally needs its own entity + `CrawlResultSink`.)
 
 ## 1. Implement `CrawlerProvider`
 
-Create `apps/core-api/src/<domain>/providers/<site>/<site>.crawler.provider.ts`:
+If the site is public and server-side rendered (no login, no JS needed to see the listing
+HTML), extend `CheerioCrawlerProvider` instead of implementing the interface directly — see
+[cheerio-crawler-provider.md](./cheerio-crawler-provider.md). It's a lighter alternative to the
+browser-driven pattern below, handling fetch/retry, pagination, and debug steps for you.
+
+Otherwise, create `apps/core-api/src/<domain>/providers/<site>/<site>.crawler.provider.ts`:
 
 ```ts
 @Injectable()
