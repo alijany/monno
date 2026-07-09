@@ -1,6 +1,6 @@
 'use client';
 
-import { IconDashboard, IconNotification, IconSpider, IconUser, IconUsers } from "@tabler/icons-react";
+import { IconDashboard, IconMessageDots, IconNotification, IconRobot, IconSpider, IconUser, IconUsers } from "@tabler/icons-react";
 import { Role } from "../auth/auth.constants.roles";
 
 export interface RouteItem {
@@ -46,6 +46,18 @@ export const RouteItems = {
     roles: [Role.ADMIN],
     icon: <IconSpider className="size-5" />
   },
+  aiChat: {
+    href: "/dashboard/ai-chat",
+    label: "چت AI",
+    roles: false as const,
+    icon: <IconMessageDots className="size-5" />
+  },
+  aiTasks: {
+    href: "/dashboard/ai-tasks",
+    label: "وظایف AI",
+    roles: false as const,
+    icon: <IconRobot className="size-5" />
+  },
 };
 
 // Define routes with role requirements
@@ -57,6 +69,8 @@ export const routeGroups: RouteGroup[] = [
       RouteItems.users,
       RouteItems.profile,
       RouteItems.notifications,
+      RouteItems.aiChat,
+      RouteItems.aiTasks,
     ]
   }
 ];

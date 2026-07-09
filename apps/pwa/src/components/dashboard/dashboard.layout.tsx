@@ -7,7 +7,7 @@ interface RootLayoutProps {
     showSidebar?: boolean;
 }
 
-export function DashbaordLayout({ children, showSidebar = true }: RootLayoutProps) {
+export function DashboardLayout({ children, showSidebar = true }: RootLayoutProps) {
     return (
         <div className="bg-slate-50 p-4 gap-6 h-screen flex flex-col max-w-6xl mx-auto overflow-hidden relative">
             <Navbar />
