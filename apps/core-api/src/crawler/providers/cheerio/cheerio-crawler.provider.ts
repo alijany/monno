@@ -67,7 +67,10 @@ export abstract class CheerioCrawlerProvider implements CrawlerProvider {
   ): RawCrawlItem[];
 
   /** Optional hook: build the first request URL. Default: `ctx.baseUrl`. */
-  protected buildStartUrl(ctx: CrawlContext, config: CheerioSiteConfig): string {
+  protected buildStartUrl(
+    ctx: CrawlContext,
+    config: CheerioSiteConfig,
+  ): string {
     void config;
     return ctx.baseUrl;
   }

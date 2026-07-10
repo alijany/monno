@@ -1,0 +1,11 @@
+M0 and M1 are done, lint is green on both apps, and I verified the whole thing end-to-end against a live backend: created an agency and a manual tour over the API, saw the dedup fingerprint computed, flipped capacity with the one-step "پر شد" action, and confirmed filtered listing — then tore the throwaway infra down.
+
+M0 — boilerplate adjustments
+Many targets per provider — crawl-target.entity.ts: siteKey unique constraint replaced with a plain index, so one recipe executor can serve N agency-site targets.
+Structured AI output — ai.service.ts: new completeStructured<T>() sends a strict JSON-schema response_format, parses (with fence-stripping fallback), runs your validate callback, and on rejection feeds the error back to the model and retries — accumulating token/cost across attempts so metering stays honest.
+Dedicated queue — extraction/ scaffold owning the extraction-ai Bull queue and the shared agency-site siteKey constant; generation/repair processors land here in M4/M5.
+Crawler→AI failure contract — crawl-health.types.ts: the typed failure taxonomy (FETCH_* never triggers AI, DETECT_FAILED/NAV_BROKEN/FIELD_*/VOLUME_ANOMALY carry rule-scoped evidence) plus per-field fill-rate health, wired into CrawlJobStats.health.
+M1 — agency + tour modules
+agency/ — agency + per-channel opt-in consent (with consentAt audit stamp), channels linkable to crawl targets; admin CRUD under /agencies.
+tour/ — the E1-1 schema with explicit-unknown semantics, two-layer identity ((agency, channel, externalId) for change tracking, cross-agency fingerprint for E1-8), capacity/freshness fields E8 needs, and Jalali-safe raw date strings. TourSink registers for agency-site, resolves the agency through the channel link, refuses to ingest without recorded opt-in, and upserts without letting extraction gaps overwrite stored data. API at /tours includes manual entry (E1-6 groundwork) and the capacity flip (E1-4 groundwork).
+Dashboard — new tours page (list with "نامشخص" rendered explicitly, capacity flip per row, create-tour modal) registered in the sidebar.

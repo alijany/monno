@@ -1,0 +1,70 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { Roles } from 'src/auth/decorators/roles.decorator';
+import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { RolesGuard } from 'src/auth/guards/roles.guard';
+import { Role } from 'src/roles/roles.constants';
+import {
+  CreateTourDto,
+  ListToursQueryDto,
+  SetTourCapacityDto,
+  UpdateTourDto,
+} from './dtos/tour.dto';
+import { TourService } from './tour.service';
+
+/**
+ * Admin-guarded for M1. Agency-scoped access ("تورهای من", E4-4) follows
+ * once agency↔user membership exists (E4-1).
+ */
+@Controller('tours')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.ADMIN)
+export class TourController {
+  constructor(private readonly tourService: TourService) {}
+
+  @Get()
+  list(@Query() query: ListToursQueryDto) {
+    return this.tourService.list(query);
+  }
+
+  @Get(':id')
+  get(@Param('id', ParseIntPipe) id: number) {
+    return this.tourService.getByIdOrThrow(id);
+  }
+
+  /** Manual entry (E1-6 groundwork). */
+  @Post()
+  create(@Body() dto: CreateTourDto) {
+    return this.tourService.createManual(dto);
+  }
+
+  @Patch(':id')
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateTourDto) {
+    return this.tourService.updateTour(id, dto);
+  }
+
+  /** One-step capacity flip — "این تور پر شد / تمدید شد" (E1-4 groundwork). */
+  @Post(':id/capacity')
+  setCapacity(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: SetTourCapacityDto,
+  ) {
+    return this.tourService.setCapacity(id, dto.status);
+  }
+
+  @Delete(':id')
+  async remove(@Param('id', ParseIntPipe) id: number) {
+    await this.tourService.remove({ id });
+    return { success: true };
+  }
+}

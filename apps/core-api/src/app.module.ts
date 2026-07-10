@@ -4,9 +4,12 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { AgencyModule } from './agency/agency.module';
 import { AiModule } from './ai/ai.module';
 import { AuthModule } from './auth/auth.module';
 import { CrawlerModule } from './crawler/crawler.module';
+import { ExtractionModule } from './extraction/extraction.module';
+import { TourModule } from './tour/tour.module';
 import { postgresModuleFactory } from './libs/orm/orm.provider.base';
 import { NotificationModule } from './notification/notification.module';
 import { RolesModule } from './roles/roles.module';
@@ -45,6 +48,9 @@ import { S3StorageModule } from './storage/s3-storage.module';
     S3StorageModule,
     CrawlerModule,
     AiModule,
+    ExtractionModule,
+    AgencyModule,
+    TourModule,
   ],
 })
 export class AppModule {}

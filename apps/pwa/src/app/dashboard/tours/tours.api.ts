@@ -1,0 +1,49 @@
+import { useSwrHelper, useSwrMutationHelper } from '@/libs/api/api.hook.use-swr-helper';
+import { fetcher, postFetcher } from '@/libs/api/api.util.fetcher';
+import useSWR from 'swr';
+import useSWRMutation from 'swr/mutation';
+import {
+  AgenciesResponse,
+  CreateTourDto,
+  SetCapacityDto,
+  Tour,
+  ToursResponse,
+} from './tours.types';
+
+export interface TourFilters {
+  agencyId?: number;
+  capacityStatus?: string;
+  destination?: string;
+}
+
+export function useTours(filters: TourFilters = {}) {
+  const params = new URLSearchParams();
+  if (filters.agencyId) params.set('agencyId', String(filters.agencyId));
+  if (filters.capacityStatus) params.set('capacityStatus', filters.capacityStatus);
+  if (filters.destination) params.set('destination', filters.destination);
+  const query = params.toString();
+  const swr = useSWR<ToursResponse>(
+    `/tours${query ? `?${query}` : ''}`,
+    fetcher,
+  );
+  return useSwrHelper(swr);
+}
+
+export function useAgencies() {
+  const swr = useSWR<AgenciesResponse>('/agencies', fetcher);
+  return useSwrHelper(swr);
+}
+
+export function useCreateTour() {
+  const swr = useSWRMutation('/tours', postFetcher<CreateTourDto, Tour>);
+  return useSwrMutationHelper(swr);
+}
+
+/** One-step "این تور پر شد / تمدید شد" flip (E1-4). */
+export function useSetTourCapacity(tourId: number) {
+  const swr = useSWRMutation(
+    `/tours/${tourId}/capacity`,
+    postFetcher<SetCapacityDto, Tour>,
+  );
+  return useSwrMutationHelper(swr);
+}

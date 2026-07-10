@@ -3,6 +3,7 @@ import { BaseEntity } from 'src/libs/orm/orm.entity.base';
 import { CrawlJobStatus } from '../crawler.constants';
 import { JobResourceStats } from '../metrics/resource-metrics.types';
 import { CrawlTargetEntity } from '../targets/crawl-target.entity';
+import { CrawlRunHealthReport } from './crawl-health.types';
 
 /** Stats accumulated while a job runs. */
 export interface CrawlJobStats {
@@ -15,6 +16,12 @@ export interface CrawlJobStats {
    * half of the data-driven capacity model. Populated by the processor.
    */
   resource?: JobResourceStats;
+  /**
+   * Structured run health (per-field fill rates, typed failures) — the
+   * crawler→AI drift/repair contract. Populated by providers that support
+   * it (the recipe executor always does).
+   */
+  health?: CrawlRunHealthReport;
 }
 
 /**

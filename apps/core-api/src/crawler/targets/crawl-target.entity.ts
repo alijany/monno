@@ -1,16 +1,18 @@
-import { Entity, Enum, Property, Unique } from '@mikro-orm/core';
+import { Entity, Enum, Index, Property } from '@mikro-orm/core';
 import { BaseEntity } from 'src/libs/orm/orm.entity.base';
 import { CrawlTargetStatus, TargetAccessibility } from '../crawler.constants';
 
 /**
  * A registered website the platform can crawl. One row per site.
  * `siteKey` links the target to its {@link CrawlerProvider} implementation.
+ * Many targets may share one `siteKey` — a generic provider (e.g. the
+ * recipe-driven agency-site executor) serves N sites, one target each.
  */
 @Entity()
 export class CrawlTargetEntity extends BaseEntity {
   /** Provider key, matching a registered `CrawlerProvider.metadata.siteKey`. */
   @Property()
-  @Unique()
+  @Index()
   siteKey: string;
 
   @Property()

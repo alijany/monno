@@ -1,0 +1,326 @@
+# E1 Extraction Engine — Architecture & Phase 1 Plan
+
+Scope: backlog items E1-1 (tour schema), E1-3 (LLM extraction + accuracy gates), E1-8
+(dedup readiness), and the website-channel items **E1-9…E1-12** (deterministic recipe
+execution, AI generation + validation gate, drift + repair, browser engine) that were
+added to `docs/product/mvp-plan-b2b-platform.md` on the basis of this design. Companion to
+that backlog and to `docs/crawler/` (the generic engine this design builds on).
+
+> **Product note.** Phase 1 runs **website-first**: the discovery doc
+> (`docs/discovery/mvp.md`, supply layer) sanctions opt-in scraping of *Telegram, website,
+> or social pages*, and the backlog now carries the website channel as E1-9 (P0) with
+> Telegram ingestion (E1-2) reprioritized to P1. The per-pilot channel mix remains an open
+> product question (§11), which is safe because the schema and sink are channel-agnostic —
+> a Telegram ingester later reuses the same tour store, the same LLM extraction schema,
+> and the same validation harness. The opt-in invariant applies unchanged: only agencies
+> that granted permission are crawled.
+
+---
+
+## 1. The core design problem
+
+We want AI to analyze an agency website **once**, understand how tours are organized, and
+produce a **reusable extraction procedure**. Steady-state crawling must be deterministic —
+no AI inference per crawl. AI re-enters only when the crawler proves, with structured
+evidence, that the stored procedure broke.
+
+That splits the problem into four sub-problems:
+
+1. **Representation** — what *is* an extraction procedure? (the critical choice)
+2. **Execution** — how does the deterministic crawler run it at scale?
+3. **The failure contract** — how does the crawler tell the AI *which part* broke?
+4. **Lifecycle** — generation, validation, versioning, repair, rollback.
+
+## 2. Representation: how to encode an extraction procedure
+
+### Options considered
+
+| | A. AI per crawl | B. AI-generated code (JS per site) | C. Declarative recipe (JSON DSL + one interpreter) |
+|---|---|---|---|
+| Deterministic | ✗ non-deterministic, accuracy drifts | ✓ | ✓ |
+| Cost per crawl | ✗ LLM tokens every run | ✓ ~zero | ✓ ~zero |
+| Safe to execute | ✓ | ✗ arbitrary LLM code needs sandboxing + review | ✓ interpreter only runs whitelisted ops |
+| Validatable before use | — | ✗ only by running it | ✓ schema-validate (zod) before it ever runs |
+| Diffable / versionable | — | ~ code diff, noisy | ✓ small JSON diff per version |
+| **Partially regenerable** | — | ✗ regenerate whole file | ✓ patch one field rule / one nav rule |
+| Debuggable | ✗ | ~ | ✓ each op maps 1:1 to a `recordStep` breadcrumb |
+| Expressiveness | ✓ unlimited | ✓ unlimited | ~ bounded by op vocabulary |
+| Scale (500 agencies) | ✗ cost | ✗ 500 deployed artifacts | ✓ 500 rows, one executor |
+
+**Decision: C — a declarative recipe.** Every property we care about — determinism,
+validation, diffing, *partial* repair, safe execution, dashboard debugging — falls out of
+the representation being data instead of code. The one trade-off is an expressiveness
+ceiling, which we manage two ways:
+
+- The op/transform vocabulary is ours and grows deliberately. Each recipe records the
+  `engineVersion` it needs, so old recipes keep running as the vocabulary evolves.
+- Sites the DSL genuinely can't express get flagged for a hand-written `CrawlerProvider`
+  (an extension point the boilerplate already has). We *measure* how often this happens;
+  if it's rare, the DSL is right-sized. Target: DSL covers ≥80% of pilot agency sites.
+
+Option A additionally violates the product's accuracy gate (E1-3: ≥95% on price/date) —
+per-run inference means per-run variance. Option B is the classic trap: it demos well,
+then becomes 500 unreviewed codebases written by a language model.
+
+## 3. The Recipe DSL
+
+A recipe models a site as a **graph of page types** connected by **navigation rules**,
+with **extraction rules** and **assertions** attached to each page type. This shape covers
+the full requirement: multi-category listings, pagination, nested listing pages, detail
+pages, loops (visited-set gives cycle safety), and image extraction.
+
+```jsonc
+{
+  "engineVersion": 1,
+  "engine": "http",                    // "http" (cheerio) | "browser" (camoufox)
+  "entrypoints": [
+    { "url": "/tours", "pageType": "listing" },
+    { "url": "/kish-tours", "pageType": "listing" }
+  ],
+  "pageTypes": {
+    "listing": {
+      "detect": [ { "selector": ".tour-card", "min": 1 } ],
+      "navigate": [
+        { "op": "follow", "selector": ".tour-card a.details", "to": "detail" },
+        { "op": "paginate", "mode": "next-link", "selector": "a.pagination-next", "maxPages": 30 }
+      ]
+    },
+    "detail": {
+      "detect": [ { "selector": "h1.tour-title", "min": 1 } ],
+      "identity": [                     // ranked strategies — first hit wins
+        { "strategy": "url-pattern", "pattern": "/tour/(\\d+)" },
+        { "strategy": "attr", "selector": "[data-tour-id]", "attr": "data-tour-id" },
+        { "strategy": "content-fingerprint" }   // last-resort fallback
+      ],
+      "fields": {
+        "title":       { "rules": [ { "selector": "h1.tour-title" } ], "required": true },
+        "price": {
+          "rules": [
+            { "selector": ".price-box .amount", "transform": ["normalizeDigits", "parsePrice"] },
+            { "jsonLd": "$.offers.price" }      // ranked fallback
+          ],
+          "required": true, "type": "number"
+        },
+        "departureDate": { "rules": [ { "selector": ".dates .go", "transform": ["normalizeDigits", "parseDate:jalali"] } ] },
+        "hotelStars":    { "rules": [ { "selector": ".hotel .stars", "attr": "data-stars", "transform": ["toInt"] } ] },
+        "images":        { "rules": [ { "selector": ".gallery img", "attr": "src", "many": true, "transform": ["absoluteUrl"] } ] }
+      },
+      "assertions": [
+        { "field": "price", "minFillRate": 0.9 },
+        { "field": "departureDate", "minFillRate": 0.8 }
+      ]
+    }
+  },
+  "limits": { "maxDepth": 4, "maxUrls": 2000 },
+  "politeness": { "crawlDelayMs": 1500 }
+}
+```
+
+Design points, each tied to a requirement:
+
+- **Ranked fallbacks per field.** A field is a *list* of strategies (CSS selector+attr,
+  JSON-LD path, meta tag, regex over URL/text), tried in order. The AI generator emits
+  redundant strategies where the page offers them (JSON-LD is common on newer sites), so
+  a cosmetic redesign often degrades gracefully instead of failing.
+- **Whitelisted pure transforms.** `normalizeDigits` (Persian/Arabic), `parsePrice`,
+  `parseDate:jalali|gregorian`, `toInt`, `trim`, `mapEnum:...`, `absoluteUrl`. Pure
+  functions in the executor — the recipe can only *name* them, never define them. This is
+  the sandbox boundary, and where market-specific hardening (Jalali dates, تومان/ریال
+  units) lives once, not per site.
+- **Explicit unknown, never guess** (Invariant 4, E1-3). A failed optional field yields
+  `unknown`; transforms never coerce garbage into a value. A failed *required* field
+  drops the item and emits a `FIELD_MISSING`/`FIELD_INVALID` failure record.
+- **Identity is a first-class ranked strategy** (E1-8 prerequisite). The source site's
+  own ID is preserved verbatim whenever it exists — URL pattern, data attribute, JSON-LD
+  `@id` — with a content fingerprint as documented last resort. `(target, externalId)` is
+  the upsert key that makes new/updated/removed detection reliable across runs.
+- **Assertions are the drift tripwires.** Page-level (`detect`, min item counts) and
+  field-level (fill-rate thresholds) assertions are authored *into* the recipe at
+  generation time, from what the AI observed as normal. Steady-state runs evaluate them
+  mechanically — drift detection without AI.
+- **Two engines, one DSL.** `engine: http` runs on the existing cheerio fetch path
+  (cheap, most SSR agency sites); `engine: browser` runs the same recipe through
+  `BrowserGateway`/Camoufox and unlocks extra ops (`click`, `scroll`, `waitFor`,
+  `paginate.mode: load-more | infinite-scroll`). The AI chooses the engine during
+  analysis (render the page both ways, compare) and records it in the recipe.
+
+## 4. Execution: one generic provider
+
+A single `RecipeCrawlerProvider` implements the existing `CrawlerProvider` interface
+under one `siteKey` (e.g. `agency-site`). Per target it loads the **active recipe
+version**, interprets it (BFS over the page-type graph, visited-set, limits), and emits
+standard `RawCrawlItem[]` — so the whole existing engine (queue, scheduling, debug mode,
+metrics, dashboard) works untouched. The sink is a `TourSink` in the new tour module.
+
+Beyond items, every run produces a **health report** (persisted on the job, extending the
+existing `CrawlJobStats` JSON — no migration pain):
+
+```
+pages: fetched / failed / byPageType
+perField: attempted / matched / filled / transformFailed → fillRate
+counts: itemsFound vs rolling baseline (median of last N runs)
+failures: typed records (see §5)
+```
+
+**Change detection** (E1-8 groundwork): upsert by `(target, externalId)`; a
+content hash per item skips no-op writes and flags real updates; items missing from a
+*complete* navigation for K consecutive runs are marked `candidate-removed` → `removed`
+(grace period, because a fetch hiccup must not delete an agency's live tour — trust is
+the product).
+
+## 5. The failure contract (crawler → AI)
+
+This is the piece that makes *partial* regeneration possible. Failures are typed, scoped
+to the exact recipe rule, and carry evidence:
+
+| Class | Meaning | Triggers AI? |
+|---|---|---|
+| `FETCH_FAILED` / `FETCH_BLOCKED` | network, 5xx, 403/anti-bot | **No** — infra/ops problem, retry policy + alert |
+| `DETECT_FAILED` | page fetched but page-type `detect` assertions failed | Yes — layout changed or URL now serves different content |
+| `NAV_BROKEN` | follow/paginate selector matched nothing; traversal starved | Yes — navigation rules only |
+| `FIELD_MISSING` | field selector matched 0 nodes below fill-rate threshold | Yes — that field's rules only |
+| `FIELD_INVALID` | matched but transform/type-check failed | Yes — that field's rules only |
+| `VOLUME_ANOMALY` | items found ≪ baseline with no explicit failure | Yes — after manual-review flag |
+
+Every failure record: `recipeVersion`, `pageType`, `ruleId`/`fieldName`, `url`,
+`snapshotRef` (the fetched HTML or accessibility snapshot, stored to S3/RustFS), and
+evidence samples (what *did* match nearby). The repair prompt is assembled from exactly
+this — old rule + failure + fresh snapshot — not "here is the whole site, start over."
+
+**Escalation policy:** transient failures → existing retry/backoff. Structural failures
+must persist across **N consecutive runs** before a repair job is queued (one weird
+deploy day at the agency shouldn't burn tokens). M failed repair attempts → human review
+queue in the dashboard. Fetch-class failures never trigger AI.
+
+## 6. Where AI actually runs (three points, all outside the crawl path)
+
+**1. Onboarding — analyze & generate.** A queued, agentic job (tool loop: fetch page /
+render page / list sitemap): sample URLs, cluster them into page types by URL pattern +
+DOM shape, locate tour listings and detail pages, then emit a recipe as **structured
+output validated against the DSL's zod schema** (invalid output → automatic retry with
+the validation errors). Input representation: Camoufox accessibility snapshots where
+possible (~90% smaller than HTML — already noted in `extraction-pipelines.md`), trimmed
+HTML otherwise.
+
+**2. Validation — LLM as ground truth, once.** Execute the draft recipe on a sample of
+pages; independently LLM-extract the *same* pages straight into the tour schema; compare
+field-by-field. The accuracy gate is E1-3's, applied per site: **price/date ≥95%, other
+fields ≥85%** — below gate, no activation. The labeled sample is **persisted** as the
+site's regression set: every future repair is validated against it plus fresh samples,
+so repairs can't silently regress. In Phase 1 activation also requires a human approve
+click in the dashboard (Invariant 5: human-in-the-loop before automation).
+
+**3. Repair — scoped patch.** Input: failing rules + failure records + snapshots. Output:
+a patch to only those rules, producing a new immutable version. Re-validate (regression
+set + fresh sample) → human approve (Phase 1) → activate.
+
+Every call runs through the existing AI module, so token/cost accounting per agency comes
+free via `AiUsageEntity` — generation cost per agency is a real unit-economics number the
+business will want.
+
+## 7. Storage & versioning
+
+```
+ExtractionRecipeEntity
+  target FK · version (int, immutable) · status: draft|validating|active|rejected|retired
+  spec (json — the recipe) · engineVersion
+  generation: { model, promptVersion, tokens, costUsd, parentVersion, trigger: onboard|repair, diffSummary }
+  validation: { sampleSize, perFieldAccuracy, gatePassed, reviewedBy }
+
+SiteSampleEntity  (the regression set)
+  target FK · url · snapshotRef (S3) · labeledExtraction (json) · labeledAt
+
+TourEntity / TourSourceEntity  → §8
+```
+
+Versions are immutable; **activation is a pointer flip**, rollback is the same pointer
+flip backwards. The version diff is a small JSON diff — reviewable in the dashboard in
+seconds. Snapshots live in object storage with a retention policy (keep regression-set
+snapshots forever; run-failure snapshots ~30 days).
+
+## 8. Tour schema (E1-1) and dedup readiness (E1-8)
+
+One schema, one engine (Invariant 2). All services read only this:
+
+| Group | Fields |
+|---|---|
+| What | `destination`, `origin`, `hotelName`, `hotelStars`, `flightType`, `nights`, `services[]` |
+| When | `departureDate`, `returnDate` (ISO + original source string — Jalali round-trip safety) |
+| Price | `priceAmount`, `priceCurrency`, `priceBasis` (per-person/room) |
+| Capacity/freshness (E8 depends on these) | `capacityStatus: available|filled|unknown`, `capacityConfirmedAt`, `sourceSeenAt` |
+| Provenance | `agency` FK, `channel` (website/telegram/manual), `externalId`, `sourceUrl`, `images[]`, `rawRef` |
+| Dedup (E1-8) | `fingerprint` — normalized hash of (destination, hotel, dates, nights, flightType) |
+
+- Every extractable field is nullable with `unknown` as an explicit, displayed state —
+  the B2C index's "نامشخص" label (E8) needs this at the schema level from day one.
+- **Two identity layers:** `(channel, externalId)` = *this agency's tour* (update/removal
+  tracking); `fingerprint` = *the same market tour across agencies* (dedup candidate
+  grouping). Dedup UX is Phase 2, but the fingerprint is computed and stored from the
+  first crawl, so E1-8 becomes a query problem, not a migration problem.
+- The Telegram/bot/manual channels (E1-2, E1-5, E1-6) later write to this same table
+  through the same sink pattern — channel is provenance, not architecture.
+
+## 9. Boilerplate adjustments needed
+
+1. **Many targets per provider.** `CrawlTargetEntity.siteKey` is `@Unique()` — today one
+   target per provider. The recipe provider is one provider serving N agency targets.
+   Drop the unique constraint (registries already resolve by `siteKey`; job/schedule flow
+   is per-target and unaffected). This is the only engine-core change.
+2. **AI module: structured output.** `AiService.complete` returns plain text. Add a
+   `completeStructured<T>(schema, ...)` (JSON-schema/tool-call mode via OpenRouter) with
+   validate-and-retry. Everything in §6 depends on it.
+3. **Dedicated queue.** Recipe generation/repair jobs go on their own Bull queue
+   (`extraction-ai`), not the crawl queue — AI latency/cost and crawl throughput scale
+   independently.
+4. **`CrawlJobStats` extension** for the health report (json column — additive).
+5. **New modules** (standard NestJS feature-module shape, per `adding-a-website-integration.md`):
+   - `agency/` — agency + channel + opt-in consent (minimal; E4 grows it later).
+   - `tour/` — schema (§8), `TourSink`, read API ("تورهای من" view, E4-4, reads from here).
+   - `extraction/` — recipe entity/DSL schema, `RecipeCrawlerProvider` (http first),
+     transform library, validation harness, drift detector, repair orchestrator,
+     registration wiring.
+6. **Dashboard** (`dashboard/crawler` domain grows): recipe versions + JSON diff view,
+   validation report, per-field health trend, repair/review queue, approve/rollback
+   actions. Existing debug-mode tracing already gives step-by-step recipe execution
+   views for free.
+
+## 10. Phase 1 work plan (ordered, each step shippable)
+
+| # | Milestone | Content | Gate / proof |
+|---|---|---|---|
+| M0 | Boilerplate adjustments | §9.1–9.4 | `lint` green; existing crawler dashboard still works |
+| M1 | Tour + agency modules | schema, sink, read API, manual entry (doubles as E1-6 groundwork) | tours visible in panel from manual input |
+| M2 | Recipe DSL v1 + executor (http engine) | **hand-written** recipes for 2–3 real pilot agency sites | recipes extract full catalogs incl. pagination + images + stable IDs |
+| M3 | Validation harness | LLM ground-truth comparison, accuracy scoring, regression-set storage | E1-3 gate measurable per site (this *is* the Phase-0 gate tooling) |
+| M4 | AI generation | analysis agent → draft recipe → M3 validation → human approval | AI-generated recipe passes gate on a fresh pilot site |
+| M5 | Drift + repair loop | health reports, failure records, escalation, scoped repair | induced breakage (site HTML change) → targeted patch, not full regen |
+| M6 | Browser-engine recipes | Camoufox path + interaction ops | one JS-rendered pilot site onboarded |
+
+Backlog mapping: M1 → E1-1, M2 → E1-9 (hand-written recipes), M3 → E1-3/E1-10 (validation
+harness), M4 → E1-10, M5 → E1-11, M6 → E1-12.
+
+**The key sequencing decision is M2 before M4:** hand-author recipes for real agency
+sites *before* building the generator. This proves the DSL can express the market's
+actual site shapes (the whole design risk) with zero AI cost, ships a working crawler for
+pilot agencies early, and gives the generator a proven target format plus reference
+examples for its prompt. If the DSL fails at M2, we've lost a week, not the architecture.
+
+## 11. Risks & open questions
+
+- **DSL expressiveness** — main risk; de-risked at M2 with real sites. Escape hatch:
+  hand-written provider per site (existing seam). Track the ratio.
+- **Agency sites that are effectively page-builders / Instagram embeds with no real tour
+  pages** — don't force the website channel; route those agencies to Telegram/bot/manual
+  channels (same sink). The channel mix is a per-agency onboarding decision.
+- **Anti-bot / rate limits** — mitigated by opt-in (agencies can whitelist us), politeness
+  defaults per recipe, Camoufox for the hard cases.
+- **Jalali dates / Persian digits / price units** — concentrated in the transform library
+  by design; keep transforms pure so they're trivially testable once the test harness
+  stabilizes.
+- **Snapshot storage growth** — retention policy in §7.
+- **Open (product):** the backlog now runs website-first (E1-9 P0, Telegram E1-2 → P1);
+  what remains open is the channel mix *per pilot agency* — decided in pre-sale meetings.
+  Architecture is channel-agnostic either way; the answer only reorders backlog after M4.
+- **Open (product):** repair autonomy end-state — Phase 1 keeps human approval on every
+  activation; define the metric (e.g. X consecutive clean auto-validations) that later
+  unlocks auto-activation for repairs.

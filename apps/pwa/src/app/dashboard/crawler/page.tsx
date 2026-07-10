@@ -2,7 +2,7 @@
 
 import { RoleProtectedRoute } from '@/components/auth/auth.component.role-protected-route';
 import { RouteItems } from '@/components/dashboard/dashboard.constants.route-groups';
-import { DashbaordLayout } from '@/components/dashboard/dashboard.layout';
+import { DashboardLayout } from '@/components/dashboard/dashboard.layout';
 import { DataView } from '@/ui/molecules';
 import { IconRefresh } from '@tabler/icons-react';
 import { Button } from '@/ui/atoms';
@@ -17,7 +17,7 @@ export default function CrawlerPage() {
 
   return (
     <RoleProtectedRoute allowedRoles={RouteItems.crawler.roles}>
-      <DashbaordLayout>
+      <DashboardLayout>
         <div className="space-y-3 grow flex flex-col overflow-hidden">
           <div className="p-4 rounded-2xl bg-white flex items-center gap-4 justify-between">
             <div>
@@ -60,7 +60,7 @@ export default function CrawlerPage() {
             </div>
           </div>
         </div>
-      </DashbaordLayout>
+      </DashboardLayout>
     </RoleProtectedRoute>
   );
 }

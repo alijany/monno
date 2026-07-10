@@ -1,0 +1,26 @@
+import { MikroOrmModule } from '@mikro-orm/nestjs';
+import { Module } from '@nestjs/common';
+import { AgencyChannelEntity } from 'src/agency/agency-channel.entity';
+import { AgencyEntity } from 'src/agency/agency.entity';
+import { CrawlerModule } from 'src/crawler/crawler.module';
+import { TourController } from './tour.controller';
+import { TourEntity } from './tour.entity';
+import { TourCrawlRegistration } from './tour.registration';
+import { TourService } from './tour.service';
+import { TourSink } from './tour.sink';
+
+/**
+ * The tour engine's domain store (E1-1): the single schema every service
+ * reads from, its read/manual-entry API, and the crawl sink connecting the
+ * generic engine to it.
+ */
+@Module({
+  imports: [
+    MikroOrmModule.forFeature([TourEntity, AgencyEntity, AgencyChannelEntity]),
+    CrawlerModule,
+  ],
+  providers: [TourService, TourSink, TourCrawlRegistration],
+  controllers: [TourController],
+  exports: [TourService],
+})
+export class TourModule {}

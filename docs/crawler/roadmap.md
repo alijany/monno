@@ -35,6 +35,12 @@ dependency, not calendar.
 
 ## Next — Your first domain module
 
+> **In this project** the first domain module is the tour engine: an `agency-site` recipe
+> executor provider + tour sink, designed in
+> [`docs/engine/e1-extraction-engine.md`](../engine/e1-extraction-engine.md). Note it needs
+> one engine-core change — many targets sharing one `siteKey` (drop the unique constraint
+> on `CrawlTargetEntity.siteKey`).
+
 Nothing crawls anything until a domain module exists. See
 [adding-a-website-integration.md](./developer/adding-a-website-integration.md):
 
