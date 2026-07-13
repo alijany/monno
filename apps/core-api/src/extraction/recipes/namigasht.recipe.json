@@ -1,5 +1,5 @@
 {
-  "$comment": "Hand-written pilot recipe — namigasht.com (custom SSR site). Graph: /tours index and every category page share the `listing` shape (article.package cards + a category menu linking all other categories), details live at /tour/<slug>. Every detail page's #hotels-list holds multiple selectable hotels ordered ascending by price. M2.5: those hotels are now extracted as a `variants` repeated-group (one SKU per hotel option) — the tour becomes a price *range* (priceAmount = cheapest 'از قیمت', priceToAmount = dearest), derived by the sink from the variant prices. The top-level priceAmount/priceCurrency fields (first/cheapest hotel) are kept as a fallback for when the group matches nothing. ~10-15% of tours (observed: hard-currency hotel-only packages, e.g. some Antalya tours) price in دلار and exclude the flight ('+ نرخ پرواز') instead of تومان — priceCurrency is read off each price text itself (detectCurrency), never assumed. NOTE (verify before gate): the variant price/currency selectors reuse the proven top-level ones scope-relative and are trusted; hotelName/hotelStars/roomBasis selectors are PROVISIONAL (authored without live-DOM access) — confirm/adjust them with run-recipe.ts through the devcontainer proxy. Unmatched hotel selectors degrade safely: the row gets no variantKey and folds into the price range rather than producing wrong data. insecureTls: the site serves an incomplete certificate chain that fails standard trust-store verification.",
+  "$comment": "Hand-written pilot recipe — namigasht.com (custom SSR site). Graph: /tours index and every category page share the `listing` shape (article.package cards + a category menu linking all other categories), details live at /tour/<slug>. Every detail page's #hotels-list holds a `ul > li.hotel` per selectable hotel (ordered ascending by price); each li carries `.hotel__title` (name), `.hotel__rate` (stars as N filled `<i class=fill>` — a COUNT with no numeric attr, so hotelStars is left unfilled rather than guessed), and several `.hotel__price` blocks, one per occupancy (`span:first-child` = دو/یک تخته/کودک, `span:nth-child(2)` = '<b>amount</b> currency'). M2.5: hotels are extracted as a `variants` repeated-group scoped to `#hotels-list .hotel` — one SKU per hotel priced at its FIRST .hotel__price (دو تخته / double occupancy, the market 'از قیمت' basis; roomBasis records this). The occupancy matrix (single/child prices) is deferred (engine doc §7), kept in the variant `raw`. The sink derives the tour price *range* from the variant prices (priceAmount = cheapest hotel, priceToAmount = dearest); top-level priceAmount/priceCurrency stay as a fallback when the group matches nothing. ~10-15% of tours (hard-currency hotel-only packages, e.g. some Antalya tours) price in دلار and exclude the flight ('+ نرخ پرواز') instead of تومان — priceCurrency is read off each price text itself (detectCurrency), never assumed. Selectors verified against the live DOM 2026-07-13 (4-days-armenia: 14 hotels, 43.69M–82.9M تومان). insecureTls: the site serves an incomplete certificate chain (missing LE intermediate) that fails standard trust-store verification.",
   "engineVersion": 1,
   "engine": "http",
   "http": { "insecureTls": true },
@@ -109,28 +109,15 @@
         "scope": "#hotels-list .hotel",
         "fields": {
           "hotelName": {
-            "rules": [
-              { "selector": ".hotel__name", "transform": ["trim"] },
-              { "selector": ".hotel__title", "transform": ["trim"] }
-            ]
-          },
-          "hotelStars": {
-            "rules": [
-              {
-                "selector": ".hotel__stars",
-                "attr": "data-stars",
-                "transform": ["toInt"]
-              },
-              {
-                "selector": ".hotel__name",
-                "regex": "([\\d۰-۹]+)\\s*ستاره",
-                "transform": ["toInt"]
-              }
-            ],
-            "type": "number"
+            "rules": [{ "selector": ".hotel__title", "transform": ["trim"] }]
           },
           "roomBasis": {
-            "rules": [{ "selector": ".hotel__room", "transform": ["trim"] }]
+            "rules": [
+              {
+                "selector": ".hotel__price span:first-child",
+                "transform": ["trim"]
+              }
+            ]
           },
           "priceAmount": {
             "rules": [

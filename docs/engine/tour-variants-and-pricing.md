@@ -170,8 +170,14 @@ migration. Existing stored fingerprints become invalid — see migration below.
 
 ## 7. Explicitly out of scope
 
-- Occupancy/pax pricing matrices (per-adult/child/infant grids) — none of the pilot sites
-  publish them structurally; revisit when a site does.
+- Occupancy/pax pricing matrices (per-adult/child/infant grids). **Correction (2026-07-13,
+  from live namigasht DOM):** namigasht *does* publish this structurally — each hotel's
+  `li.hotel` carries several `.hotel__price` blocks (دو تخته / یک تخته / کودک با تخت / کودک
+  بدون تخت). M2.5 still defers it: a variant is one hotel priced at its **first block (دو
+  تخته / double occupancy)** — the market "از قیمت" per-person-double basis — and `roomBasis`
+  records which occupancy the price is. The other occupancy prices are preserved in the
+  variant `raw` for a future occupancy-matrix construct (DSL v3), not modeled as separate
+  rows now. Promote when the traveler UX needs to price a specific occupancy.
 - Surfacing variant choice in the traveler-facing UX — Phase 2, with dedup.
 - Charter-flight or hotel inventory as independent entities ("سنجش مستقل اجزای تور" from
   the MVP doc) — that's a separate sourcing pillar, not this schema.
