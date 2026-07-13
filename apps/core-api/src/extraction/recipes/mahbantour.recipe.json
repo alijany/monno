@@ -1,0 +1,211 @@
+{
+  "$comment": "Hand-written M2 pilot recipe — mahbantour.com (custom SSR site). Tag pages are the listings (rich .tour-card grids); the homepage links every tag. Two detail shapes: /tour/<slug> (multi-day, has sidebar with کد تور + price, and a 'سفر در یک نگاه' itinerary table) and /nature-tour/<slug> (one-day nature tours, no price/code/itinerary table). Identity for /tour/ pages prefers the site's own tour code (کد تور in the sidebar). CAUTION baked into the selectors: detail pages embed *related-tour* cards whose dates/durations belong to other tours — every field selector is scoped to the tour's own blocks (.tour-cost sidebar, the 'سفر در یک نگاه' table, own .gallery). The JSON-LD offer declares IRR but the rendered value is تومان (or occasionally another currency) — the DOM rule ranks first and reads the currency word off the page rather than assuming. IMPORTANT (found by re-checking a live tour page): the .ribbon 'موجود' badge does NOT reflect real availability — it still reads 'موجود' on a tour whose own .expired-tour banner says 'این تور منقضی شده است'; capacityStatus checks .expired-tour first and only falls back to the ribbon when that banner is absent. Multiple selectable hotel tiers exist for some tours (ascending price, cheapest = the sidebar's 'شروع قیمت از') but are only ever expressed as free-text prose under a mislabeled 'مدارک لازم' (#section-document, meant for visa documents) block with no consistent per-tour structure — confirmed by comparing 4 tour pages, most of which have no hotel list there at all. Not selector-addressable; priceAmount/hotelName intentionally stay at the single 'starting from' price rather than guessing a fragile per-hotel breakdown.",
+  "engineVersion": 1,
+  "engine": "http",
+  "entrypoints": [{ "url": "/", "pageType": "home" }],
+  "pageTypes": {
+    "home": {
+      "detect": [{ "selector": "a[href*='/tag/']", "min": 3 }],
+      "navigate": [
+        {
+          "id": "home->listing(tags)",
+          "op": "follow",
+          "selector": "a[href*='/tag/']",
+          "to": "listing"
+        },
+        {
+          "id": "home->detail",
+          "op": "follow",
+          "selector": "a[href*='mahbantour.com/tour/']",
+          "to": "detail",
+          "optional": true
+        },
+        {
+          "id": "home->nature-detail",
+          "op": "follow",
+          "selector": "a[href*='/nature-tour/']",
+          "to": "nature-detail",
+          "optional": true
+        }
+      ]
+    },
+    "listing": {
+      "detect": [{ "selector": ".tour-card", "min": 1 }],
+      "navigate": [
+        {
+          "id": "listing->detail",
+          "op": "follow",
+          "selector": ".tour-card a[href*='mahbantour.com/tour/']",
+          "to": "detail",
+          "optional": true
+        },
+        {
+          "id": "listing->nature-detail",
+          "op": "follow",
+          "selector": ".tour-card a[href*='/nature-tour/']",
+          "to": "nature-detail",
+          "optional": true
+        },
+        {
+          "id": "listing->listing(tags)",
+          "op": "follow",
+          "selector": "a[href*='/tag/']",
+          "to": "listing",
+          "optional": true
+        }
+      ]
+    },
+    "detail": {
+      "detect": [{ "selector": ".tour-cost", "min": 1 }],
+      "identity": [
+        {
+          "strategy": "selector",
+          "selector": ".tour-cost .clearfix span.pull-left",
+          "regex": "([\\d۰-۹]+)"
+        },
+        { "strategy": "url-pattern", "pattern": "/tour/([^/?#]+)" },
+        { "strategy": "content-fingerprint" }
+      ],
+      "fields": {
+        "title": {
+          "rules": [{ "selector": "h1", "transform": ["trim"] }],
+          "required": true
+        },
+        "priceAmount": {
+          "rules": [
+            {
+              "selector": ".discount-price .value",
+              "transform": ["parsePrice"]
+            },
+            { "jsonLd": "$.offers.price", "transform": ["parsePrice"] }
+          ],
+          "type": "number"
+        },
+        "priceCurrency": {
+          "rules": [
+            {
+              "selector": ".discount-price .value .currency",
+              "transform": ["detectCurrency"]
+            }
+          ]
+        },
+        "departureDate": {
+          "rules": [
+            {
+              "selector": "tr:contains('تاریخ شروع سفر') td.description",
+              "transform": ["normalizeDigits", "parseDate:jalali"]
+            }
+          ]
+        },
+        "departureDateRaw": {
+          "rules": [
+            {
+              "selector": "tr:contains('تاریخ شروع سفر') td.description",
+              "regex": "([\\d۰-۹]{4}/[\\d۰-۹]{1,2}/[\\d۰-۹]{1,2})",
+              "transform": ["normalizeDigits"]
+            }
+          ]
+        },
+        "returnDate": {
+          "rules": [
+            {
+              "selector": "tr:contains('تاریخ پایان سفر') td.description",
+              "transform": ["normalizeDigits", "parseDate:jalali"]
+            }
+          ]
+        },
+        "nights": {
+          "rules": [
+            {
+              "selector": "tr:contains('مدت اقامت') td.description",
+              "regex": "([\\d۰-۹]+)\\s*شب",
+              "transform": ["toInt"]
+            },
+            {
+              "selector": "h1",
+              "regex": "([\\d۰-۹]+)\\s*شب",
+              "transform": ["toInt"]
+            }
+          ],
+          "type": "number"
+        },
+        "destination": {
+          "rules": [
+            {
+              "jsonLd": "$.itemListElement.1.name",
+              "regex": "^(?:تور\\s*)?(.+)$",
+              "transform": ["trim"]
+            }
+          ]
+        },
+        "capacityStatus": {
+          "rules": [
+            {
+              "selector": ".expired-tour",
+              "regex": "(منقضی)",
+              "transform": ["mapEnum:capacity"]
+            },
+            {
+              "selector": ".gallery .ribbon span",
+              "regex": "^(موجود|تکمیل ظرفیت|تکمیل|محدود|پر)",
+              "transform": ["mapEnum:capacity"]
+            }
+          ]
+        },
+        "images": {
+          "rules": [
+            {
+              "selector": ".gallery img[src*='/storage/tour/']",
+              "attr": "src",
+              "many": true,
+              "transform": ["absoluteUrl"]
+            }
+          ],
+          "type": "string[]"
+        }
+      },
+      "assertions": [
+        { "field": "title", "minFillRate": 0.9 },
+        { "field": "priceAmount", "minFillRate": 0.7 },
+        { "field": "departureDate", "minFillRate": 0.8 },
+        { "field": "nights", "minFillRate": 0.8 }
+      ]
+    },
+    "nature-detail": {
+      "detect": [{ "selector": ".gallery", "min": 1 }],
+      "identity": [
+        { "strategy": "url-pattern", "pattern": "/nature-tour/([^/?#]+)" },
+        { "strategy": "content-fingerprint" }
+      ],
+      "fields": {
+        "title": {
+          "rules": [{ "selector": "h1", "transform": ["trim"] }],
+          "required": true
+        },
+        "capacityStatus": {
+          "rules": [
+            {
+              "selector": ".gallery .ribbon span",
+              "regex": "^(موجود|تکمیل ظرفیت|تکمیل|محدود|پر)",
+              "transform": ["mapEnum:capacity"]
+            }
+          ]
+        },
+        "images": {
+          "rules": [
+            {
+              "selector": ".gallery img[src*='/storage/tour/']",
+              "attr": "src",
+              "many": true,
+              "transform": ["absoluteUrl"]
+            }
+          ],
+          "type": "string[]"
+        }
+      },
+      "assertions": [{ "field": "title", "minFillRate": 0.9 }]
+    }
+  },
+  "limits": { "maxDepth": 3, "maxUrls": 400 },
+  "politeness": { "crawlDelayMs": 400 }
+}

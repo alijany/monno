@@ -1,5 +1,6 @@
 import { CrawlerAuthStatus } from '../crawler.constants';
 import { BrowserScreenshot } from '../browser/browser.types';
+import { CrawlRunHealthReport } from '../jobs/crawl-health.types';
 import { AuthSessionData, CrawlerAuthProvider } from './crawler-auth.interface';
 
 /**
@@ -65,6 +66,13 @@ export interface CrawlContext {
    * {@link debug} is set. The engine handles screenshot upload + persistence.
    */
   recordStep?: RecordStepFn;
+  /**
+   * Hand the engine this run's structured health report (fill rates, typed
+   * failures — the crawler→AI drift contract). The engine persists it onto
+   * the job's stats; call it even when `crawl()` is about to throw, so a
+   * partial run still leaves evidence.
+   */
+  reportHealth?: (report: CrawlRunHealthReport) => void;
 }
 
 export interface ProviderMetadata {

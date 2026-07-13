@@ -7,12 +7,48 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  ValidateNested,
 } from 'class-validator';
 import {
   TourCapacityStatus,
   TourPriceBasis,
   TourSourceStatus,
 } from '../tour.constants';
+
+/** One sellable variant (hotel option) for manual entry (M2.5, E1-6). */
+export class TourVariantDto {
+  @IsString()
+  @IsOptional()
+  hotelName?: string;
+
+  @IsInt()
+  @IsOptional()
+  hotelStars?: number;
+
+  @IsString()
+  @IsOptional()
+  roomBasis?: string;
+
+  @IsString()
+  @IsOptional()
+  flightType?: string;
+
+  @IsNumber()
+  @IsOptional()
+  priceAmount?: number;
+
+  @IsString()
+  @IsOptional()
+  priceCurrency?: string;
+
+  @IsEnum(TourPriceBasis)
+  @IsOptional()
+  priceBasis?: TourPriceBasis;
+
+  @IsEnum(TourCapacityStatus)
+  @IsOptional()
+  capacityStatus?: TourCapacityStatus;
+}
 
 class TourFieldsDto {
   @IsString()
@@ -68,6 +104,10 @@ class TourFieldsDto {
   @IsOptional()
   priceAmount?: number;
 
+  @IsNumber()
+  @IsOptional()
+  priceToAmount?: number;
+
   @IsString()
   @IsOptional()
   priceCurrency?: string;
@@ -95,6 +135,13 @@ export class CreateTourDto extends TourFieldsDto {
   @IsInt()
   @Type(() => Number)
   agencyId: number;
+
+  /** Optional hotel options — operators transcribing a post see them often. */
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => TourVariantDto)
+  @IsOptional()
+  variants?: TourVariantDto[];
 }
 
 export class UpdateTourDto extends TourFieldsDto {}

@@ -15,7 +15,25 @@ import {
   TourSourceStatus,
 } from './tour.constants';
 import { TourEntity } from './tour.entity';
-import { computeTourFingerprint } from './tour.fingerprint';
+import { TourVariantEntity } from './tour-variant.entity';
+import {
+  computeTourFingerprint,
+  computeVariantFingerprint,
+} from './tour.fingerprint';
+import { applyTourPricing, computeVariantKey } from './tour.variant.helper';
+
+/** One sellable variant (hotel option) as the extractor emits it (M2.5). */
+export interface TourVariantData {
+  hotelName?: string;
+  hotelStars?: number | string;
+  roomBasis?: string;
+  flightType?: string;
+  priceAmount?: number | string;
+  priceCurrency?: string;
+  priceBasis?: string;
+  capacityStatus?: string;
+  sortOrder?: number;
+}
 
 /**
  * The `data` bag shape the recipe executor (and any other tour provider)
@@ -41,6 +59,24 @@ export interface TourItemData {
   priceBasis?: string;
   capacityStatus?: string;
   images?: string[];
+  /** Sellable variants (hotel options), when the recipe extracts them (M2.5). */
+  variants?: TourVariantData[];
+}
+
+/** A variant coerced into typed fields, ready to upsert. */
+interface MappedVariant {
+  /** Undefined when the row has no hotel/room identity — not a real SKU. */
+  variantKey?: string;
+  hotelName?: string;
+  hotelStars?: number;
+  roomBasis?: string;
+  flightType?: string;
+  priceAmount?: number;
+  priceCurrency: string;
+  priceBasis: TourPriceBasis;
+  capacityStatus: TourCapacityStatus;
+  sortOrder?: number;
+  raw: Record<string, unknown>;
 }
 
 /**
@@ -56,6 +92,8 @@ export class TourSink implements CrawlResultSink {
   constructor(
     @InjectRepository(TourEntity)
     private readonly tourRepository: EntityRepository<TourEntity>,
+    @InjectRepository(TourVariantEntity)
+    private readonly variantRepository: EntityRepository<TourVariantEntity>,
     @InjectRepository(AgencyChannelEntity)
     private readonly channelRepository: EntityRepository<AgencyChannelEntity>,
   ) {}
@@ -89,15 +127,19 @@ export class TourSink implements CrawlResultSink {
         continue;
       }
 
+      const variants = this.mapVariants(item);
       const fields = this.mapItem(item);
+      applyTourPricing(fields, variants);
+
       const existing = await this.tourRepository.findOne({
         agency: channel.agency.id,
         channel: channel.type,
         externalId: item.externalId,
       });
 
+      let tour: TourEntity;
       if (!existing) {
-        const tour = this.tourRepository.create({
+        tour = this.tourRepository.create({
           agency: channel.agency,
           sourceChannel: channel,
           channel: channel.type,
@@ -109,16 +151,18 @@ export class TourSink implements CrawlResultSink {
         tour.fingerprint = computeTourFingerprint(tour);
         this.em().persist(tour);
         result.created += 1;
-        continue;
+      } else {
+        existing.sourceSeenAt = seenAt;
+        existing.sourceStatus = TourSourceStatus.ACTIVE;
+        if (this.applyChanges(existing, fields, item)) {
+          result.updated += 1;
+        } else {
+          result.skipped += 1;
+        }
+        tour = existing;
       }
 
-      existing.sourceSeenAt = seenAt;
-      existing.sourceStatus = TourSourceStatus.ACTIVE;
-      if (this.applyChanges(existing, fields, item)) {
-        result.updated += 1;
-      } else {
-        result.skipped += 1;
-      }
+      await this.upsertVariants(tour, variants, seenAt);
     }
 
     await this.em().flush();
@@ -184,6 +228,118 @@ export class TourSink implements CrawlResultSink {
       sourceUrl: asString(item.sourceUrl),
       images: asStringArray(data.images),
     });
+  }
+
+  /** Coerce the loosely-typed variant bags the executor emitted (M2.5). */
+  private mapVariants(item: RawCrawlItem): MappedVariant[] {
+    const data = (item.data ?? {}) as TourItemData;
+    const raw = Array.isArray(data.variants) ? data.variants : [];
+    return raw.map((variant, index) => {
+      const hotelName = asString(variant.hotelName);
+      const roomBasis = asString(variant.roomBasis);
+      return {
+        variantKey: computeVariantKey(hotelName, roomBasis),
+        hotelName,
+        hotelStars: asInt(variant.hotelStars),
+        roomBasis,
+        flightType: asString(variant.flightType),
+        priceAmount: asInt(variant.priceAmount),
+        priceCurrency: asString(variant.priceCurrency) ?? 'IRT',
+        priceBasis:
+          asEnum(variant.priceBasis, TourPriceBasis) ?? TourPriceBasis.UNKNOWN,
+        capacityStatus:
+          asEnum(variant.capacityStatus, TourCapacityStatus) ??
+          TourCapacityStatus.UNKNOWN,
+        sortOrder:
+          typeof variant.sortOrder === 'number' ? variant.sortOrder : index,
+        raw: variant as Record<string, unknown>,
+      };
+    });
+  }
+
+  /**
+   * Upsert a tour's variants by `(tour, variantKey)`. Rows without a key are
+   * folded into the price range (above) but never persisted as SKUs. A variant
+   * present last crawl but absent now is marked REMOVED, never deleted — same
+   * soft semantics as tours (a fetch gap must not drop an agency's real SKU).
+   */
+  private async upsertVariants(
+    tour: TourEntity,
+    variants: MappedVariant[],
+    seenAt: Date,
+  ): Promise<void> {
+    const keyed = variants.filter((v) => v.variantKey);
+    const existing = tour.id
+      ? await this.variantRepository.find({ tour: tour.id })
+      : [];
+    const byKey = new Map(existing.map((v) => [v.variantKey, v]));
+    const seenKeys = new Set<string>();
+
+    for (const mapped of keyed) {
+      seenKeys.add(mapped.variantKey);
+      const fingerprint = computeVariantFingerprint({
+        destination: tour.destination,
+        departureDate: tour.departureDate,
+        returnDate: tour.returnDate,
+        nights: tour.nights,
+        flightType: mapped.flightType ?? tour.flightType,
+        hotelName: mapped.hotelName,
+      });
+
+      const prev = byKey.get(mapped.variantKey);
+      if (!prev) {
+        const variant = this.variantRepository.create({
+          tour,
+          variantKey: mapped.variantKey,
+          hotelName: mapped.hotelName,
+          hotelStars: mapped.hotelStars,
+          roomBasis: mapped.roomBasis,
+          flightType: mapped.flightType,
+          priceAmount: mapped.priceAmount,
+          priceCurrency: mapped.priceCurrency,
+          priceBasis: mapped.priceBasis,
+          capacityStatus: mapped.capacityStatus,
+          sortOrder: mapped.sortOrder,
+          fingerprint,
+          sourceSeenAt: seenAt,
+          raw: mapped.raw,
+        });
+        this.em().persist(variant);
+        continue;
+      }
+
+      prev.sourceSeenAt = seenAt;
+      prev.sourceStatus = TourSourceStatus.ACTIVE;
+      this.assignVariant(prev, mapped);
+      prev.fingerprint = fingerprint;
+      prev.raw = mapped.raw;
+    }
+
+    for (const prev of existing) {
+      if (
+        !seenKeys.has(prev.variantKey) &&
+        prev.sourceStatus !== TourSourceStatus.REMOVED
+      ) {
+        prev.sourceStatus = TourSourceStatus.REMOVED;
+      }
+    }
+  }
+
+  /** Assign only fields the extractor produced — a gap must not overwrite. */
+  private assignVariant(prev: TourVariantEntity, mapped: MappedVariant): void {
+    if (mapped.hotelName !== undefined) prev.hotelName = mapped.hotelName;
+    if (mapped.hotelStars !== undefined) prev.hotelStars = mapped.hotelStars;
+    if (mapped.roomBasis !== undefined) prev.roomBasis = mapped.roomBasis;
+    if (mapped.flightType !== undefined) prev.flightType = mapped.flightType;
+    if (mapped.priceAmount !== undefined) prev.priceAmount = mapped.priceAmount;
+    if (mapped.priceCurrency !== undefined) {
+      prev.priceCurrency = mapped.priceCurrency;
+    }
+    if (mapped.priceBasis !== undefined) prev.priceBasis = mapped.priceBasis;
+    if (mapped.capacityStatus !== undefined) {
+      prev.capacityStatus = mapped.capacityStatus;
+    }
+    if (mapped.sortOrder !== undefined) prev.sortOrder = mapped.sortOrder;
   }
 
   private rawPayload(item: RawCrawlItem): Record<string, unknown> {

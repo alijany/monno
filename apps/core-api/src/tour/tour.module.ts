@@ -5,6 +5,7 @@ import { AgencyEntity } from 'src/agency/agency.entity';
 import { CrawlerModule } from 'src/crawler/crawler.module';
 import { TourController } from './tour.controller';
 import { TourEntity } from './tour.entity';
+import { TourVariantEntity } from './tour-variant.entity';
 import { TourCrawlRegistration } from './tour.registration';
 import { TourService } from './tour.service';
 import { TourSink } from './tour.sink';
@@ -16,7 +17,12 @@ import { TourSink } from './tour.sink';
  */
 @Module({
   imports: [
-    MikroOrmModule.forFeature([TourEntity, AgencyEntity, AgencyChannelEntity]),
+    MikroOrmModule.forFeature([
+      TourEntity,
+      TourVariantEntity,
+      AgencyEntity,
+      AgencyChannelEntity,
+    ]),
     CrawlerModule,
   ],
   providers: [TourService, TourSink, TourCrawlRegistration],

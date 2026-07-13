@@ -1,0 +1,159 @@
+{
+  "$comment": "Hand-written pilot recipe — namigasht.com (custom SSR site). Graph: /tours index and every category page share the `listing` shape (article.package cards + a category menu linking all other categories), details live at /tour/<slug>. Every detail page's #hotels-list holds multiple selectable hotels ordered ascending by price. M2.5: those hotels are now extracted as a `variants` repeated-group (one SKU per hotel option) — the tour becomes a price *range* (priceAmount = cheapest 'از قیمت', priceToAmount = dearest), derived by the sink from the variant prices. The top-level priceAmount/priceCurrency fields (first/cheapest hotel) are kept as a fallback for when the group matches nothing. ~10-15% of tours (observed: hard-currency hotel-only packages, e.g. some Antalya tours) price in دلار and exclude the flight ('+ نرخ پرواز') instead of تومان — priceCurrency is read off each price text itself (detectCurrency), never assumed. NOTE (verify before gate): the variant price/currency selectors reuse the proven top-level ones scope-relative and are trusted; hotelName/hotelStars/roomBasis selectors are PROVISIONAL (authored without live-DOM access) — confirm/adjust them with run-recipe.ts through the devcontainer proxy. Unmatched hotel selectors degrade safely: the row gets no variantKey and folds into the price range rather than producing wrong data. insecureTls: the site serves an incomplete certificate chain that fails standard trust-store verification.",
+  "engineVersion": 1,
+  "engine": "http",
+  "http": { "insecureTls": true },
+  "entrypoints": [{ "url": "/tours", "pageType": "listing" }],
+  "pageTypes": {
+    "listing": {
+      "detect": [{ "selector": "article.package", "min": 1 }],
+      "navigate": [
+        {
+          "id": "listing->detail",
+          "op": "follow",
+          "selector": "a[href^='/tour/']",
+          "to": "detail"
+        },
+        {
+          "id": "listing->listing(categories)",
+          "op": "follow",
+          "selector": "a[href^='/tours/']",
+          "to": "listing",
+          "optional": true
+        }
+      ]
+    },
+    "detail": {
+      "detect": [{ "selector": "#hotels-list", "min": 1 }],
+      "identity": [
+        { "strategy": "url-pattern", "pattern": "/tour/([^/?#]+)" },
+        { "strategy": "content-fingerprint" }
+      ],
+      "fields": {
+        "title": {
+          "rules": [{ "selector": "h1", "transform": ["trim"] }],
+          "required": true
+        },
+        "priceAmount": {
+          "rules": [
+            { "selector": ".hotel__price b", "transform": ["parsePrice"] }
+          ],
+          "type": "number"
+        },
+        "priceCurrency": {
+          "rules": [
+            {
+              "selector": ".hotel__price span:nth-child(2)",
+              "transform": ["detectCurrency"]
+            }
+          ]
+        },
+        "departureDate": {
+          "rules": [
+            {
+              "selector": ".date-card[data-date]",
+              "attr": "data-date",
+              "transform": ["parseDate:jalali"]
+            }
+          ]
+        },
+        "departureDateRaw": {
+          "rules": [
+            { "selector": ".date-card[data-date]", "attr": "data-date" }
+          ]
+        },
+        "nights": {
+          "rules": [
+            {
+              "selector": ".hotel__staying",
+              "regex": "([\\d۰-۹]+)\\s*شب",
+              "transform": ["toInt"]
+            },
+            {
+              "selector": "h1",
+              "regex": "([\\d۰-۹]+)\\s*شب",
+              "transform": ["toInt"]
+            }
+          ],
+          "type": "number"
+        },
+        "origin": {
+          "rules": [
+            {
+              "selector": ".trip-info__details > span:first-child > span",
+              "transform": ["trim"]
+            }
+          ]
+        },
+        "destination": {
+          "rules": [
+            {
+              "selector": ".trip-info__details > span:nth-child(2) > span",
+              "transform": ["trim"]
+            }
+          ]
+        },
+        "images": {
+          "rules": [
+            {
+              "selector": ".header__img img",
+              "attr": "src",
+              "many": true,
+              "transform": ["absoluteUrl"]
+            }
+          ],
+          "type": "string[]"
+        }
+      },
+      "variants": {
+        "scope": "#hotels-list .hotel",
+        "fields": {
+          "hotelName": {
+            "rules": [
+              { "selector": ".hotel__name", "transform": ["trim"] },
+              { "selector": ".hotel__title", "transform": ["trim"] }
+            ]
+          },
+          "hotelStars": {
+            "rules": [
+              {
+                "selector": ".hotel__stars",
+                "attr": "data-stars",
+                "transform": ["toInt"]
+              },
+              {
+                "selector": ".hotel__name",
+                "regex": "([\\d۰-۹]+)\\s*ستاره",
+                "transform": ["toInt"]
+              }
+            ],
+            "type": "number"
+          },
+          "roomBasis": {
+            "rules": [{ "selector": ".hotel__room", "transform": ["trim"] }]
+          },
+          "priceAmount": {
+            "rules": [
+              { "selector": ".hotel__price b", "transform": ["parsePrice"] }
+            ],
+            "type": "number"
+          },
+          "priceCurrency": {
+            "rules": [
+              {
+                "selector": ".hotel__price span:nth-child(2)",
+                "transform": ["detectCurrency"]
+              }
+            ]
+          }
+        }
+      },
+      "assertions": [
+        { "field": "title", "minFillRate": 0.95 },
+        { "field": "priceAmount", "minFillRate": 0.8 }
+      ]
+    }
+  },
+  "limits": { "maxDepth": 3, "maxUrls": 800 },
+  "politeness": { "crawlDelayMs": 400 }
+}

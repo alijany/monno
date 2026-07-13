@@ -72,6 +72,9 @@ export class CrawlJobProcessor {
     await this.targetService.setStatus(target.id, CrawlTargetStatus.RUNNING);
 
     let stats: CrawlJobStats = { found: 0, created: 0, updated: 0, skipped: 0 };
+    // Providers that support structured health reporting (the recipe
+    // executor always does) hand their report in via the context port.
+    let health: CrawlJobStats['health'];
 
     // Open a resource-accounting window so this run's measured CPU/RAM/throughput
     // is persisted onto the job (the per-crawl half of the capacity model).
@@ -102,6 +105,9 @@ export class CrawlJobProcessor {
             .then(() => undefined),
         debug,
         recordStep: recorder ? (step) => recorder.record(step) : undefined,
+        reportHealth: (report) => {
+          health = report;
+        },
       });
 
       // Take a fresh sample so peak tabs/memory reflect the just-finished crawl.
@@ -111,6 +117,7 @@ export class CrawlJobProcessor {
       const result = await sink.consume(items, { target, job: crawlJob });
       stats = { found: items.length, ...result };
       stats.resource = this.metrics.endJob(accounting, items.length);
+      stats.health = health;
 
       crawlJob.status = CrawlJobStatus.COMPLETED;
       crawlJob.stats = stats;
@@ -128,6 +135,7 @@ export class CrawlJobProcessor {
       crawlJob.error = message;
       this.metrics.observePeaks(accounting);
       stats.resource = this.metrics.endJob(accounting, stats.found ?? 0);
+      stats.health = health;
       crawlJob.stats = stats;
       if (recorder) crawlJob.debug = recorder.getSteps();
       crawlJob.finishedAt = new Date();

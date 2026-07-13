@@ -1,0 +1,120 @@
+{
+  "$comment": "Hand-written M2 pilot recipe — tukansafir.com (WordPress + WooCommerce/WoodMart; tours are products). Category archives are the listings; menus on every page link all tour-category pages, so the listing follows itself for full coverage. ?per_page=36 on the entrypoints keeps the catalog on one page; the next-link paginate rule covers categories that outgrow it. Identity prefers the WordPress post id from the shortlink over the URL slug (slugs change when titles are edited; the post id never does). All products are WooCommerce 'simple' (single price, no variations_form) — this shop already publishes each hotel/duration combo as its own separate product/post (e.g. 'تور دبی ۳ شب' and 'تور دبی ۴ شب' are different products), so one Tour row per product is correct with no hotel-option collapsing needed. The product attributes table (شکل جزئیات محصول) carries a structured 'مدت اقامت' (duration) attribute — prefer it over regexing the title. It also carries a 'واحد پول' attribute (e.g. 'درهم' for Dubai) which is destination *spending-money* info for travelers, not the listed price's currency — priceCurrency is read from the WooCommerce price widget's own currency symbol, never from that attribute. Tour dates are not published as structured data on this site — departureDate is intentionally absent and stays an explicit unknown.",
+  "engineVersion": 1,
+  "engine": "http",
+  "entrypoints": [
+    { "url": "/tour-category/foreign-tour/?per_page=36", "pageType": "listing" },
+    { "url": "/tour-category/turkiye-tour/?per_page=36", "pageType": "listing" },
+    { "url": "/tour-category/domestic-tour/?per_page=36", "pageType": "listing" }
+  ],
+  "pageTypes": {
+    "listing": {
+      "detect": [{ "selector": ".products", "min": 1 }],
+      "navigate": [
+        {
+          "id": "listing->detail",
+          "op": "follow",
+          "selector": "a.product-image-link",
+          "to": "detail"
+        },
+        {
+          "id": "listing->listing(categories)",
+          "op": "follow",
+          "selector": "a[href*='/tour-category/']:not([href*='per_page'])",
+          "to": "listing",
+          "optional": true
+        },
+        {
+          "id": "listing:next-page",
+          "op": "paginate",
+          "mode": "next-link",
+          "selector": "a.next.page-numbers",
+          "maxPages": 20
+        }
+      ]
+    },
+    "detail": {
+      "detect": [{ "selector": "h1.product_title", "min": 1 }],
+      "identity": [
+        {
+          "strategy": "selector",
+          "selector": "link[rel='shortlink']",
+          "attr": "href",
+          "regex": "[?&]p=(\\d+)"
+        },
+        { "strategy": "url-pattern", "pattern": "/tour/([^/?#]+)" },
+        { "strategy": "content-fingerprint" }
+      ],
+      "fields": {
+        "title": {
+          "rules": [{ "selector": "h1.product_title", "transform": ["trim"] }],
+          "required": true
+        },
+        "priceAmount": {
+          "rules": [
+            {
+              "selector": "p.price .woocommerce-Price-amount bdi",
+              "transform": ["parsePrice"]
+            },
+            { "jsonLd": "$.offers.price", "transform": ["parsePrice"] }
+          ],
+          "type": "number"
+        },
+        "priceCurrency": {
+          "rules": [
+            {
+              "selector": ".woocommerce-Price-currencySymbol",
+              "transform": ["detectCurrency"]
+            }
+          ]
+        },
+        "nights": {
+          "rules": [
+            {
+              "selector": "tr.woocommerce-product-attributes-item:contains('مدت اقامت') .wd-attr-term",
+              "transform": ["toInt"]
+            },
+            {
+              "selector": "h1.product_title",
+              "regex": "([\\d۰-۹]+)\\s*شب",
+              "transform": ["toInt"]
+            }
+          ],
+          "type": "number"
+        },
+        "destination": {
+          "rules": [
+            {
+              "selector": ".product_meta .posted_in a",
+              "regex": "^(?:تور\\s*)?(.+)$",
+              "transform": ["trim"]
+            }
+          ]
+        },
+        "images": {
+          "rules": [
+            {
+              "selector": ".woocommerce-product-gallery__image a",
+              "attr": "href",
+              "many": true,
+              "transform": ["absoluteUrl"]
+            },
+            {
+              "selector": ".woocommerce-product-gallery__image img",
+              "attr": "src",
+              "many": true,
+              "transform": ["absoluteUrl"]
+            }
+          ],
+          "type": "string[]"
+        }
+      },
+      "assertions": [
+        { "field": "title", "minFillRate": 0.95 },
+        { "field": "priceAmount", "minFillRate": 0.6 }
+      ]
+    }
+  },
+  "limits": { "maxDepth": 3, "maxUrls": 300 },
+  "politeness": { "crawlDelayMs": 400 }
+}

@@ -1,9 +1,11 @@
 import {
   BigIntType,
+  Collection,
   Entity,
   Enum,
   Index,
   ManyToOne,
+  OneToMany,
   Property,
   Unique,
 } from '@mikro-orm/core';
@@ -16,6 +18,7 @@ import {
   TourPriceBasis,
   TourSourceStatus,
 } from './tour.constants';
+import { TourVariantEntity } from './tour-variant.entity';
 
 /**
  * The single tour schema every service reads from (E1-1, Invariant 2).
@@ -63,6 +66,11 @@ export class TourEntity extends BaseEntity {
   @Property({ nullable: true })
   origin?: string;
 
+  /**
+   * Denormalized only when the tour has exactly one hotel option — the sink
+   * copies it from the single variant for cheap list rendering. Multi-option
+   * tours leave it null; read the options from {@link variants} (M2.5).
+   */
   @Property({ nullable: true })
   hotelName?: string;
 
@@ -92,10 +100,19 @@ export class TourEntity extends BaseEntity {
   @Property({ nullable: true })
   returnDateRaw?: string;
 
-  // --- price ---
+  // --- price (a *range* over variants: "از X تا Y") ---
 
+  /**
+   * The tour's *starting* price ("از قیمت"). When variants exist the sink
+   * derives this from the cheapest one; otherwise it holds the page's own
+   * stated price. See {@link priceToAmount} for the top of the range.
+   */
   @Property({ type: new BigIntType('number'), nullable: true })
   priceAmount?: number;
+
+  /** Top of the price range — the most expensive variant. Null when unknown. */
+  @Property({ type: new BigIntType('number'), nullable: true })
+  priceToAmount?: number;
 
   /** ISO-ish currency code; 'IRT' = تومان (market convention). */
   @Property({ default: 'IRT' })
@@ -103,6 +120,12 @@ export class TourEntity extends BaseEntity {
 
   @Enum({ items: () => TourPriceBasis, default: TourPriceBasis.UNKNOWN })
   priceBasis: TourPriceBasis = TourPriceBasis.UNKNOWN;
+
+  /** Sellable combinations (flight + hotel option) under this tour (M2.5). */
+  @OneToMany(() => TourVariantEntity, (variant) => variant.tour, {
+    orderBy: { sortOrder: 'ASC' },
+  })
+  variants = new Collection<TourVariantEntity>(this);
 
   // --- capacity & freshness (E1-4 / E8 depend on these) ---
 

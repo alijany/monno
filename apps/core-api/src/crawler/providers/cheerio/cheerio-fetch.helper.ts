@@ -1,3 +1,4 @@
+import { Agent } from 'https';
 import { HttpService } from '@nestjs/axios';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -59,7 +60,7 @@ export class CheerioFetchClient {
   /** Fetch a page's HTML, retrying transient failures with backoff. */
   async fetch(
     url: string,
-    opts: { headers?: Record<string, string> } = {},
+    opts: { headers?: Record<string, string>; httpsAgent?: Agent } = {},
   ): Promise<CheerioFetchResult> {
     const config: AxiosRequestConfig = {
       method: 'get',
@@ -67,6 +68,7 @@ export class CheerioFetchClient {
       timeout: this.timeoutMs,
       headers: { 'User-Agent': this.userAgent, ...opts.headers },
       responseType: 'text',
+      httpsAgent: opts.httpsAgent,
     };
 
     let lastError: CheerioFetchError | undefined;

@@ -1,0 +1,90 @@
+import {
+  BigIntType,
+  Entity,
+  Enum,
+  Index,
+  ManyToOne,
+  Property,
+  Unique,
+} from '@mikro-orm/core';
+import { BaseEntity } from 'src/libs/orm/orm.entity.base';
+import {
+  TourCapacityStatus,
+  TourPriceBasis,
+  TourSourceStatus,
+} from './tour.constants';
+import { TourEntity } from './tour.entity';
+
+/**
+ * A sellable combination under a tour (M2.5, docs/engine/tour-variants-and-pricing.md).
+ * The real SKU is *flight + hotel option (+ room occupancy)*, so a tour with
+ * multiple hotel options has one variant per option; a single-hotel tour has
+ * exactly one. The tour itself is the product (a price *range*), the variant is
+ * the priced unit.
+ *
+ * Same invariants as {@link TourEntity}: extractable fields are nullable and a
+ * missing value is an explicit unknown, never guessed. Sites don't give
+ * variants stable ids, so identity within a tour is `variantKey` — the
+ * normalized `(hotelName, roomBasis)` pair (see tour.variant.helper.ts).
+ */
+@Entity()
+@Unique({ properties: ['tour', 'variantKey'] })
+export class TourVariantEntity extends BaseEntity {
+  @ManyToOne(() => TourEntity, { deleteRule: 'cascade' })
+  tour: TourEntity;
+
+  /** Identity within the owning tour — normalized (hotelName, roomBasis). */
+  @Property()
+  @Index()
+  variantKey: string;
+
+  @Property({ nullable: true })
+  hotelName?: string;
+
+  @Property({ nullable: true })
+  hotelStars?: number;
+
+  /** Occupancy/room basis as stated by the source (e.g. دو تخته / سینگل). */
+  @Property({ nullable: true })
+  roomBasis?: string;
+
+  /** Only when it genuinely differs per variant; otherwise the tour's holds. */
+  @Property({ nullable: true })
+  flightType?: string;
+
+  @Property({ type: new BigIntType('number'), nullable: true })
+  priceAmount?: number;
+
+  /** ISO-ish currency code; read off the price text, never assumed (M2 lesson). */
+  @Property({ default: 'IRT' })
+  priceCurrency: string = 'IRT';
+
+  @Enum({ items: () => TourPriceBasis, default: TourPriceBasis.UNKNOWN })
+  priceBasis: TourPriceBasis = TourPriceBasis.UNKNOWN;
+
+  /** Per-option availability ("این آپشن پر شد"). */
+  @Enum({
+    items: () => TourCapacityStatus,
+    default: TourCapacityStatus.UNKNOWN,
+  })
+  capacityStatus: TourCapacityStatus = TourCapacityStatus.UNKNOWN;
+
+  /** Source page order — sites rank options ascending by price. */
+  @Property({ nullable: true })
+  sortOrder?: number;
+
+  /** Cross-agency SKU identity (E1-8) — see tour.fingerprint.ts. */
+  @Property({ nullable: true })
+  @Index()
+  fingerprint?: string;
+
+  @Property({ type: 'timestamp' })
+  sourceSeenAt: Date = new Date();
+
+  @Enum({ items: () => TourSourceStatus, default: TourSourceStatus.ACTIVE })
+  sourceStatus: TourSourceStatus = TourSourceStatus.ACTIVE;
+
+  /** Untouched extracted group, kept for re-processing without re-crawling. */
+  @Property({ type: 'json', nullable: true })
+  raw?: Record<string, unknown>;
+}
