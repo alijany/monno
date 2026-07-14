@@ -62,6 +62,16 @@ export class TourController {
     return this.tourService.setCapacity(id, dto.status);
   }
 
+  /** Per-option capacity flip — "این آپشن پر شد / تمدید شد" (M2.5). */
+  @Post(':id/variants/:variantId/capacity')
+  setVariantCapacity(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('variantId', ParseIntPipe) variantId: number,
+    @Body() dto: SetTourCapacityDto,
+  ) {
+    return this.tourService.setVariantCapacity(id, variantId, dto.status);
+  }
+
   @Delete(':id')
   async remove(@Param('id', ParseIntPipe) id: number) {
     await this.tourService.remove({ id });

@@ -104,7 +104,37 @@ end-to-end through the real queue, re-crawl upserts clean, fingerprints computed
 (2026-07-13) — namigasht re-crawled with the variants group: 197 variant SKU rows at 100%
 fill, correct price ranges, idempotent re-crawl upsert; tukansafir re-crawled to confirm
 zero variant rows / v1 behavior unaffected. Both gates fully closed; no re-verification
-needed before starting M3.
+needed before starting M3. **mahbantour is also now seeded** (53 tours, same as the other
+two pilots) — all 3 pilot sites are live in the DB and visible in both dashboards.
+
+### Dashboard (M2.5 follow-up, 2026-07-13)
+- `apps/pwa/.../dashboard/tours/` — list shows the price *range* ("از X تا Y"), and a
+  multi-variant tour's hotel cell becomes a "N گزینه هتل" toggle expanding a per-SKU table
+  (hotel/room/price/capacity). Create-tour modal supports adding hotel-option rows
+  (mirrors backend `variants[]` — price/hotel fields auto-derive when rows are present).
+  Backend: `TourService.list()` now populates `variants` (was detail-only before).
+- `apps/pwa/.../dashboard/crawler/` — new "سایت هدف آزمایشی" wizard
+  (`crawler.component.add-target-modal.tsx`) registers a crawl target + a pilot agency +
+  an opted-in website channel linked to it, and optionally validates+activates a pasted
+  recipe — the dashboard equivalent of `tools/seed-pilot.ts`, so a new site can be test-
+  crawled without the CLI. Backend: `CreateAgencyChannelDto` gained `crawlTargetId` so the
+  channel↔target link can be set at creation instead of requiring a follow-up PATCH.
+- **Editing variants** (2026-07-13, same day follow-up): `UpdateTourDto` gained
+  `variants?: TourVariantDto[]` — **full-replace** semantics (existing rows not included
+  are deleted; omit the key to leave variants untouched, send `[]` to clear). New
+  `POST /tours/:id/variants/:variantId/capacity` for the per-option "این آپشن پر شد" flip
+  (`TourService.setVariantCapacity`). Frontend: the variants expand panel (now shown for
+  single-variant tours too, not just multi) gets a capacity-flip button per row and a
+  "ویرایش گزینه‌های هتل" mode (`tours.component.variant-editor.tsx`) that submits the whole
+  variant set back via `useUpdateTour`. There is still no per-variant PATCH — editing one
+  hotel resends every row; fine at manual-entry scale, revisit if that stops being true.
+- **Verification depth:** `pnpm lint` (type-check + eslint) clean on both apps. Backend
+  paths exercised directly against the live devcontainer DB, including the variant edit
+  flow end-to-end (capacity flip, full-replace shrink/grow, single-variant hotel
+  denormalization, clear-to-zero) on a real namigasht tour — then **restored via re-crawl**
+  since the smoke test overwrote real pilot data. The React components themselves have
+  **not** been visually verified in a browser (no running dev server / browser in this
+  session) — do that before considering the dashboard work done.
 
 ---
 

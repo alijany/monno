@@ -180,3 +180,53 @@ export interface CrawlJobsResponse {
 export interface CreateJobDto {
   params?: Record<string, unknown>;
 }
+
+// --- "add test target" wizard (composes crawler + agency + extraction) ---
+// Mirrors the backend DTOs; only the fields the wizard actually sends.
+
+/** `agency-site` is the one siteKey every recipe-driven agency crawl shares. */
+export const AGENCY_SITE_KEY = 'agency-site';
+
+export interface CreateCrawlTargetDto {
+  siteKey: string;
+  name: string;
+  baseUrl: string;
+  requiresAuth?: boolean;
+}
+
+export interface CreateAgencyDto {
+  name: string;
+}
+
+export interface PilotAgency {
+  id: number;
+  name: string;
+  status: string;
+}
+
+export interface CreateAgencyChannelDto {
+  type: 'website';
+  address: string;
+  optIn?: boolean;
+  crawlTargetId?: number;
+}
+
+export interface PilotAgencyChannel {
+  id: number;
+  type: string;
+  address: string;
+  optIn: boolean;
+}
+
+export interface CreateRecipeDto {
+  targetId: number;
+  spec: Record<string, unknown>;
+  notes?: string;
+}
+
+export interface RecipeVersion {
+  id: number;
+  target: number | { id: number };
+  version: number;
+  status: string;
+}

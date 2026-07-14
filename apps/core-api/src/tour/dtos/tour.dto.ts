@@ -144,7 +144,18 @@ export class CreateTourDto extends TourFieldsDto {
   variants?: TourVariantDto[];
 }
 
-export class UpdateTourDto extends TourFieldsDto {}
+export class UpdateTourDto extends TourFieldsDto {
+  /**
+   * Full-replace: when present, the tour's variants become exactly this set
+   * (existing rows not included are deleted). Omit the key entirely to leave
+   * variants untouched; send `[]` to clear them.
+   */
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => TourVariantDto)
+  @IsOptional()
+  variants?: TourVariantDto[];
+}
 
 /** The one-step "این تور پر شد / تمدید شد" action (E1-4 groundwork). */
 export class SetTourCapacityDto {

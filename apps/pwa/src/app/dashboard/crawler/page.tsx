@@ -4,9 +4,11 @@ import { RoleProtectedRoute } from '@/components/auth/auth.component.role-protec
 import { RouteItems } from '@/components/dashboard/dashboard.constants.route-groups';
 import { DashboardLayout } from '@/components/dashboard/dashboard.layout';
 import { DataView } from '@/ui/molecules';
-import { IconRefresh } from '@tabler/icons-react';
+import { IconPlus, IconRefresh } from '@tabler/icons-react';
 import { Button } from '@/ui/atoms';
+import { useState } from 'react';
 import { useCrawlTargets } from './crawler.api';
+import { AddTargetModal } from './crawler.component.add-target-modal';
 import { BrowserStatus } from './crawler.component.browser-status';
 import { JobList } from './crawler.component.job-list';
 import { MetricsPanel } from './crawler.component.metrics-panel';
@@ -14,6 +16,7 @@ import { TargetCard } from './crawler.component.target-card';
 
 export default function CrawlerPage() {
   const { data, error, isLoading, refresh } = useCrawlTargets();
+  const [addOpen, setAddOpen] = useState(false);
 
   return (
     <RoleProtectedRoute allowedRoles={RouteItems.crawler.roles}>
@@ -31,6 +34,10 @@ export default function CrawlerPage() {
               <Button variant="outline" size="sm" onClick={refresh}>
                 <IconRefresh className="size-4 ml-1" />
                 بروزرسانی
+              </Button>
+              <Button size="sm" onClick={() => setAddOpen(true)}>
+                <IconPlus className="size-4 ml-1" />
+                سایت هدف آزمایشی
               </Button>
             </div>
           </div>
@@ -60,6 +67,12 @@ export default function CrawlerPage() {
             </div>
           </div>
         </div>
+
+        <AddTargetModal
+          isOpen={addOpen}
+          onClose={() => setAddOpen(false)}
+          onCreated={refresh}
+        />
       </DashboardLayout>
     </RoleProtectedRoute>
   );

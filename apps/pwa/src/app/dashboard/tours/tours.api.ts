@@ -1,5 +1,5 @@
 import { useSwrHelper, useSwrMutationHelper } from '@/libs/api/api.hook.use-swr-helper';
-import { fetcher, postFetcher } from '@/libs/api/api.util.fetcher';
+import { fetcher, patchFetcher, postFetcher } from '@/libs/api/api.util.fetcher';
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
 import {
@@ -8,6 +8,7 @@ import {
   SetCapacityDto,
   Tour,
   ToursResponse,
+  UpdateTourDto,
 } from './tours.types';
 
 export interface TourFilters {
@@ -43,6 +44,24 @@ export function useCreateTour() {
 export function useSetTourCapacity(tourId: number) {
   const swr = useSWRMutation(
     `/tours/${tourId}/capacity`,
+    postFetcher<SetCapacityDto, Tour>,
+  );
+  return useSwrMutationHelper(swr);
+}
+
+/** Edit a tour's fields — full-replace on `variants` when included (M2.5). */
+export function useUpdateTour(tourId: number) {
+  const swr = useSWRMutation(
+    `/tours/${tourId}`,
+    patchFetcher<UpdateTourDto, Tour>,
+  );
+  return useSwrMutationHelper(swr);
+}
+
+/** Per-option "این آپشن پر شد / تمدید شد" flip (M2.5). */
+export function useSetVariantCapacity(tourId: number, variantId: number) {
+  const swr = useSWRMutation(
+    `/tours/${tourId}/variants/${variantId}/capacity`,
     postFetcher<SetCapacityDto, Tour>,
   );
   return useSwrMutationHelper(swr);

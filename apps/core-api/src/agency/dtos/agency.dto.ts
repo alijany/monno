@@ -1,4 +1,11 @@
-import { IsBoolean, IsEnum, IsOptional, IsString } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsBoolean,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsString,
+} from 'class-validator';
 import { AgencyChannelType, AgencyStatus } from '../agency.constants';
 
 export class CreateAgencyDto {
@@ -51,6 +58,12 @@ export class CreateAgencyChannelDto {
   @IsBoolean()
   @IsOptional()
   optIn?: boolean;
+
+  /** Link a website channel to its crawl target at creation time. */
+  @IsInt()
+  @Type(() => Number)
+  @IsOptional()
+  crawlTargetId?: number;
 }
 
 export class UpdateAgencyChannelDto {

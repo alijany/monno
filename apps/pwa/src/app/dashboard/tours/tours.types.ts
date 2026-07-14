@@ -13,6 +13,25 @@ export interface TourAgency {
   status: string;
 }
 
+/**
+ * One sellable SKU (flight + hotel option) under a tour (M2.5). The tour
+ * itself is the product — a price *range* over its variants.
+ */
+export interface TourVariant {
+  id: number;
+  variantKey: string;
+  hotelName?: string;
+  hotelStars?: number;
+  roomBasis?: string;
+  flightType?: string;
+  priceAmount?: number;
+  priceCurrency: string;
+  priceBasis: string;
+  capacityStatus: TourCapacityStatus;
+  sortOrder?: number;
+  sourceStatus: TourSourceStatus;
+}
+
 export interface Tour {
   id: number;
   agency: TourAgency;
@@ -23,6 +42,7 @@ export interface Tour {
   title?: string;
   destination?: string;
   origin?: string;
+  /** Denormalized only when the tour has exactly one hotel option (M2.5). */
   hotelName?: string;
   hotelStars?: number;
   flightType?: string;
@@ -32,7 +52,10 @@ export interface Tour {
   returnDate?: string;
   departureDateRaw?: string;
   returnDateRaw?: string;
+  /** Starting price ("از قیمت") — the cheapest variant when variants exist. */
   priceAmount?: number;
+  /** Top of the price range (dearest variant). Absent when no range exists. */
+  priceToAmount?: number;
   priceCurrency: string;
   priceBasis: string;
   capacityStatus: TourCapacityStatus;
@@ -40,6 +63,7 @@ export interface Tour {
   sourceSeenAt: string;
   sourceStatus: TourSourceStatus;
   fingerprint?: string;
+  variants?: TourVariant[];
   created_at: string;
   updated_at: string;
 }
@@ -52,6 +76,14 @@ export interface ToursResponse {
 export interface AgenciesResponse {
   items: TourAgency[];
   total: number;
+}
+
+/** A hotel option entered manually — mirrors the backend's `TourVariantDto`. */
+export interface CreateTourVariantDto {
+  hotelName?: string;
+  hotelStars?: number;
+  roomBasis?: string;
+  priceAmount?: number;
 }
 
 export interface CreateTourDto {
@@ -67,8 +99,31 @@ export interface CreateTourDto {
   returnDate?: string;
   priceAmount?: number;
   capacityStatus?: TourCapacityStatus;
+  /** When given, the tour's price becomes the min→max range over these. */
+  variants?: CreateTourVariantDto[];
 }
 
 export interface SetCapacityDto {
   status: TourCapacityStatus;
+}
+
+/**
+ * Full-replace: when `variants` is present, the tour's variants become
+ * exactly this set (rows not included are deleted). Omit the key to leave
+ * variants untouched; send `[]` to clear them.
+ */
+export interface UpdateTourDto {
+  title?: string;
+  destination?: string;
+  origin?: string;
+  hotelName?: string;
+  hotelStars?: number;
+  flightType?: string;
+  nights?: number;
+  departureDate?: string;
+  returnDate?: string;
+  priceAmount?: number;
+  priceToAmount?: number;
+  capacityStatus?: TourCapacityStatus;
+  variants?: CreateTourVariantDto[];
 }

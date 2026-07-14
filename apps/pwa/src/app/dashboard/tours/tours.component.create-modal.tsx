@@ -2,10 +2,20 @@
 
 import { Button, Input } from '@/ui/atoms';
 import { Modal } from '@/ui/atoms/ui.modal';
-import { IconX } from '@tabler/icons-react';
+import { IconPlus, IconTrash, IconX } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useAgencies, useCreateTour } from './tours.api';
-import { CreateTourDto, TourCapacityStatus } from './tours.types';
+import {
+  CreateTourDto,
+  CreateTourVariantDto,
+  TourCapacityStatus,
+} from './tours.types';
+
+interface VariantDraft extends CreateTourVariantDto {
+  key: number;
+}
+
+let variantKeySeq = 0;
 
 interface CreateTourModalProps {
   isOpen: boolean;
@@ -36,13 +46,31 @@ export function CreateTourModal({
   const [priceAmount, setPriceAmount] = useState('');
   const [capacityStatus, setCapacityStatus] =
     useState<TourCapacityStatus>('available');
+  const [variants, setVariants] = useState<VariantDraft[]>([]);
   const [hint, setHint] = useState<string | undefined>();
+
+  const addVariant = () =>
+    setVariants((v) => [...v, { key: variantKeySeq++ }]);
+  const removeVariant = (key: number) =>
+    setVariants((v) => v.filter((row) => row.key !== key));
+  const updateVariant = (key: number, patch: Partial<CreateTourVariantDto>) =>
+    setVariants((v) =>
+      v.map((row) => (row.key === key ? { ...row, ...patch } : row)),
+    );
 
   const submit = async () => {
     if (!agencyId) {
       setHint('انتخاب آژانس الزامی است.');
       return;
     }
+    const variantDtos: CreateTourVariantDto[] = variants
+      .filter((v) => v.hotelName?.trim())
+      .map((row) => ({
+        hotelName: row.hotelName?.trim(),
+        hotelStars: row.hotelStars ? Number(row.hotelStars) : undefined,
+        roomBasis: row.roomBasis?.trim() || undefined,
+        priceAmount: row.priceAmount ? Number(row.priceAmount) : undefined,
+      }));
     const dto: CreateTourDto = {
       agencyId: Number(agencyId),
       title: title.trim() || undefined,
@@ -56,6 +84,7 @@ export function CreateTourModal({
       returnDate: returnDate ? new Date(returnDate).toISOString() : undefined,
       priceAmount: priceAmount ? Number(priceAmount) : undefined,
       capacityStatus,
+      variants: variantDtos.length ? variantDtos : undefined,
     };
     try {
       await createTour.submit(dto);
@@ -110,9 +139,10 @@ export function CreateTourModal({
             placeholder="کیش"
           />
           <Input
-            label="هتل"
+            label={variants.length ? 'هتل (در صورت نبود گزینه هتل)' : 'هتل'}
             value={hotelName}
             onChange={(e) => setHotelName(e.target.value)}
+            disabled={variants.length > 0}
           />
           <Input
             label="ستاره هتل"
@@ -120,6 +150,7 @@ export function CreateTourModal({
             value={hotelStars}
             onChange={(e) => setHotelStars(e.target.value)}
             dir="ltr"
+            disabled={variants.length > 0}
           />
           <Input
             label="تعداد شب"
@@ -129,11 +160,14 @@ export function CreateTourModal({
             dir="ltr"
           />
           <Input
-            label="قیمت (تومان)"
+            label={
+              variants.length ? 'قیمت (از روی هتل‌ها محاسبه می‌شود)' : 'قیمت (تومان)'
+            }
             type="number"
             value={priceAmount}
             onChange={(e) => setPriceAmount(e.target.value)}
             dir="ltr"
+            disabled={variants.length > 0}
           />
           <Input
             label="تاریخ رفت"
@@ -149,6 +183,77 @@ export function CreateTourModal({
             onChange={(e) => setReturnDate(e.target.value)}
             dir="ltr"
           />
+        </div>
+
+        <div className="rounded-xl border border-slate-100 p-3 flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-sm font-medium text-slate-700">
+                گزینه‌های هتل (اختیاری)
+              </div>
+              <div className="text-[11px] text-slate-400">
+                اگر تور چند گزینه هتل دارد اینجا اضافه کنید — قیمت تور به
+                صورت «از … تا …» از روی این گزینه‌ها محاسبه می‌شود.
+              </div>
+            </div>
+            <Button variant="outline" size="sm" onClick={addVariant}>
+              <IconPlus className="size-4 ml-1" />
+              افزودن هتل
+            </Button>
+          </div>
+
+          {variants.map((row) => (
+            <div
+              key={row.key}
+              className="grid grid-cols-1 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] gap-2 items-end"
+            >
+              <Input
+                label="نام هتل"
+                value={row.hotelName ?? ''}
+                onChange={(e) =>
+                  updateVariant(row.key, { hotelName: e.target.value })
+                }
+              />
+              <Input
+                label="ستاره"
+                type="number"
+                dir="ltr"
+                value={row.hotelStars ?? ''}
+                onChange={(e) =>
+                  updateVariant(row.key, {
+                    hotelStars: e.target.value ? Number(e.target.value) : undefined,
+                  })
+                }
+              />
+              <Input
+                label="نوع اتاق"
+                value={row.roomBasis ?? ''}
+                onChange={(e) =>
+                  updateVariant(row.key, { roomBasis: e.target.value })
+                }
+                placeholder="دو تخته"
+              />
+              <Input
+                label="قیمت (تومان)"
+                type="number"
+                dir="ltr"
+                value={row.priceAmount ?? ''}
+                onChange={(e) =>
+                  updateVariant(row.key, {
+                    priceAmount: e.target.value ? Number(e.target.value) : undefined,
+                  })
+                }
+              />
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-rose-500 hover:text-rose-600"
+                onClick={() => removeVariant(row.key)}
+              >
+                <IconTrash className="size-4" />
+              </Button>
+            </div>
+          ))}
         </div>
 
         <div>

@@ -26,6 +26,8 @@ export class TourService extends BaseRepositoryService<TourEntity> {
   constructor(
     @InjectRepository(TourEntity)
     protected repository: EntityRepository<TourEntity>,
+    @InjectRepository(TourVariantEntity)
+    private readonly variantRepository: EntityRepository<TourVariantEntity>,
   ) {
     super(repository);
   }
@@ -50,7 +52,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       where.destination = { $ilike: `%${query.destination}%` };
     }
     const [items, total] = await this.repository.findAndCount(where, {
-      populate: ['agency'],
+      populate: ['agency', 'variants'],
       orderBy: { updated_at: 'DESC' },
       limit: query.limit ?? DEFAULT_PAGE_SIZE,
       offset: query.offset ?? 0,
@@ -81,9 +83,14 @@ export class TourService extends BaseRepositoryService<TourEntity> {
   }
 
   async updateTour(id: number, dto: UpdateTourDto): Promise<TourEntity> {
+    const { variants, ...fields } = dto;
     const tour = await this.getByIdOrThrow(id);
-    this.em.assign(tour, this.mapDtoFields(dto));
+    const mapped = this.mapDtoFields(fields);
+    // Same tour-from-variants pricing rule as manual create / the crawl sink.
+    if (variants !== undefined) applyTourPricing(mapped, variants);
+    this.em.assign(tour, mapped);
     this.applyFingerprint(tour);
+    if (variants !== undefined) this.replaceVariants(tour, variants);
     await this.persistAndFlush(tour);
     return tour;
   }
@@ -100,7 +107,29 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     return tour;
   }
 
-  private mapDtoFields(dto: UpdateTourDto): Partial<TourEntity> {
+  /** Per-option availability flip — "این آپشن پر شد / تمدید شد" (M2.5). */
+  async setVariantCapacity(
+    tourId: number,
+    variantId: number,
+    status: TourCapacityStatus,
+  ): Promise<TourVariantEntity> {
+    const variant = await this.variantRepository.findOne({
+      id: variantId,
+      tour: tourId,
+    });
+    if (!variant) {
+      throw new NotFoundException(
+        `Variant ${variantId} not found on tour ${tourId}`,
+      );
+    }
+    variant.capacityStatus = status;
+    await this.em.persistAndFlush(variant);
+    return variant;
+  }
+
+  private mapDtoFields(
+    dto: Omit<UpdateTourDto, 'variants'>,
+  ): Partial<TourEntity> {
     const { departureDate, returnDate, ...rest } = dto;
     const mapped: Partial<TourEntity> = { ...rest };
     if (departureDate !== undefined) {
@@ -114,6 +143,20 @@ export class TourService extends BaseRepositoryService<TourEntity> {
 
   private applyFingerprint(tour: TourEntity): void {
     tour.fingerprint = computeTourFingerprint(tour);
+  }
+
+  /**
+   * Full-replace a tour's variants (M2.5 manual edit): deletes every
+   * existing row and rebuilds from `dtos` (an empty array clears them).
+   * Requires `tour.variants` already populated — callers reach this only
+   * through `updateTour`, which loads via `getByIdOrThrow`.
+   */
+  private replaceVariants(tour: TourEntity, dtos: TourVariantDto[]): void {
+    for (const existing of tour.variants.getItems()) {
+      this.em.remove(existing);
+    }
+    tour.variants.removeAll();
+    this.buildVariants(tour, dtos);
   }
 
   /** Persist manually-entered variants (M2.5). Rows with no hotel/room

@@ -47,6 +47,9 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
       address: dto.address,
       optIn: dto.optIn ?? false,
       consentAt: dto.optIn ? new Date() : undefined,
+      crawlTarget: dto.crawlTargetId
+        ? this.em.getReference(CrawlTargetEntity, dto.crawlTargetId)
+        : undefined,
     });
     await this.em.persistAndFlush(channel);
     return channel;

@@ -13,13 +13,20 @@ import useSWRMutation from 'swr/mutation';
 import {
   AuthView,
   BrowserHealth,
+  CreateAgencyChannelDto,
+  CreateAgencyDto,
+  CreateCrawlTargetDto,
+  CreateRecipeDto,
   CrawlJob,
   CrawlJobsResponse,
   CrawlSchedule,
   CrawlTarget,
   CreateJobDto,
   MetricsSnapshot,
+  PilotAgency,
+  PilotAgencyChannel,
   ProviderMetadata,
+  RecipeVersion,
   UpsertScheduleDto,
 } from './crawler.types';
 
@@ -28,6 +35,57 @@ import {
 export function useCrawlTargets() {
   const swr = useSWR<{ items: CrawlTarget[] }>('/crawler/targets', fetcher);
   return useSwrHelper(swr);
+}
+
+export function useCreateCrawlTarget() {
+  const swr = useSWRMutation(
+    '/crawler/targets',
+    postFetcher<CreateCrawlTargetDto, CrawlTarget>,
+  );
+  return useSwrMutationHelper(swr);
+}
+
+// --- agency + channel (used by the "add test target" wizard) ----------
+
+export function useCreateAgency() {
+  const swr = useSWRMutation(
+    '/agencies',
+    postFetcher<CreateAgencyDto, PilotAgency>,
+  );
+  return useSwrMutationHelper(swr);
+}
+
+/**
+ * Not a hook: the wizard only knows the agency id *after* `useCreateAgency`
+ * resolves, so this step can't bind a URL at hook-declaration time. Still
+ * goes through the shared `postFetcher` (auth/401-refresh included).
+ */
+export function addAgencyChannel(
+  agencyId: number,
+  dto: CreateAgencyChannelDto,
+) {
+  return postFetcher<CreateAgencyChannelDto, PilotAgencyChannel>(
+    `/agencies/${agencyId}/channels`,
+    { arg: dto },
+  );
+}
+
+// --- extraction recipes (used by the "add test target" wizard) --------
+
+export function useCreateRecipeDraft() {
+  const swr = useSWRMutation(
+    '/extraction/recipes',
+    postFetcher<CreateRecipeDto, RecipeVersion>,
+  );
+  return useSwrMutationHelper(swr);
+}
+
+/** Not a hook — same reason as {@link addAgencyChannel}: id known only at runtime. */
+export function activateRecipe(recipeId: number) {
+  return postFetcher<undefined, RecipeVersion>(
+    `/extraction/recipes/${recipeId}/activate`,
+    { arg: undefined },
+  );
 }
 
 export function useCrawlerProviders() {
