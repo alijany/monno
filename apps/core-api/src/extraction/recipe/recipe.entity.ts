@@ -36,6 +36,18 @@ export interface RecipeValidationMeta {
   perFieldAccuracy?: Record<string, number>;
   gatePassed?: boolean;
   reviewedBy?: string;
+  /** Per-field match/mismatch tallies behind the accuracy numbers. */
+  perFieldDetail?: Record<string, unknown>;
+  /** Gate breaches, e.g. "priceAmount 0.83 < 0.95 (10/12)". */
+  gateFailures?: string[];
+  /** Recipe fields the harness has no ground-truth mapping for (e.g. images). */
+  skippedFields?: string[];
+  /** Sampled pages the labeler failed on (excluded from scoring). */
+  labelFailures?: number;
+  /** Ground-truth model + what the run cost. */
+  model?: string;
+  costUsd?: number;
+  validatedAt?: string;
 }
 
 /**

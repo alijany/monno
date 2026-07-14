@@ -5,6 +5,9 @@
  */
 export const EXTRACTION_AI_QUEUE = 'extraction-ai';
 
+/** Named job on {@link EXTRACTION_AI_QUEUE}: M3 recipe validation run. */
+export const VALIDATE_RECIPE_JOB = 'validate-recipe';
+
 /**
  * The single provider `siteKey` shared by every agency-website target. One
  * generic recipe executor serves N agency sites; each site is its own

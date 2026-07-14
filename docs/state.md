@@ -17,7 +17,7 @@ points you to for the task at hand — don't re-derive architecture decisions al
 ## Where we are
 
 Executing the E1 (تور engine / website extraction) plan from
-`docs/engine/e1-extraction-engine.md`. **M0, M1, M2 and M2.5 are done. M3 is next.**
+`docs/engine/e1-extraction-engine.md`. **M0, M1, M2, M2.5 and M3 are done. M4 is next.**
 
 | Milestone | Status | What it is |
 |---|---|---|
@@ -25,8 +25,8 @@ Executing the E1 (تور engine / website extraction) plan from
 | M1 | ✅ done | Tour + agency modules (schema, sink, read API, manual entry) |
 | M2 | ✅ done | Recipe DSL v1 + executor (http engine); hand-written recipes proven on 3 real pilot sites |
 | M2.5 | ✅ done | Tour variants (SKU) data-model revision — flat price → price range + `TourVariantEntity` |
-| M3 | ⬅ next | Validation harness (LLM ground-truth comparison, accuracy gate, regression-set storage) |
-| M4 | not started | AI recipe generation (analysis agent → draft → M3 validation → human approval) |
+| M3 | ✅ done | Validation harness (LLM ground-truth comparison, accuracy gate, regression-set storage) |
+| M4 | ⬅ next | AI recipe generation (analysis agent → draft → M3 validation → human approval) |
 | M5 | not started | Drift + repair loop (health reports → failure records → scoped repair) |
 | M6 | not started | Browser-engine (Camoufox) recipes for JS-rendered sites |
 
@@ -136,6 +136,50 @@ two pilots) — all 3 pilot sites are live in the DB and visible in both dashboa
   **not** been visually verified in a browser (no running dev server / browser in this
   session) — do that before considering the dashboard work done.
 
+### Validation harness (M3)
+- `src/extraction/validation/` — the E1-3 gate made runnable per site:
+  - `ground-truth.schema.ts` — the LLM labeling contract. Prices/dates are labeled as
+    **raw text verbatim**; normalization to comparable form runs through the *same*
+    transform library as the executor, so a match means "recipe located the same fact",
+    and LLM calendar/number math can't contaminate the ground truth. Multi-departure
+    pages label the first/earliest date (matches the recipe's first-`.date-card` rule).
+  - `html-trim.helper.ts` — LLM input: body minus scripts/styles/attribute noise, keeps
+    ld+json + `data-*`/href/src/alt/title, 80k-char cap (namigasht ~200k → ~44k chars).
+  - `validation.comparator.ts` — per-field tallies (match/bothNull/recipeOnly/llmOnly/
+    uncomparable), gate = /price|date/i ≥0.95 else ≥0.85. Dates compared semantically
+    (both sides parsed jalali-then-gregorian — raw formats differ per surface, e.g.
+    namigasht attr `1405-04-23` vs rendered `1405/04/23`). Variants paired by hotel
+    name; pairing rate scored as `variants._presence`. `images` has no mapping → listed
+    in `skippedFields`, never gated.
+  - `validation.service.ts` — sampling crawl (default 12 samples/60 fetches, recipe
+    politeness honored) with HTML kept per page → label (`completeStructured`, transport
+    retried ×3) → score → upsert `SiteSampleEntity` per (target,url) with snapshot in S3
+    (`extraction-samples/<targetId>/`) → meta onto `recipe.validation` + status flip.
+    Status: only DRAFT/VALIDATING recipes flip (pass→DRAFT, fail→REJECTED); ACTIVE ones
+    just get the report — demoting a live recipe is a human decision.
+    `runRegression()` replays a recipe against the stored snapshots (entrypoints
+    swapped, in-memory fetcher, zero AI cost) and rescores vs stored labels — the M5
+    pre-activation check.
+  - Queue: `validate-recipe` job on `extraction-ai` (`validation.processor.ts`). API:
+    `POST /extraction/recipes/:id/validate` (queued), `POST :id/regression` (sync),
+    `GET :id/samples`. CLI: `tools/validate-recipe.ts <recipeId> [n] [maxUrls] [model]`
+    and `... regression <recipeId>`.
+  - Model: `EXTRACTION_VALIDATION_MODEL` env (set to `anthropic/claude-sonnet-4.5`;
+    falls back to `OPENROUTER_DEFAULT_MODEL`). Cost ≈ $0.08–0.10/page (~28k input
+    tokens); usage logged to `AiUsageEntity` as type `validation`, refId `recipe:<id>`.
+
+**M3 gate verification (2026-07-14, all live with real LLM calls):**
+- namigasht v3 (recipe 5): **gate PASSED** — 8 samples, variants 156/156 on every field,
+  `variants._presence` 0.994, all price/date fields 1.0.
+- tukansafir (recipe 3): gate FAILED on `destination` — real defect, the recipe's rule
+  falls back to a category term ("خارجی") on multi-city tours.
+- mahbantour (recipe 4): gate FAILED on `destination` 0.375 — real defect: the jsonLd
+  breadcrumb category is sometimes flat-out wrong (کشمیر and کنیا tours categorized
+  "عمان") or coarser than the page (بالی→"اندونزی", زنگبار→"تانزانیا"). Everything else
+  1.0 incl. capacityStatus and both dates.
+- Queue path proven end-to-end (draft → validating → REJECTED by gate); regression
+  replay proven (8/8 namigasht snapshots from S3, identical scores, zero live fetches).
+
 ---
 
 ## Gotchas a fresh agent should know
@@ -169,6 +213,16 @@ two pilots) — all 3 pilot sites are live in the DB and visible in both dashboa
   it's never been exercised live.
 - **Fields that exist only on listing cards aren't expressible in DSL v1/v2** (items emit
   from detail pages only) — but confirm true JS-only rendering before writing a field off.
+- **`destination` recipes are the weak spot the M3 harness exposed** (see gate results
+  above): tukansafir and mahbantour need a destination-rule revision (likely title-first
+  ranked rules) and a re-validation before they can pass E1-3 — these are recipe defects,
+  not comparator bugs; the wrong values are sitting in the tour table today (e.g. کشمیر
+  tour stored with destination "عمان").
+- **OpenRouter transport flakes under keep-alive**: a socket can die mid-request
+  ("terminated"/"other side closed"). The validation service retries transport failures
+  per page (×3, backoff); the SDK may additionally emit a *duplicate* stray rejection
+  outside the awaited path — the CLI absorbs it via an `unhandledRejection` handler, but
+  be aware of it before assuming a run crashed on the awaited error.
 - **TLS/networking:** namigasht's cert chain is missing the intermediate (browsers
   auto-fetch it; `curl`/`wget`/Node don't) — the recipe's `http.insecureTls` already
   handles this identically to `curl -k`; it is not a live blocker. Outside the devcontainer
@@ -178,14 +232,20 @@ two pilots) — all 3 pilot sites are live in the DB and visible in both dashboa
 
 ---
 
-## Next: M3 — validation harness
+## Next: M4 — AI recipe generation
 
-Goal (E1-3/E1-10): execute a recipe on a sample of pages, independently LLM-extract the
-same pages via `AiService.completeStructured` into the tour schema (**including
-`variants[]`, per M2.5**), compare field-by-field, score against the gate (price/date
-≥95%, others ≥85%), and persist the labeled sample as the site's regression set
-(`SiteSampleEntity`, engine doc §7). The three M2/M2.5 recipes + live pilot sites are the
-test bed; `run-recipe.ts` already produces the recipe-side extraction to compare against.
+Goal (E1-10): the onboarding analysis agent — a queued, agentic job (fetch page / render
+page / list sitemap tools) that samples a site's URLs, clusters page types, and emits a
+draft recipe as structured output validated against the DSL zod schema, which then goes
+through the **M3 harness** (now live: queue a `validate-recipe` job, gate + regression
+set come free) and human approval before activation (Invariant 5). The three hand-written
+pilot recipes are the reference examples for the generator prompt. Engine doc §6.1.
+
+Smaller follow-ups worth picking up en route:
+- Fix `destination` rules in tukansafir/mahbantour recipes (harness-proven defects, see
+  gotchas) and re-validate — good first exercise of the draft→validate→activate loop.
+- Dashboard: surface `recipe.validation` (gate badge, per-field accuracy, validate
+  button) in the crawler domain — engine doc §9.6; API endpoints already exist.
 
 Two companion discovery docs (not on the milestone path — read only if touching onboarding
 or product strategy): `docs/discovery/agency-site-standards.md` (tiered acceptance bar for

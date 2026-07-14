@@ -17,6 +17,8 @@ export enum AiTaskStatus {
 export enum AiUsageType {
   CHAT = 'chat',
   TASK = 'task',
+  /** M3 extraction-validation ground-truth labeling runs. */
+  VALIDATION = 'validation',
 }
 
 export const DEFAULT_AI_MODEL = 'openai/gpt-4o-mini';
