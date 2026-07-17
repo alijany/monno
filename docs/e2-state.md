@@ -1,35 +1,58 @@
-# E2 State — Smart Engagement Agent (Instagram/Telegram)
+# E2 State — Instagram Suite: Engagement Agent + Post Planner
 
 Living status file for AI agents continuing E2 work. Read this first, then the doc it
 points you to for the task at hand. State files are per-epic: E1 (tour engine / website
 extraction) is tracked in `docs/e1-state.md`.
 
-E2 in one line: turn an agency's comments/DMs into qualified leads — the agent answers
-from tour-engine data, warms the conversation, collects trip details, and hands off to a
-human where required. It is a Customer Engagement product, not just a lead forwarder.
+E2 in one line: an Instagram-first suite for agencies — the engagement agent turns
+comments/DMs into qualified leads (answers from tour-engine data, warms the conversation,
+collects trip details, hands off where required), and the post planner schedules and
+publishes tour content from the same structured data. Customer Engagement product, not
+just a lead forwarder.
+
+**Scope change (founder, 2026-07-17): no Telegram bot in the MVP.** E2-6 (Telegram
+automation, was P1) is descoped; in its place the MVP gets post-planning tools and deeper
+Instagram integration (proposed backlog items E2-9 planner P0 / E2-10 insights P1 —
+pending sign-off into the MVP plan, specced in the engine doc). The conversation model
+stays channel-agnostic so Telegram can return post-MVP.
 
 **Read order for a new session:**
 1. This file (current status, what's next).
 2. `CLAUDE.md` (repo conventions — lint is the verification loop, not build/test).
-3. `docs/product/mvp-plan-b2b-platform.md` — §E2 (requirements E2-1…E2-8), §E3 (lead
+3. `docs/engine/e2-engagement-agent.md` — the E2 architecture + E2-M0…M6 milestone plan
+   this state file tracks, including the Meta-platform ground-truth section (API variant,
+   messaging windows/tags, publishing limits, access levels — researched 2026-07-17).
+4. `docs/product/mvp-plan-b2b-platform.md` — §E2 (requirements E2-1…E2-8), §E3 (lead
    entity + lifecycle, E2's direct consumer), §8 phase-0 gates, §12 open questions.
-4. `docs/discovery/instagram-agent.md` — strategic rationale, risks, and the pricing/
+5. `docs/discovery/instagram-agent.md` — strategic rationale, risks, and the pricing/
    ownership debates (Persian discovery note with founder annotations).
-5. `docs/e1-state.md` — what the tour engine already provides; the agent answers **only**
+6. `docs/e1-state.md` — what the tour engine already provides; the agent answers **only**
    from that data.
 
 ---
 
 ## Where we are
 
-**Not started.** E1 wrapped for MVP on 2026-07-17 (M4/M5/M6 descoped; only the validation
-frontend remains there — see `docs/e1-state.md`).
+**Design done, build not started.** E1 wrapped for MVP on 2026-07-17 (only its validation
+frontend remains — see `docs/e1-state.md`). The E2 design doc
+(`docs/engine/e2-engagement-agent.md`) was written 2026-07-17 under the new
+Instagram-first scope.
 
-There is no E2 design doc yet. **First milestone: write `docs/engine/e2-engagement-agent.md`**
-(the equivalent of `docs/engine/e1-extraction-engine.md`) — architecture + milestone plan
-covering: channel connectors (Telegram first, Instagram via official API), conversation/
-message model, the answer engine (structured-data-only), the qualification flow, handoff
-rules, the operator (human-in-the-loop) console, and the seam to E3's Lead entity.
+**Next: execute E2-M0 (Meta app audit + connection spike)** — audit the real Meta app
+(access level, approved scopes, business-verification status; verify the founder's "API
+in hand" claim instead of assuming), OAuth-connect one of our own pages, get live DM +
+comment webhook events flowing through a tunnel, send an in-window echo reply, publish
+one test image via the API. Gate: MVP-plan §12 spike checklist answered with evidence.
+
+| Milestone | Status | What it is |
+|---|---|---|
+| E2-M0 | ⏳ next | Meta app audit + connection spike (OAuth, webhooks, test send/publish) |
+| E2-M1 | — | Connector + conversation store (loss-free idempotent ingestion) |
+| E2-M2 | — | Operator console v1, manual mode + policy kernel (send-path enforcement) |
+| E2-M3 | — | Answer engine: HITL drafts, numeric-claim guard, qualification, handoff |
+| E2-M4 | — | Lead seam to E3 (attribution chain + E3-5 counter) |
+| E2-M5 | — | Post planner v1 (parallel-track; depends only on M0) |
+| E2-M6 | — | Insights + planner analytics (P1) |
 
 ---
 
@@ -63,7 +86,9 @@ rules, the operator (human-in-the-loop) console, and the seam to E3's Lead entit
 - **Qualified lead = destination + date range + pax + budget + valid phone** (E2-3).
   Nothing counts as qualified without all five; this definition is also the billing meter.
 - **Mandatory handoff triggers** (E2-5): visa, refunds, price negotiation, anger.
-- **Telegram is the first full-automation channel** (E2-6) — official, open API.
+- ~~**Telegram is the first full-automation channel** (E2-6)~~ — **superseded 2026-07-17**:
+  Telegram is out of the MVP entirely (see scope change above); Instagram is the only MVP
+  channel, human-in-the-loop.
 - **First testbed is our own pages** (phase-0 plan §8), with the previous human admin as
   baseline. Exit gate: ≥60% of conversations fully AI-handled, zero wrong-price
   incidents, X qualified leads/week.
@@ -74,11 +99,14 @@ rules, the operator (human-in-the-loop) console, and the seam to E3's Lead entit
 
 ## Open questions carried in from the plan (§12)
 
-- Instagram official-API constraints spike (business account requirements, messaging
-  permissions/app review, 24-hour window + Human Agent tag, private-reply limits, no cold
-  outreach, rate limits) — **blocker for E2-7 only**, not for phase-0/operator-console
-  work. Founder note in the discovery doc claims official API access is in hand and ban
-  risk is low — verify during the spike rather than assuming.
+- Instagram official-API constraints spike — the doc-level answers (24h window + Human
+  Agent tag, one private reply per comment in 7 days, no cold outreach, rate limits,
+  Standard-vs-Advanced access) are now researched and recorded in the engine doc §2;
+  what remains is the **live verification, which is E2-M0**: audit our actual Meta app's
+  access level/scopes (the founder's "API in hand" claim), and test whether comment
+  webhooks work under Standard Access on role-holding accounts. Advanced Access (App
+  Review + Business Verification, the Iran-risk item) gates third-party agency
+  onboarding, not phase 0.
 - Operator capacity (concurrent conversations per operator) — informs console UX, not a
   blocker.
 - Free-quota threshold + overage pricing — business, post-phase-0 data.
