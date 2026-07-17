@@ -4,6 +4,7 @@ import {
   CrawlJobStatus,
   CrawlTargetStatus,
   CrawlerAuthStatus,
+  RecipeStatus,
   TargetAccessibility,
 } from './crawler.types';
 
@@ -70,4 +71,28 @@ export function JobStatusPill({ status }: { status: CrawlJobStatus }) {
   };
   const [tone, label] = map[status] ?? [SLATE, status];
   return <StatusPill tone={tone} label={label} />;
+}
+
+export function RecipeStatusPill({ status }: { status: RecipeStatus }) {
+  const map: Record<RecipeStatus, [Tone, string]> = {
+    [RecipeStatus.DRAFT]: [SLATE, 'پیش‌نویس'],
+    [RecipeStatus.VALIDATING]: [SKY, 'در حال اعتبارسنجی'],
+    [RecipeStatus.ACTIVE]: [EMERALD, 'فعال'],
+    [RecipeStatus.REJECTED]: [ROSE, 'رد شده'],
+    [RecipeStatus.RETIRED]: [SLATE, 'بازنشسته'],
+  };
+  const [tone, label] = map[status] ?? [SLATE, status];
+  const pulsing = status === RecipeStatus.VALIDATING;
+  return (
+    <span className={pulsing ? 'animate-pulse' : undefined}>
+      <StatusPill tone={tone} label={label} />
+    </span>
+  );
+}
+
+/** Gate outcome of the latest M3 validation run — distinct from lifecycle status. */
+export function GateBadge({ gatePassed }: { gatePassed?: boolean }) {
+  if (gatePassed === true) return <StatusPill tone={EMERALD} label="گیت: پاس" />;
+  if (gatePassed === false) return <StatusPill tone={ROSE} label="گیت: رد" />;
+  return <StatusPill tone={SLATE} label="اعتبارسنجی نشده" />;
 }

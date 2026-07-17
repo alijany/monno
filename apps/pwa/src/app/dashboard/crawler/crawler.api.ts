@@ -26,8 +26,13 @@ import {
   PilotAgency,
   PilotAgencyChannel,
   ProviderMetadata,
+  RecipeStatus,
   RecipeVersion,
+  RegressionRunResult,
+  SiteSample,
   UpsertScheduleDto,
+  ValidateRecipeDto,
+  ValidateRecipeResponse,
 } from './crawler.types';
 
 // --- targets -----------------------------------------------------------
@@ -86,6 +91,52 @@ export function activateRecipe(recipeId: number) {
     `/extraction/recipes/${recipeId}/activate`,
     { arg: undefined },
   );
+}
+
+// --- recipe validation (M3 harness) ------------------------------------
+
+/**
+ * Polls every 2s while any recipe in the list is mid-validation (status
+ * flips draft -> validating -> draft|rejected), otherwise a plain one-shot
+ * fetch — mirrors ai-tasks' conditional-refreshInterval pattern, applied to
+ * a list instead of a single resource so no per-row hook is needed.
+ */
+export function useRecipes(targetId: number) {
+  const swr = useSWR<RecipeVersion[]>(
+    `/extraction/recipes?targetId=${targetId}`,
+    fetcher,
+    {
+      refreshInterval: (data) =>
+        data?.some((r) => r.status === RecipeStatus.VALIDATING) ? 2000 : 0,
+    },
+  );
+  return useSwrHelper(swr);
+}
+
+/** Queues the M3 harness job (POST :id/validate); poll `useRecipes` for the outcome. */
+export function useValidateRecipe(recipeId: number) {
+  const swr = useSWRMutation(
+    `/extraction/recipes/${recipeId}/validate`,
+    postFetcher<ValidateRecipeDto, ValidateRecipeResponse>,
+  );
+  return useSwrMutationHelper(swr);
+}
+
+/** Sync replay against stored snapshots — zero AI cost, result is not persisted. */
+export function useRunRegression(recipeId: number) {
+  const swr = useSWRMutation(
+    `/extraction/recipes/${recipeId}/regression`,
+    postFetcher<undefined, RegressionRunResult>,
+  );
+  return useSwrMutationHelper(swr);
+}
+
+export function useRecipeSamples(recipeId: number | null) {
+  const swr = useSWR<SiteSample[]>(
+    recipeId ? `/extraction/recipes/${recipeId}/samples` : null,
+    fetcher,
+  );
+  return useSwrHelper(swr);
 }
 
 export function useCrawlerProviders() {

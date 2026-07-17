@@ -3,6 +3,7 @@
 import { Button } from '@/ui/atoms';
 import {
   IconCalendarClock,
+  IconListCheck,
   IconLogin2,
   IconPlayerPlay,
   IconRefresh,
@@ -15,6 +16,7 @@ import {
   useTargetAuth,
 } from './crawler.api';
 import { OtpLoginModal } from './crawler.component.otp-login-modal';
+import { RecipesModal } from './crawler.component.recipes-modal';
 import { RunCrawlModal } from './crawler.component.run-modal';
 import { ScheduleModal } from './crawler.component.schedule-modal';
 import {
@@ -33,6 +35,7 @@ export function TargetCard({ target, onRefresh }: TargetCardProps) {
   const [loginOpen, setLoginOpen] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [runOpen, setRunOpen] = useState(false);
+  const [recipesOpen, setRecipesOpen] = useState(false);
   const [message, setMessage] = useState<string | undefined>();
 
   const { data: auth, refresh: refreshAuth } = useTargetAuth(target.id);
@@ -131,6 +134,15 @@ export function TargetCard({ target, onRefresh }: TargetCardProps) {
           زمان‌بندی
         </Button>
 
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setRecipesOpen(true)}
+        >
+          <IconListCheck className="size-4 ml-1" />
+          دستورالعمل‌ها
+        </Button>
+
         {loggedIn && (
           <Button
             variant="ghost"
@@ -182,6 +194,12 @@ export function TargetCard({ target, onRefresh }: TargetCardProps) {
         isOpen={runOpen}
         onClose={() => setRunOpen(false)}
         onChanged={() => onRefresh?.()}
+      />
+
+      <RecipesModal
+        target={target}
+        isOpen={recipesOpen}
+        onClose={() => setRecipesOpen(false)}
       />
     </div>
   );

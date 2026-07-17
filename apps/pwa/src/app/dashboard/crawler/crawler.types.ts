@@ -224,9 +224,106 @@ export interface CreateRecipeDto {
   notes?: string;
 }
 
+// --- recipe validation (M3 harness — mirrors apps/core-api/src/extraction) ---
+
+export enum RecipeStatus {
+  DRAFT = 'draft',
+  VALIDATING = 'validating',
+  ACTIVE = 'active',
+  REJECTED = 'rejected',
+  RETIRED = 'retired',
+}
+
+export interface FieldComparisonDetail {
+  samples: number;
+  matches: number;
+  bothNull: number;
+  valueMismatch: number;
+  recipeOnly: number;
+  llmOnly: number;
+  uncomparable: number;
+}
+
+/** Latest validation run's outcome — single-slot, no history (backend stores only one). */
+export interface RecipeValidationMeta {
+  sampleSize?: number;
+  perFieldAccuracy?: Record<string, number>;
+  gatePassed?: boolean;
+  perFieldDetail?: Record<string, FieldComparisonDetail>;
+  gateFailures?: string[];
+  skippedFields?: string[];
+  labelFailures?: number;
+  model?: string;
+  costUsd?: number;
+  validatedAt?: string;
+}
+
 export interface RecipeVersion {
   id: number;
   target: number | { id: number };
   version: number;
-  status: string;
+  status: RecipeStatus;
+  notes?: string;
+  validation?: RecipeValidationMeta;
+  created_at?: string;
+}
+
+export interface GroundTruthVariant {
+  hotelName: string | null;
+  roomBasis: string | null;
+  priceText: string | null;
+}
+
+export interface GroundTruthExtraction {
+  title: string | null;
+  destination: string | null;
+  origin: string | null;
+  nights: number | null;
+  hotelName: string | null;
+  hotelStars: number | null;
+  departureDateText: string | null;
+  returnDateText: string | null;
+  priceText: string | null;
+  capacityStatus: 'available' | 'filled' | 'unknown';
+  variants: GroundTruthVariant[];
+}
+
+export interface SiteSample {
+  id: number;
+  url: string;
+  pageType: string;
+  snapshotRef?: string;
+  labeledExtraction: GroundTruthExtraction;
+  labeledAt: string;
+  model?: string;
+  recipeVersion?: number;
+}
+
+export interface ValidationComparisonReport {
+  sampleCount: number;
+  perFieldAccuracy: Record<string, number>;
+  perFieldDetail: Record<string, FieldComparisonDetail>;
+  gatePassed: boolean;
+  gateFailures: string[];
+  skippedFields: string[];
+}
+
+export interface RegressionRunResult {
+  recipeId: number;
+  targetId: number;
+  report: ValidationComparisonReport;
+  replayed: number;
+  skipped: { url: string; reason: string }[];
+}
+
+export interface ValidateRecipeDto {
+  sampleSize?: number;
+  maxUrls?: number;
+  model?: string;
+}
+
+export interface ValidateRecipeResponse {
+  recipeId: number;
+  queued: true;
+  jobId: string | number;
 }
