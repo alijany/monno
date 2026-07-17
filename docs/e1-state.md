@@ -1,7 +1,8 @@
-# Project State
+# E1 State — Tour Engine / Website Extraction
 
-Living status file for AI agents continuing this work. Read this first, then the doc it
+Living status file for AI agents continuing E1 work. Read this first, then the doc it
 points you to for the task at hand — don't re-derive architecture decisions already made.
+State files are per-epic: E2 (engagement agent) is tracked in `docs/e2-state.md`.
 
 **Read order for a new session:**
 1. This file (current status, what's next).
@@ -17,7 +18,13 @@ points you to for the task at hand — don't re-derive architecture decisions al
 ## Where we are
 
 Executing the E1 (تور engine / website extraction) plan from
-`docs/engine/e1-extraction-engine.md`. **M0, M1, M2, M2.5 and M3 are done. M4 is next.**
+`docs/engine/e1-extraction-engine.md`. **M0, M1, M2, M2.5 and M3 are done.**
+
+**MVP descope decision (2026-07-17): M4, M5 and M6 are cut from the MVP.** E1 ships with
+hand-authored recipes validated through the M3 harness. The one remaining build item to
+close E1 is the **validation frontend** (surface `recipe.validation` in the dashboard —
+see "Next" below). After that lands, E1 is wrapped and work moves to E2
+(`docs/e2-state.md`).
 
 | Milestone | Status | What it is |
 |---|---|---|
@@ -26,15 +33,26 @@ Executing the E1 (تور engine / website extraction) plan from
 | M2 | ✅ done | Recipe DSL v1 + executor (http engine); hand-written recipes proven on 3 real pilot sites |
 | M2.5 | ✅ done | Tour variants (SKU) data-model revision — flat price → price range + `TourVariantEntity` |
 | M3 | ✅ done | Validation harness (LLM ground-truth comparison, accuracy gate, regression-set storage) |
-| M4 | ⬅ next | AI recipe generation (analysis agent → draft → M3 validation → human approval) |
-| M5 | not started | Drift + repair loop (health reports → failure records → scoped repair) |
-| M6 | not started | Browser-engine (Camoufox) recipes for JS-rendered sites |
+| M4 | ✂ cut from MVP | AI recipe generation (analysis agent → draft → M3 validation → human approval) |
+| M5 | ✂ cut from MVP | Drift + repair loop (health reports → failure records → scoped repair) |
+| M6 | ✂ cut from MVP | Browser-engine (Camoufox) recipes for JS-rendered sites |
 
 Backlog mapping (`docs/product/mvp-plan-b2b-platform.md`): M1→E1-1, M2→E1-9, M3→E1-3/E1-10,
 M4→E1-10, M5→E1-11, M6→E1-12. M2.5 has no backlog ID — a mid-plan correction discovered
-during M2's gate review.
+during M2's gate review. The descope defers E1-10's *generator* half (validation gate is
+live), E1-11's *automated* repair, and E1-12.
 
-**Sequencing constraints (don't skip):**
+**What the descope means in practice (accepted trade-offs, don't rediscover):**
+- Onboarding a new site = hand-write a recipe (the 3 pilot recipes in `recipes/` are the
+  reference examples) → validate via the M3 harness → human activates. Fine at MVP scale
+  (3–5 founder agencies per phase 1 of the MVP plan).
+- No automated drift repair: crawl-health failure records and `runRegression()` exist, but
+  nothing queues repairs — an operator watches health/validation reports and fixes recipes
+  by hand. The validation frontend is what makes that watchable.
+- No browser engine: JS-rendered agency sites can't be onboarded — pick pilot agencies
+  with static/SSR sites (all 3 current pilots are).
+
+**Sequencing constraints (kept for when M4+ is revived):**
 - M2 before M4 — hand-author recipes for real sites first (zero AI cost) to prove the DSL
   can express the market's actual site shapes before building a generator around it.
 - M2.5 before M3 — the variant/SKU model had to land before M3's ground-truth schema and
@@ -232,20 +250,27 @@ two pilots) — all 3 pilot sites are live in the DB and visible in both dashboa
 
 ---
 
-## Next: M4 — AI recipe generation
+## Next: validation frontend (last E1 item)
 
-Goal (E1-10): the onboarding analysis agent — a queued, agentic job (fetch page / render
-page / list sitemap tools) that samples a site's URLs, clusters page types, and emits a
-draft recipe as structured output validated against the DSL zod schema, which then goes
-through the **M3 harness** (now live: queue a `validate-recipe` job, gate + regression
-set come free) and human approval before activation (Invariant 5). The three hand-written
-pilot recipes are the reference examples for the generator prompt. Engine doc §6.1.
+Surface `recipe.validation` in the dashboard crawler domain (engine doc §9.6) — this is
+the operator's window into recipe health now that M5 automation is descoped:
+- Gate badge per recipe (passed/failed/never validated) + per-field accuracy table from
+  `recipe.validation` (already returned by the recipes API).
+- "Validate" button → `POST /extraction/recipes/:id/validate` (queued job; the UI should
+  reflect the VALIDATING → DRAFT/REJECTED status flip).
+- "Regression" button → `POST /extraction/recipes/:id/regression` (sync, zero AI cost).
+- Samples view → `GET /extraction/recipes/:id/samples`.
+All endpoints exist and are live-proven (M3 gate) — this is pwa work only, in
+`apps/pwa/src/app/dashboard/crawler/` per the domain conventions (SWR helpers, `DataView`).
 
-Smaller follow-ups worth picking up en route:
-- Fix `destination` rules in tukansafir/mahbantour recipes (harness-proven defects, see
-  gotchas) and re-validate — good first exercise of the draft→validate→activate loop.
-- Dashboard: surface `recipe.validation` (gate badge, per-field accuracy, validate
-  button) in the crawler domain — engine doc §9.6; API endpoints already exist.
+Known open defect (not a blocker for wrapping E1, but the data is wrong in the DB today):
+`destination` rules in the tukansafir/mahbantour recipes fall back to bad category values
+(see gotchas). Fixing them is a natural first use of the validation UI once it lands
+(edit recipe → validate → activate).
+
+**Post-MVP backlog (revive in this order):** M4 (AI recipe generation — the three pilot
+recipes become the generator prompt's reference examples, engine doc §6.1), M5 (drift +
+scoped repair), M6 (browser engine for JS-rendered sites).
 
 Two companion discovery docs (not on the milestone path — read only if touching onboarding
 or product strategy): `docs/discovery/agency-site-standards.md` (tiered acceptance bar for

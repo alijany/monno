@@ -1,7 +1,7 @@
 # Tour Variants & Pricing — Data-Model Revision (proposed M2.5)
 
 **Status: proposed** (decision recorded 2026-07-13, after the M2 gate). Not implemented yet.
-This doc is the design; `docs/state.md` tracks whether it has landed.
+This doc is the design; `docs/e1-state.md` tracks whether it has landed.
 
 ## 1. The problem
 
@@ -20,7 +20,7 @@ occupancy)*. The tour page is a *product* with a **price range**, not a price:
 
 M2 worked around this by flattening to **one Tour row priced at the cheapest option**, with
 `hotelName`/`hotelStars` left null for multi-option tours (see the M2 gotcha in
-`docs/state.md`). That was correct for proving the DSL, but it's wrong to build on:
+`docs/e1-state.md`). That was correct for proving the DSL, but it's wrong to build on:
 
 - **Price index / "بهترین معامله"** (the MVP spearhead): comparing a 3★ starting price
   against a 5★ single price is exactly the misleading comparison the product exists to kill.
