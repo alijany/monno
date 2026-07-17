@@ -117,5 +117,5 @@ one test image via the API. Gate: MVP-plan §12 spike checklist answered with ev
 
 Same convention as `docs/e1-state.md`: keep this current as work lands — status, what's
 next, and any gotcha that would cost a fresh agent time to rediscover. Terse; design
-belongs in the (future) engine doc, backlog in the MVP plan. Once a milestone's gate is
+belongs in the engine doc, backlog in the MVP plan. Once a milestone's gate is
 closed and verified, collapse its evidence log down to decisions + file pointers + gotchas.
