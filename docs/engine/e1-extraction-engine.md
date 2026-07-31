@@ -3,11 +3,11 @@
 Scope: backlog items E1-1 (tour schema), E1-3 (LLM extraction + accuracy gates), E1-8
 (dedup readiness), and the website-channel items **E1-9…E1-12** (deterministic recipe
 execution, AI generation + validation gate, drift + repair, browser engine) that were
-added to `docs/product/mvp-plan-b2b-platform.md` on the basis of this design. Companion to
+added to `docs/product/mvp.md` on the basis of this design. Companion to
 that backlog and to `docs/crawler/` (the generic engine this design builds on).
 
 > **Product note.** Phase 1 runs **website-first**: the discovery doc
-> (`docs/discovery/mvp.md`, supply layer) sanctions opt-in scraping of *Telegram, website,
+> (`docs/archive/mvp-discovery.md`, supply layer) sanctions opt-in scraping of *Telegram, website,
 > or social pages*, and the backlog now carries the website channel as E1-9 (P0) with
 > Telegram ingestion (E1-2) reprioritized to P1. The per-pilot channel mix remains an open
 > product question (§11), which is safe because the schema and sink are channel-agnostic —

@@ -12,9 +12,9 @@ just a lead forwarder.
 
 **Scope change (founder, 2026-07-17): no Telegram bot in the MVP.** E2-6 (Telegram
 automation, was P1) is descoped; in its place the MVP gets post-planning tools and deeper
-Instagram integration (proposed backlog items E2-9 planner P0 / E2-10 insights P1 —
-pending sign-off into the MVP plan, specced in the engine doc). The conversation model
-stays channel-agnostic so Telegram can return post-MVP.
+Instagram integration (E2-9 planner P0 / E2-10 insights P1 — **signed into the MVP plan
+2026-07-31**, specced in the engine doc). The conversation model stays channel-agnostic
+so Telegram can return post-MVP.
 
 **Read order for a new session:**
 1. This file (current status, what's next).
@@ -22,36 +22,182 @@ stays channel-agnostic so Telegram can return post-MVP.
 3. `docs/engine/e2-engagement-agent.md` — the E2 architecture + E2-M0…M6 milestone plan
    this state file tracks, including the Meta-platform ground-truth section (API variant,
    messaging windows/tags, publishing limits, access levels — researched 2026-07-17).
-4. `docs/product/mvp-plan-b2b-platform.md` — §E2 (requirements E2-1…E2-8), §E3 (lead
-   entity + lifecycle, E2's direct consumer), §8 phase-0 gates, §12 open questions.
-5. `docs/discovery/instagram-agent.md` — strategic rationale, risks, and the pricing/
-   ownership debates (Persian discovery note with founder annotations).
-6. `docs/e1-state.md` — what the tour engine already provides; the agent answers **only**
+4. `docs/product/mvp.md` — E2/E3/E4/E7 backlog tables, critical path, phases and gates,
+   open questions. (`docs/product/overview.md` for strategy/invariants.)
+5. `docs/e1-state.md` — what the tour engine already provides; the agent answers **only**
    from that data.
 
 ---
 
 ## Where we are
 
-**Design done, build not started.** E1 wrapped for MVP on 2026-07-17 (only its validation
-frontend remains — see `docs/e1-state.md`). The E2 design doc
-(`docs/engine/e2-engagement-agent.md`) was written 2026-07-17 under the new
-Instagram-first scope.
+**E2-M0 spike is done; outbound works, inbound is hard-blocked on publishing the Meta app.**
+E1 wrapped for MVP on 2026-07-17 (only its validation frontend remains — see
+`docs/e1-state.md`). Everything E2 built so far is spike-level: nothing persists, no
+entities, no queues — those are M1.
 
-**Next: execute E2-M0 (Meta app audit + connection spike)** — audit the real Meta app
-(access level, approved scopes, business-verification status; verify the founder's "API
-in hand" claim instead of assuming), OAuth-connect one of our own pages, get live DM +
-comment webhook events flowing through a tunnel, send an in-window echo reply, publish
-one test image via the API. Gate: MVP-plan §12 spike checklist answered with evidence.
+### 🚧 The headline: unpublished apps receive no production webhooks
+
+Meta's dashboard (Webhooks → Instagram) states it outright:
+
+> Apps will only be able to receive test webhooks sent from the dashboard while the app is
+> unpublished. No production data, **including from app admins, developers or testers**,
+> will be delivered unless the app has been published.
+
+That closes the "real DMs never arrived" investigation — the cause is the app being
+unpublished, and **holding a tester/admin role does not exempt you**. Consequences, in
+descending order of importance:
+
+1. **It moves the business-verification / App Review gate earlier in the plan.** The
+   engine doc and the old plan both assumed phase 0 could run on our own pages under
+   Standard Access "without App Review", with verification as a later gate before
+   third-party agency onboarding. That is **false for anything webhook-driven**: no
+   publish ⇒ no inbound messages or comments ⇒ no engagement agent at all, even on our
+   own accounts. Publishing therefore blocks the *start* of phase 0, not just agency
+   onboarding. **Actioned 2026-07-31:** the MVP plan was rewritten around exactly this
+   (`docs/product/mvp.md` — staged review is its §2 critical path), and the engine doc's
+   access-level section now matches. **The Iran-side risk is retired:** founder confirmed
+   (2026-07-31) the operation and legal entity are in **Canada**, so Business
+   Verification is the standard path (Canadian company documents); residual risk is only
+   review timelines/rejection.
+2. **Outbound is unaffected.** Content publishing worked fine on the unpublished app for a
+   role-holding account (evidence below). The gate is asymmetric: **publish-out works,
+   receive-in does not.** So the post planner (M5) is genuinely unblocked and is the right
+   thing to build next.
+3. **Dashboard "Test" payloads are not evidence of anything but endpoint wiring.** They are
+   injected internally and bypass the gate. Recognise them by their fixtures:
+   `sender.id: "12334"`, `recipient.id: "23245"`, `mid: "random_mid"`, `text: "random_text"`.
+
+**Decision (founder, 2026-07-30):** don't spend more spike time on messaging; the full DM
+test happens after App Review. The in-window echo reply moves out of M0 into M1/M2, where
+the connector and send service exist anyway.
+
+**Decision (founder, 2026-07-31): staged App Review via a "minimum reviewable product".**
+Meta rejects any submission reviewers cannot actually test, so the way through the publish
+gate is to build the smallest product they *can* test and submit in two stages:
+
+- **Stage 1 — outbound (demonstrable today):** submit the content-publish permission with
+  a screencast of the full journey (agency connects account → compose/schedule → publish →
+  permalink). Passing this publishes the app, which turns on production webhooks.
+- **Stage 2 — inbound:** once webhooks flow to our own accounts, capture real DM/comment
+  handling in the M1/M2 console and submit `instagram_business_manage_messages`,
+  `instagram_business_manage_comments`, and the **Human Agent** feature (needs its own
+  review approval; M2 depends on it).
+
+Business Verification starts **immediately in parallel** — it's the long pole, and stage 2
+(Advanced Access) requires it. Known gap feeding this plan: **no landing page, no
+agency-ready dashboard, and no privacy-policy / data-deletion / terms pages exist yet** —
+all are hard review prerequisites (E7-5/E7-1/E7-2 in `docs/product/mvp.md`, P0).
+
+**Already ruled out — do not re-investigate:** account webhook subscription is active
+(`GET /me/subscribed_apps` → `subscribed_fields: ["messages","comments"]`, app
+`18073231982470563`); token valid with all five scopes, `account_type=BUSINESS`; the
+"Connected tools → Allow access to messages" toggle **does not exist** under Instagram Login
+(it belongs to the Facebook-Page variant); there is **no App Mode Development/Live toggle**
+in this dashboard; and the Instagram App ID does not resolve on `graph.facebook.com`
+(separate ID space), so app-node and `/{app-id}/subscriptions` reads return empty.
+
+### What's built (all in `apps/core-api/src/instagram/`, lint clean)
+
+| File | What | Verified |
+|---|---|---|
+| `instagram.controller.ts` | Webhook `GET` verify challenge + `POST` log-only receive | GET ✅, dashboard Test POST ✅, real events ✖ (blocked above) |
+| `instagram.oauth.controller.ts` | Business login: `GET .../oauth/connect` → authorize screen (five scopes from engine doc §2); `GET .../oauth/callback` → code → short-lived → long-lived token + `/me` identity | ✅ end-to-end |
+| `instagram.publish.service.ts` | Two-step publish: `POST /me/media` container → poll `status_code` to `FINISHED` (2s × 15) → `POST /me/media_publish`; permalink read-back; `content_publishing_limit` | ✅ end-to-end |
+| `instagram.publish.controller.ts` + `dtos/publish-image.dto.ts` | `POST /api/v1/instagram/publish/image` `{imageUrl, caption?}`, `GET .../publish/limit` | ✅ |
+
+Both spike surfaces are **unguarded and single-account, reading the tester token straight
+from config — M1/M5 replace them; don't build product on them.**
+
+**Evidence:** OAuth connected `edisnow20` (`igUserId=17841444116876098`, app-scoped
+`id=28319154404364131`, `account_type=BUSINESS`), ~60-day token stored as
+`INSTAGRAM_TEST_ACCOUNT_TOKEN` in `apps/core-api/.env`. Publish produced
+`containerId=18073249277470563`, `igMediaId=18347156146221465`, live at
+`https://www.instagram.com/p/DbaTxB_IP4T/`, reading back `media_type=IMAGE` and listed in
+`/me/media`; source was a public 1080×1080 JPEG.
+
+**Infra:** public HTTPS receiver at `api.veravoy.com` (domain bought, behind Cloudflare) via
+a **Cloudflare Tunnel** as a compose service (`.devcontainer/docker-compose.yml` →
+`cloudflared`, `network_mode: service:app`, `TUNNEL_TOKEN` in root `.env`).
+
+### Next steps, in order
+
+1. **Start Business Verification now** (founder — needs the Canadian company documents).
+   App Dashboard → Settings → Basic → Verification → connect/create the Business
+   portfolio, then complete it in Business Manager's Security Center: legal name, address,
+   phone/domain confirmation, plus one official document (incorporation certificate,
+   business registration/licence, tax document, bank statement, or utility bill) matching
+   the legal name + address. Days-to-weeks; long pole for stage 2, so it runs in parallel
+   with everything below.
+2. **Build the minimum reviewable product.** Two halves, both currently missing:
+   - **M5 post planner v1** with a real UI (connect account → compose/schedule → publish →
+     permalink), built *shaped as the stage-1 review screencast*. First open question it
+     must settle: whether Meta's media fetcher can reach our self-hosted RustFS (today's
+     test used an external URL) — engine doc §2 already flags this.
+   - **Public review-prerequisite pages** on veravoy.com (E7-5): privacy policy,
+     data-deletion instructions/callback, terms, and a minimal product landing / agency
+     dashboard shell — reviewers must be able to see what the product is and log into it.
+3. **Scaffold M1 against fixtures** — the webhook payload shape is known, so
+   `Conversation`/`Message` entities and idempotent ingestion can be built and tested by
+   replaying captured/Test payloads, ready to switch on the moment the app is published.
+   Keep the callback URL registered **and** the account subscription active
+   (`subscribed_apps`) — a registered-but-unsubscribed webhook is a known review rejection.
+4. **Submit stage 1** (content publish + basic scopes, screencast from step 2) → app
+   published → production webhooks start flowing to our own accounts.
+5. **Post-publish:** verify real inbound (the deferred **in-window echo reply**, and
+   whether **`comments` webhooks** work at our access level), capture the flows, and
+   **submit stage 2**: messaging + comments permissions and the **Human Agent** feature.
+
+### Gotchas that will cost you time
+
+- **Instagram IDs overflow JS numbers.** They exceed `Number.MAX_SAFE_INTEGER`
+  (9007199254740991) and `/oauth/access_token` returns `user_id` **unquoted**, so
+  `JSON.parse` (axios' default) silently rounds it — real `28319154404364131` arrived as
+  `...132`, and the wrong value briefly lived in this doc. The OAuth controller therefore
+  ignores that field and takes identity from `GET /me?...`, which returns IDs as **strings**.
+  M1 must keep every platform ID (`igUserId`, `platformMessageId`, `igMediaId`, comment IDs)
+  a `string` end-to-end — never a number, never a numeric column — or webhook-retry
+  idempotency keys will collide on rounded values.
+- **Two different App ID/Secret pairs.** Instagram Login uses the **Instagram** App
+  ID/Secret from the Instagram → "API setup with Instagram login" page, *not* the Facebook
+  App ID/Secret in Settings → Basic. Using the latter fails `/oauth/authorize` with
+  `Invalid platform app`. Correct value is in `.env` (`1014957861309444`).
+- **`content_publishing_limit` lags.** `quota_usage` still read `0` after a confirmed
+  publish, so it is **not** a usable real-time guard for the 100-posts/24h cap. M5 should
+  count our own publishes and treat the endpoint as advisory.
+- **This variant cannot delete media.** No delete endpoint exists under Instagram Login
+  (`instagram_manage_contents` is Facebook-Page-only), so test posts must be removed by hand
+  from the IG app — the test post above is still live on `edisnow20` unless deleted. Think
+  before publishing to any account that matters.
+- The `cloudflared` image has **no shell** (`/bin/sh` doesn't exist) — don't wrap its command
+  in `entrypoint: ['/bin/sh', '-c', ...]`. It reads `TUNNEL_TOKEN` natively, so
+  `env_file: [../.env]` plus that exact var name is enough; no `--token` flag.
+- Running `docker compose up` against `.devcontainer/docker-compose.yml` **without**
+  `-p web-boilerplate_devcontainer` creates a second throwaway project (Compose defaults the
+  project name to the containing directory, `.devcontainer` → `devcontainer`) instead of
+  touching the real one — wastes a Postgres+app pair. Always pass that `-p`, confirm via
+  `docker inspect <container> --format '{{index .Config.Labels "com.docker.compose.project"}}'`,
+  and add `--no-recreate` when only adding a service, since Compose otherwise recreates
+  unrelated running containers on any config change.
+- Root `.env` is auto-copied from `.env.example` by devcontainer's `postCreateCommand`
+  (previously only `apps/core-api/.env` and `apps/pwa/.env.local` were).
+- **"Publishing" mechanics under the Instagram-Login dashboard are unconfirmed.** Meta's
+  docs don't say whether one approved permission is enough to flip this app variant to
+  published (there is no Dev/Live toggle here). Confirm in the dashboard when preparing
+  the stage-1 submission and record the answer in this file.
+
+Gate: the MVP plan's Instagram-API spike questions answered with evidence — **partially met.** OAuth, scopes,
+publishing and limits are answered; the messaging/comments half is answered only in the
+negative ("nothing inbound until published") and needs a real test post-publish.
 
 | Milestone | Status | What it is |
 |---|---|---|
-| E2-M0 | ⏳ next | Meta app audit + connection spike (OAuth, webhooks, test send/publish) |
-| E2-M1 | — | Connector + conversation store (loss-free idempotent ingestion) |
-| E2-M2 | — | Operator console v1, manual mode + policy kernel (send-path enforcement) |
-| E2-M3 | — | Answer engine: HITL drafts, numeric-claim guard, qualification, handoff |
+| E2-M0 | ✅ done (outbound) / ⛔ inbound blocked | Meta app audit + connection spike — OAuth ✅, webhook verify ✅, publish ✅; real-DM + comments checks deferred until the app is published (founder, 2026-07-30) |
+| E2-M1 | ⛔ blocked on publish | Connector + conversation store (loss-free idempotent ingestion) — entities/ingestion can be scaffolded against fixtures, but cannot be verified until webhooks flow |
+| E2-M2 | ⛔ blocked on publish | Operator console v1, manual mode + policy kernel (send-path enforcement); Human Agent feature also needs review approval |
+| E2-M3 | ⛔ blocked on publish | Answer engine: HITL drafts, numeric-claim guard, qualification, handoff |
 | E2-M4 | — | Lead seam to E3 (attribution chain + E3-5 counter) |
-| E2-M5 | — | Post planner v1 (parallel-track; depends only on M0) |
+| E2-M5 | 👉 **next** | Post planner v1 — genuinely unblocked; publish path proven while unpublished. Build it shaped as the stage-1 App Review screencast (see staged-review decision) |
 | E2-M6 | — | Insights + planner analytics (P1) |
 
 ---
@@ -89,24 +235,31 @@ one test image via the API. Gate: MVP-plan §12 spike checklist answered with ev
 - ~~**Telegram is the first full-automation channel** (E2-6)~~ — **superseded 2026-07-17**:
   Telegram is out of the MVP entirely (see scope change above); Instagram is the only MVP
   channel, human-in-the-loop.
-- **First testbed is our own pages** (phase-0 plan §8), with the previous human admin as
+- **First testbed is our own pages** (phase 0b in `docs/product/mvp.md`), with the previous human admin as
   baseline. Exit gate: ≥60% of conversations fully AI-handled, zero wrong-price
-  incidents, X qualified leads/week.
+  incidents, X qualified leads/week. ⚠️ **Prerequisite discovered 2026-07-30:** this cannot
+  begin until the Meta app is published — own-account testing gets no inbound webhooks
+  either. See "Where we are".
 - **Attribution from day one:** every lead E2 emits must carry a source tag into E3
   (E3-1); the qualified-lead counter (E3-5) runs even while service is free.
 
 ---
 
-## Open questions carried in from the plan (§12)
+## Open questions carried in from the plan
 
-- Instagram official-API constraints spike — the doc-level answers (24h window + Human
-  Agent tag, one private reply per comment in 7 days, no cold outreach, rate limits,
-  Standard-vs-Advanced access) are now researched and recorded in the engine doc §2;
-  what remains is the **live verification, which is E2-M0**: audit our actual Meta app's
-  access level/scopes (the founder's "API in hand" claim), and test whether comment
-  webhooks work under Standard Access on role-holding accounts. Advanced Access (App
-  Review + Business Verification, the Iran-risk item) gates third-party agency
-  onboarding, not phase 0.
+- Instagram official-API constraints spike — doc-level answers (24h window + Human Agent
+  tag, one private reply per comment in 7 days, no cold outreach, rate limits,
+  Standard-vs-Advanced access) are recorded in the engine doc §2. **Partly answered by
+  E2-M0 (2026-07-30):** OAuth/scopes/publishing/limits verified live (see "Where we are");
+  the app *does* hold working content-publish and messaging scopes, so the founder's "API in
+  hand" claim holds for outbound.
+  - ~~"Advanced Access gates third-party agency onboarding, not phase 0"~~ — **disproven.**
+    An unpublished app receives **no** production webhooks, explicitly including for admins,
+    developers and testers. Publishing therefore gates phase 0 itself, and with it
+    Business Verification (Canada entity, standard path). Both `docs/product/mvp.md`
+    (rewritten 2026-07-31) and the engine doc's access-level section now reflect this.
+  - Whether `comments` webhooks work at our access level is still **untested** — it can only
+    be answered after publishing, and inherits that deferral.
 - Operator capacity (concurrent conversations per operator) — informs console UX, not a
   blocker.
 - Free-quota threshold + overage pricing — business, post-phase-0 data.

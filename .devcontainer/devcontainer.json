@@ -40,7 +40,7 @@
 	},
 
 	// Use 'postCreateCommand' to run commands after the container is created.
-	"postCreateCommand": "[ -f apps/core-api/.env ] || cp apps/core-api/.env.example apps/core-api/.env && [ -f apps/pwa/.env.local ] || cp apps/pwa/.env.example apps/pwa/.env.local && pnpm install"
+	"postCreateCommand": "[ -f .env ] || cp .env.example .env && [ -f apps/core-api/.env ] || cp apps/core-api/.env.example apps/core-api/.env && [ -f apps/pwa/.env.local ] || cp apps/pwa/.env.example apps/pwa/.env.local && pnpm install"
 
 	// Configure tool-specific properties.
 	// "customizations": {},

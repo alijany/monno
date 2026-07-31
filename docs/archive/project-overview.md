@@ -1,3 +1,6 @@
+> **ARCHIVED 2026-07-31 — historical record, not current scope.** Superseded by `docs/product/overview.md`.
+> Kept for provenance (founder annotations, original Persian reasoning). Do not plan work from this file.
+
 # سند مرجع پروژه — پلتفرم مرجع قیمت و زیرساخت فروش تور
 نسخه ۱.۰ — تیر ۱۴۰۵ | مخاطب: هر عضو جدید تیم یا ایجنت هوش مصنوعی که باید کل پروژه را درک کند
 سند مکمل: `mvp-plan-b2b-platform.md` (الزامات اجرایی و بکلاگ فاز MVP)

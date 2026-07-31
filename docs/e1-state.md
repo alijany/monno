@@ -7,7 +7,7 @@ State files are per-epic: E2 (engagement agent) is tracked in `docs/e2-state.md`
 **Read order for a new session:**
 1. This file (current status, what's next).
 2. `CLAUDE.md` (repo conventions — lint is the verification loop, not build/test).
-3. `docs/product/project-overview.md` + `docs/product/mvp-plan-b2b-platform.md` (product
+3. `docs/product/overview.md` + `docs/product/mvp.md` (product
    context, backlog IDs like E1-9).
 4. `docs/engine/e1-extraction-engine.md` (the E1 architecture + M0–M6 milestone plan this
    state file tracks). For the variants revision specifically:
@@ -37,7 +37,7 @@ see "Next" below). After that lands, E1 is wrapped and work moves to E2
 | M5 | ✂ cut from MVP | Drift + repair loop (health reports → failure records → scoped repair) |
 | M6 | ✂ cut from MVP | Browser-engine (Camoufox) recipes for JS-rendered sites |
 
-Backlog mapping (`docs/product/mvp-plan-b2b-platform.md`): M1→E1-1, M2→E1-9, M3→E1-3/E1-10,
+Backlog mapping (`docs/product/mvp.md`): M1→E1-1, M2→E1-9, M3→E1-3/E1-10,
 M4→E1-10, M5→E1-11, M6→E1-12. M2.5 has no backlog ID — a mid-plan correction discovered
 during M2's gate review. The descope defers E1-10's *generator* half (validation gate is
 live), E1-11's *automated* repair, and E1-12.
@@ -284,7 +284,7 @@ IA/SEO/trust as a product opportunity).
 Keep this section current as work lands: flip a milestone to ✅, move "Next" forward, and
 append any new gotcha that would cost a fresh agent time to rediscover. Keep it terse —
 this is a status pointer, not a design doc (that's `docs/engine/e1-extraction-engine.md`)
-and not a backlog (that's `docs/product/mvp-plan-b2b-platform.md`). Once a milestone's gate
+and not a backlog (that's `docs/product/mvp.md`). Once a milestone's gate
 is closed and verified, collapse its narrative evidence log down to decisions + file
 pointers + gotchas — the proof trail did its job; a continuing agent needs the destination,
 not the journey.

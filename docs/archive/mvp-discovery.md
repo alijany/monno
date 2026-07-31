@@ -1,3 +1,6 @@
+> **ARCHIVED 2026-07-31 — historical record, not current scope.** Superseded by `docs/product/overview.md` (strategy) and `docs/product/mvp.md` (scope).
+> Kept for provenance (founder annotations, original Persian reasoning). Do not plan work from this file.
+
 # **معماری و استراتژی محصول برای فاز صفر (MVP)**
 
 ### **نوک نیزه‌**

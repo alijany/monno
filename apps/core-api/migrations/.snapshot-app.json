@@ -3673,6 +3673,22 @@
           "enumItems": [],
           "mappedType": "bigint"
         },
+        "price_to_amount": {
+          "name": "price_to_amount",
+          "type": "int8",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": 64,
+          "scale": 0,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "bigint"
+        },
         "price_currency": {
           "name": "price_currency",
           "type": "varchar(255)",
@@ -3813,22 +3829,6 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "json"
-        },
-        "price_to_amount": {
-          "name": "price_to_amount",
-          "type": "int8",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": null,
-          "precision": 64,
-          "scale": 0,
-          "default": null,
-          "comment": null,
-          "enumItems": [],
-          "mappedType": "bigint"
         }
       },
       "name": "tour_entity",

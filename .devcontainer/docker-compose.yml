@@ -48,6 +48,21 @@ services:
     depends_on:
       - app
 
+  # Cloudflare Tunnel — exposes core-api at https://api.veravoy.com so Meta's
+  # Instagram OAuth redirect + webhook callbacks can reach the devcontainer
+  # (they can't reach localhost). Requires CLOUDFLARE_TUNNEL_TOKEN in the
+  # repo-root .env (gitignored, not this dir's .env.example — see
+  # docs/e2-state.md, E2-M0). `required: false` means this container just
+  # idles/retries harmlessly if that var isn't set, so it doesn't block
+  # devcontainer startup for anyone not working on E2.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    network_mode: service:app
+    env_file:
+      - path: ../.env
+        required: false
+    command: ['tunnel', '--no-autoupdate', 'run']
+
   # Optional Camoufox stealth-browser sidecar for the crawler. Only needed by
   # providers that drive a real browser. Built from ../comuafox, which patches
   # the stock @askjo/camofox-browser image to force GeoIP on (so the browser

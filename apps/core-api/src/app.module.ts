@@ -9,6 +9,7 @@ import { AiModule } from './ai/ai.module';
 import { AuthModule } from './auth/auth.module';
 import { CrawlerModule } from './crawler/crawler.module';
 import { ExtractionModule } from './extraction/extraction.module';
+import { InstagramModule } from './instagram/instagram.module';
 import { TourModule } from './tour/tour.module';
 import { postgresModuleFactory } from './libs/orm/orm.provider.base';
 import { NotificationModule } from './notification/notification.module';
@@ -51,6 +52,7 @@ import { S3StorageModule } from './storage/s3-storage.module';
     ExtractionModule,
     AgencyModule,
     TourModule,
+    InstagramModule,
   ],
 })
 export class AppModule {}

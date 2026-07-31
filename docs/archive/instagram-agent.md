@@ -1,3 +1,6 @@
+> **ARCHIVED 2026-07-31 — historical record, not current scope.** Superseded by `docs/product/overview.md` (strategy) and `docs/product/mvp.md` (scope).
+> Kept for provenance (founder annotations, original Persian reasoning). Do not plan work from this file.
+
 نظرم صریح: این یه فیچر نیست، احتمالا بهترین نوک نیزه‌ایه که تا الان روی میز گذاشتی — حتی جلوتر از سایت‌ساز. و دلیلش فقط جذابیت AI نیست، سه تا دلیل ساختاری داره:
 
 **اول، این دردیه که سه بار تو تاریخچه‌ی خودت بدون اینکه دنبالش باشی ظاهر شده.** ادمینی که کامنت‌ها رو دستی لید می‌کرد، بات تلگرامی که با وجود نقص‌هاش کاربرها استفاده‌ش کردن، و سایت ارسال لید که هیچ‌وقت منتشر نشد. سیگنالی که سه بار خودش رو بدون تبلیغ نشون بده، معتبرترین نوع اعتبارسنجیه — خیلی قوی‌تر از هر فرض روی کاغذ.

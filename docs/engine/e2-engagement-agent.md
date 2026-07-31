@@ -1,18 +1,17 @@
 # E2 Engagement Agent & Instagram Suite — Architecture & MVP Plan
 
 Scope: backlog items E2-1…E2-5 (P0 engagement agent), the E3 seam (E3-1 lead source tag,
-E3-5 qualified-lead counter), and two **proposed** new items — E2-9 (post planner /
-scheduled publishing, P0) and E2-10 (publishing insights, P1) — that implement the founder
-scope change of 2026-07-17. Companion to `docs/product/mvp-plan-b2b-platform.md` (backlog)
-and `docs/e2-state.md` (living status).
+E3-5 qualified-lead counter), and E2-9 (post planner / scheduled publishing, P0) and
+E2-10 (publishing insights, P1), which implement the founder scope change of 2026-07-17.
+Companion to `docs/product/mvp.md` (backlog) and `docs/e2-state.md` (living status).
 
 > **Product note — scope change 2026-07-17 (founder decision).** The MVP ships **no
 > Telegram bot**. E2-6 (Telegram full automation, was P1) is descoped from the MVP
 > entirely; in its place the MVP gets *more post-planning tools and deeper Instagram
 > integration for agencies*. The conversation/message model stays channel-agnostic (same
 > principle as E1's channel-agnostic tour sink), so a Telegram connector can return
-> post-MVP without a remodel. E2-9/E2-10 below need founder sign-off into the MVP-plan
-> backlog table; until then this doc is their spec of record.
+> post-MVP without a remodel. E2-9/E2-10 were signed into the MVP-plan backlog on
+> 2026-07-31 (`docs/product/mvp.md` §3); this doc remains their spec of record.
 
 ---
 
@@ -54,15 +53,18 @@ OAuth, exchanged for a **long-lived (~60 days) token, refreshable** before expir
 ⇒ Encrypted token store + scheduled refresh job; reconnect flow for revoked tokens.
 
 **Access levels:** Standard Access serves only accounts with roles on the app (our own
-pages) — enough for phase 0 **without App Review**. Serving third-party agencies requires
-**Advanced Access = App Review + Business Verification**. One doc page states the
-`comments`/`live_comments` webhook fields require Advanced Access outright — verify at M0
-whether that holds for role-holding accounts (fallback: poll comments for phase 0).
-⇒ Phase 0 runs on our own pages under Standard Access; App Review is a gate between
-phase 0 and founder-agency onboarding, not a blocker to starting. The Iran-side
-business-verification risk (MVP plan §10) attaches to *that* gate; the founder note
-claims API access is already in hand — M0 **audits the actual app** (access level,
-approved scopes, verification status) instead of assuming.
+pages); serving third-party agencies requires **Advanced Access = App Review + Business
+Verification**. ⚠️ **Corrected by M0 evidence (2026-07-30):** the original assumption
+that Standard Access suffices for phase 0 "without App Review" is **false for anything
+webhook-driven** — an *unpublished* app receives **no production webhooks at all**,
+explicitly including for admins/developers/testers (only dashboard Test payloads).
+Outbound (OAuth, content publish) works while unpublished; inbound does not. Publishing
+therefore gates phase 0 itself. ⇒ The plan is a **staged App Review** (see
+`docs/product/mvp.md` §2): stage 1 submits the demonstrable content-publish journey to
+get the app published, stage 2 submits messaging/comments + Human Agent once real
+inbound flows can be captured. Business Verification (Canadian entity, standard path)
+runs in parallel from day one. Whether `comments` webhooks deliver at our access level
+once published is still untested — fallback: poll comments for phase 0.
 
 **Messaging rules (the policy kernel encodes exactly these):**
 - Conversations are **user-initiated only** — no cold DMs, ever.
@@ -98,7 +100,7 @@ supported. **100 API-published posts per account per rolling 24h** (carousel = 1
 scheduling** — scheduling is the app's job.
 ⇒ The planner's scheduler (BullMQ delayed jobs) *is* the product gap we fill; we
 transcode uploads to JPEG (sharp) and host them at a URL Meta's fetcher can reach —
-which our Iran-hosted RustFS may not be; M5 verifies and, if blocked, publish assets go
+which our self-hosted RustFS may not be; M5 verifies and, if blocked, publish assets go
 to reachable storage.
 
 **Insights:** account + media metrics (views, reach, interactions, follower trends) under
@@ -275,14 +277,14 @@ routes in `dashboard.constants.route-groups.tsx`):
 - **Dev webhook ingress:** public HTTPS tunnel (e.g. cloudflared) documented in the
   devcontainer setup; webhooks don't reach localhost.
 - **`sharp`** dependency for JPEG transcode.
-- **Storage:** a publish-assets location Meta's fetcher can reach (verify RustFS
-  reachability from outside Iran at M5; else a reachable bucket for publish assets only).
+- **Storage:** a publish-assets location Meta's fetcher can reach (verify our RustFS's
+  external reachability at M5; else a reachable bucket for publish assets only).
 
 ## 11. MVP work plan (ordered, each step shippable)
 
 | # | Milestone | Content | Gate / proof |
 |---|---|---|---|
-| E2-M0 | Meta app audit + connection spike | audit the real app (access level, approved scopes, verification status — verify the founder's "API in hand" claim); OAuth connect our own page; webhook tunnel receiving live DM + comment events; echo reply inside window; one test image published via API | MVP-plan §12 spike checklist answered **with evidence**; go/no-go on comments-webhook access level recorded |
+| E2-M0 | Meta app audit + connection spike | audit the real app (access level, approved scopes, verification status — verify the founder's "API in hand" claim); OAuth connect our own page; webhook tunnel receiving live DM + comment events; echo reply inside window; one test image published via API | the MVP plan's Instagram-API spike questions answered **with evidence**; go/no-go on comments-webhook access level recorded |
 | E2-M1 | Connector + conversation store | entities, idempotent ingest queues, unified inbox read API | 1 week of own-page traffic: zero missing vs the app inbox (E2-1); duplicates collapsed |
 | E2-M2 | Operator console v1 — manual mode + policy kernel | send service (window / tag / private-reply-once / disclosure / rate cap), inbox UI, manual replies | operators run our pages from the console; out-of-window send provably refused; human baseline handling-time recorded |
 | E2-M3 | Answer engine (HITL drafts) | grounding, numeric-claim guard, qualification tracking, handoff triggers, `agent_draft` usage metering | phase-0 exit gate instrumentable: ≥60% approve-without-edit, zero numeric-guard breaches sent, leads/week countable |
@@ -307,16 +309,15 @@ M5→E2-9 (proposed), M6→E2-10 (proposed).
 
 ## 12. Risks & open questions
 
-- **Advanced Access / Business Verification from Iran** — the make-or-break platform
-  risk (MVP plan §10). Phase 0 needs only Standard Access on role-holding accounts; the
-  audit at M0 tells us how far the existing app actually gets us. Decide at the phase-0
-  exit whether founder-agency accounts can hold app roles short-term (verify this is
-  policy-clean) or App Review must complete first.
+- **The publish gate** — the make-or-break platform risk (`docs/product/mvp.md` §7):
+  an unpublished app gets no inbound webhooks (M0 evidence, §2 above), so App Review
+  stage 1 gates all conversation work. Mitigation is the staged-review critical path;
+  Business Verification is standard-path (Canadian entity) and starts immediately.
 - **Comments webhook access level** — docs suggest Advanced Access even for own
   accounts; if M0 confirms, phase 0 falls back to polling comments (fine at own-page
   scale under BUC limits).
 - **Media reachability for publishing** — Meta must fetch assets from our storage;
-  Iran-hosted RustFS may be unreachable from Meta's fetchers. Verified at M5; fallback
+  self-hosted RustFS may be unreachable from Meta's fetchers. Verified at M5; fallback
   is a reachable bucket for publish assets.
 - **Token lifecycle** — revocation (password change, deauthorize) must degrade loudly:
   account status `revoked`, operator notification, reconnect flow. A dead token

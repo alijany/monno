@@ -1,3 +1,6 @@
+> **ARCHIVED 2026-07-31 — historical record, not current scope.** Superseded by `docs/product/overview.md` (strategy) and `docs/product/mvp.md` (scope).
+> Kept for provenance (founder annotations, original Persian reasoning). Do not plan work from this file.
+
 ## **فصل اول، کشف بازار**
 
 شهریور 1403 شروع کردیم به تحقیق برای ایجاد یک محصول در حوزه گردشگری، اولین نسخه از محصول که قرار بود روش کار کنیم یک مرجع رویداد های تجربه محور بود.  

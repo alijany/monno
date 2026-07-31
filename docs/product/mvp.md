@@ -1,0 +1,156 @@
+# MVP Plan — Instagram-First Agency Suite
+
+Canonical scope and backlog (rewritten 2026-07-31; supersedes the archived
+`docs/archive/mvp-plan-b2b-platform.md`). Backlog IDs (`E1-x`, `E2-x`, …) are stable
+across the rewrite — state files and engine docs reference them. Strategy and invariants:
+`docs/product/overview.md`. Living status: `docs/e1-state.md`, `docs/e2-state.md`.
+
+## 1. Scope decision (founder, 2026-07-31): spearhead only
+
+The MVP builds **one product**: an **Instagram suite for travel agencies** — a post
+planner plus a human-in-the-loop engagement agent that turns comments/DMs into qualified
+leads — powered by the tour engine (already built). Everything not on that critical path
+is parked (§5): the page-ads business keeps running manually off-platform, billing is a
+software usage counter plus manual invoices, and the B2C index stays a phase-2
+architecture constraint only.
+
+Rationale: the binding constraints are Meta's publish gate (an unpublished app receives
+**no inbound webhooks**, discovered 2026-07-30) and team capacity — not missing features.
+The fastest path to revenue *and* to unblocking all inbound work is the same artifact: a
+**minimum reviewable product** that passes Meta App Review.
+
+## 2. Critical path (the plan in one list)
+
+1. **Business Verification — start now, runs in parallel.** Canadian entity, standard
+   path. App Dashboard → Settings → Basic → Verification → Business portfolio →
+   Security Center with company documents.
+2. **Minimum reviewable product:**
+   - **E2-M5 post planner v1** with real UI (connect account → compose from tour →
+     schedule → publish → permalink), built shaped as the review screencast.
+   - **E7 public pages** on veravoy.com: privacy policy, data-deletion
+     instructions/callback, terms, product landing, minimal agency dashboard shell
+     (none exist today).
+3. **Stage-1 App Review** (content-publish + basic scopes) → **app published** →
+   production webhooks start flowing to our own accounts.
+4. **E2-M1…M4** (connector/store, operator console + policy kernel, answer engine, lead
+   seam) — scaffolded against fixtures before publish, verified live after.
+5. **Stage-2 App Review**: messaging + comments permissions + **Human Agent** feature,
+   with real captured flows as evidence.
+6. **Phase-0 gates on our own pages**, then onboard 3–5 founding agencies.
+
+## 3. Epics
+
+Status legend: ✅ built · 🔨 active · 🅿 parked (§5).
+
+### E1 — Tour engine ✅ (done for MVP)
+
+Structured tour store + website extraction via hand-written, validated recipes. All
+detail in `docs/e1-state.md` and `docs/engine/e1-extraction-engine.md`. Remaining item:
+the **validation frontend** (surface `recipe.validation` in the dashboard). Parked
+post-MVP: E1-2/E1-5 (Telegram inputs), E1-7 (IG ingestion), E1-8 (dedup — fingerprints
+are stored from day one so it stays possible), M4 recipe generation, M5 auto-repair,
+M6 browser engine.
+
+### E2 — Instagram suite 🔨 (the MVP product)
+
+Two pillars, one connector; architecture and milestones in
+`docs/engine/e2-engagement-agent.md`, live status in `docs/e2-state.md`.
+
+| # | Requirement | Priority | Gate / acceptance |
+|---|---|---|---|
+| E2-1 | Monitor comments + DMs of connected account; loss-free idempotent ingestion | P0 | No inbound message lost; unified operator queue |
+| E2-2 | Replies only from structured tour data; numeric-claim guard in code | P0 | Missing price/capacity ⇒ contact/handoff path, never a number |
+| E2-3 | Qualification flow: destination, dates, pax, budget, phone | P0 | Lead counts as qualified only with all five |
+| E2-4 | HITL console: AI draft → operator approve/edit/send | P0 | ≤30s per message for the operator; no unapproved sends in MVP |
+| E2-5 | Mandatory handoff triggers (visa, refunds, negotiation, anger) | P0 | Auto-detect, stop, notify operator |
+| E2-9 | Post planner: calendar, compose-from-tour, scheduled publish, media→tour mapping | P0 | A planned post publishes on schedule; a comment under it resolves tier-1 tour context |
+| E2-10 | Publishing insights + leads-per-post | P1 | Real metrics for ≥10 published posts |
+| E2-6 | ~~Telegram automation~~ | 🅿 | Descoped 2026-07-17; conversation model stays channel-agnostic |
+| E2-7 | Autonomous Instagram sending | 🅿 | Post-MVP, gated on HITL stability |
+| E2-8 | Per-agency tone presets | 🅿 | Only if phase-0 edit-rate data argues for it |
+
+### E3 — Leads (minimal seam) 🔨
+
+| # | Requirement | Priority | Gate / acceptance |
+|---|---|---|---|
+| E3-1 | Lead entity with full source chain (message→conversation→media→tour→agency) | P0 | Attribution from day one |
+| E3-2 | Lead delivery: visible in panel + notification | P0 | ≤5 min after qualification |
+| E3-3 | Lead statuses: sent / answered / converted / burned / disputed | P0 | Agency can update status; response rate computable |
+| E3-5 | Qualified-lead counter per agency (the billing meter) | P0 | Counts even while service is free |
+| E3-4 | Dispute mechanism with operator arbitration | 🅿 | Needed before paid billing, not before phase 0 |
+
+### E4 — Agency panel (minimal) 🔨
+
+| # | Requirement | Priority |
+|---|---|---|
+| E4-1 | Agency signup/login, profile, Instagram connect (OAuth) | P0 |
+| E4-4 | "My tours" view + capacity-filled flip (exists from E1) | P0 |
+| E4-5 | Simple report: leads received, source, status | P0 |
+| E4-2/3/6/7 | Service catalog, managed-service form, cross-sells, wallet | 🅿 — services are sold manually at MVP scale |
+
+### E7 — Public site & review prerequisites 🔨
+
+| # | Requirement | Priority |
+|---|---|---|
+| E7-5 | Privacy policy, data-deletion instructions/callback, terms on veravoy.com — hard App Review prerequisites, none exist today | P0 |
+| E7-1 | Product landing for the Instagram suite (demo/request CTA); doubles as the app's public face for review | P0 |
+| E7-2 | Minimal "for agencies" section → panel login | P0 |
+| E7-3/4 | Site-order landing, index placeholder shell | 🅿 |
+
+## 4. Phases and gates
+
+| Phase | Content | Exit gate |
+|---|---|---|
+| **0a — publish gate (now)** | Business Verification; minimum reviewable product (E2-M5 + E7 pages + E4 shell); stage-1 submission | **App published**; planner publishing on schedule on our own pages |
+| **0b — agent validation** | E2-M1…M4 live on our own pages (baseline: the previous human admin); stage-2 submission | ≥60% of conversations fully AI-handled (draft approved unedited); **zero** wrong-price incidents; qualified leads/week counted; Human Agent approved |
+| **1 — founding agencies** | Onboard 3–5 agencies on the suite; meter running; manual invoicing | ≥80% monthly renewal; enough meter data to set final pricing |
+| **2 — parked** | Everything in §5 | — |
+
+Presales conversations with known agencies run in parallel from phase 0a — the gate for
+starting paid onboarding is ≥2 paid commitments or formal pilots.
+
+## 5. Parked (post-MVP — the explicit non-goals)
+
+Ads digitization (E5 — the ads business continues manually and keeps earning; its leads
+can be tagged into E3 by hand), billing beyond the meter (E6 — plans, invoices,
+notifications), lead disputes (E3-4), Telegram anything (E1-2/E1-5/E2-6), dedup (E1-8),
+B2C index (E8 — schema decisions already protect it), site builder/widget (E9),
+site-order landing (E7-3), online booking/payments, sales commission, full CRM, mobile
+app. Requests outside this list go to the parking lot, not the sprint.
+
+## 6. Success metrics
+
+- **Phase 0b:** share of conversations handled without human edits (target ≥60%,
+  stretch 80%); zero wrong-price incidents; median first-response ≤5 min; qualified
+  leads/week (record the human-admin baseline for comparison).
+- **Phase 1:** ≥10 qualified leads per agency per week; agency responds to leads ≤2h;
+  ≥80% monthly renewal; dispute rate ≤10% (once disputes exist).
+
+## 7. Risks
+
+| Risk | Severity | Response |
+|---|---|---|
+| Meta publish gate: review rejection or slow Business Verification stalls all inbound work | High | Staged review (§2); BV started immediately; planner + public pages are useful product regardless |
+| Agency account risk (restriction/ban) | High | Official API only; policy kernel enforces window/tag/rate rules in code; transparency with agencies |
+| Agent states wrong info in the agency's name | High | E2-2 numeric-claim guard in code, mandatory handoffs, full conversation logs |
+| Lead-ownership disputes ("they were my followers anyway") | Medium | Written qualified-lead definition agreed **before** first contract; billing meter transparent from day one |
+| Services-company trap / scope creep | Medium | Invariants 2 & 8; §5 parking lot |
+
+## 8. Open questions (live only)
+
+| Question | Owner | Blocker? |
+|---|---|---|
+| Publish mechanics under the Instagram-Login dashboard (does one approved permission flip the app to published?) | Tech — confirm at stage-1 submission | For stage-1 timing |
+| Do `comments` webhooks deliver at our access level once published? | Tech — testable only post-publish | For E2-M1 comment surface |
+| Can Meta's media fetcher reach our self-hosted RustFS, or do publish assets need external storage? | Tech — first question E2-M5 settles | For E2-M5 |
+| Written qualified-lead definition agreed with agencies | Business — presales meetings | For paid billing |
+| Free-quota threshold + overage pricing | Product — after phase-0b meter data | No |
+| Operator capacity (concurrent conversations per operator) | Ops — observable in phase 0b | No |
+
+## 9. Data entities (MVP build surface)
+
+Existing from E1: `Agency`, `AgencyChannel` (opt-in/consent), `CrawlTarget`,
+`ExtractionRecipe`, `SiteSample`, `Tour`, `TourVariant`, `AiUsage`.
+New for E2/E3: `InstagramAccount` (encrypted token), `Conversation`, `Message`,
+`AgentDraft`, `ScheduledPost`, `PublishedMedia`, `Lead` (+ usage-meter rows).
+Parked with their epics: `AdOrder`, `Page`, `ServicePlan`, `Invoice`, `DisputeCase`.
