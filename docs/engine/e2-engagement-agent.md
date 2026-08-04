@@ -162,7 +162,8 @@ Follows the repo's module-per-feature convention; entities extend `src/libs/orm/
   metric and the phase-0 approve-without-edit metric both read from here).
 
 **`src/publishing/` — planner:**
-- `ScheduledPostEntity` — agency + igAccount, linked tour(s), media type
+- `ScheduledPostEntity` — agency + igAccount, linked tour(s) (nullable — free-form
+  posts carry none), media type
   (`image`/`carousel`/`reel`/`story`), assets (S3 keys + derived public JPEG URLs),
   caption, `scheduledAt` (stored UTC, composed in Tehran time), status
   (`draft`/`scheduled`/`publishing`/`published`/`failed`), `igContainerId`, `igMediaId`,
@@ -239,7 +240,17 @@ Three tiers, in order, recorded on the conversation:
 
 ## 8. Post planner (Pillar B)
 
-- **Compose:** pick tour(s) from the tour read API → LLM caption draft grounded the same
+> **Product note (founder, 2026-08-04):** the planner is a general publishing desk, not
+> a tour-post generator. **Free-form posts are first-class** — the agency composes any
+> content (brand, promo, announcements) with no tour attached. Tour-linking is the
+> *optional* accelerator: it unlocks the grounded AI caption draft and stores the
+> media→tour mapping that gives Pillar A its tier-1 context. Un-linked posts resolve
+> context via tiers 2/3 like any other media. Consequence: **AI caption drafting is
+> offered only on tour-linked composes** (grounding exists, numeric guard applies);
+> free-form captions are human-authored — the agency speaks in its own name.
+
+- **Compose:** free-form (caption + media, human-authored) **or** compose-from-tour:
+  pick tour(s) from the tour read API → LLM caption draft grounded the same
   way as replies (numeric guard included — a caption is also a claim in the agency's
   name), editable in the console → attach media (agency upload; sharp → JPEG derivative
   → storage at a Meta-reachable URL).

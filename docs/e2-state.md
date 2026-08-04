@@ -129,14 +129,22 @@ a **Cloudflare Tunnel** as a compose service (`.devcontainer/docker-compose.yml`
    business registration/licence, tax document, bank statement, or utility bill) matching
    the legal name + address. Days-to-weeks; long pole for stage 2, so it runs in parallel
    with everything below.
-2. **Build the minimum reviewable product.** Two halves, both currently missing:
-   - **M5 post planner v1** with a real UI (connect account → compose/schedule → publish →
-     permalink), built *shaped as the stage-1 review screencast*. First open question it
-     must settle: whether Meta's media fetcher can reach our self-hosted RustFS (today's
-     test used an external URL) — engine doc §2 already flags this.
-   - **Public review-prerequisite pages** on veravoy.com (E7-5): privacy policy,
-     data-deletion instructions/callback, terms, and a minimal product landing / agency
-     dashboard shell — reviewers must be able to see what the product is and log into it.
+2. **Build the minimum reviewable product** — in this order (founder sequencing,
+   2026-08-04: shell and pages are the planner's infrastructure, and the pages are the
+   cheapest critical-path item):
+   1. **Public review-prerequisite pages** on veravoy.com (E7-5/E7-1): privacy policy,
+      data-deletion instructions/callback, terms, and the public landing — B2C face is
+      a read-only tour listing, B2B face is the agency pitch + login (`product/mvp.md`
+      §E7, 2026-08-04). Reviewers must be able to see what the product is, and Meta's
+      app settings want these URLs.
+   2. **E4-1 agency shell**: signup/login, profile, Instagram connect (OAuth) — the
+      logged-in dashboard the planner lives inside; reviewers must be able to log in.
+   3. **M5 post planner v1** with a real UI (compose free-form or from-tour →
+      schedule → publish → permalink), built *shaped as the stage-1 review screencast*.
+      Free-form posts are first-class; tour-linking is optional and is what carries the
+      media→tour mapping (engine doc §8 product note, 2026-08-04). First open question
+      it must settle: whether Meta's media fetcher can reach our self-hosted RustFS
+      (today's test used an external URL) — engine doc §2 already flags this.
 3. **Scaffold M1 against fixtures** — the webhook payload shape is known, so
    `Conversation`/`Message` entities and idempotent ingestion can be built and tested by
    replaying captured/Test payloads, ready to switch on the moment the app is published.

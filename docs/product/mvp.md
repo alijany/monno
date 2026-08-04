@@ -63,7 +63,7 @@ Two pillars, one connector; architecture and milestones in
 | E2-3 | Qualification flow: destination, dates, pax, budget, phone | P0 | Lead counts as qualified only with all five |
 | E2-4 | HITL console: AI draft → operator approve/edit/send | P0 | ≤30s per message for the operator; no unapproved sends in MVP |
 | E2-5 | Mandatory handoff triggers (visa, refunds, negotiation, anger) | P0 | Auto-detect, stop, notify operator |
-| E2-9 | Post planner: calendar, compose-from-tour, scheduled publish, media→tour mapping | P0 | A planned post publishes on schedule; a comment under it resolves tier-1 tour context |
+| E2-9 | Post planner: calendar, scheduled publish of free-form **or** tour-linked posts (compose-from-tour optional, carries the media→tour mapping) | P0 | A planned post publishes on schedule; a comment under a tour-linked post resolves tier-1 tour context |
 | E2-10 | Publishing insights + leads-per-post | P1 | Real metrics for ≥10 published posts |
 | E2-6 | ~~Telegram automation~~ | 🅿 | Descoped 2026-07-17; conversation model stays channel-agnostic |
 | E2-7 | Autonomous Instagram sending | 🅿 | Post-MVP, gated on HITL stability |
@@ -90,12 +90,25 @@ Two pillars, one connector; architecture and milestones in
 
 ### E7 — Public site & review prerequisites 🔨
 
+veravoy.com is **one site with two faces** (definition refined 2026-08-04). The **B2C
+face is a read-only tour listing**: live tours from the tour engine's read API
+(Persian/Toman; explicit-unknown semantics honored — a missing price renders as
+"contact agency", never a guess), each tour linking to the owning agency's
+contact/Instagram. It makes the landing a real product with real content instead of a
+brochure, and demonstrates on the public side the exact value the B2B side sells
+("your tours, listed and current, sending demand to you"). No search, compare, or
+ranking — that is E8 and stays parked; this listing is only its seed. The **B2B face
+is the agency pitch**: what the suite does (planner + engagement agent + leads), why
+it's safe (official API only), demo-request CTA, and panel login. Constraint: public
+display of an agency's tours must be covered by that agency's recorded opt-in —
+trivially true for phase-0 own pages; recheck consent wording at agency onboarding.
+
 | # | Requirement | Priority |
 |---|---|---|
 | E7-5 | Privacy policy, data-deletion instructions/callback, terms on veravoy.com — hard App Review prerequisites, none exist today | P0 |
-| E7-1 | Product landing for the Instagram suite (demo/request CTA); doubles as the app's public face for review | P0 |
-| E7-2 | Minimal "for agencies" section → panel login | P0 |
-| E7-3/4 | Site-order landing, index placeholder shell | 🅿 |
+| E7-1 | Public landing: B2C read-only tour listing (from tour read API) + product pitch; doubles as the app's public face for review | P0 |
+| E7-2 | Minimal "for agencies" section → panel login (B2B face entry) | P0 |
+| E7-3/4 | Site-order landing, index placeholder shell | 🅿 — E7-1's listing supersedes the placeholder-shell idea |
 
 ## 4. Phases and gates
 

@@ -4,6 +4,32 @@ Entry point for any agent or human joining the project. The product: an Instagra
 B2B suite for Iranian travel agencies on top of a structured tour engine — see
 `product/overview.md` for the strategy, `product/mvp.md` for current scope.
 
+## Current focus (dev)
+
+**Phase 0a — minimum reviewable product** (`product/mvp.md` §2/§4). Three build threads,
+all P0, in this order (founder sequencing, 2026-08-04):
+
+1. **E7 public pages** — privacy policy, data-deletion callback, terms, and the public
+   landing: **B2C face = read-only tour listing** (tour read API), **B2B face = agency
+   pitch + panel login** (definition 2026-08-04, `product/mvp.md` §E7). Cheapest item
+   on the critical path, hard App Review prerequisite, and Meta's app settings want
+   the privacy/data-deletion URLs. None exist yet.
+2. **E4-1 agency shell** — signup/login, profile, Instagram connect (OAuth). This is
+   the planner's infrastructure: the planner is a screen inside a logged-in agency
+   dashboard with a connected account — build the front door before the room.
+3. **E2-M5 post planner v1** — calendar → compose (free-form or from-tour) → schedule →
+   publish → permalink. The active E2 milestone; unblocked today. Detail: `e2-state.md`;
+   spec: `engine/e2-engagement-agent.md` §8 (free-form posts are first-class,
+   tour-linking optional — product note 2026-08-04).
+
+Together these form the screencast submitted for Meta's stage-1 App Review, which
+publishes the app and unblocks all inbound work — E2-M1…M4 are hard-blocked until then
+(see `e2-state.md`, "Where we are").
+
+**Business Verification is a separate, non-dev track** (founder-owned: Canadian company
+documents through Meta Business Manager). It runs in parallel with the above and is not
+an engineering task — don't pick it up as dev work and don't block dev work on it.
+
 ## Read order for a new session
 
 1. **The state file for the epic you're working on** — `e1-state.md` (tour engine,
