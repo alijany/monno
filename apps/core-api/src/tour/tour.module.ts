@@ -6,6 +6,8 @@ import { CrawlerModule } from 'src/crawler/crawler.module';
 import { TourController } from './tour.controller';
 import { TourEntity } from './tour.entity';
 import { TourVariantEntity } from './tour-variant.entity';
+import { TourPublicController } from './tour.public.controller';
+import { TourPublicService } from './tour.public.service';
 import { TourCrawlRegistration } from './tour.registration';
 import { TourService } from './tour.service';
 import { TourSink } from './tour.sink';
@@ -25,8 +27,8 @@ import { TourSink } from './tour.sink';
     ]),
     CrawlerModule,
   ],
-  providers: [TourService, TourSink, TourCrawlRegistration],
-  controllers: [TourController],
+  providers: [TourService, TourPublicService, TourSink, TourCrawlRegistration],
+  controllers: [TourController, TourPublicController],
   exports: [TourService],
 })
 export class TourModule {}

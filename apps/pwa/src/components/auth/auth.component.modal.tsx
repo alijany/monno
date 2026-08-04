@@ -1,10 +1,11 @@
 'use client';
 
 import { useAuth } from '@/components/auth/auth.context.provider';
-import { TermsModal } from '@/components/modals/modals.component.terms';
+import { brand } from '@/config/brand.config';
 import { Button, Input, Modal } from '@/ui/atoms';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { IconX } from '@tabler/icons-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -34,7 +35,6 @@ export default function LoginModal(props: { onClose?: () => void, onLoginSuccess
     const [phoneNumber, setPhoneNumber] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
-    const [termsModalOpen, setTermsModalOpen] = useState(false);
     const router = useRouter();
     const { sendOtp, verifyOtpAndLogin, isLoading: authLoading, isAuthenticated } = useAuth();
 
@@ -111,14 +111,6 @@ export default function LoginModal(props: { onClose?: () => void, onLoginSuccess
         setError(null);
     };
 
-    const openTermsModal = () => {
-        setTermsModalOpen(true);
-    };
-
-    const closeTermsModal = () => {
-        setTermsModalOpen(false);
-    };
-
     const handleResendOtp = async () => {
         setError(null);
         try {
@@ -157,7 +149,7 @@ export default function LoginModal(props: { onClose?: () => void, onLoginSuccess
                         <div className='lg:p-6 rounded-2xl lg:bg-white space-y-4'>
                             <div className='font-semibold text-lg text-slate-700'>شماره موبایل خود را وارد کنید</div>
                             <div className='text-sm text-slate-500'>
-                                برای استفاده از امکانات هم‌اوا، لطفاً شمارهٔ موبایل خود را وارد کنید. کد تأیید به این شماره پیامک خواهد شد.
+                                برای ورود به پنل {brand.name}، لطفاً شمارهٔ موبایل خود را وارد کنید. کد تأیید به این شماره پیامک خواهد شد.
                             </div>
                             <br />
                             {error && (
@@ -200,12 +192,14 @@ export default function LoginModal(props: { onClose?: () => void, onLoginSuccess
                             <div className='text-xs text-blue-600 flex justify-between'>
                                 <div className='opacity-20'>نیاز به راهنمایی دارید؟</div>
 
-                                <div
-                                    className="cursor-pointer"
-                                    onClick={openTermsModal}
+                                {/* Real document at /terms (E7-5), not a modal. */}
+                                <Link
+                                    href="/terms"
+                                    target="_blank"
+                                    className="cursor-pointer hover:underline"
                                 >
                                     شرایط و قوانین استفاده
-                                </div>
+                                </Link>
                             </div>
                         </div>
                     ) : (
@@ -268,11 +262,6 @@ export default function LoginModal(props: { onClose?: () => void, onLoginSuccess
                     </div>
                 </div>
             </Modal>
-
-            <TermsModal
-                isOpen={termsModalOpen}
-                onClose={closeTermsModal}
-            />
         </>
     );
 }

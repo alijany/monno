@@ -10,10 +10,10 @@ B2B suite for Iranian travel agencies on top of a structured tour engine — see
 all P0, in this order (founder sequencing, 2026-08-04):
 
 1. **E7 public pages** — privacy policy, data-deletion callback, terms, and the public
-   landing: **B2C face = read-only tour listing** (tour read API), **B2B face = agency
-   pitch + panel login** (definition 2026-08-04, `product/mvp.md` §E7). Cheapest item
-   on the critical path, hard App Review prerequisite, and Meta's app settings want
-   the privacy/data-deletion URLs. None exist yet.
+   landings: **B2C `/` = traveler page + tour listing** (tour read API), **B2B
+   `/for-agencies` = agency pitch + panel login** — separate pages (2026-08-04,
+   `engine/e7-public-site.md` §1). ✅ **Done** — remaining before review: real tour
+   data, real contact addresses, legal review of the drafted documents.
 2. **E4-1 agency shell** — signup/login, profile, Instagram connect (OAuth). This is
    the planner's infrastructure: the planner is a screen inside a logged-in agency
    dashboard with a connected account — build the front door before the room.
@@ -51,6 +51,7 @@ an engineering task — don't pick it up as dev work and don't block dev work on
 | `e1-state.md` / `e2-state.md` | Living status per epic: what's done, what's next, gotchas | EN |
 | `engine/e1-extraction-engine.md` | Website-extraction architecture (recipe DSL, executor, validation) | EN |
 | `engine/e2-engagement-agent.md` | Instagram suite architecture (connector, policy kernel, planner, console) + Meta platform ground truth | EN |
+| `engine/e7-public-site.md` | Public site architecture: the two landings (`/`, `/for-agencies`), B2C tour listing + public read API, compliance pages | EN |
 | `engine/tour-variants-and-pricing.md` | Tour/variant (SKU) data-model design record | EN |
 | `crawler/` | Generic crawler infrastructure that ships with the boilerplate (E1 builds on it) | EN |
 | `discovery/agency-site-standards.md` | Acceptance bar for agency websites entering extraction | EN |

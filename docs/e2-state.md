@@ -137,8 +137,19 @@ a **Cloudflare Tunnel** as a compose service (`.devcontainer/docker-compose.yml`
       a read-only tour listing, B2B face is the agency pitch + login (`product/mvp.md`
       §E7, 2026-08-04). Reviewers must be able to see what the product is, and Meta's
       app settings want these URLs.
+      **✅ Done 2026-08-04.** B2C listing (public read API with whitelist projection +
+      visibility rules, `/tours`, `/tours/[id]`), the rebuilt landing carrying both
+      faces, new nav/footer/logo, and the compliance pages `/privacy`, `/terms`,
+      `/data-deletion`. Spec, design decisions and the pre-review checklist (legal
+      documents are **unreviewed drafts**; contact addresses are **placeholders**):
+      `docs/engine/e7-public-site.md`.
    2. **E4-1 agency shell**: signup/login, profile, Instagram connect (OAuth) — the
       logged-in dashboard the planner lives inside; reviewers must be able to log in.
+      ⚠️ **Found 2026-08-04: they currently can't.** Auth is SMS-OTP only with no
+      test-account bypass, and a Meta reviewer abroad cannot receive an SMS to an
+      Iranian number — a standard "could not log in" rejection. E4-1 must ship a
+      reviewer path (seeded test account + fixed OTP behind an env flag, or credential
+      login for that account). This blocks stage 1, not just agency onboarding.
    3. **M5 post planner v1** with a real UI (compose free-form or from-tour →
       schedule → publish → permalink), built *shaped as the stage-1 review screencast*.
       Free-form posts are first-class; tour-linking is optional and is what carries the

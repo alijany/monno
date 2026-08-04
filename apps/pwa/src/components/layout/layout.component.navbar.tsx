@@ -3,7 +3,7 @@
 import { brand } from '@/config/brand.config';
 import { Button } from '@/ui/atoms';
 import { Dialog, DialogPanel, Transition, TransitionChild } from '@headlessui/react';
-import { IconCancel, IconMenu, IconPhone, IconRocket, IconUser } from '@tabler/icons-react';
+import { IconCancel, IconMail, IconMenu, IconUser } from '@tabler/icons-react';
 import Link from 'next/link';
 import { Fragment, useState } from 'react';
 import { useAuth } from '../auth/auth.context.provider';
@@ -44,8 +44,9 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
               <>
                 <a className="block" href="/login" rel="noreferrer">
                   <Button variant="primary" size="md" className="flex gap-2 text-white shadow-md shadow-blue-500/20">
-                    <div className='text-sm hidden lg:block'>شروع رایگان</div>
-                    <IconRocket size={18} />
+                    {/* Guests here are agencies — travelers never need an account. */}
+                    <div className='text-sm hidden lg:block'>ورود آژانس‌ها</div>
+                    <IconUser size={18} />
                   </Button>
                 </a>
               </>
@@ -108,14 +109,12 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
               />
 
               <div className="absolute bottom-6 left-6 right-6">
-                <div className="flex space-x-2 space-x-reverse">
-                  <a href={`tel:${brand.contact.phone.primary}`} className='flex-1' rel="noreferrer">
-                    <Button variant="outline" size="lg" className="w-full border-orange-500 p-2 flex justify-center items-center space-x-2 space-x-reverse">
-                      <div dir='ltr' className="font-semibold text-sm text-orange-600">{brand.contact.phone.display}</div>
-                      <IconPhone color="#FC4258" className="size-4" />
-                    </Button>
-                  </a>
-                </div>
+                <a href={`mailto:${brand.contact.email}`} className="block" rel="noreferrer">
+                  <Button variant="outline" size="lg" className="w-full flex justify-center items-center gap-2 border-slate-300">
+                    <IconMail className="size-4 text-primary" />
+                    <span dir='ltr' className="text-sm text-slate-600">{brand.contact.email}</span>
+                  </Button>
+                </a>
               </div>
             </DialogPanel>
           </TransitionChild>

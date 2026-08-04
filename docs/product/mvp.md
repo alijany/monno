@@ -90,6 +90,8 @@ Two pillars, one connector; architecture and milestones in
 
 ### E7 — Public site & review prerequisites 🔨
 
+Architecture and decisions of record: `docs/engine/e7-public-site.md`.
+
 veravoy.com is **one site with two faces** (definition refined 2026-08-04). The **B2C
 face is a read-only tour listing**: live tours from the tour engine's read API
 (Persian/Toman; explicit-unknown semantics honored — a missing price renders as
@@ -99,7 +101,9 @@ brochure, and demonstrates on the public side the exact value the B2B side sells
 ("your tours, listed and current, sending demand to you"). No search, compare, or
 ranking — that is E8 and stays parked; this listing is only its seed. The **B2B face
 is the agency pitch**: what the suite does (planner + engagement agent + leads), why
-it's safe (official API only), demo-request CTA, and panel login. Constraint: public
+it's safe (official API only), demo-request CTA, and panel login. **The two faces live
+on separate pages** (`/` and `/for-agencies`, founder 2026-08-04) — one page selling to
+both audiences weakened each. Constraint: public
 display of an agency's tours must be covered by that agency's recorded opt-in —
 trivially true for phase-0 own pages; recheck consent wording at agency onboarding.
 
@@ -107,7 +111,7 @@ trivially true for phase-0 own pages; recheck consent wording at agency onboardi
 |---|---|---|
 | E7-5 | Privacy policy, data-deletion instructions/callback, terms on veravoy.com — hard App Review prerequisites, none exist today | P0 |
 | E7-1 | Public landing: B2C read-only tour listing (from tour read API) + product pitch; doubles as the app's public face for review | P0 |
-| E7-2 | Minimal "for agencies" section → panel login (B2B face entry) | P0 |
+| E7-2 | Agency landing `/for-agencies` → panel login (own page since 2026-08-04, not a section of `/`) | P0 |
 | E7-3/4 | Site-order landing, index placeholder shell | 🅿 — E7-1's listing supersedes the placeholder-shell idea |
 
 ## 4. Phases and gates

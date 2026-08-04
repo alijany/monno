@@ -1,72 +1,100 @@
-"use client";
-
-import React from 'react';
+'use client';
 
 import { brand } from '@/config/brand.config';
+import { IconMail } from '@tabler/icons-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { TermsModal } from '../modals/modals.component.terms';
-import { IconAddressBook, IconPhone, IconPhoneCall } from '@tabler/icons-react';
+import React from 'react';
+
+/**
+ * Public footer. Besides navigation it carries the **legal block** — the
+ * privacy policy, terms and data-deletion pages are hard Meta App Review
+ * prerequisites and a reviewer looks for them here (E7-5).
+ */
+
+const siteLinks = [
+  { href: '/tours', label: 'تورهای فعال' },
+  { href: '/for-agencies', label: 'برای آژانس‌ها' },
+  { href: '/#faq', label: 'سوال‌های متداول' },
+  { href: '/login', label: 'ورود به پنل' },
+];
+
+const legalLinks = [
+  { href: '/privacy', label: 'سیاست حریم خصوصی' },
+  { href: '/terms', label: 'شرایط استفاده' },
+  { href: '/data-deletion', label: 'حذف اطلاعات' },
+];
 
 export const Footer: React.FC = () => {
-    const [termsModalOpen, setTermsModalOpen] = React.useState(false);
+  return (
+    <footer className="border-t border-slate-200 bg-white">
+      <div className="container mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-12 sm:px-6 md:px-8 lg:grid-cols-4">
+        <div className="lg:col-span-2">
+          <div className="mb-4 flex items-center gap-2">
+            <Image
+              src="/images/logo.svg"
+              alt={brand.name}
+              width={32}
+              height={32}
+              className="size-8"
+            />
+            <span className="text-lg font-bold text-slate-800">
+              {brand.name}
+            </span>
+            <span className="text-[11px] text-slate-400">{brand.tagline}</span>
+          </div>
+          <p className="max-w-md text-[12px] leading-relaxed text-slate-500">
+            {brand.description}
+          </p>
+          <a
+            href={`mailto:${brand.contact.email}`}
+            className="mt-4 inline-flex items-center gap-2 text-[12px] text-slate-600 transition hover:text-primary"
+          >
+            <IconMail size={16} className="text-primary" />
+            <span dir="ltr">{brand.contact.email}</span>
+          </a>
+        </div>
 
-    return (
-        <footer className="bg-white rounded-t-[3rem] shadow-2xl shadow-black/5 border-t border-slate-100">
-            <div className="container mx-auto max-w-7xl grid grid-cols-1 lg:grid-cols-5 gap-12 px-8 pt-14">
-                {/* Brand + Narrative */}
-                <div className="flex flex-col items-start lg:col-span-2">
-                    <div className="flex items-center space-x-reverse space-x-2 mb-4">
-                        <Image src="/images/logo.svg" alt="Logo" width={32} height={32} className='w-8 h-8' />
-                        <span className='text-xl font-bold text-slate-800'>{brand.name}</span>
-                    </div>
-                    <p className="text-slate-600 text-sm leading-relaxed mb-4">
-                        {brand.description}
-                    </p>
-                </div>
+        <nav aria-label="نقشه سایت">
+          <h4 className="mb-4 text-[12px] font-semibold text-slate-700">
+            نقشه سایت
+          </h4>
+          <ul className="space-y-2.5 text-[12px]">
+            {siteLinks.map((link) => (
+              <li key={link.href}>
+                <Link
+                  href={link.href}
+                  className="text-slate-500 transition hover:text-slate-800"
+                >
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-                {/* Site Map */}
-                <div className="flex flex-col">
-                    <h4 className="text-sm font-semibold text-slate-700 mb-4">نقشه سایت</h4>
-                    <ul className="space-y-3 text-sm">
-                        <li><Link href="/#activities" className="text-slate-600 hover:text-slate-800">فرآیند کار</Link></li>
-                        <li><Link href="/#" className="text-slate-600 hover:text-slate-800">ویژگی‌ها</Link></li>
-                        <li><Link href="/#" className="text-slate-600 hover:text-slate-800">نمونه خروجی</Link></li>
-                        <li><Link href="/#faq" className="text-slate-600 hover:text-slate-800">سوالات متداول</Link></li>
-                        <li><button onClick={() => setTermsModalOpen(true)} className="text-slate-600 hover:text-slate-800">قوانین استفاده</button></li>
-                        <li><Link href="/about" className="text-slate-600 hover:text-slate-800">درباره ما</Link></li>
-                    </ul>
-                </div>
+        <nav aria-label="قوانین و حریم خصوصی">
+          <h4 className="mb-4 text-[12px] font-semibold text-slate-700">
+            قوانین
+          </h4>
+          <ul className="space-y-2.5 text-[12px]">
+            {legalLinks.map((link) => (
+              <li key={link.href}>
+                <Link
+                  href={link.href}
+                  className="text-slate-500 transition hover:text-slate-800"
+                >
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
 
-                {/* Contact */}
-                <div className="flex flex-col">
-                    <h4 className="text-sm font-semibold text-slate-700 mb-4">ارتباط با ما</h4>
-                    <ul className="space-y-3 text-sm text-slate-600">
-                        <li className="flex items-center gap-2">
-                            <IconPhone name="phone" size={20} className="text-blue-600" />
-                            <a href={`tel:${brand.contact.phone.primary}`} dir='ltr' className='hover:text-slate-800'>{brand.contact.phone.display}</a>
-                        </li>
-                        <li className="flex items-center gap-2">
-                            <IconPhoneCall name="phone" size={20} className="text-blue-600" />
-                            <a href={`tel:${brand.contact.phone2.primary}`} dir='ltr' className='hover:text-slate-800'>{brand.contact.phone2.display}</a>
-                        </li>
-                        <li className="flex items-start gap-2">
-                            <IconAddressBook size={20} className="text-blue-600 mt-1 min-w-5" />
-                            <span className='text-slate-600'>{brand.contact.address}</span>
-                        </li>
-                    </ul>
-                </div>
-
-                {/* Trust seal placeholder */}
-                <div className="flex flex-col items-start">
-                </div>
-            </div>
-
-            <div className="mt-12 border-t border-slate-100 p-8 text-center text-xs text-slate-500">
-                {brand.copyright}
-            </div>
-
-            <TermsModal isOpen={termsModalOpen} onClose={() => setTermsModalOpen(false)} />
-        </footer>
-    );
+      <div className="border-t border-slate-100 px-4 py-6 text-center text-[11px] text-slate-400">
+        {brand.copyright}
+      </div>
+    </footer>
+  );
 };
