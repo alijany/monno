@@ -143,13 +143,10 @@ async states through `DataView`.
   (E2-M1), so it is deliberately deferred rather than stubbed.
 - **`brand.config.ts` is the single copy source** — the landing, nav, footer, metadata and
   legal pages all read from it. Rebrand there, not in components.
-- ⚠️ **A reviewer cannot currently log in.** Panel auth is SMS-OTP only
-  (`auth.service.ts` generates a random code and sends it by SMS; there is no test-account
-  bypass). Meta requires working test credentials, and a reviewer abroad cannot receive an
-  SMS to an Iranian number — "we could not log in" is a standard rejection. **E4-1 must
-  ship a reviewer path**: a seeded test account with a fixed OTP behind an env flag, or an
-  alternative credential login for that account. Blocks stage 1, not just agency
-  onboarding.
+- ⚠️ **Reviewer test credentials are a founder-owned, non-dev item.** Panel auth is
+  SMS-OTP, so submitting working credentials to Meta needs an operational answer (how the
+  reviewer receives a code). Like Business Verification, this runs outside the build —
+  **agents should not implement an auth bypass for it.**
 
 ### Design notes worth keeping (from building step 2)
 

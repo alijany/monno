@@ -11,6 +11,7 @@ import { CrawlerModule } from './crawler/crawler.module';
 import { ExtractionModule } from './extraction/extraction.module';
 import { InstagramModule } from './instagram/instagram.module';
 import { TourModule } from './tour/tour.module';
+import { CryptoModule } from './libs/crypto/crypto.module';
 import { postgresModuleFactory } from './libs/orm/orm.provider.base';
 import { NotificationModule } from './notification/notification.module';
 import { RolesModule } from './roles/roles.module';
@@ -43,6 +44,7 @@ import { S3StorageModule } from './storage/s3-storage.module';
     ScheduleModule.forRoot(),
     EventEmitterModule.forRoot(),
 
+    CryptoModule,
     NotificationModule,
     AuthModule,
     RolesModule,

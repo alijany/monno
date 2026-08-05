@@ -144,12 +144,15 @@ a **Cloudflare Tunnel** as a compose service (`.devcontainer/docker-compose.yml`
       documents are **unreviewed drafts**; contact addresses are **placeholders**):
       `docs/engine/e7-public-site.md`.
    2. **E4-1 agency shell**: signup/login, profile, Instagram connect (OAuth) — the
-      logged-in dashboard the planner lives inside; reviewers must be able to log in.
-      ⚠️ **Found 2026-08-04: they currently can't.** Auth is SMS-OTP only with no
-      test-account bypass, and a Meta reviewer abroad cannot receive an SMS to an
-      Iranian number — a standard "could not log in" rejection. E4-1 must ship a
-      reviewer path (seeded test account + fixed OTP behind an env flag, or credential
-      login for that account). This blocks stage 1, not just agency onboarding.
+      logged-in dashboard the planner lives inside.
+      ✅ **First slice done 2026-08-04** — the journey *log in → dashboard that states
+      your status → connect Instagram for real → connection persisted, named, healthy*.
+      Ships agency ownership + `/agencies/me`, a persisted
+      `InstagramAccountEntity` with an AES-GCM-encrypted token (the thing M5 needs), and
+      the dashboard home/checklist that replaced an empty `<div />`. Design decisions,
+      what was deferred and in what order: `docs/engine/e4-agency-shell.md`.
+      Still open in E4-1: token refresh job, deauthorize/data-deletion callbacks, team
+      members, licence verification, E4-4/E4-5.
    3. **M5 post planner v1** with a real UI (compose free-form or from-tour →
       schedule → publish → permalink), built *shaped as the stage-1 review screencast*.
       Free-form posts are first-class; tour-linking is optional and is what carries the
@@ -169,6 +172,16 @@ a **Cloudflare Tunnel** as a compose service (`.devcontainer/docker-compose.yml`
 
 ### Gotchas that will cost you time
 
+- **The cache silently falls back to memory, not Redis.** `CacheModule.registerAsync`
+  passes a cache-manager v5 shape (`store`/`uri`) to a v7/Keyv install that wants
+  `stores: [...]` — verified 2026-08-04: no OTP or OAuth-state key ever reaches Redis. Fine
+  on one API container (today's compose), but **OTP login and the Instagram connect flow
+  break under multiple replicas**, and nothing warns you. Fixing it touches every cache
+  user (`docs/engine/e4-agency-shell.md` §8).
+- **`@Roles()` at class level did nothing until 2026-08-04.** `RolesGuard` read handler
+  metadata only, so nine admin-only controllers were open to any authenticated user. Fixed
+  with `getAllAndOverride([handler, class])` — if you add a guard, verify it with a
+  non-admin token, not by reading the decorator.
 - **Instagram IDs overflow JS numbers.** They exceed `Number.MAX_SAFE_INTEGER`
   (9007199254740991) and `/oauth/access_token` returns `user_id` **unquoted**, so
   `JSON.parse` (axios' default) silently rounds it — real `28319154404364131` arrived as

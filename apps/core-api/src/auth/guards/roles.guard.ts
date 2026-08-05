@@ -9,10 +9,15 @@ export class RolesGuard implements CanActivate {
   constructor(private reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
-    const requiredRoles = this.reflector.get<Role[]>(
-      ROLES_KEY,
+    // Handler *and* class: most controllers here declare `@Roles(Role.ADMIN)`
+    // once at class level. Reading only the handler silently ignored those and
+    // let any authenticated user through — harmless while every account was an
+    // admin's, live the moment agencies got their own accounts (E4-1).
+    const requiredRoles = this.reflector.getAllAndOverride<Role[]>(ROLES_KEY, [
       context.getHandler(),
-    );
+      context.getClass(),
+    ]);
+
     if (!requiredRoles) {
       return true; // If no roles are required, allow access
     }

@@ -17,6 +17,10 @@ all P0, in this order (founder sequencing, 2026-08-04):
 2. **E4-1 agency shell** — signup/login, profile, Instagram connect (OAuth). This is
    the planner's infrastructure: the planner is a screen inside a logged-in agency
    dashboard with a connected account — build the front door before the room.
+   ✅ **First slice done 2026-08-04** (`engine/e4-agency-shell.md`): agency ownership and
+   `/agencies/me`, a persisted encrypted Instagram connection, and the dashboard home.
+   Deferred within E4-1: token refresh job, deauthorize/data-deletion callbacks, team
+   members, licence verification, E4-4/E4-5.
 3. **E2-M5 post planner v1** — calendar → compose (free-form or from-tour) → schedule →
    publish → permalink. The active E2 milestone; unblocked today. Detail: `e2-state.md`;
    spec: `engine/e2-engagement-agent.md` §8 (free-form posts are first-class,
@@ -26,9 +30,18 @@ Together these form the screencast submitted for Meta's stage-1 App Review, whic
 publishes the app and unblocks all inbound work — E2-M1…M4 are hard-blocked until then
 (see `e2-state.md`, "Where we are").
 
-**Business Verification is a separate, non-dev track** (founder-owned: Canadian company
-documents through Meta Business Manager). It runs in parallel with the above and is not
-an engineering task — don't pick it up as dev work and don't block dev work on it.
+**Founder-owned, non-dev tracks.** These run in parallel and are **not** engineering
+tasks — don't pick them up as dev work, don't block dev work on them, and don't change
+product code to work around them:
+
+- **Business Verification** — Canadian company documents through Meta Business Manager.
+- **Reviewer test credentials / SMS delivery** — panel auth is SMS-OTP, so getting a
+  working login to Meta's reviewer is an operational question, not a feature. In
+  particular: **do not build an auth bypass for it.**
+- **Deployment, hosting and provider migrations** generally.
+
+Engine docs describe product requirements and implementation. If a task appears to need
+one of the above, note it and keep building the product around it.
 
 ## Read order for a new session
 
@@ -51,6 +64,7 @@ an engineering task — don't pick it up as dev work and don't block dev work on
 | `e1-state.md` / `e2-state.md` | Living status per epic: what's done, what's next, gotchas | EN |
 | `engine/e1-extraction-engine.md` | Website-extraction architecture (recipe DSL, executor, validation) | EN |
 | `engine/e2-engagement-agent.md` | Instagram suite architecture (connector, policy kernel, planner, console) + Meta platform ground truth | EN |
+| `engine/e4-agency-shell.md` | Agency panel shell: agency ownership, Instagram connection (OAuth + token storage), dashboard front door, App Review login path | EN |
 | `engine/e7-public-site.md` | Public site architecture: the two landings (`/`, `/for-agencies`), B2C tour listing + public read API, compliance pages | EN |
 | `engine/tour-variants-and-pricing.md` | Tour/variant (SKU) data-model design record | EN |
 | `crawler/` | Generic crawler infrastructure that ships with the boilerplate (E1 builds on it) | EN |

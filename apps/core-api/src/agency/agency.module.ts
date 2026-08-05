@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { AgencyChannelEntity } from './agency-channel.entity';
 import { AgencyController } from './agency.controller';
 import { AgencyEntity } from './agency.entity';
+import { AgencyMeController } from './agency.me.controller';
 import { AgencyService } from './agency.service';
 
 /**
@@ -13,7 +14,8 @@ import { AgencyService } from './agency.service';
 @Module({
   imports: [MikroOrmModule.forFeature([AgencyEntity, AgencyChannelEntity])],
   providers: [AgencyService],
-  controllers: [AgencyController],
+  // AgencyMeController first: `/agencies/me` must match before `/agencies/:id`.
+  controllers: [AgencyMeController, AgencyController],
   exports: [AgencyService],
 })
 export class AgencyModule {}

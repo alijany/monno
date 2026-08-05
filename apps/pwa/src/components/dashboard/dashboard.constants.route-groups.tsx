@@ -1,6 +1,6 @@
 'use client';
 
-import { IconDashboard, IconMessageDots, IconNotification, IconPlaneDeparture, IconRobot, IconSpider, IconUser, IconUsers } from "@tabler/icons-react";
+import { IconBrandInstagram, IconBuildingStore, IconDashboard, IconMessageDots, IconNotification, IconPlaneDeparture, IconRobot, IconSpider, IconUser, IconUsers } from "@tabler/icons-react";
 import { Role } from "../auth/auth.constants.roles";
 
 export interface RouteItem {
@@ -40,6 +40,18 @@ export const RouteItems = {
     roles: false as const,
     icon: <IconDashboard className="size-5" />
   },
+  agency: {
+    href: "/dashboard/agency",
+    label: "مشخصات آژانس",
+    roles: false as const,
+    icon: <IconBuildingStore className="size-5" />
+  },
+  instagram: {
+    href: "/dashboard/instagram",
+    label: "حساب اینستاگرام",
+    roles: false as const,
+    icon: <IconBrandInstagram className="size-5" />
+  },
   crawler: {
     href: "/dashboard/crawler",
     label: "مدیریت مرورگرها",
@@ -52,32 +64,51 @@ export const RouteItems = {
     roles: [Role.ADMIN],
     icon: <IconPlaneDeparture className="size-5" />
   },
+  // Internal tooling, not agency features — admin-only since E4-1, so an agency
+  // isn't offered screens that have nothing to do with their Instagram.
   aiChat: {
     href: "/dashboard/ai-chat",
     label: "چت AI",
-    roles: false as const,
+    roles: [Role.ADMIN],
     icon: <IconMessageDots className="size-5" />
   },
   aiTasks: {
     href: "/dashboard/ai-tasks",
     label: "وظایف AI",
-    roles: false as const,
+    roles: [Role.ADMIN],
     icon: <IconRobot className="size-5" />
   },
 };
 
-// Define routes with role requirements
+/**
+ * Sidebar groups, rendered in order with a divider between them. Empty groups
+ * (every route filtered out by role) disappear, so an agency account sees only
+ * its own product surface.
+ */
 export const routeGroups: RouteGroup[] = [
   {
-    label: "پیشخوان",
+    label: "آژانس شما",
+    routes: [
+      RouteItems.dashboard,
+      RouteItems.agency,
+      RouteItems.instagram,
+    ]
+  },
+  {
+    label: "مدیریت",
     routes: [
       RouteItems.tours,
       RouteItems.crawler,
       RouteItems.users,
-      RouteItems.profile,
-      RouteItems.notifications,
       RouteItems.aiChat,
       RouteItems.aiTasks,
+    ]
+  },
+  {
+    label: "حساب",
+    routes: [
+      RouteItems.profile,
+      RouteItems.notifications,
     ]
   }
 ];

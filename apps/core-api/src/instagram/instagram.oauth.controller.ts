@@ -1,26 +1,42 @@
-import { HttpService } from '@nestjs/axios';
-import { Controller, Get, Logger, Query, Res } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Logger,
+  NotFoundException,
+  Post,
+  Query,
+  Res,
+  ServiceUnavailableException,
+  UseGuards,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Response } from 'express';
-import { firstValueFrom } from 'rxjs';
+import { AgencyService } from 'src/agency/agency.service';
+import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
+import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { TokenCipherService } from 'src/libs/crypto/crypto.service.token-cipher';
+import { UserEntity } from 'src/user/user.entity';
+import { InstagramAccountService } from './instagram.account.service';
+import { InstagramOAuthService } from './instagram.oauth.service';
 
-const AUTHORIZE_URL = 'https://www.instagram.com/oauth/authorize';
-const TOKEN_EXCHANGE_URL = 'https://api.instagram.com/oauth/access_token';
-const LONG_LIVED_EXCHANGE_URL = 'https://graph.instagram.com/access_token';
-const PROFILE_URL = 'https://graph.instagram.com/me';
-
-const SCOPES = [
-  'instagram_business_basic',
-  'instagram_business_manage_messages',
-  'instagram_business_manage_comments',
-  'instagram_business_content_publish',
-  'instagram_business_manage_insights',
-].join(',');
+/** Machine-readable outcomes; the panel owns the wording. */
+type CallbackOutcome =
+  | 'connected'
+  | 'denied'
+  | 'invalid_state'
+  | 'account_taken'
+  | 'exchange_failed';
 
 /**
- * M0 spike: proves the Instagram business-login OAuth dance end to end
- * (authorize -> callback -> short-lived -> long-lived token). No persistence —
- * the InstagramAccountEntity + refresh job are M1 (see docs/e2-state.md).
+ * Connect flow for the agency panel (E4-1).
+ *
+ * Two endpoints because a browser redirect cannot carry a JWT: the panel asks
+ * (authenticated) for an authorize URL bound to its agency, navigates to Meta,
+ * and Meta returns to the public callback — which identifies the agency from
+ * the signed `state`, never from anything the caller supplies.
+ *
+ * The callback path is registered in the Meta app settings
+ * (`INSTAGRAM_REDIRECT_URI`); changing it requires a dashboard change too.
  */
 @Controller('instagram/oauth')
 export class InstagramOAuthController {
@@ -28,116 +44,96 @@ export class InstagramOAuthController {
 
   constructor(
     private readonly configService: ConfigService,
-    private readonly httpService: HttpService,
+    private readonly oauthService: InstagramOAuthService,
+    private readonly accountService: InstagramAccountService,
+    private readonly agencyService: AgencyService,
+    private readonly tokenCipher: TokenCipherService,
   ) {}
 
-  @Get('connect')
-  connect(@Res() res: Response) {
-    const clientId = this.configService.get<string>('INSTAGRAM_APP_ID');
-    const redirectUri = this.configService.get<string>(
-      'INSTAGRAM_REDIRECT_URI',
-    );
+  @Post('authorize-url')
+  @UseGuards(JwtAuthGuard)
+  async authorizeUrl(@CurrentUser() user: UserEntity) {
+    // Refuse before sending anyone to Meta: coming back with a token we cannot
+    // store would burn the grant and strand the agency mid-flow.
+    if (!this.tokenCipher.isConfigured) {
+      throw new ServiceUnavailableException(
+        'اتصال اینستاگرام در حال حاضر در دسترس نیست. با پشتیبانی تماس بگیرید.',
+      );
+    }
 
-    const url = new URL(AUTHORIZE_URL);
-    url.searchParams.set('client_id', clientId);
-    url.searchParams.set('redirect_uri', redirectUri);
-    url.searchParams.set('response_type', 'code');
-    url.searchParams.set('scope', SCOPES);
+    const agency = await this.agencyService.findByOwner(user.id);
+    if (!agency) {
+      throw new NotFoundException(
+        'ابتدا مشخصات آژانس خود را ثبت کنید، سپس حساب اینستاگرام را متصل کنید.',
+      );
+    }
 
-    return res.redirect(url.toString());
+    return {
+      url: await this.oauthService.createAuthorizeUrl({
+        agencyId: agency.id,
+        userId: user.id,
+      }),
+    };
   }
 
   @Get('callback')
   async callback(
-    @Query('code') code: string,
-    @Query('error') error: string,
-    @Query('error_reason') errorReason: string,
-    @Query('error_description') errorDescription: string,
+    @Res() res: Response,
+    @Query('code') code?: string,
+    @Query('state') state?: string,
+    @Query('error') error?: string,
+    @Query('error_reason') errorReason?: string,
   ) {
+    // Consume the state first, whatever else happened: a state token must not
+    // survive the round trip it was minted for.
+    const resolved = await this.oauthService.consumeState(state);
+
     if (error) {
-      this.logger.warn(
-        `Instagram OAuth denied: ${error} / ${errorReason} / ${errorDescription}`,
-      );
-      return { connected: false, error, errorReason, errorDescription };
+      this.logger.warn(`Instagram OAuth denied: ${error} / ${errorReason}`);
+      return this.back(res, 'denied');
     }
 
-    const clientId = this.configService.get<string>('INSTAGRAM_APP_ID');
-    const clientSecret = this.configService.get<string>('INSTAGRAM_APP_SECRET');
-    const redirectUri = this.configService.get<string>(
-      'INSTAGRAM_REDIRECT_URI',
-    );
+    if (!resolved || !code) {
+      this.logger.warn(
+        'Instagram OAuth callback with missing or already-used state.',
+      );
+      return this.back(res, 'invalid_state');
+    }
 
     try {
-      const shortLivedForm = new FormData();
-      shortLivedForm.append('client_id', clientId);
-      shortLivedForm.append('client_secret', clientSecret);
-      shortLivedForm.append('grant_type', 'authorization_code');
-      shortLivedForm.append('redirect_uri', redirectUri);
-      shortLivedForm.append('code', code);
+      const agency = await this.agencyService.getByIdOrThrow(resolved.agencyId);
+      const profile = await this.oauthService.exchangeCode(code);
+      await this.accountService.connect(agency, profile);
 
-      const shortLivedResponse = await firstValueFrom(
-        this.httpService.post(TOKEN_EXCHANGE_URL, shortLivedForm),
-      );
-      // NB: do NOT read `user_id` off this response. Instagram IDs exceed
-      // Number.MAX_SAFE_INTEGER and arrive unquoted, so JSON.parse rounds them
-      // (observed: real ...364131 parsed as ...364132). Identity comes from /me
-      // below, which returns the IDs as strings.
-      const { access_token: shortLivedToken } = shortLivedResponse.data;
-
-      const longLivedResponse = await firstValueFrom(
-        this.httpService.get(LONG_LIVED_EXCHANGE_URL, {
-          params: {
-            grant_type: 'ig_exchange_token',
-            client_secret: clientSecret,
-            access_token: shortLivedToken,
-          },
-        }),
-      );
-      const { access_token: longLivedToken, expires_in: expiresIn } =
-        longLivedResponse.data;
-
-      const profileResponse = await firstValueFrom(
-        this.httpService.get(PROFILE_URL, {
-          params: {
-            fields: 'user_id,username,account_type',
-            access_token: longLivedToken,
-          },
-        }),
-      );
-      const {
-        user_id: igUserId,
-        id: appScopedId,
-        username,
-        account_type: accountType,
-      } = profileResponse.data;
-
-      this.logger.log(
-        `Instagram business login connected: igUserId=${igUserId} appScopedId=${appScopedId} username=${username} accountType=${accountType} expiresInSeconds=${expiresIn}`,
-      );
-      this.logger.log(
-        `Long-lived token (copy into .env manually): ${longLivedToken}`,
-      );
-
-      return {
-        connected: true,
-        igUserId,
-        appScopedId,
-        username,
-        accountType,
-        expiresInSeconds: expiresIn,
-        longLivedToken,
-      };
+      return this.back(res, 'connected');
     } catch (err) {
+      if (err?.status === 409) {
+        return this.back(res, 'account_taken');
+      }
+
+      // Never log the payload itself — a failed exchange can still echo a token.
       this.logger.error(
-        `Instagram OAuth token exchange failed: ${JSON.stringify(
-          err?.response?.data ?? err.message,
-        )}`,
+        `Instagram OAuth callback failed for agency ${resolved.agencyId}: ${
+          err?.response?.data?.error_message ?? err?.message ?? 'unknown error'
+        }`,
       );
-      return {
-        connected: false,
-        error: 'token_exchange_failed',
-        detail: err?.response?.data ?? err.message,
-      };
+      return this.back(res, 'exchange_failed');
     }
+  }
+
+  /**
+   * Land the agency back in the panel rather than on a JSON blob: the spike's
+   * JSON response stranded the user outside the product at the exact moment
+   * the connection succeeded.
+   */
+  private back(res: Response, outcome: CallbackOutcome) {
+    const base = this.configService.get<string>(
+      'APP_PUBLIC_URL',
+      'http://localhost:8000',
+    );
+
+    return res.redirect(
+      `${base.replace(/\/$/, '')}/dashboard/instagram?result=${outcome}`,
+    );
   }
 }
