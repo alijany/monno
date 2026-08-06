@@ -23,7 +23,8 @@ all P0, in this order (founder sequencing, 2026-08-04):
    asks for an optional site URL with crawl consent as its own act, `/dashboard/website`
    manages it afterwards, and `PUT /agencies/me` can no longer change consent as a side
    effect. No new columns — it reuses `AgencyChannelEntity`, so E1 linkage is a `PATCH`.
-   ✅ **E4-9 admin review & activation done 2026-08-06** (§11): a pending queue at
+   ✅ **E4-9 admin review & activation done 2026-08-06** (`engine/e4-agency-shell.md`
+   §2.5): a pending queue at
    `/dashboard/agencies` showing each agency's website + Instagram + licence readiness,
    and activate/suspend that **requires** a reason and records who decided and when.
    Tier-0 is recorded as evidence against the website channel and is never a gate — an
