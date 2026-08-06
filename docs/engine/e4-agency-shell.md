@@ -182,7 +182,7 @@ it persisted, named and healthy.*
 | 2 | **Deauthorize + data-deletion callbacks** | Would have to delete conversation records that don't exist yet | E2-M1, alongside the conversation store |
 | 3 | **Publish path on the stored token** | M5 owns publishing; the token and `getAccessToken()` are ready for it | E2-M5, first thing |
 | 4 | **Team members / invites** | One owner is right at 3–5 founding agencies | Phase 1, when an agency asks |
-| 5 | **Licence verification + activation workflow** | Activation is an internal decision, and `PENDING` is explained in the UI | Before founding-agency onboarding |
+| 5 | **Licence verification + activation workflow** | Activation is an internal decision, and `PENDING` is explained in the UI | **Now specced as E4-9** (§9) — before founding-agency onboarding |
 | 6 | **E4-4 my-tours (agency-scoped), E4-5 leads report** | Separate backlog items | After the planner ships |
 | 7 | **Separate signup screen** | OTP login already provisions the user; the checklist is the onboarding | Probably never — revisit only with real drop-off data |
 
@@ -208,9 +208,85 @@ authorize on a real Instagram account.
 
 ## 8. Open product questions
 
-- **Who activates an agency, against what evidence?** Today only an admin can, and nothing
-  records why. It gates public listing, so it needs an answer before founding agencies
-  onboard.
 - **Does the agency owner need a distinct role?** Everything is scoped by the `owner` link
   and the new routes are role-free, which avoided a role-switching UX problem entirely.
   Revisit with team membership (§6 #4).
+- **Where does the site scorecard live?** `agency-site-standards.md` wants the Tier-0
+  result and Tier-1 score stored on the agency record. Open: JSON on
+  `AgencyChannelEntity`, or its own entity with history. That doc's lean — JSON on the
+  channel until it needs querying — is the default unless E4-9 finds otherwise.
+
+## 9. Next slice: website channel + activation (E4-8 / E4-9)
+
+E4-1 delivered the agency's own door, but left the seam to the tour engine open. Recorded
+here 2026-08-05; backlog rows in `docs/product/mvp.md` §3.
+
+### 9.1 The gap
+
+A crawled tour reaches the platform through a chain:
+
+```
+Agency → AgencyChannel(website, optIn, crawlTarget) → CrawlTarget(siteKey=agency-site)
+       → validated + active ExtractionRecipe → CrawlSchedule
+```
+
+Three links are missing for a self-registered agency:
+
+1. **Onboarding never asks for a website.** `UpsertMyAgencyDto` is name / phone /
+   licence, so an agency that signs itself up has no `website` channel and the engine
+   never learns its site exists.
+2. **Activation has no surface.** `PENDING → ACTIVE` is only reachable as
+   `PATCH /agencies/:id` on the admin API, and nothing records why it was granted —
+   while that same flag gates public listing (`e7-public-site.md` §2).
+3. **The two agency-creation paths don't meet.** The crawler dashboard's "add test
+   target" wizard mints its *own* agency + channel + target (E1-9 dogfooding, the
+   dashboard form of `tools/seed-pilot.ts`). Nothing can attach a crawl target to an
+   agency that registered itself.
+
+### 9.2 Requirements
+
+**A website is optional, and stays optional.** The Instagram half of the product —
+planner and engagement agent — works with no site at all, and tours can be entered
+manually (E1-6). Requiring a site would gate onboarding on the slowest input we don't
+control. This matches `discovery/agency-site-standards.md`, where a Tier-0 failure
+rejects *the website channel*, never the agency.
+
+- **Ask at onboarding, promise nothing.** Onboarding is the cheapest moment to capture
+  the URL, but submitting one must not imply tours will appear — it enters a review
+  queue, and the agency is told that.
+- **Crawl consent is a separate, explicit act** from supplying a URL (Invariant 3;
+  `TourSink` refuses ingest without `consentAt`).
+- **Activation and crawl setup are decoupled.** An agency can be `ACTIVE` and useful with
+  Instagram connected and tours entered by hand. Coupling activation to a working crawl
+  would block it on recipe authoring, the slowest step in the chain.
+- **Activation records its evidence** — the Tier-0 checklist outcome and a note, against
+  the agency record. Today nothing captures why.
+- **Recipe authoring stays a developer task.** M4 (AI recipe generation) is cut from MVP,
+  so recipes are hand-written DSL validated through the M3 harness. E4-9 makes the queue
+  visible and the linkage possible; it does **not** author recipes. Correct at 3–5
+  founding agencies — do not build a recipe-authoring UI.
+- **No website ⇒ manual entry, not a site build.** Building agency sites is E9 /
+  E7-3, parked in `mvp.md` §5, and is the shape of the services-company trap the overview
+  names as a paid-for lesson. A Tier-0 failure is a sales lead for later, not MVP scope.
+
+### 9.3 What we need
+
+- **E4-8 — website channel in onboarding.** Extend the agency upsert with an optional
+  site URL plus an explicit crawl-consent flag; persist as the agency's
+  `AgencyChannelEntity` of type `website` with `optIn`/`consentAt`, the same shape the
+  Instagram grant already writes (§2.6). Submission is the completable action; listing is
+  not promised (§2.7).
+- **E4-9 — admin review & activation.** An admin-scoped surface over pending agencies
+  exposing contact, licence, website channel and connection state; activate/suspend
+  writing status plus the reason and Tier-0 outcome. Reuses the existing admin
+  `AgencyController`; the agency-facing `/agencies/me` is untouched.
+- **E1 linkage.** Allow a crawl target to attach to an **existing** agency channel.
+  `CreateAgencyChannelDto` already carries `crawlTargetId` for creation, so this is
+  mostly letting the crawler side select an existing agency instead of creating one.
+
+### 9.4 Sequencing
+
+Neither item blocks **E2-M5** — the planner needs a connected Instagram, not a crawl.
+E4-9 does block onboarding real founding agencies, and therefore the "replace dev rows
+with real tours" launch gate in `e7-public-site.md` §2. So: E4-9 before founding-agency
+onboarding, E4-8 alongside it.

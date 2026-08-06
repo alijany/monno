@@ -19,8 +19,12 @@ all P0, in this order (founder sequencing, 2026-08-04):
    dashboard with a connected account — build the front door before the room.
    ✅ **First slice done 2026-08-04** (`engine/e4-agency-shell.md`): agency ownership and
    `/agencies/me`, a persisted encrypted Instagram connection, and the dashboard home.
+   **Next slice — E4-8/E4-9** (`engine/e4-agency-shell.md` §9): onboarding never asks for
+   a website and activation exists only as an admin REST call, so a self-registered agency
+   can't reach the E1 crawler at all. A website stays optional; no-website falls back to
+   manual tour entry, not building them a site. E4-9 gates onboarding real agencies.
    Deferred within E4-1: token refresh job, deauthorize/data-deletion callbacks, team
-   members, licence verification, E4-4/E4-5.
+   members, E4-4/E4-5.
 3. **E2-M5 post planner v1** — calendar → compose (free-form or from-tour) → schedule →
    publish → permalink. The active E2 milestone; unblocked today. Detail: `e2-state.md`;
    spec: `engine/e2-engagement-agent.md` §8 (free-form posts are first-class,

@@ -151,8 +151,15 @@ a **Cloudflare Tunnel** as a compose service (`.devcontainer/docker-compose.yml`
       `InstagramAccountEntity` with an AES-GCM-encrypted token (the thing M5 needs), and
       the dashboard home/checklist that replaced an empty `<div />`. Design decisions,
       what was deferred and in what order: `docs/engine/e4-agency-shell.md`.
+      **Next slice — E4-8/E4-9 (added 2026-08-05, `e4-agency-shell.md` §9):** the seam to
+      E1 is open — onboarding never captures a website, activation (the gate on public
+      listing) is an admin REST call with no recorded evidence, and nothing can attach a
+      crawl target to a self-registered agency. Website stays optional; the no-website
+      fallback is manual tour entry (E1-6), **not** building them a site (E9/E7-3 stay
+      parked). E4-9 gates onboarding real founding agencies and therefore the "real tours
+      before launch" gate; neither item blocks M5.
       Still open in E4-1: token refresh job, deauthorize/data-deletion callbacks, team
-      members, licence verification, E4-4/E4-5.
+      members, E4-4/E4-5.
    3. **M5 post planner v1** with a real UI (compose free-form or from-tour →
       schedule → publish → permalink), built *shaped as the stage-1 review screencast*.
       Free-form posts are first-class; tour-linking is optional and is what carries the

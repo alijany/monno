@@ -84,9 +84,19 @@ Two pillars, one connector; architecture and milestones in
 | # | Requirement | Priority |
 |---|---|---|
 | E4-1 | Agency signup/login, profile, Instagram connect (OAuth) | P0 |
+| E4-8 | Website channel in onboarding: optional site URL + explicit crawl consent, recorded as the agency's `website` channel | P0 |
+| E4-9 | Admin agency review & activation: pending queue, Tier-0 evidence + note, activate/suspend with a recorded reason | P0 |
 | E4-4 | "My tours" view + capacity-filled flip (exists from E1) | P0 |
 | E4-5 | Simple report: leads received, source, status | P0 |
 | E4-2/3/6/7 | Service catalog, managed-service form, cross-sells, wallet | 🅿 — services are sold manually at MVP scale |
+
+**E4-8/E4-9 close the seam between E4 and E1** (added 2026-08-05, specced in
+`docs/engine/e4-agency-shell.md` §9). E4-1 never asks for a website, and activation —
+the gate on public listing — exists only as an admin REST call, so a self-registered
+agency cannot reach the crawler at all. A website stays **optional**: the Instagram half
+of the product works without one, and the fallback for an agency with no crawlable site
+is manual tour entry (E1-6), **not** building them a site — E9/E7-3 stay parked (§5).
+E4-9 gates onboarding real founding agencies; neither item blocks E2-M5.
 
 ### E7 — Public site & review prerequisites 🔨
 
