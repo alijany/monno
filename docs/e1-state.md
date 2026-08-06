@@ -55,9 +55,11 @@ live), E1-11's *automated* repair, and E1-12.
   dashboard's "add test target" wizard mints its *own* agency + website channel + target
   (E1-9 dogfooding, the UI form of `tools/seed-pilot.ts`); nothing attaches a target to an
   agency that signed up through E4-1, and E4-1 never asks for a website. Closing that seam
-  is **E4-8/E4-9** — requirements in `docs/engine/e4-agency-shell.md` §9. The E1-side
-  change is small: let the crawler pick an existing agency channel instead of creating one
-  (`CreateAgencyChannelDto` already carries `crawlTargetId`).
+  was **E4-8/E4-9**, both done 2026-08-06 — decisions in `docs/engine/e4-agency-shell.md`
+  §2.4/§2.5. The E1-side change is still open: let the crawler pick an existing agency
+  channel instead of creating one (`CreateAgencyChannelDto` already carries
+  `crawlTargetId`; `PATCH /agencies/channels/:id` already supports it via the API, just
+  not from the crawler dashboard's wizard).
 
 **Sequencing constraints (kept for when M4+ is revived):**
 - M2 before M4 — hand-author recipes for real sites first (zero AI cost) to prove the DSL

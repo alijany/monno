@@ -91,14 +91,14 @@ Two pillars, one connector; architecture and milestones in
 | E4-2/3/6/7 | Service catalog, managed-service form, cross-sells, wallet | 🅿 — services are sold manually at MVP scale |
 
 **E4-8/E4-9 close the seam between E4 and E1** (added 2026-08-05, specced in
-`docs/engine/e4-agency-shell.md` §9). E4-1 never asks for a website, and activation —
+`docs/engine/e4-agency-shell.md` §2.4/§2.5). E4-1 never asks for a website, and activation —
 the gate on public listing — exists only as an admin REST call, so a self-registered
 agency cannot reach the crawler at all. A website stays **optional**: the Instagram half
 of the product works without one, and the fallback for an agency with no crawlable site
 is manual tour entry (E1-6), **not** building them a site — E9/E7-3 stay parked (§5).
 E4-9 gates onboarding real founding agencies; neither item blocks E2-M5.
 
-**E4-8 landed 2026-08-06** (`e4-agency-shell.md` §10) — built before E4-9 because E4-9's
+**E4-8 landed 2026-08-06** (`e4-agency-shell.md` §2.4) — built before E4-9 because E4-9's
 review queue has nothing in it until E4-8 fills it. Crawl consent is a separate act from
 supplying a URL, and lives behind its own endpoint so an identity edit can't change it.
 **E4-9 landed the same day** (§11): a pending-first review queue, and activation that

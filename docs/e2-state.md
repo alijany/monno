@@ -151,7 +151,7 @@ a **Cloudflare Tunnel** as a compose service (`.devcontainer/docker-compose.yml`
       `InstagramAccountEntity` with an AES-GCM-encrypted token (the thing M5 needs), and
       the dashboard home/checklist that replaced an empty `<div />`. Design decisions,
       what was deferred and in what order: `docs/engine/e4-agency-shell.md`.
-      ✅ **E4-8 website channel done 2026-08-06** (`e4-agency-shell.md` §10) — the seam to
+      ✅ **E4-8 website channel done 2026-08-06** (`e4-agency-shell.md` §2.4) — the seam to
       E1 is half closed. Signup captures an optional site URL, crawl consent is its own
       act (and its own endpoint, so an identity edit can't change it), and the address is
       normalized + contained before storage. Persisted as the agency's `website`
@@ -192,7 +192,7 @@ a **Cloudflare Tunnel** as a compose service (`.devcontainer/docker-compose.yml`
   `stores: [...]` — verified 2026-08-04: no OTP or OAuth-state key ever reaches Redis. Fine
   on one API container (today's compose), but **OTP login and the Instagram connect flow
   break under multiple replicas**, and nothing warns you. Fixing it touches every cache
-  user (`docs/engine/e4-agency-shell.md` §8).
+  user — OTP and the OAuth `state` in `docs/engine/e4-agency-shell.md` §2.2 among them.
 - **`@Roles()` at class level did nothing until 2026-08-04.** `RolesGuard` read handler
   metadata only, so nine admin-only controllers were open to any authenticated user. Fixed
   with `getAllAndOverride([handler, class])` — if you add a guard, verify it with a

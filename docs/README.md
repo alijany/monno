@@ -19,7 +19,7 @@ all P0, in this order (founder sequencing, 2026-08-04):
    dashboard with a connected account — build the front door before the room.
    ✅ **First slice done 2026-08-04** (`engine/e4-agency-shell.md`): agency ownership and
    `/agencies/me`, a persisted encrypted Instagram connection, and the dashboard home.
-   ✅ **E4-8 website channel done 2026-08-06** (`engine/e4-agency-shell.md` §10): signup
+   ✅ **E4-8 website channel done 2026-08-06** (`engine/e4-agency-shell.md` §2.4): signup
    asks for an optional site URL with crawl consent as its own act, `/dashboard/website`
    manages it afterwards, and `PUT /agencies/me` can no longer change consent as a side
    effect. No new columns — it reuses `AgencyChannelEntity`, so E1 linkage is a `PATCH`.
