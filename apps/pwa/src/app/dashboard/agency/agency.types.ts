@@ -1,5 +1,15 @@
 export type AgencyStatus = 'pending' | 'active' | 'suspended';
 
+/** The agency's website channel (E4-8). Optional, and stays optional. */
+export interface AgencyWebsite {
+  url: string;
+  /** Permission to read tours from the site — separate from having given us the address. */
+  crawlConsent: boolean;
+  consentAt?: string;
+  /** Whether the site is wired into the tour engine yet. Consent alone doesn't list tours. */
+  linked: boolean;
+}
+
 export interface MyAgency {
   id: number;
   name: string;
@@ -8,6 +18,7 @@ export interface MyAgency {
   licenseNumber?: string;
   /** Recorded when the Instagram account is connected, not typed by hand. */
   instagramHandle?: string;
+  website?: AgencyWebsite;
   createdAt: string;
 }
 
@@ -19,6 +30,16 @@ export interface UpsertAgencyPayload {
   name: string;
   phone?: string;
   licenseNumber?: string;
+}
+
+/**
+ * Signup carries the website too — onboarding is the cheapest moment to ask.
+ * Afterwards it moves to its own endpoint so that editing identity can never
+ * change crawl consent as a side effect.
+ */
+export interface CreateAgencyPayload extends UpsertAgencyPayload {
+  website?: string;
+  websiteCrawlConsent?: boolean;
 }
 
 /**

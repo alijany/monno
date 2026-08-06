@@ -1,0 +1,138 @@
+'use client';
+
+import { cn } from '@/libs/style/style.util.helpers';
+import { Button } from '@/ui/atoms';
+import {
+  IconBrandInstagram,
+  IconCertificate,
+  IconClock,
+  IconWorldWww,
+} from '@tabler/icons-react';
+import { ReactNode } from 'react';
+import { AgencyReviewItem, reviewStatusMeta, waitedFor } from './agencies.types';
+
+/**
+ * The queue. Each row answers "is this one ready to decide on?" without opening
+ * it: the three chips are exactly the inputs to the decision, and a chip that is
+ * off is a reason to look rather than a reason to reject.
+ */
+export function AgencyReviewList({
+  agencies,
+  onReview,
+}: {
+  agencies: AgencyReviewItem[];
+  onReview: (agency: AgencyReviewItem) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      {agencies.map((agency) => (
+        <div
+          key={agency.id}
+          className="grid grid-cols-1 items-center gap-3 rounded-2xl border border-slate-100 px-4 py-3 lg:grid-cols-[1fr_auto]"
+        >
+          <div className="min-w-0 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-slate-800">
+                {agency.name}
+              </span>
+              <span
+                className={cn(
+                  'rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1',
+                  reviewStatusMeta[agency.status].tone,
+                )}
+              >
+                {reviewStatusMeta[agency.status].label}
+              </span>
+              {/* An E1-created row has no one behind it — reviewing it means something else. */}
+              {!agency.hasOwner && (
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-500">
+                  بدون حساب کاربری
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
+              <span className="inline-flex items-center gap-1">
+                <IconClock className="size-3.5" />
+                ثبت‌نام {waitedFor(agency.createdAt)}
+              </span>
+              {agency.phone && (
+                <span dir="ltr" className="font-medium text-slate-600">
+                  {agency.phone}
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <ReadinessChip
+                icon={<IconWorldWww className="size-3.5" />}
+                on={!!agency.website?.crawlConsent}
+                label={
+                  !agency.website
+                    ? 'بدون وب‌سایت'
+                    : agency.website.crawlConsent
+                      ? 'وب‌سایت با رضایت'
+                      : 'وب‌سایت بدون رضایت'
+                }
+              />
+              <ReadinessChip
+                icon={<IconBrandInstagram className="size-3.5" />}
+                on={agency.instagram?.status === 'connected'}
+                label={
+                  agency.instagram
+                    ? `@${agency.instagram.username}`
+                    : 'اینستاگرام متصل نیست'
+                }
+                dir={agency.instagram ? 'ltr' : undefined}
+              />
+              <ReadinessChip
+                icon={<IconCertificate className="size-3.5" />}
+                on={!!agency.licenseNumber}
+                label={agency.licenseNumber ? 'مجوز ثبت شده' : 'بدون مجوز'}
+              />
+            </div>
+          </div>
+
+          <Button
+            size="sm"
+            variant={agency.status === 'pending' ? 'primary' : 'outline'}
+            onClick={() => onReview(agency)}
+            className={cn(
+              'justify-self-start lg:justify-self-end',
+              agency.status !== 'pending' &&
+                'border-slate-200 text-slate-600 hover:bg-slate-50',
+            )}
+          >
+            {agency.status === 'pending' ? 'بررسی' : 'مشاهده'}
+          </Button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ReadinessChip({
+  icon,
+  label,
+  on,
+  dir,
+}: {
+  icon: ReactNode;
+  label: string;
+  on: boolean;
+  dir?: 'ltr';
+}) {
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1',
+        on
+          ? 'bg-emerald-50 text-emerald-700 ring-emerald-100'
+          : 'bg-slate-50 text-slate-500 ring-slate-200',
+      )}
+    >
+      {icon}
+      <span dir={dir}>{label}</span>
+    </span>
+  );
+}

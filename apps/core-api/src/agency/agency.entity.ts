@@ -22,6 +22,20 @@ export class AgencyEntity extends BaseEntity {
   @Enum({ items: () => AgencyStatus, default: AgencyStatus.PENDING })
   status: AgencyStatus = AgencyStatus.PENDING;
 
+  /**
+   * Why the agency is in its current status (E4-9). Activation gates public
+   * listing (docs/engine/e7-public-site.md §2), and until now nothing recorded
+   * who granted it or on what grounds. Internal — never in the agency-facing DTO.
+   */
+  @Property({ type: 'text', nullable: true })
+  statusReason?: string;
+
+  @Property({ type: 'timestamp', nullable: true })
+  statusChangedAt?: Date;
+
+  @ManyToOne(() => UserEntity, { nullable: true })
+  statusChangedBy?: UserEntity;
+
   /** Official tourism license number, verified before activation. */
   @Property({ nullable: true })
   licenseNumber?: string;

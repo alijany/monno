@@ -151,15 +151,23 @@ a **Cloudflare Tunnel** as a compose service (`.devcontainer/docker-compose.yml`
       `InstagramAccountEntity` with an AES-GCM-encrypted token (the thing M5 needs), and
       the dashboard home/checklist that replaced an empty `<div />`. Design decisions,
       what was deferred and in what order: `docs/engine/e4-agency-shell.md`.
-      **Next slice — E4-8/E4-9 (added 2026-08-05, `e4-agency-shell.md` §9):** the seam to
-      E1 is open — onboarding never captures a website, activation (the gate on public
-      listing) is an admin REST call with no recorded evidence, and nothing can attach a
-      crawl target to a self-registered agency. Website stays optional; the no-website
-      fallback is manual tour entry (E1-6), **not** building them a site (E9/E7-3 stay
-      parked). E4-9 gates onboarding real founding agencies and therefore the "real tours
-      before launch" gate; neither item blocks M5.
+      ✅ **E4-8 website channel done 2026-08-06** (`e4-agency-shell.md` §10) — the seam to
+      E1 is half closed. Signup captures an optional site URL, crawl consent is its own
+      act (and its own endpoint, so an identity edit can't change it), and the address is
+      normalized + contained before storage. Persisted as the agency's `website`
+      `AgencyChannelEntity` — **no new columns, no migration** — so attaching a crawl
+      target is `PATCH /agencies/channels/:id {crawlTargetId}`, verified working.
+      ✅ **E4-9 admin review & activation done 2026-08-06** (§11) — the seam is closed.
+      `/dashboard/agencies` is a pending-first queue with each agency's website,
+      Instagram and licence readiness on the row; activate/suspend goes through
+      `PATCH /agencies/:id/status`, which **requires** a reason and records
+      `statusChangedBy`/`At`. Tier-0 evidence lands on the website channel as JSON and is
+      never a gate — an agency with no site activates normally (§9.2's decoupling).
+      **Founding-agency onboarding is unblocked**, and with it the "real tours before
+      launch" gate in `engine/e7-public-site.md` §2.
       Still open in E4-1: token refresh job, deauthorize/data-deletion callbacks, team
-      members, E4-4/E4-5.
+      members, E4-4/E4-5. Still open in the E1 seam: attaching a crawl target from the
+      crawler dashboard (works via `PATCH /agencies/channels/:id` today).
    3. **M5 post planner v1** with a real UI (compose free-form or from-tour →
       schedule → publish → permalink), built *shaped as the stage-1 review screencast*.
       Free-form posts are first-class; tour-linking is optional and is what carries the

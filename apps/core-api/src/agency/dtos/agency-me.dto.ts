@@ -1,9 +1,23 @@
-import { IsOptional, IsString, Length, Matches } from 'class-validator';
-import { AgencyStatus } from '../agency.constants';
+import { Transform } from 'class-transformer';
+import {
+  IsBoolean,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+} from 'class-validator';
+import { AgencyChannelEntity } from '../agency-channel.entity';
+import { AgencyChannelType, AgencyStatus } from '../agency.constants';
 import { AgencyEntity } from '../agency.entity';
+import { IsWebsiteUrl } from '../agency.website-url';
 
 /** Iranian landline/mobile as the agency's public contact number. */
 const CONTACT_PHONE = /^0\d{9,10}$/;
+
+/** An emptied optional field means "not provided", never "invalid". */
+const emptyToUndefined = Transform(({ value }: { value: unknown }) =>
+  typeof value === 'string' && value.trim() === '' ? undefined : value,
+);
 
 export class UpsertMyAgencyDto {
   @IsString()
@@ -23,6 +37,57 @@ export class UpsertMyAgencyDto {
   licenseNumber?: string;
 }
 
+export class SetMyWebsiteDto {
+  @emptyToUndefined
+  @IsWebsiteUrl({
+    message: 'آدرس وب‌سایت معتبر نیست. نمونهٔ درست: example.com',
+  })
+  url: string;
+
+  /**
+   * Consent to read tours from the site. Its own field, and its own act in the
+   * UI, because supplying an address is not permission to crawl it
+   * (docs/product/overview.md invariant 3 — `TourSink` refuses without opt-in).
+   */
+  @IsOptional()
+  @IsBoolean()
+  crawlConsent?: boolean;
+}
+
+/**
+ * Signup only. The website rides along here because onboarding is the cheapest
+ * moment to capture it (E4-8), and creating an agency is one deliberate act, so
+ * consent isn't riding on an unrelated save. Editing later goes through
+ * {@link SetMyWebsiteDto} instead — otherwise every "fix my phone number" would
+ * re-affirm or withdraw crawl consent as a side effect.
+ */
+export class CreateMyAgencyDto extends UpsertMyAgencyDto {
+  @IsOptional()
+  @emptyToUndefined
+  @IsWebsiteUrl({
+    message: 'آدرس وب‌سایت معتبر نیست. نمونهٔ درست: example.com',
+  })
+  website?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  websiteCrawlConsent?: boolean;
+}
+
+/** The agency's website channel, as the owning agency sees it. */
+export interface MyAgencyWebsite {
+  url: string;
+  /** Whether we may read tours from it. False is a normal, honest state. */
+  crawlConsent: boolean;
+  consentAt?: Date;
+  /**
+   * Whether the site is wired into the extraction pipeline yet. Consent alone
+   * doesn't list tours — a recipe still has to be written (E4-9), so this is
+   * reported rather than implied.
+   */
+  linked: boolean;
+}
+
 /**
  * What the owning agency may see about itself. Deliberately *not* the entity:
  * `notes` is our internal record about them (E7's whitelist rule applied to the
@@ -36,20 +101,35 @@ export interface MyAgencyResponse {
   licenseNumber?: string;
   /** Instagram handle recorded on connect, shown on the agency's public tour cards. */
   instagramHandle?: string;
+  website?: MyAgencyWebsite;
   createdAt: Date;
 }
 
 export function toMyAgencyResponse(
   agency: AgencyEntity,
-  instagramHandle?: string,
+  channels: AgencyChannelEntity[] = [],
 ): MyAgencyResponse {
+  const website = channels.find(
+    (channel) => channel.type === AgencyChannelType.WEBSITE,
+  );
+
   return {
     id: agency.id,
     name: agency.name,
     status: agency.status,
     phone: agency.phone,
     licenseNumber: agency.licenseNumber,
-    instagramHandle,
+    instagramHandle: channels.find(
+      (channel) => channel.type === AgencyChannelType.INSTAGRAM,
+    )?.address,
+    website: website
+      ? {
+          url: website.address,
+          crawlConsent: website.optIn,
+          consentAt: website.consentAt,
+          linked: !!website.crawlTarget,
+        }
+      : undefined,
     createdAt: agency.created_at,
   };
 }

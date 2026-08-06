@@ -1,17 +1,25 @@
 'use client';
 
 import { cn } from '@/libs/style/style.util.helpers';
-import { Button, Input } from '@/ui/atoms';
+import { Button, Input, ToggleSwitch } from '@/ui/atoms';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   IconBrandInstagram,
   IconCheck,
   IconInfoCircle,
+  IconWorldWww,
 } from '@tabler/icons-react';
-import { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { useForm, UseFormRegister } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { z } from 'zod';
+import {
+  INVALID_URL_HINT,
+  looksLikeUrl,
+  websiteState,
+  websiteStateMeta,
+} from '../website/website.types';
 import { useCreateMyAgency, useUpdateMyAgency } from './agency.api';
 import { agencyStatusMeta, MyAgency } from './agency.types';
 
@@ -26,6 +34,15 @@ const agencySchema = z.object({
     .regex(/^0\d{9,10}$/, 'شماره تماس با ۰ شروع می‌شود و ۱۰ یا ۱۱ رقم است')
     .or(z.literal('')),
   licenseNumber: z.string().max(60, 'شمارهٔ مجوز طولانی است').or(z.literal('')),
+  /**
+   * Signup only. Optional, and a malformed value must not block signing up
+   * with a useful error, so it's caught inline here rather than by a toast
+   * after the whole request is rejected.
+   */
+  website: z
+    .string()
+    .max(255, 'آدرس وب‌سایت طولانی است')
+    .refine((value) => !value.trim() || looksLikeUrl(value), INVALID_URL_HINT),
 });
 
 type AgencyFormData = z.infer<typeof agencySchema>;
@@ -45,11 +62,13 @@ export function AgencyForm({
   const { submit: create, isLoading: isCreating } = useCreateMyAgency();
   const { submit: update, isLoading: isUpdating } = useUpdateMyAgency();
   const isSaving = isCreating || isUpdating;
+  const [websiteConsent, setWebsiteConsent] = useState(true);
 
   const {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors, isDirty },
   } = useForm<AgencyFormData>({
     resolver: zodResolver(agencySchema),
@@ -69,10 +88,17 @@ export function AgencyForm({
 
     try {
       if (agency) {
+        // Identity only. The website has its own endpoint so that editing a
+        // phone number can never carry a change of crawl consent with it.
         await update(payload);
         toast.success('اطلاعات آژانس به‌روزرسانی شد');
       } else {
-        await create(payload);
+        const website = data.website.trim();
+        await create({
+          ...payload,
+          website: website || undefined,
+          websiteCrawlConsent: website ? websiteConsent : undefined,
+        });
         toast.success('آژانس شما ثبت شد');
       }
       reset(data);
@@ -159,6 +185,25 @@ export function AgencyForm({
           داده می‌شود.
         </p>
 
+        {/*
+          Asked at signup because that is the cheapest moment to capture it
+          (E4-8) — but only here. Once the agency exists the website moves to its
+          own surface, so that saving a corrected phone number can never
+          re-affirm or withdraw crawl consent as a side effect.
+        */}
+        {agency ? (
+          <WebsiteSummary agency={agency} />
+        ) : (
+          <WebsiteFields
+            register={register}
+            error={errors.website?.message}
+            hasUrl={!!watch('website')?.trim()}
+            consent={websiteConsent}
+            onConsentChange={setWebsiteConsent}
+            disabled={isSaving}
+          />
+        )}
+
         {agency?.instagramHandle && (
           <div className="flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
             <IconBrandInstagram className="size-4 shrink-0 text-slate-400" />
@@ -173,10 +218,120 @@ export function AgencyForm({
   );
 }
 
+/**
+ * Signup's website block. The consent switch appears only once an address is
+ * typed — asking permission to read a site nobody named is noise on the very
+ * first screen an agency sees.
+ */
+function WebsiteFields({
+  register,
+  error,
+  hasUrl,
+  consent,
+  onConsentChange,
+  disabled,
+}: {
+  register: UseFormRegister<AgencyFormData>;
+  error?: string;
+  hasUrl: boolean;
+  consent: boolean;
+  onConsentChange: (value: boolean) => void;
+  disabled: boolean;
+}) {
+  return (
+    <div className="space-y-3 rounded-2xl border border-slate-100 p-4">
+      <div>
+        <p className="flex items-center gap-2 font-medium text-slate-800">
+          <IconWorldWww className="size-4 text-slate-400" />
+          وب‌سایت آژانس (اختیاری)
+        </p>
+        <p className="mt-1 text-xs leading-5 text-slate-500">
+          اگر تورهای شما روی وب‌سایتتان منتشر می‌شود، می‌توانیم آن‌ها را از
+          همان‌جا بخوانیم. اگر وب‌سایت ندارید، این بخش را خالی بگذارید — بقیهٔ
+          پنل بدون آن هم کار می‌کند.
+        </p>
+      </div>
+
+      <Input
+        placeholder="example.com"
+        dir="ltr"
+        className="text-left"
+        {...register('website')}
+        error={error}
+        disabled={disabled}
+      />
+
+      {hasUrl && (
+        <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl bg-slate-50 px-3.5 py-3">
+          <div className="min-w-0 grow">
+            <p className="text-sm font-semibold text-slate-800">
+              اجازه می‌دهم تورهای این سایت خوانده شود
+            </p>
+            <p className="mt-0.5 text-xs leading-5 text-slate-500">
+              بدون این اجازه آدرس ثبت می‌شود، اما چیزی از سایت شما خوانده
+              نمی‌شود.
+            </p>
+          </div>
+          <ToggleSwitch
+            checked={consent}
+            onChange={onConsentChange}
+            disabled={disabled}
+            onColor="bg-emerald-500"
+            aria-label="اجازهٔ خواندن تورها از وب‌سایت"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** After signup the website is read-only here, with its own surface one tap away. */
+function WebsiteSummary({ agency }: { agency: MyAgency }) {
+  const state = agency.website ? websiteState(agency.website) : null;
+
+  return (
+    <Link
+      href="/dashboard/website"
+      className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600 transition hover:bg-slate-100"
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        <IconWorldWww className="size-4 shrink-0 text-slate-400" />
+        <span className="shrink-0">وب‌سایت:</span>
+        {agency.website ? (
+          <>
+            <span
+              dir="ltr"
+              className="truncate font-medium text-slate-800"
+            >
+              {agency.website.url.replace(/^https?:\/\//, '')}
+            </span>
+            {state && (
+              <span
+                className={cn(
+                  'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1',
+                  websiteStateMeta[state].tone,
+                )}
+              >
+                {websiteStateMeta[state].label}
+              </span>
+            )}
+          </>
+        ) : (
+          <span className="text-slate-500">ثبت نشده</span>
+        )}
+      </span>
+      <span className="shrink-0 text-xs font-medium text-primary">
+        مدیریت وب‌سایت
+      </span>
+    </Link>
+  );
+}
+
 function toFormValues(agency: MyAgency | null): AgencyFormData {
   return {
     name: agency?.name ?? '',
     phone: agency?.phone ?? '',
     licenseNumber: agency?.licenseNumber ?? '',
+    website: '',
   };
 }

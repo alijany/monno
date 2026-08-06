@@ -84,8 +84,8 @@ Two pillars, one connector; architecture and milestones in
 | # | Requirement | Priority |
 |---|---|---|
 | E4-1 | Agency signup/login, profile, Instagram connect (OAuth) | P0 |
-| E4-8 | Website channel in onboarding: optional site URL + explicit crawl consent, recorded as the agency's `website` channel | P0 |
-| E4-9 | Admin agency review & activation: pending queue, Tier-0 evidence + note, activate/suspend with a recorded reason | P0 |
+| E4-8 | ✅ Website channel in onboarding: optional site URL + explicit crawl consent, recorded as the agency's `website` channel (done 2026-08-06) | P0 |
+| E4-9 | ✅ Admin agency review & activation: pending queue, Tier-0 evidence + note, activate/suspend with a recorded reason (done 2026-08-06) | P0 |
 | E4-4 | "My tours" view + capacity-filled flip (exists from E1) | P0 |
 | E4-5 | Simple report: leads received, source, status | P0 |
 | E4-2/3/6/7 | Service catalog, managed-service form, cross-sells, wallet | 🅿 — services are sold manually at MVP scale |
@@ -97,6 +97,16 @@ agency cannot reach the crawler at all. A website stays **optional**: the Instag
 of the product works without one, and the fallback for an agency with no crawlable site
 is manual tour entry (E1-6), **not** building them a site — E9/E7-3 stay parked (§5).
 E4-9 gates onboarding real founding agencies; neither item blocks E2-M5.
+
+**E4-8 landed 2026-08-06** (`e4-agency-shell.md` §10) — built before E4-9 because E4-9's
+review queue has nothing in it until E4-8 fills it. Crawl consent is a separate act from
+supplying a URL, and lives behind its own endpoint so an identity edit can't change it.
+**E4-9 landed the same day** (§11): a pending-first review queue, and activation that
+cannot happen without a recorded reason. Tier-0 evidence is stored against the website
+channel and never gates activation — an agency with no website activates normally, which
+is what keeps §9.2's decoupling real. **Founding-agency onboarding is unblocked.** The one
+piece of the E4↔E1 seam still open is attaching a crawl target from the crawler dashboard,
+which the API already supports.
 
 ### E7 — Public site & review prerequisites 🔨
 

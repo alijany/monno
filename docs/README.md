@@ -19,10 +19,17 @@ all P0, in this order (founder sequencing, 2026-08-04):
    dashboard with a connected account — build the front door before the room.
    ✅ **First slice done 2026-08-04** (`engine/e4-agency-shell.md`): agency ownership and
    `/agencies/me`, a persisted encrypted Instagram connection, and the dashboard home.
-   **Next slice — E4-8/E4-9** (`engine/e4-agency-shell.md` §9): onboarding never asks for
-   a website and activation exists only as an admin REST call, so a self-registered agency
-   can't reach the E1 crawler at all. A website stays optional; no-website falls back to
-   manual tour entry, not building them a site. E4-9 gates onboarding real agencies.
+   ✅ **E4-8 website channel done 2026-08-06** (`engine/e4-agency-shell.md` §10): signup
+   asks for an optional site URL with crawl consent as its own act, `/dashboard/website`
+   manages it afterwards, and `PUT /agencies/me` can no longer change consent as a side
+   effect. No new columns — it reuses `AgencyChannelEntity`, so E1 linkage is a `PATCH`.
+   ✅ **E4-9 admin review & activation done 2026-08-06** (§11): a pending queue at
+   `/dashboard/agencies` showing each agency's website + Instagram + licence readiness,
+   and activate/suspend that **requires** a reason and records who decided and when.
+   Tier-0 is recorded as evidence against the website channel and is never a gate — an
+   agency with no site activates normally. **Founding-agency onboarding is unblocked.**
+   Deferred: the crawler-dashboard linkage (E1 seam, already possible via API), Tier-1
+   scorecard, agency-facing Tier-0 feedback.
    Deferred within E4-1: token refresh job, deauthorize/data-deletion callbacks, team
    members, E4-4/E4-5.
 3. **E2-M5 post planner v1** — calendar → compose (free-form or from-tour) → schedule →

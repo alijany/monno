@@ -7,7 +7,11 @@ import {
 import { fetcher, postFetcher, putFetcher } from '@/libs/api/api.util.fetcher';
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
-import { MyAgencyResponse, UpsertAgencyPayload } from './agency.types';
+import {
+  CreateAgencyPayload,
+  MyAgencyResponse,
+  UpsertAgencyPayload,
+} from './agency.types';
 
 export const MY_AGENCY_KEY = '/agencies/me';
 
@@ -19,7 +23,7 @@ export function useCreateMyAgency() {
   return useSwrMutationHelper(
     useSWRMutation(
       MY_AGENCY_KEY,
-      postFetcher<UpsertAgencyPayload, MyAgencyResponse>,
+      postFetcher<CreateAgencyPayload, MyAgencyResponse>,
     ),
   );
 }

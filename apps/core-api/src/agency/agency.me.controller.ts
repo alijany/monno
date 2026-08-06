@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Post,
   Put,
@@ -12,10 +13,12 @@ import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { NormalizeNumbersPipe } from 'src/libs/utils/pipe.normalizeNumbers';
 import { UserEntity } from 'src/user/user.entity';
-import { AgencyChannelType } from './agency.constants';
+import { AgencyEntity } from './agency.entity';
 import { AgencyService } from './agency.service';
 import {
+  CreateMyAgencyDto,
   MyAgencyResponse,
+  SetMyWebsiteDto,
   toMyAgencyResponse,
   UpsertMyAgencyDto,
 } from './dtos/agency-me.dto';
@@ -48,39 +51,62 @@ export class AgencyMeController {
   ): Promise<{ agency: MyAgencyResponse | null }> {
     const agency = await this.agencyService.findByOwner(user.id);
 
-    return {
-      agency: agency
-        ? toMyAgencyResponse(agency, await this.instagramHandle(agency.id))
-        : null,
-    };
+    return { agency: agency ? await this.present(agency) : null };
   }
 
   @Post()
   async create(
     @CurrentUser() user: UserEntity,
-    @Body(NormalizeNumbersPipe) dto: UpsertMyAgencyDto,
+    @Body(NormalizeNumbersPipe) dto: CreateMyAgencyDto,
   ): Promise<{ agency: MyAgencyResponse }> {
     const agency = await this.agencyService.createForOwner(user.id, dto);
-    return { agency: toMyAgencyResponse(agency) };
+    return { agency: await this.present(agency) };
   }
 
+  /**
+   * Identity only. The website is deliberately not editable here — `whitelist`
+   * strips it — so that correcting a phone number can never carry a change of
+   * crawl consent with it. {@link setWebsite} is that act's own door.
+   */
   @Put()
   async update(
     @CurrentUser() user: UserEntity,
     @Body(NormalizeNumbersPipe) dto: UpsertMyAgencyDto,
   ): Promise<{ agency: MyAgencyResponse }> {
     const agency = await this.agencyService.updateForOwner(user.id, dto);
-
-    return {
-      agency: toMyAgencyResponse(agency, await this.instagramHandle(agency.id)),
-    };
+    return { agency: await this.present(agency) };
   }
 
-  private async instagramHandle(agencyId: number): Promise<string | undefined> {
-    const channel = await this.agencyService.findChannel(
-      agencyId,
-      AgencyChannelType.INSTAGRAM,
+  @Put('website')
+  async setWebsite(
+    @CurrentUser() user: UserEntity,
+    @Body(NormalizeNumbersPipe) dto: SetMyWebsiteDto,
+  ): Promise<{ agency: MyAgencyResponse }> {
+    const agency = await this.agencyService.getByOwnerOrThrow(user.id);
+    await this.agencyService.setWebsiteChannel(
+      agency,
+      dto.url,
+      dto.crawlConsent ?? false,
     );
-    return channel?.address;
+
+    return { agency: await this.present(agency) };
+  }
+
+  @Delete('website')
+  async removeWebsite(
+    @CurrentUser() user: UserEntity,
+  ): Promise<{ agency: MyAgencyResponse }> {
+    const agency = await this.agencyService.getByOwnerOrThrow(user.id);
+    await this.agencyService.clearWebsiteChannel(agency);
+
+    return { agency: await this.present(agency) };
+  }
+
+  /** Every response carries the agency's channel-derived state, so one key refreshes it all. */
+  private async present(agency: AgencyEntity): Promise<MyAgencyResponse> {
+    return toMyAgencyResponse(
+      agency,
+      await this.agencyService.listChannels(agency.id),
+    );
   }
 }

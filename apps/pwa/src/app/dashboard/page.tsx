@@ -8,17 +8,21 @@ import {
 } from '@/components/dashboard/dashboard.component.setup-checklist';
 import { DashboardLayout } from '@/components/dashboard/dashboard.layout';
 import { cn } from '@/libs/style/style.util.helpers';
+import { Button } from '@/ui/atoms';
 import { DataView } from '@/ui/molecules';
 import {
   IconAlertTriangle,
   IconBrandInstagram,
   IconCalendarPlus,
   IconMessageDots,
+  IconWorldWww,
 } from '@tabler/icons-react';
+import Link from 'next/link';
 import { useMyAgency } from './agency/agency.api';
-import { agencyStatusMeta } from './agency/agency.types';
+import { agencyStatusMeta, AgencyWebsite } from './agency/agency.types';
 import { useInstagramConnection } from './instagram/instagram.api';
 import { InstagramAccount } from './instagram/instagram.types';
+import { websiteState, websiteStateMeta } from './website/website.types';
 
 /**
  * The agency's front door (E4-1).
@@ -112,6 +116,15 @@ export default function DashboardPage() {
 
             <SetupChecklist steps={steps} />
 
+            {/*
+              Not a checklist step: a website is optional and stays optional, so
+              a step for it could never be ticked by an agency without one — and
+              a permanently unfinishable checklist reads as a broken promise
+              (docs/engine/e4-agency-shell.md §2.7). It sits beside the checklist
+              because it answers a different question: how tours get listed.
+            */}
+            {agency && <WebsiteStatusCard website={agency.website} />}
+
             <NextUpCard ready={isConnected} />
           </DataView>
         </div>
@@ -145,6 +158,72 @@ function ConnectionDetail({ account }: { account: InstagramAccount }) {
         </span>
       )}
     </div>
+  );
+}
+
+/**
+ * How the agency's tours reach the public listing (E4-8). Deliberately states
+ * where things stand rather than promising a listing: submitting a site puts it
+ * in a review queue, and a recipe still has to be written before a single tour
+ * appears.
+ */
+function WebsiteStatusCard({ website }: { website?: AgencyWebsite }) {
+  const state = websiteState(website);
+  const meta = state === 'none' ? null : websiteStateMeta[state];
+
+  return (
+    <section className="rounded-3xl border border-slate-200/70 bg-white p-5 shadow-sm lg:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 items-start gap-3">
+          <span
+            className={cn(
+              'flex size-10 shrink-0 items-center justify-center rounded-xl',
+              state === 'linked'
+                ? 'bg-emerald-50 text-emerald-500'
+                : 'bg-slate-50 text-slate-400',
+            )}
+          >
+            <IconWorldWww className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-bold text-slate-900">وب‌سایت آژانس</h2>
+              {meta && (
+                <span
+                  className={cn(
+                    'rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1',
+                    meta.tone,
+                  )}
+                >
+                  {meta.label}
+                </span>
+              )}
+            </div>
+            <p className="mt-1 text-sm leading-6 text-slate-600">
+              {website ? (
+                <span dir="ltr" className="font-medium text-slate-700">
+                  {website.url.replace(/^https?:\/\//, '')}
+                </span>
+              ) : (
+                'اگر تورهای شما روی وب‌سایتتان منتشر می‌شود، آن را معرفی کنید تا تورها را از همان‌جا بخوانیم.'
+              )}
+            </p>
+          </div>
+        </div>
+
+        <Link href="/dashboard/website" className="shrink-0">
+          <Button
+            size="sm"
+            variant={website ? 'outline' : 'primary'}
+            className={cn(
+              website && 'border-slate-200 text-slate-600 hover:bg-slate-50',
+            )}
+          >
+            {website ? 'مدیریت' : 'معرفی وب‌سایت'}
+          </Button>
+        </Link>
+      </div>
+    </section>
   );
 }
 
