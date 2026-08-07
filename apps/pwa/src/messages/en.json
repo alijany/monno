@@ -1,0 +1,69 @@
+{
+  "meta": {
+    "title": "Veravoy | Live tours with current prices and availability",
+    "description": "Travel agency tours with prices and availability kept current by the agencies themselves. No middleman, no commission. Instagram tooling for agencies."
+  },
+  "common": {
+    "unknownError": "Something went wrong",
+    "retry": "Try again",
+    "close": "Close",
+    "openMenu": "Open menu"
+  },
+  "nav": {
+    "home": "Home",
+    "tours": "Tours",
+    "forAgencies": "For agencies",
+    "faq": "FAQ",
+    "agencyLogin": "Agency login",
+    "dashboard": "Dashboard"
+  },
+  "footer": {
+    "sitemapHeading": "Site map",
+    "sitemapAria": "Site map",
+    "legalHeading": "Legal",
+    "legalAria": "Legal and privacy",
+    "activeTours": "Live tours",
+    "forAgencies": "For agencies",
+    "faq": "FAQ",
+    "login": "Sign in",
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "dataDeletion": "Data deletion"
+  },
+  "dashboard": {
+    "groups": {
+      "yourAgency": "Your agency",
+      "administration": "Administration",
+      "account": "Account"
+    },
+    "routes": {
+      "dashboard": "Overview",
+      "agency": "Agency profile",
+      "instagram": "Instagram account",
+      "planner": "Publishing calendar",
+      "website": "Agency website",
+      "agencies": "Agency review",
+      "tours": "Tours",
+      "crawler": "Crawlers",
+      "users": "Users",
+      "aiChat": "AI chat",
+      "aiTasks": "AI tasks",
+      "profile": "Profile",
+      "notifications": "Notifications"
+    }
+  },
+  "format": {
+    "cost": "{amount} T",
+    "costLong": "{amount} Toman",
+    "unit": "Toman",
+    "noCost": "No cost yet",
+    "unknown": "—"
+  },
+  "calendar": {
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month"
+  },
+  "legal": {
+    "updatedAt": "Last updated"
+  }
+}

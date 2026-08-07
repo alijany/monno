@@ -4,7 +4,8 @@ Next.js 15 progressive web application with domain-driven architecture, SSR/RSC 
 
 ## Architecture Overview
 
-- **Domain-based organization**: Each business domain is self-contained under `src/app/<domain>/`
+- **Domain-based organization**: Each business domain is self-contained under `src/app/[locale]/<domain>/`
+- **Localized**: language is auto-negotiated at the edge; every route is statically rendered per locale
 - **Type-safe API layer**: All HTTP via `src/libs/api/api.util.fetcher.ts` + SWR helpers
 - **Role-based auth**: JWT + OTP with multi-role support and route protection
 
@@ -12,7 +13,9 @@ Next.js 15 progressive web application with domain-driven architecture, SSR/RSC 
 
 ```
 src/
-  app/            Next.js App Router — domain pages and co-located domain code
+  app/[locale]/   Next.js App Router — every route lives under the locale segment
+  i18n/           Localization config, routing, middleware helpers
+  messages/       Message catalogs (fa.json, en.json)
   components/     Shared components used across 2+ domains
     auth/         Authentication system (global by design)
     dashboard/    Dashboard shell (navbar, sidebar, layout)
@@ -220,6 +223,63 @@ export enum Role {
 }
 ```
 
+## Localization
+
+The language is detected automatically and **users cannot choose it** — there is
+no switcher and none should be added. See `docs/engine/e8-localization.md` for
+the full design.
+
+Four rules matter when writing components:
+
+```tsx
+// 1. Strings come from the catalog — works in both server and client components
+import { useTranslations } from 'next-intl';
+const t = useTranslations('nav');
+<span>{t('tours')}</span>
+
+// 2. Navigation comes from the i18n helpers, never next/link or next/navigation.
+//    `usePathname` here returns the path WITHOUT the /en prefix, which is what
+//    active-route checks need.
+import { Link, useRouter, usePathname } from '@/i18n/i18n.navigation';
+
+// 3. Numbers and dates go through the formatter — never toLocaleString('fa-IR').
+//    `fa` resolves to Persian digits AND the Jalali calendar automatically.
+import { useFormatter } from 'next-intl';
+const format = useFormatter();
+format.number(price, 'integer');      // ۱۲٬۵۰۰
+format.dateTime(departsAt, 'short');  // ۱۶ مرداد ۱۴۰۵
+
+// 4. Calendars: display via the formatter, arithmetic via calendarFns.
+//    `fa` draws a Jalali month, every other locale a Gregorian one.
+import { calendarFns, weekdayLabels } from '@/i18n/i18n.util.calendar';
+const { startOfMonth, addMonths } = calendarFns(locale);
+```
+
+Server pages need no `setRequestLocale` — the locale comes from
+`next/root-params` in `i18n.request.ts`. Just keep `generateStaticParams`.
+
+Adding a string: put it in `src/messages/fa.json` (its shape is the type source
+of truth), then `en.json`. A missing key fails `pnpm lint`.
+
+Client bundle: the root layout ships only `common`, `nav`, `footer`, `format`.
+Area-specific namespaces are added by that area's own layout — see
+`app/[locale]/dashboard/layout.tsx`. Widen there, not at the root.
+
+Bidi: `<html dir>` is per-locale, which turns on Tailwind's `rtl:`/`ltr:`
+variants. Use logical utilities (`ms/me`, `ps/pe`, `start/end`, `text-start`,
+`border-s/border-e`) and `gap-*` rather than `space-x-* space-x-reverse`.
+
+Fonts: Yekan Bakh for `fa`, Inter for everything else — chosen in
+`app/[locale]/layout.tsx` via one `font-yekan`/`font-inter` class, never both.
+Both loaders use `preload: false`; changing that reintroduces a cross-locale
+font download, so verify with a network trace, not by reading the build output
+(see docs/engine/e8-localization.md).
+
+Legal pages (`privacy`, `terms`, `data-deletion`) are `page.tsx` orchestrators
+that pick `<Domain>ContentFa` or `<Domain>ContentEn` via `getLocale()`. The
+English content is AI-translated and not legally reviewed — treat it as a
+draft, and update both files together when the wording changes.
+
 ## Commands
 
 ```bash
@@ -232,6 +292,9 @@ pnpm --filter pwa type-check   # TypeScript check
 ## Troubleshooting
 
 - **Hydration errors**: ensure data passed from Server → Client Components is serializable
+- **Route stopped prerendering**: do not trust the build summary — it still prints `●` while emitting no HTML. Check `find .next/server/app -name '*.html' | wc -l` (expect 44). Cause is almost always something reading the locale from a request API instead of `next/root-params`
+- **`MISSING_MESSAGE` in a client component**: its namespace is not in any `NextIntlClientProvider` above it — add it to the nearest area layout
+- **Active nav link stops highlighting under `/en`**: `usePathname` was imported from `next/navigation` instead of `@/i18n/i18n.navigation`
 - **SWR cache stale**: call `refresh()` from `useSwrHelper` after mutations; pass `onSuccess={refresh}` to forms
 - **Type errors**: import types only from the owning domain — avoid cross-domain type imports
 - **Auth token issues**: clear localStorage and re-login; check JWT expiration settings

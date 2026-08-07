@@ -7,8 +7,8 @@ import { Card, CardHeader, CardContent } from '@/ui/atoms/ui.card';
 // Avatar intentionally not used for now: emojis are rendered directly; remove Avatar if unused in future
 import { Spinner } from '@/ui/atoms/ui.atoms.spinner';
 import Link from 'next/link';
-import { useNotifications, useUnreadCount, markAsRead, getNotificationsCacheKey } from '@/app/dashboard/notifications/notifications.api';
-import { NotificationResponse, NotificationCategory } from '@/app/dashboard/notifications/notifications.types';
+import { useNotifications, useUnreadCount, markAsRead, getNotificationsCacheKey } from '@/app/[locale]/dashboard/notifications/notifications.api';
+import { NotificationResponse, NotificationCategory } from '@/app/[locale]/dashboard/notifications/notifications.types';
 import { mutate } from 'swr';
 
 export function NotificationDropdown() {

@@ -1,9 +1,10 @@
 'use client';
 
 import { brand } from '@/config/brand.config';
+import { Link } from '@/i18n/i18n.navigation';
 import { IconMail } from '@tabler/icons-react';
+import { useTranslations } from 'next-intl';
 import Image from 'next/image';
-import Link from 'next/link';
 import React from 'react';
 
 /**
@@ -13,19 +14,21 @@ import React from 'react';
  */
 
 const siteLinks = [
-  { href: '/tours', label: 'تورهای فعال' },
-  { href: '/for-agencies', label: 'برای آژانس‌ها' },
-  { href: '/#faq', label: 'سوال‌های متداول' },
-  { href: '/login', label: 'ورود به پنل' },
-];
+  { href: '/tours', label: 'activeTours' },
+  { href: '/for-agencies', label: 'forAgencies' },
+  { href: '/#faq', label: 'faq' },
+  { href: '/login', label: 'login' },
+] as const;
 
 const legalLinks = [
-  { href: '/privacy', label: 'سیاست حریم خصوصی' },
-  { href: '/terms', label: 'شرایط استفاده' },
-  { href: '/data-deletion', label: 'حذف اطلاعات' },
-];
+  { href: '/privacy', label: 'privacy' },
+  { href: '/terms', label: 'terms' },
+  { href: '/data-deletion', label: 'dataDeletion' },
+] as const;
 
 export const Footer: React.FC = () => {
+  const t = useTranslations('footer');
+
   return (
     <footer className="border-t border-slate-200 bg-white">
       <div className="container mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-12 sm:px-6 md:px-8 lg:grid-cols-4">
@@ -55,9 +58,9 @@ export const Footer: React.FC = () => {
           </a>
         </div>
 
-        <nav aria-label="نقشه سایت">
+        <nav aria-label={t('sitemapAria')}>
           <h4 className="mb-4 text-[12px] font-semibold text-slate-700">
-            نقشه سایت
+            {t('sitemapHeading')}
           </h4>
           <ul className="space-y-2.5 text-[12px]">
             {siteLinks.map((link) => (
@@ -66,16 +69,16 @@ export const Footer: React.FC = () => {
                   href={link.href}
                   className="text-slate-500 transition hover:text-slate-800"
                 >
-                  {link.label}
+                  {t(link.label)}
                 </Link>
               </li>
             ))}
           </ul>
         </nav>
 
-        <nav aria-label="قوانین و حریم خصوصی">
+        <nav aria-label={t('legalAria')}>
           <h4 className="mb-4 text-[12px] font-semibold text-slate-700">
-            قوانین
+            {t('legalHeading')}
           </h4>
           <ul className="space-y-2.5 text-[12px]">
             {legalLinks.map((link) => (
@@ -84,7 +87,7 @@ export const Footer: React.FC = () => {
                   href={link.href}
                   className="text-slate-500 transition hover:text-slate-800"
                 >
-                  {link.label}
+                  {t(link.label)}
                 </Link>
               </li>
             ))}

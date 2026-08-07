@@ -8,19 +8,25 @@ import {
   IconMessage2Share,
   IconPlus,
 } from '@tabler/icons-react';
-import { format, isSameDay, isSameMonth, startOfDay } from 'date-fns-jalali';
+import {
+  calendarFns,
+  formatMonthHeading,
+  weekdayLabels,
+} from '@/i18n/i18n.util.calendar';
+import { useLocale } from 'next-intl';
 import { useMemo } from 'react';
 import {
   dayKey,
-  fa,
   formatTehranTime,
   monthGrid,
   postStatusMeta,
   ScheduledPost,
+  formatTehranDate,
+  localeNum,
+  PLANNER_TZ,
   shiftMonth,
   tehran,
   tehranNow,
-  WEEKDAY_LABELS,
 } from './planner.types';
 
 /** Beyond this a cell would grow taller than its neighbours and break the grid. */
@@ -29,11 +35,12 @@ const CHIPS_PER_DAY = 3;
 /**
  * The month view — the planner's main surface.
  *
- * Jalali and Tehran-anchored rather than a Gregorian grid with Persian
- * numerals: the agencies using this think in Jalali months, and "۱۹ مرداد" is
- * where they expect to find the post they planned. It doubles as the date
- * picker — composing starts by clicking the day you want, which is how a
- * calendar is supposed to be used.
+ * Always Tehran-anchored, and drawn in the reader's own calendar: a Jalali
+ * month under `fa`, because the agencies using this think in Jalali months and
+ * "۱۹ مرداد" is where they expect to find the post they planned — and a
+ * Gregorian month under any other locale, where a Jalali grid would be
+ * unreadable. It doubles as the date picker: composing starts by clicking the
+ * day you want, which is how a calendar is supposed to be used.
  */
 export function PlannerCalendar({
   posts,
@@ -50,7 +57,9 @@ export function PlannerCalendar({
   onOpenPost: (post: ScheduledPost) => void;
   canCompose: boolean;
 }) {
-  const days = useMemo(() => monthGrid(viewMonth), [viewMonth]);
+  const locale = useLocale();
+  const { startOfDay, isSameDay, isSameMonth } = calendarFns(locale);
+  const days = useMemo(() => monthGrid(viewMonth, locale), [viewMonth, locale]);
 
   /** Posts bucketed by Tehran day, each bucket ordered by the hour it goes out. */
   const byDay = useMemo(() => {
@@ -80,20 +89,24 @@ export function PlannerCalendar({
             variant="ghost"
             size="sm"
             aria-label="ماه قبل"
-            onClick={() => onChangeMonth(shiftMonth(viewMonth, -1))}
+            onClick={() => onChangeMonth(shiftMonth(viewMonth, -1, locale))}
           >
-            <IconChevronRight className="size-5" />
+            {/* "Previous" points toward the start of the line, which flips with
+                the writing direction. */}
+            <IconChevronRight className="size-5 ltr:hidden" />
+            <IconChevronLeft className="size-5 rtl:hidden" />
           </Button>
           <h2 className="min-w-32 text-center font-bold text-slate-900">
-            {format(tehran(viewMonth), 'MMMM yyyy')}
+            {formatMonthHeading(locale, tehran(viewMonth))}
           </h2>
           <Button
             variant="ghost"
             size="sm"
             aria-label="ماه بعد"
-            onClick={() => onChangeMonth(shiftMonth(viewMonth, 1))}
+            onClick={() => onChangeMonth(shiftMonth(viewMonth, 1, locale))}
           >
-            <IconChevronLeft className="size-5" />
+            <IconChevronLeft className="size-5 ltr:hidden" />
+            <IconChevronRight className="size-5 rtl:hidden" />
           </Button>
         </div>
 
@@ -108,8 +121,8 @@ export function PlannerCalendar({
       </header>
 
       <div className="grid grid-cols-7 border-b border-slate-100 bg-slate-50/60 text-center text-xs font-semibold text-slate-500">
-        {WEEKDAY_LABELS.map((label) => (
-          <div key={label} className="py-2">
+        {weekdayLabels(locale).map((label, column) => (
+          <div key={column} className="py-2">
             {label}
           </div>
         ))}
@@ -161,6 +174,11 @@ function DayCell({
   onPickDay: (day: Date) => void;
   onOpenPost: (post: ScheduledPost) => void;
 }) {
+  const locale = useLocale();
+  const dayNumber = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    timeZone: PLANNER_TZ,
+  }).format(day);
   const visible = posts.slice(0, CHIPS_PER_DAY);
   const hidden = posts.length - visible.length;
 
@@ -183,7 +201,7 @@ function DayCell({
                 : 'text-slate-300',
           )}
         >
-          {format(day, 'd')}
+          {dayNumber}
         </span>
 
         {/*
@@ -199,7 +217,7 @@ function DayCell({
           <button
             type="button"
             onClick={() => onPickDay(day)}
-            aria-label={`افزودن پست در ${format(day, 'd MMMM')}`}
+            aria-label={`افزودن پست در ${formatTehranDate(day, locale)}`}
             className="flex size-6 items-center justify-center rounded-full text-slate-300 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
           >
             <IconPlus className="size-4" />
@@ -214,7 +232,7 @@ function DayCell({
 
         {hidden > 0 && (
           <p className="px-1 text-[10px] text-slate-400">
-            {fa(hidden)} پست دیگر
+            {localeNum(hidden, locale)} پست دیگر
           </p>
         )}
       </div>
@@ -229,6 +247,7 @@ function PostChip({
   post: ScheduledPost;
   onOpen: (post: ScheduledPost) => void;
 }) {
+  const locale = useLocale();
   const meta = postStatusMeta[post.status];
 
   return (
@@ -242,7 +261,7 @@ function PostChip({
       )}
     >
       <span className="shrink-0 font-medium tabular-nums" dir="ltr">
-        {formatTehranTime(post.scheduledAt)}
+        {formatTehranTime(post.scheduledAt, locale)}
       </span>
       <span className="truncate opacity-90">
         {post.caption?.trim() || 'بدون متن'}

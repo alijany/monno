@@ -2,8 +2,8 @@
 
 import { Button, Dropdown } from "@/ui/atoms";
 import { IconLogout, IconPhone, IconReplace, IconUserFilled } from "@tabler/icons-react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link, usePathname } from "@/i18n/i18n.navigation";
+import { useTranslations } from "next-intl";
 import React from "react";
 import { getRoleName } from "../auth/auth.constants.roles";
 import { useAuth } from "../auth/auth.context.provider";
@@ -16,7 +16,10 @@ interface MenuItemsProps {
 }
 
 export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps) {
+  // Locale-aware `usePathname` — it strips the `/en` prefix, so the active-route
+  // comparisons below keep working in every language.
   const pathname = usePathname();
+  const t = useTranslations('dashboard.routes');
   const { logout, hasAnyRole, user, selectedRole, setSelectedRole } = useAuth();
 
   // Get user roles for dropdown
@@ -80,7 +83,7 @@ export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps)
                     className={`${itemClassName} flex gap-2 items-center p-2 rounded-lg mb-1 ${pathname === route.href ? "bg-orange-50 text-orange-500 font-semibold" : "text-slate-700 hover:bg-slate-50"}`}
                   >
                     {route.icon && route.icon}
-                    <div>{route.label}</div>
+                    <div>{t(route.labelKey)}</div>
                   </Link>
                 ))}
               </div>

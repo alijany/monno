@@ -1,8 +1,8 @@
 'use client';
 
 import { cn } from "@/libs/style/style.util.helpers";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link, usePathname } from "@/i18n/i18n.navigation";
+import { useTranslations } from "next-intl";
 import React from "react";
 import { useAuth } from "../auth/auth.context.provider";
 import { RouteItem, RouteItems } from "./dashboard.constants.route-groups";
@@ -13,7 +13,9 @@ import { RouteItem, RouteItems } from "./dashboard.constants.route-groups";
  * Hidden on desktop (lg+ screens)
  */
 export const BottomNavBar: React.FC = () => {
+  // Locale-aware: returns the path without the `/en` prefix.
   const pathname = usePathname();
+  const t = useTranslations('dashboard.routes');
   const { hasAnyRole, selectedRole } = useAuth();
 
   // Priority navigation items for mobile - based on UX analysis
@@ -72,7 +74,7 @@ export const BottomNavBar: React.FC = () => {
                   "text-xs font-medium",
                   isActive && "font-semibold"
                 )}>
-                  {item.label}
+                  {t(item.labelKey)}
                 </span>
               </Link>
             );

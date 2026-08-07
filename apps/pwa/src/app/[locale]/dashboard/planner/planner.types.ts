@@ -1,11 +1,7 @@
 import { TZDate } from '@date-fns/tz';
-import {
-  addDays,
-  addMonths,
-  eachDayOfInterval,
-  format,
-  startOfMonth,
-} from 'date-fns-jalali';
+import type { Locale } from '@/i18n/i18n.config';
+import { calendarFns, weekStartsOn } from '@/i18n/i18n.util.calendar';
+import { format as formatGregorian } from 'date-fns';
 
 export type ScheduledPostStatus =
   | 'draft'
@@ -121,8 +117,14 @@ export interface CreateScheduledPostPayload {
   autoReply?: AutoReplyDraft;
 }
 
-/** Persian digits everywhere numbers are read aloud — matches the rest of the panel. */
-export const fa = (value: number) => value.toLocaleString('fa-IR');
+/**
+ * Numbers in the reader's own digits — `۱۲` under `fa`, `12` under `en`.
+ *
+ * Was hardcoded to `fa-IR`. Prefer `useFormatter().number()` in components;
+ * this exists for the handful of call sites that only have a locale string.
+ */
+export const localeNum = (value: number, locale: Locale) =>
+  value.toLocaleString(locale);
 
 export const postStatusMeta: Record<
   ScheduledPostStatus,
@@ -221,7 +223,7 @@ export function isEditable(post: ScheduledPost): boolean {
 
 export const PLANNER_TZ = 'Asia/Tehran';
 
-/** Reads an instant as Tehran wall-clock, for date-fns-jalali to format. */
+/** Reads an instant as Tehran wall-clock, for the calendar helpers to work on. */
 export function tehran(value: Date | string): TZDate {
   return TZDate.tz(
     PLANNER_TZ,
@@ -249,23 +251,56 @@ export function utcIso(value: Date | string): string {
   ).toISOString();
 }
 
-/** Stable per-day key (Jalali) used to bucket posts into calendar cells. */
+/**
+ * Stable per-day key used to bucket posts into calendar cells.
+ *
+ * Deliberately **always Gregorian**, regardless of the display calendar. It is
+ * an internal map key that is never shown, and both calendars agree on which
+ * 24-hour Tehran window a given instant falls in — so pinning the key to one
+ * system removes any chance of the grid and the posts bucketing under
+ * different labels mid-render.
+ */
 export function dayKey(value: Date | string): string {
-  return format(tehran(value), 'yyyy-MM-dd');
+  return formatGregorian(tehran(value), 'yyyy-MM-dd');
 }
 
-/** `۲۱:۳۰` — the hour an agency thinks in. */
-export function formatTehranTime(value: Date | string): string {
-  return format(tehran(value), 'HH:mm');
+// Display goes through `Intl`, which picks the calendar from the locale by
+// itself: `fa` renders Jalali (`۱۹ مرداد ۱۴۰۵`) and `en` renders Gregorian
+// (`10 August 2026`). No calendar branching is needed for formatting.
+
+/** `۲۱:۳۰` / `21:30` — the hour an agency thinks in, always Tehran. */
+export function formatTehranTime(value: Date | string, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: PLANNER_TZ,
+  }).format(new Date(typeof value === 'string' ? value : value.getTime()));
 }
 
-/** `۱۹ مرداد ۱۴۰۵` */
-export function formatTehranDate(value: Date | string): string {
-  return format(tehran(value), 'd MMMM yyyy');
+/** `۱۹ مرداد ۱۴۰۵` / `10 August 2026` */
+export function formatTehranDate(value: Date | string, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: PLANNER_TZ,
+  }).format(new Date(typeof value === 'string' ? value : value.getTime()));
 }
 
-export function formatTehranDateTime(value: Date | string): string {
-  return `${formatTehranDate(value)} · ساعت ${formatTehranTime(value)}`;
+export function formatTehranDateTime(
+  value: Date | string,
+  locale: Locale,
+): string {
+  return new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: PLANNER_TZ,
+  }).format(new Date(typeof value === 'string' ? value : value.getTime()));
 }
 
 /** `HH:mm` for a `<input type="time">` seeded from an existing slot. */
@@ -299,22 +334,31 @@ export function composeInstant(day: Date, time: string): Date {
 }
 
 /**
- * The six-week grid for a Jalali month, Saturday-first.
+ * The six-week grid for the month, in the locale's own calendar — a Jalali
+ * month under `fa`, a Gregorian one otherwise.
  *
- * `getDay()` is 0=Sunday, so `(getDay() + 1) % 7` is the column a day falls in
- * once the week opens on Saturday. The `% 7` matters: without it a month whose
- * first day *is* a Saturday would start the grid a full week early, pushing the
- * month down and wasting the top row.
+ * The month boundaries genuinely differ (Mordad 1st is not August 1st), so the
+ * arithmetic has to come from the matching date-fns build; `Intl` cannot do it.
+ *
+ * `getDay()` is 0=Sunday, so `(getDay() - weekStart + 7) % 7` is the column a
+ * day falls in for a week opening on `weekStart`. The `% 7` matters: without it
+ * a month whose first day *is* the opening weekday would start the grid a full
+ * week early, pushing the month down and wasting the top row.
  */
-export function monthGrid(viewMonth: Date): TZDate[] {
+export function monthGrid(viewMonth: Date, locale: Locale): TZDate[] {
+  const { startOfMonth, addDays, eachDayOfInterval } = calendarFns(locale);
+  const start0 = weekStartsOn(locale);
+
   const first = startOfMonth(tehran(viewMonth));
-  const start = addDays(first, -((first.getDay() + 1) % 7));
+  const start = addDays(first, -((first.getDay() - start0 + 7) % 7));
 
   return eachDayOfInterval({ start, end: addDays(start, 41) }) as TZDate[];
 }
 
-export function shiftMonth(viewMonth: Date, delta: number): TZDate {
-  return addMonths(tehran(viewMonth), delta) as TZDate;
+export function shiftMonth(
+  viewMonth: Date,
+  delta: number,
+  locale: Locale,
+): TZDate {
+  return calendarFns(locale).addMonths(tehran(viewMonth), delta) as TZDate;
 }
-
-export const WEEKDAY_LABELS = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];

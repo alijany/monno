@@ -83,10 +83,10 @@ src/<feature>/
 
 ### Frontend (`apps/pwa/`) — Next.js 15 App Router
 
-Domain-driven: each business domain is self-contained under `src/app/<domain>/`.
+Domain-driven: each business domain is self-contained under `src/app/[locale]/<domain>/`.
 
 ```
-src/app/<domain>/
+src/app/[locale]/<domain>/
   page.tsx                    route entry
   <domain>.types.ts           domain types
   <domain>.api.ts             SWR hooks + fetcher calls for this domain
@@ -118,6 +118,22 @@ Roles follow a strict hierarchy (higher = more access):
 
 A user may hold multiple roles (one per organization). The active role is selected via a dropdown in the sidebar; route visibility and guards are evaluated against `selectedRole`. Use useAuth and `hasPermission(userRole, requiredRole)` for imperative checks and pass a `roles` array to `RouteItem` to restrict sidebar links.
 
+**Localization** (`src/i18n/`, `src/messages/`):
+
+Language is negotiated once at the edge in `src/proxy.ts` and expressed as
+a URL segment, which is what keeps every route statically rendered per locale.
+Users cannot pick a language — there is no switcher by design; admins can pin
+one globally via `LOCALE_OVERRIDE`. Default locale (`fa`) keeps its unprefixed
+URLs; other locales get a `/en/...` prefix.
+
+- Strings: `useTranslations('namespace')` — works in server and client components
+- Navigation: import `Link` / `useRouter` / `usePathname` from `@/i18n/i18n.navigation`
+- Numbers/dates: `useFormatter()` — `fa` gives Persian digits and the Jalali calendar
+- Calendars: `fa` renders Jalali, other locales Gregorian — `calendarFns(locale)` for arithmetic
+- Locale comes from `next/root-params`; server pages need no `setRequestLocale`
+
+See `docs/engine/e8-localization.md`.
+
 **API layer** (`src/libs/api/`):
 - `api.util.fetcher.ts` — `fetcher`, `postFetcher`, `patchFetcher`, `putFetcher`, `deleteFetcher`, `formDataFetcher`
 - `api.hook.use-swr-helper.ts` — `useSwrHelper`, `useSwrMutationHelper`
@@ -142,10 +158,10 @@ See `apps/pwa/AGENTS.md` for the full API integration pattern with code examples
 3. Restart the dev server — `MigrationService` auto-generates and runs any pending migrations on startup
 
 **Frontend:**
-1. Create `apps/pwa/src/app/<feature>/` as a self-contained domain
+1. Create `apps/pwa/src/app/[locale]/<feature>/` as a self-contained domain
 2. Add `<feature>.types.ts` (domain types) and `<feature>.api.ts` (SWR hooks using shared fetcher + SWR helpers)
 3. Add components using `DataView` from `@/ui/molecules` for async data rendering
-4. Add a route in `src/app/<feature>/page.tsx`
+4. Add a route in `src/app/[locale]/<feature>/page.tsx`
 5. If the route needs auth protection, wrap with `ProtectedRoute` or `RoleProtectedRoute`
 
 See `apps/core-api/AGENTS.md` and `apps/pwa/AGENTS.md` for detailed patterns and examples.
@@ -155,4 +171,6 @@ See `apps/core-api/AGENTS.md` and `apps/pwa/AGENTS.md` for detailed patterns and
 - Do not commit `.env` files — only `.env.example` files are committed
 - Do not add code to the monorepo root — shared code belongs in `apps/*/src/libs/`
 - Do not rely on test results — tests are currently unstable; use `lint` instead (no need to run `build`)
+- Do not add a language switcher — the locale is negotiated automatically by design
+- Do not use `toLocaleString('fa-IR')` or `next/link` in new code — use `useFormatter()` and `@/i18n/i18n.navigation`
 - Do not hardcode the project name in Dockerfiles or compose files — always use `${PROJECT_NAME}` / `${PROJECT_NAME}`

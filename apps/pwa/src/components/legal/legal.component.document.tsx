@@ -1,20 +1,33 @@
 import { RootLayout } from '@/components/layout/layout.component.root';
-import Link from 'next/link';
+import { Link } from '@/i18n/i18n.navigation';
+import { getFormatter, getTranslations } from 'next-intl/server';
 
 /**
- * Shared revision date for all three documents — they describe one service and
- * are reviewed together, so they must never show different dates. Bump this
- * whenever any of them changes substantively.
+ * Shared revision instant for all three documents — they describe one service
+ * and are reviewed together, so they must never show different dates. Bump
+ * this whenever any of them changes substantively.
+ *
+ * A plain `Date` rather than a formatted string: `LegalDocument` below renders
+ * it through `getFormatter()`, which resolves the calendar from the locale the
+ * same way every other date in the app does — Jalali under `fa`
+ * (۱۳ مرداد ۱۴۰۵), Gregorian under `en` (August 4, 2026). One instant, no
+ * duplicated date arithmetic between languages.
  */
-export const LEGAL_UPDATED_AT = '۱۳ مرداد ۱۴۰۵';
+export const LEGAL_UPDATED_AT = new Date('2026-08-04T00:00:00Z');
 
 /**
  * Shared shell for the legal documents (E7-5): privacy policy, terms and data
  * deletion. These are hard Meta App Review prerequisites, so they live at
- * stable top-level URLs (`/privacy`, `/terms`, `/data-deletion`) that go into
- * the Meta app settings and must not move.
+ * stable top-level URLs (`/privacy`, `/terms`, `/data-deletion` — unprefixed
+ * under the default locale, `/en/...` otherwise) that go into the Meta app
+ * settings and must not move.
+ *
+ * A Server Component throughout (no `'use client'` anywhere in this file), so
+ * it reads translations directly via `next-intl/server` rather than through
+ * the client message provider — the legal cross-nav strings don't need to be
+ * part of the payload shipped to the browser.
  */
-export function LegalDocument({
+export async function LegalDocument({
   title,
   intro,
   updatedAt,
@@ -22,10 +35,14 @@ export function LegalDocument({
 }: {
   title: string;
   intro: string;
-  /** Shown to the reader — a legal document without a date is not usable. */
-  updatedAt: string;
+  /** Instant to show as the revision date — always `LEGAL_UPDATED_AT`. */
+  updatedAt: Date;
   children: React.ReactNode;
 }) {
+  const t = await getTranslations('footer');
+  const tLegal = await getTranslations('legal');
+  const format = await getFormatter();
+
   return (
     <RootLayout>
       <article className="container mx-auto max-w-3xl px-4 pb-20 pt-10 sm:px-6 md:px-8">
@@ -37,7 +54,7 @@ export function LegalDocument({
             {intro}
           </p>
           <p className="mt-4 text-[11px] text-slate-400">
-            آخرین به‌روزرسانی: {updatedAt}
+            {tLegal('updatedAt')}: {format.dateTime(updatedAt, 'full')}
           </p>
         </header>
 
@@ -45,16 +62,16 @@ export function LegalDocument({
 
         <nav className="mt-12 flex flex-wrap gap-x-5 gap-y-2 border-t border-slate-200 pt-6 text-[12px]">
           <Link href="/privacy" className="text-slate-500 hover:text-primary">
-            سیاست حریم خصوصی
+            {t('privacy')}
           </Link>
           <Link href="/terms" className="text-slate-500 hover:text-primary">
-            شرایط استفاده
+            {t('terms')}
           </Link>
           <Link
             href="/data-deletion"
             className="text-slate-500 hover:text-primary"
           >
-            حذف اطلاعات
+            {t('dataDeletion')}
           </Link>
         </nav>
       </article>

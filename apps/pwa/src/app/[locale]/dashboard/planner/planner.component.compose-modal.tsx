@@ -10,7 +10,8 @@ import {
   IconSend,
   IconX,
 } from '@tabler/icons-react';
-import { startOfDay } from 'date-fns-jalali';
+import { calendarFns } from '@/i18n/i18n.util.calendar';
+import { useLocale } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useCreateScheduledPost } from './planner.api';
@@ -20,7 +21,7 @@ import {
   autoReplyProblem,
   composeInstant,
   emptyAutoReplyDraft,
-  fa,
+  localeNum,
   formatTehranDate,
   PlannerAccount,
   tehranNow,
@@ -58,6 +59,8 @@ export function ComposeModal({
   account: PlannerAccount;
   onCreated: () => void;
 }) {
+  const locale = useLocale();
+  const { startOfDay } = calendarFns(locale);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [caption, setCaption] = useState('');
@@ -158,7 +161,7 @@ export function ComposeModal({
       toast.success(
         publishNow
           ? 'پست برای انتشار فرستاده شد.'
-          : `پست برای ${formatTehranDate(scheduledAt)} زمان‌بندی شد.`,
+          : `پست برای ${formatTehranDate(scheduledAt, locale)} زمان‌بندی شد.`,
       );
       onCreated();
       onClose();
@@ -263,7 +266,7 @@ export function ComposeModal({
                       : 'text-slate-400',
                   )}
                 >
-                  {fa(caption.length)} / {fa(CAPTION_MAX)}
+                  {localeNum(caption.length, locale)} / {localeNum(CAPTION_MAX, locale)}
                 </span>
               </div>
 
@@ -313,7 +316,7 @@ export function ComposeModal({
                     onChange={(event) => setTime(event.target.value)}
                   />
                   <p className="mt-2 text-xs leading-5 text-slate-500">
-                    {formatTehranDate(day)}
+                    {formatTehranDate(day, locale)}
                   </p>
                 </div>
               </div>

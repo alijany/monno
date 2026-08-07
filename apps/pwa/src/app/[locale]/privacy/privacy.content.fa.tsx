@@ -5,27 +5,13 @@ import {
   LegalSection,
 } from '@/components/legal/legal.component.document';
 import { brand } from '@/config/brand.config';
-import type { Metadata } from 'next';
-import Link from 'next/link';
+import { Link } from '@/i18n/i18n.navigation';
 
 /**
- * Privacy policy (E7-5) — a hard Meta App Review prerequisite; its URL goes
- * into the Meta app settings and must stay stable.
- *
- * ⚠️ Drafted to describe what the system actually does (see the data model in
- * docs/engine/e2-engagement-agent.md §4). It is **not** legally reviewed —
- * counsel must check it against the Canadian entity's obligations before the
- * site goes live. Keep it in sync when data flows change: the sections on
- * Instagram messages and on sub-processors are the ones a reviewer reads.
+ * Persian source — the reviewed, canonical version of this document.
+ * `privacy.content.en.tsx` is a translation of this; keep them in sync.
  */
-
-export const metadata: Metadata = {
-  title: `سیاست حریم خصوصی | ${brand.name}`,
-  description:
-    'چه اطلاعاتی جمع‌آوری می‌کنیم، چرا، با چه کسانی به اشتراک می‌گذاریم و چطور آن را حذف می‌کنید.',
-};
-
-export default function PrivacyPage() {
+export function PrivacyContentFa() {
   return (
     <LegalDocument
       title="سیاست حریم خصوصی"

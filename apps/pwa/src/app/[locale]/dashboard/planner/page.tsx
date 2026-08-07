@@ -10,7 +10,8 @@ import {
   IconCalendarPlus,
   IconPlus,
 } from '@tabler/icons-react';
-import { endOfDay, startOfDay } from 'date-fns-jalali';
+import { calendarFns } from '@/i18n/i18n.util.calendar';
+import { useLocale } from 'next-intl';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { plannerKey, usePlannerBoard } from './planner.api';
@@ -18,7 +19,7 @@ import { PlannerCalendar } from './planner.component.calendar';
 import { ComposeModal } from './planner.component.compose-modal';
 import { PostModal } from './planner.component.post-modal';
 import {
-  fa,
+  localeNum,
   formatTehranDate,
   monthGrid,
   ScheduledPost,
@@ -34,6 +35,7 @@ import {
  * being filled (`docs/engine/e2-engagement-agent.md` §8).
  */
 export default function PlannerPage() {
+  const locale = useLocale();
   const [viewMonth, setViewMonth] = useState<Date>(() => tehranNow());
   const [composeDay, setComposeDay] = useState<Date | null>(null);
   const [isComposing, setIsComposing] = useState(false);
@@ -45,9 +47,10 @@ export default function PlannerPage() {
    * mysteriously missing from a day that is visibly on screen.
    */
   const [from, to] = useMemo(() => {
-    const days = monthGrid(viewMonth);
+    const { startOfDay, endOfDay } = calendarFns(locale);
+    const days = monthGrid(viewMonth, locale);
     return [startOfDay(days[0]), endOfDay(days[days.length - 1])];
-  }, [viewMonth]);
+  }, [viewMonth, locale]);
 
   const boardKey = plannerKey(from, to);
   const { data, error, isLoading, refresh } = usePlannerBoard(from, to);
@@ -157,11 +160,12 @@ export default function PlannerPage() {
  * but discovering the cap at the moment a post fails is worse.
  */
 function QuotaChip({ used, cap }: { used: number; cap: number }) {
+  const locale = useLocale();
   if (used < cap * 0.8) return null;
 
   return (
     <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700 ring-1 ring-amber-100">
-      {fa(used)} از {fa(cap)} پست امروز
+      {localeNum(used, locale)} از {localeNum(cap, locale)} پست امروز
     </span>
   );
 }
@@ -173,11 +177,12 @@ function FailedBanner({
   posts: ScheduledPost[];
   onOpen: (post: ScheduledPost) => void;
 }) {
+  const locale = useLocale();
   return (
     <section className="rounded-2xl bg-red-50 p-4">
       <p className="flex items-center gap-2 text-sm font-semibold text-red-800">
         <IconAlertTriangle className="size-4" />
-        {fa(posts.length)} پست منتشر نشد
+        {localeNum(posts.length, locale)} پست منتشر نشد
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
         {posts.map((post) => (
@@ -187,7 +192,7 @@ function FailedBanner({
             onClick={() => onOpen(post)}
             className="rounded-full bg-white/70 px-3 py-1 text-xs text-red-800 transition hover:bg-white"
           >
-            {formatTehranDate(post.scheduledAt)} — دیدن دلیل
+            {formatTehranDate(post.scheduledAt, locale)} — دیدن دلیل
           </button>
         ))}
       </div>

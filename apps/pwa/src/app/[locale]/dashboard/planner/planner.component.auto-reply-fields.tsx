@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '@/libs/style/style.util.helpers';
+import { useLocale } from 'next-intl';
 import { Input, ToggleSwitch } from '@/ui/atoms';
 import { IconAlertTriangle, IconMessage2Share } from '@tabler/icons-react';
 import {
@@ -8,7 +9,7 @@ import {
   AUTO_REPLY_MESSAGE_MAX,
   AutoReplyDraft,
   autoReplyProblem,
-  fa,
+  localeNum,
 } from './planner.types';
 
 /** What an agency will almost always want to write, offered rather than imposed. */
@@ -38,6 +39,7 @@ export function AutoReplyFields({
   isLive?: boolean;
   sentCount?: number;
 }) {
+  const locale = useLocale();
   const problem = autoReplyProblem(value);
 
   const set = (patch: Partial<AutoReplyDraft>) =>
@@ -107,8 +109,8 @@ export function AutoReplyFields({
                     : 'text-slate-400',
                 )}
               >
-                {fa(value.autoReplyMessage.length)} /{' '}
-                {fa(AUTO_REPLY_MESSAGE_MAX)}
+                {localeNum(value.autoReplyMessage.length, locale)} /{' '}
+                {localeNum(AUTO_REPLY_MESSAGE_MAX, locale)}
               </span>
             </div>
 
@@ -142,7 +144,7 @@ export function AutoReplyFields({
             <p className="text-xs leading-6 text-slate-500">
               این پست منتشر شده است؛ تغییر این بخش روی کامنت‌های تازه اثر
               می‌گذارد و کسانی که تا الان پاسخ گرفته‌اند دوباره پیام نمی‌گیرند.
-              {sentCount > 0 && ` تا این لحظه ${fa(sentCount)} نفر پاسخ گرفته‌اند.`}
+              {sentCount > 0 && ` تا این لحظه ${localeNum(sentCount, locale)} نفر پاسخ گرفته‌اند.`}
             </p>
           )}
 

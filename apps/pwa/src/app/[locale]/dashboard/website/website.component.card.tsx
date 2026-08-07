@@ -1,5 +1,6 @@
 'use client';
 
+import { Link } from '@/i18n/i18n.navigation';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button, Input, ToggleSwitch } from '@/ui/atoms';
 import { ConfirmModal } from '@/ui/molecules/confirm-modal';
@@ -384,9 +385,9 @@ function AgencyFirstNotice() {
       <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-slate-600">
         وب‌سایت به آژانس شما ثبت می‌شود، پس اول باید بدانیم آژانس شما کیست.
       </p>
-      <a href="/dashboard/agency" className="mt-4 inline-block">
+      <Link href="/dashboard/agency" className="mt-4 inline-block">
         <Button size="sm">ثبت مشخصات آژانس</Button>
-      </a>
+      </Link>
     </section>
   );
 }

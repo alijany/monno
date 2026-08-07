@@ -14,7 +14,8 @@ import {
   IconTrash,
   IconX,
 } from '@tabler/icons-react';
-import { startOfDay } from 'date-fns-jalali';
+import { calendarFns } from '@/i18n/i18n.util.calendar';
+import { useLocale } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import {
@@ -29,7 +30,7 @@ import {
   autoReplyProblem,
   composeInstant,
   emptyAutoReplyDraft,
-  fa,
+  localeNum,
   failureMeta,
   formatTehranDate,
   formatTehranDateTime,
@@ -61,6 +62,8 @@ export function PostModal({
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const locale = useLocale();
+  const { startOfDay } = calendarFns(locale);
   const [isEditing, setIsEditing] = useState(false);
   const [caption, setCaption] = useState('');
   const [day, setDay] = useState<Date>(() => tehranNow());
@@ -217,8 +220,8 @@ export function PostModal({
               <p className="flex items-center gap-1.5 text-sm text-slate-600">
                 <IconCalendarEvent className="size-4 text-slate-400" />
                 {post.status === 'published' && post.publishedAt
-                  ? `منتشر شد · ${formatTehranDateTime(post.publishedAt)}`
-                  : formatTehranDateTime(post.scheduledAt)}
+                  ? `منتشر شد · ${formatTehranDateTime(post.publishedAt, locale)}`
+                  : formatTehranDateTime(post.scheduledAt, locale)}
               </p>
 
               {post.status === 'published' && (
@@ -278,7 +281,7 @@ export function PostModal({
                     onChange={(event) => setTime(event.target.value)}
                   />
                   <p className="mt-2 text-xs leading-5 text-slate-500">
-                    {formatTehranDate(day)}
+                    {formatTehranDate(day, locale)}
                   </p>
                 </div>
               </div>
@@ -459,6 +462,7 @@ function FailureCard({
   showDetail: boolean;
   onToggleDetail: () => void;
 }) {
+  const locale = useLocale();
   const copy = failureMeta[reason];
 
   return (
@@ -470,7 +474,7 @@ function FailureCard({
       <p className="mt-1 pr-6 text-xs leading-6">{copy.hint}</p>
 
       <div className="mt-3 flex flex-wrap items-center gap-3 pr-6 text-[11px] text-red-700/80">
-        <span>{fa(attempts)} تلاش</span>
+        <span>{localeNum(attempts, locale)} تلاش</span>
         {detail && (
           <button
             type="button"

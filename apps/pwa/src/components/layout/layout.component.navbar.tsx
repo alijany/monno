@@ -4,7 +4,8 @@ import { brand } from '@/config/brand.config';
 import { Button } from '@/ui/atoms';
 import { Dialog, DialogPanel, Transition, TransitionChild } from '@headlessui/react';
 import { IconCancel, IconMail, IconMenu, IconUser } from '@tabler/icons-react';
-import Link from 'next/link';
+import { Link } from '@/i18n/i18n.navigation';
+import { useTranslations } from 'next-intl';
 import { Fragment, useState } from 'react';
 import { useAuth } from '../auth/auth.context.provider';
 import { MenuItems } from "./layout.component.menu-items";
@@ -12,6 +13,8 @@ import { MenuItems } from "./layout.component.menu-items";
 export function Navbar({ transparent }: { transparent?: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const { isAuthenticated } = useAuth();
+  const t = useTranslations('nav');
+  const tCommon = useTranslations('common');
 
   return (
     <>
@@ -28,36 +31,37 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
               variant="outline"
               size="lg"
               onClick={() => setIsOpen(true)}
+              aria-label={tCommon('openMenu')}
             >
               <IconMenu className="size-4" />
             </Button>
-            <Link href='/' className="flex items-center space-x-reverse space-x-2">
+            <Link href='/' className="flex items-center gap-2">
               <img src="/images/logo.svg" alt="Logo" className="h-6 lg:h-8" />
               <h1 className="text-base lg:text-lg font-bold text-slate-800">{brand.name}</h1>
             </Link>
           </div>
 
-          <MenuItems onClose={() => setIsOpen(false)} className="lg:flex space-x-reverse space-x-6 hidden" />
+          <MenuItems onClose={() => setIsOpen(false)} className="lg:flex gap-6 hidden" />
 
-          <div className='flex space-x-2 space-x-reverse items-center'>
+          <div className='flex gap-2 items-center'>
             {!isAuthenticated && (
               <>
-                <a className="block" href="/login" rel="noreferrer">
+                <Link className="block" href="/login">
                   <Button variant="primary" size="md" className="flex gap-2 text-white shadow-md shadow-blue-500/20">
                     {/* Guests here are agencies — travelers never need an account. */}
-                    <div className='text-sm hidden lg:block'>ورود آژانس‌ها</div>
+                    <div className='text-sm hidden lg:block'>{t('agencyLogin')}</div>
                     <IconUser size={18} />
                   </Button>
-                </a>
+                </Link>
               </>
             )}
             {isAuthenticated && (
-              <a className="block" href="/dashboard" rel="noreferrer">
+              <Link className="block" href="/dashboard">
                 <Button variant="secondary" className="flex gap-3">
-                  <div className='text-sm hidden lg:block'>پنل کاربری</div>
+                  <div className='text-sm hidden lg:block'>{t('dashboard')}</div>
                   <IconUser size={20} />
                 </Button>
-              </a>
+              </Link>
             )}
           </div>
         </nav>
@@ -80,15 +84,15 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
           <TransitionChild
             as={Fragment}
             enter="ease-out duration-300"
-            enterFrom="translate-x-full"
-            enterTo="translate-x-0"
+            enterFrom="translate-x-full rtl:-translate-x-full"
+            enterTo="translate-x-0 rtl:translate-x-0"
             leave="ease-in duration-200"
-            leaveFrom="translate-x-0"
-            leaveTo="translate-x-full"
+            leaveFrom="translate-x-0 rtl:translate-x-0"
+            leaveTo="translate-x-full rtl:-translate-x-full"
           >
-            <DialogPanel className="fixed inset-y-0 right-0 w-[80%] max-w-sm bg-white shadow-xl p-6">
+            <DialogPanel className="fixed inset-y-0 end-0 w-[80%] max-w-sm bg-white shadow-xl p-6">
               <div className="flex justify-between items-center mb-8">
-                <div className="flex items-center space-x-reverse space-x-2">
+                <div className="flex items-center gap-2">
                   <img src="/images/logo.svg" alt="Logo" className="h-5" />
                   <h1 className="text-xl font-bold text-slate-900">{brand.name}</h1>
                 </div>
@@ -97,6 +101,7 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
                   size="sm"
                   className='p-2'
                   onClick={() => setIsOpen(false)}
+                  aria-label={tCommon('close')}
                 >
                   <IconCancel className="size-4" />
                 </Button>
@@ -108,7 +113,7 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
                 onClose={() => setIsOpen(false)}
               />
 
-              <div className="absolute bottom-6 left-6 right-6">
+              <div className="absolute bottom-6 start-6 end-6">
                 <a href={`mailto:${brand.contact.email}`} className="block" rel="noreferrer">
                   <Button variant="outline" size="lg" className="w-full flex justify-center items-center gap-2 border-slate-300">
                     <IconMail className="size-4 text-primary" />

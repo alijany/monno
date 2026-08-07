@@ -1,0 +1,69 @@
+{
+  "meta": {
+    "title": "Veravoy | تورهای فعال با قیمت و ظرفیت به‌روز",
+    "description": "تورهای آژانس‌های مسافرتی با قیمت و ظرفیت به‌روز، مستقیم از خود آژانس. بدون واسطه و بدون کمیسیون. ابزار اینستاگرام برای آژانس‌ها."
+  },
+  "common": {
+    "unknownError": "خطای ناشناخته",
+    "retry": "تلاش دوباره",
+    "close": "بستن",
+    "openMenu": "باز کردن منو"
+  },
+  "nav": {
+    "home": "خانه",
+    "tours": "تورها",
+    "forAgencies": "برای آژانس‌ها",
+    "faq": "سوال‌های متداول",
+    "agencyLogin": "ورود آژانس‌ها",
+    "dashboard": "پنل کاربری"
+  },
+  "footer": {
+    "sitemapHeading": "نقشه سایت",
+    "sitemapAria": "نقشه سایت",
+    "legalHeading": "قوانین",
+    "legalAria": "قوانین و حریم خصوصی",
+    "activeTours": "تورهای فعال",
+    "forAgencies": "برای آژانس‌ها",
+    "faq": "سوال‌های متداول",
+    "login": "ورود به پنل",
+    "privacy": "سیاست حریم خصوصی",
+    "terms": "شرایط استفاده",
+    "dataDeletion": "حذف اطلاعات"
+  },
+  "dashboard": {
+    "groups": {
+      "yourAgency": "آژانس شما",
+      "administration": "مدیریت",
+      "account": "حساب"
+    },
+    "routes": {
+      "dashboard": "پیشخوان",
+      "agency": "مشخصات آژانس",
+      "instagram": "حساب اینستاگرام",
+      "planner": "تقویم انتشار",
+      "website": "وب‌سایت آژانس",
+      "agencies": "بررسی آژانس‌ها",
+      "tours": "تورها",
+      "crawler": "مدیریت مرورگرها",
+      "users": "کاربران",
+      "aiChat": "چت AI",
+      "aiTasks": "وظایف AI",
+      "profile": "حساب کاربری",
+      "notifications": "اعلان ها"
+    }
+  },
+  "format": {
+    "cost": "{amount} ت",
+    "costLong": "{amount} تومان",
+    "unit": "تومان",
+    "noCost": "هنوز هزینه‌ای نیست",
+    "unknown": "—"
+  },
+  "calendar": {
+    "prevMonth": "ماه قبل",
+    "nextMonth": "ماه بعد"
+  },
+  "legal": {
+    "updatedAt": "آخرین به‌روزرسانی"
+  }
+}

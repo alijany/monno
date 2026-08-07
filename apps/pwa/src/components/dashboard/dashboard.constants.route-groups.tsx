@@ -3,82 +3,92 @@
 import { IconBrandInstagram, IconBuildingCommunity, IconBuildingStore, IconCalendarPlus, IconDashboard, IconMessageDots, IconNotification, IconPlaneDeparture, IconRobot, IconSpider, IconUser, IconUsers, IconWorldWww } from "@tabler/icons-react";
 import { Role } from "../auth/auth.constants.roles";
 
+/**
+ * Label keys are derived from the default catalog, so a route pointing at a
+ * message that does not exist fails `pnpm lint` instead of rendering blank.
+ */
+type Catalog = typeof import('@/messages/fa.json');
+export type RouteLabelKey = keyof Catalog['dashboard']['routes'];
+export type GroupLabelKey = keyof Catalog['dashboard']['groups'];
+
 export interface RouteItem {
   href: string;
-  label: string;
+  /** Key under the `dashboard.routes` namespace — resolved by the consumer. */
+  labelKey: RouteLabelKey;
   icon?: React.ReactNode;
   roles: Role[] | false;
 }
 
 export interface RouteGroup {
-  label: string;
+  /** Key under the `dashboard.groups` namespace. */
+  labelKey: GroupLabelKey;
   routes: RouteItem[];
 }
 
 export const RouteItems = {
   users: {
     href: "/dashboard/users",
-    label: "کاربران",
+    labelKey: "users",
     roles: [Role.ADMIN],
     icon: <IconUsers className="size-5" />
   },
   notifications: {
     href: "/dashboard/notifications",
-    label: "اعلان ها",
+    labelKey: "notifications",
     roles: false as const,
     icon: <IconNotification className="size-5" />
   },
   profile: {
     href: "/dashboard/profile",
-    label: "حساب کاربری",
+    labelKey: "profile",
     roles: false as const,
     icon: <IconUser className="size-5" />
   },
   dashboard: {
     href: "/dashboard",
-    label: "پیشخوان",
+    labelKey: "dashboard",
     roles: false as const,
     icon: <IconDashboard className="size-5" />
   },
   agency: {
     href: "/dashboard/agency",
-    label: "مشخصات آژانس",
+    labelKey: "agency",
     roles: false as const,
     icon: <IconBuildingStore className="size-5" />
   },
   instagram: {
     href: "/dashboard/instagram",
-    label: "حساب اینستاگرام",
+    labelKey: "instagram",
     roles: false as const,
     icon: <IconBrandInstagram className="size-5" />
   },
   website: {
     href: "/dashboard/website",
-    label: "وب‌سایت آژانس",
+    labelKey: "website",
     roles: false as const,
     icon: <IconWorldWww className="size-5" />
   },
   planner: {
     href: "/dashboard/planner",
-    label: "تقویم انتشار",
+    labelKey: "planner",
     roles: false as const,
     icon: <IconCalendarPlus className="size-5" />
   },
   agencies: {
     href: "/dashboard/agencies",
-    label: "بررسی آژانس‌ها",
+    labelKey: "agencies",
     roles: [Role.ADMIN],
     icon: <IconBuildingCommunity className="size-5" />
   },
   crawler: {
     href: "/dashboard/crawler",
-    label: "مدیریت مرورگرها",
+    labelKey: "crawler",
     roles: [Role.ADMIN],
     icon: <IconSpider className="size-5" />
   },
   tours: {
     href: "/dashboard/tours",
-    label: "تورها",
+    labelKey: "tours",
     roles: [Role.ADMIN],
     icon: <IconPlaneDeparture className="size-5" />
   },
@@ -86,17 +96,17 @@ export const RouteItems = {
   // isn't offered screens that have nothing to do with their Instagram.
   aiChat: {
     href: "/dashboard/ai-chat",
-    label: "چت AI",
+    labelKey: "aiChat",
     roles: [Role.ADMIN],
     icon: <IconMessageDots className="size-5" />
   },
   aiTasks: {
     href: "/dashboard/ai-tasks",
-    label: "وظایف AI",
+    labelKey: "aiTasks",
     roles: [Role.ADMIN],
     icon: <IconRobot className="size-5" />
   },
-};
+} satisfies Record<string, RouteItem>;
 
 /**
  * Sidebar groups, rendered in order with a divider between them. Empty groups
@@ -105,7 +115,7 @@ export const RouteItems = {
  */
 export const routeGroups: RouteGroup[] = [
   {
-    label: "آژانس شما",
+    labelKey: "yourAgency",
     routes: [
       RouteItems.dashboard,
       RouteItems.agency,
@@ -115,7 +125,7 @@ export const routeGroups: RouteGroup[] = [
     ]
   },
   {
-    label: "مدیریت",
+    labelKey: "administration",
     routes: [
       RouteItems.agencies,
       RouteItems.tours,
@@ -126,7 +136,7 @@ export const routeGroups: RouteGroup[] = [
     ]
   },
   {
-    label: "حساب",
+    labelKey: "account",
     routes: [
       RouteItems.profile,
       RouteItems.notifications,

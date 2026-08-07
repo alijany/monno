@@ -5,24 +5,13 @@ import {
   LegalSection,
 } from '@/components/legal/legal.component.document';
 import { brand } from '@/config/brand.config';
-import type { Metadata } from 'next';
-import Link from 'next/link';
+import { Link } from '@/i18n/i18n.navigation';
 
 /**
- * Terms of use (E7-5) — Meta App Review prerequisite; stable URL.
- *
- * ⚠️ Not legally reviewed. The clauses that matter most to get right are §3
- * (we are not a party to the sale — Invariant 7, the traditional path stays
- * open) and §5 (agency obligations around Instagram platform rules).
+ * Persian source — the reviewed, canonical version of this document.
+ * `terms.content.en.tsx` is a translation of this; keep them in sync.
  */
-
-export const metadata: Metadata = {
-  title: `شرایط استفاده | ${brand.name}`,
-  description:
-    'شرایط استفاده از سرویس نمایش تورها و ابزارهای اینستاگرام آژانس‌ها.',
-};
-
-export default function TermsPage() {
+export function TermsContentFa() {
   return (
     <LegalDocument
       title="شرایط استفاده"

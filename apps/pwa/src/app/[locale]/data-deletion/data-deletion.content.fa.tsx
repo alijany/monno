@@ -5,29 +5,13 @@ import {
   LegalSection,
 } from '@/components/legal/legal.component.document';
 import { brand } from '@/config/brand.config';
-import type { Metadata } from 'next';
-import Link from 'next/link';
+import { Link } from '@/i18n/i18n.navigation';
 
 /**
- * Data deletion instructions (E7-5).
- *
- * Meta accepts **either** a "Data Deletion Instructions URL" (this page) or a
- * signed-request deletion callback endpoint. The instructions URL is what we
- * submit: the callback would have to delete conversation/message records that
- * don't exist yet (E2-M1), so implementing it now would be a stub that lies.
- * Revisit when the conversation store lands — see docs/engine/e7-public-site.md.
- *
- * ⚠️ Not legally reviewed. The response window promised below (۳۰ روز) is a
- * commitment — keep it aligned with what operations can actually deliver.
+ * Persian source — the reviewed, canonical version of this document.
+ * `data-deletion.content.en.tsx` is a translation of this; keep them in sync.
  */
-
-export const metadata: Metadata = {
-  title: `حذف اطلاعات | ${brand.name}`,
-  description:
-    'چطور حذف اطلاعات خود را از Veravoy درخواست کنید و دسترسی اینستاگرام را قطع کنید.',
-};
-
-export default function DataDeletionPage() {
+export function DataDeletionContentFa() {
   return (
     <LegalDocument
       title="حذف اطلاعات"

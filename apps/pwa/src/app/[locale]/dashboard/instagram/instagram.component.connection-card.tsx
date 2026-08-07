@@ -1,5 +1,6 @@
 'use client';
 
+import { Link } from '@/i18n/i18n.navigation';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button } from '@/ui/atoms';
 import { ConfirmModal } from '@/ui/molecules/confirm-modal';
@@ -269,9 +270,9 @@ function AgencyFirstNotice() {
         حساب اینستاگرام به آژانس شما متصل می‌شود، پس اول باید بدانیم آژانس شما
         کیست.
       </p>
-      <a href="/dashboard/agency" className="mt-4 inline-block">
+      <Link href="/dashboard/agency" className="mt-4 inline-block">
         <Button size="sm">ثبت مشخصات آژانس</Button>
-      </a>
+      </Link>
     </section>
   );
 }
