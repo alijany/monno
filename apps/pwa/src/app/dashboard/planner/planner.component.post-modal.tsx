@@ -1,0 +1,495 @@
+'use client';
+
+import { cn } from '@/libs/style/style.util.helpers';
+import { Button, Input, Modal } from '@/ui/atoms';
+import { Calendar } from '@/ui/molecules';
+import {
+  IconAlertTriangle,
+  IconBrandInstagram,
+  IconCalendarEvent,
+  IconCircleCheckFilled,
+  IconExternalLink,
+  IconMessage2Share,
+  IconRefresh,
+  IconTrash,
+  IconX,
+} from '@tabler/icons-react';
+import { startOfDay } from 'date-fns-jalali';
+import { useEffect, useState } from 'react';
+import { toast } from 'react-toastify';
+import {
+  useDeleteScheduledPost,
+  useRetryScheduledPost,
+  useUpdateScheduledPost,
+} from './planner.api';
+import { AutoReplyFields } from './planner.component.auto-reply-fields';
+import {
+  AutoReplyDraft,
+  autoReplyDraftOf,
+  autoReplyProblem,
+  composeInstant,
+  emptyAutoReplyDraft,
+  fa,
+  failureMeta,
+  formatTehranDate,
+  formatTehranDateTime,
+  isEditable,
+  postStatusMeta,
+  ScheduledPost,
+  tehran,
+  tehranNow,
+  tehranTimeValue,
+  utcIso,
+} from './planner.types';
+
+/**
+ * One planned post, in full.
+ *
+ * The screen states what happened rather than what we hoped: a published post
+ * links to the real thing on Instagram, and a failed one leads with what the
+ * agency should do about it — with Meta's raw words available underneath, but
+ * not in place of an answer.
+ */
+export function PostModal({
+  post,
+  boardKey,
+  onClose,
+  onChanged,
+}: {
+  post: ScheduledPost | null;
+  boardKey: string;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [caption, setCaption] = useState('');
+  const [day, setDay] = useState<Date>(() => tehranNow());
+  const [time, setTime] = useState('20:00');
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [showDetail, setShowDetail] = useState(false);
+  const [autoReply, setAutoReply] = useState<AutoReplyDraft>(() =>
+    post ? autoReplyDraftOf(post) : emptyAutoReplyDraft,
+  );
+
+  const update = useUpdateScheduledPost(boardKey);
+  const retry = useRetryScheduledPost(boardKey);
+  const remove = useDeleteScheduledPost(boardKey);
+
+  // Re-seed the form whenever a different post is opened, so the previous
+  // post's caption can never be saved onto this one.
+  useEffect(() => {
+    if (!post) return;
+
+    setIsEditing(false);
+    setConfirmingDelete(false);
+    setShowDetail(false);
+    setCaption(post.caption ?? '');
+    setDay(tehran(post.scheduledAt));
+    setTime(tehranTimeValue(post.scheduledAt));
+    setAutoReply(autoReplyDraftOf(post));
+  }, [post]);
+
+  if (!post) return null;
+
+  const meta = postStatusMeta[post.status];
+  const editable = isEditable(post);
+
+  /**
+   * The auto-reply is editable in every state a post can be usefully in —
+   * including published, which is the whole point: comments keep arriving for
+   * days and a typo in the DM (or a rule that should stop) must be fixable
+   * without touching the post itself. Only a withdrawn post has nothing left
+   * to answer.
+   */
+  const canEditAutoReply = post.status !== 'canceled';
+  const autoReplyIssue = autoReplyProblem(autoReply);
+  const autoReplyDirty =
+    autoReply.autoReplyEnabled !== post.autoReplyEnabled ||
+    autoReply.autoReplyKeyword !== (post.autoReplyKeyword ?? '') ||
+    autoReply.autoReplyMessage !== (post.autoReplyMessage ?? '');
+
+  const handleSaveAutoReply = async () => {
+    if (autoReplyIssue) {
+      toast.error(autoReplyIssue);
+      return;
+    }
+
+    try {
+      // Sent without caption or slot: on a published post those are refused by
+      // the API, and this edit must not depend on them.
+      await update.submit({ id: post.id, ...autoReply });
+      toast.success('پاسخ خودکار ذخیره شد.');
+      onChanged();
+    } catch (error) {
+      toast.error(
+        (error as { message?: string })?.message ??
+          'ذخیرهٔ پاسخ خودکار انجام نشد.',
+      );
+    }
+  };
+
+  const handleSave = async () => {
+    const scheduledAt = composeInstant(day, time);
+
+    if (scheduledAt.getTime() < Date.now()) {
+      toast.error('زمان انتشار باید در آینده باشد.');
+      return;
+    }
+
+    try {
+      await update.submit({
+        id: post.id,
+        caption: caption.trim(),
+        scheduledAt: utcIso(scheduledAt),
+      });
+      toast.success('تغییرات ذخیره شد.');
+      onChanged();
+      onClose();
+    } catch (error) {
+      toast.error(
+        (error as { message?: string })?.message ?? 'ذخیرهٔ تغییرات انجام نشد.',
+      );
+    }
+  };
+
+  const handleRetry = async () => {
+    try {
+      await retry.submit(post.id);
+      toast.success('پست دوباره برای انتشار فرستاده شد.');
+      onChanged();
+      onClose();
+    } catch (error) {
+      toast.error(
+        (error as { message?: string })?.message ?? 'ارسال دوباره انجام نشد.',
+      );
+    }
+  };
+
+  const handleDelete = async () => {
+    try {
+      await remove.submit(post.id);
+      toast.success('پست از تقویم حذف شد.');
+      onChanged();
+      onClose();
+    } catch (error) {
+      toast.error(
+        (error as { message?: string })?.message ?? 'حذف پست انجام نشد.',
+      );
+    }
+  };
+
+  return (
+    <Modal isOpen={!!post} onClose={onClose} className="lg:max-w-2xl">
+      <div className="flex max-h-[calc(100vh-2rem)] flex-col lg:max-h-[calc(100vh-8rem)]">
+        <header className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
+          <div className="flex items-center gap-2">
+            <h2 className="font-bold text-slate-900">پست برنامه‌ریزی‌شده</h2>
+            <span
+              className={cn(
+                'rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1',
+                meta.tone,
+              )}
+            >
+              {meta.label}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="بستن"
+            className="rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+          >
+            <IconX className="size-5" />
+          </button>
+        </header>
+
+        <div className="grow space-y-4 overflow-auto p-5">
+          <div className="flex gap-4">
+            {/* Served from our storage — the same URL Instagram fetches. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={post.assetUrl}
+              alt=""
+              className="size-24 shrink-0 rounded-2xl border border-slate-200 object-cover lg:size-32"
+            />
+
+            <div className="min-w-0 grow">
+              <p className="flex items-center gap-1.5 text-sm text-slate-600">
+                <IconCalendarEvent className="size-4 text-slate-400" />
+                {post.status === 'published' && post.publishedAt
+                  ? `منتشر شد · ${formatTehranDateTime(post.publishedAt)}`
+                  : formatTehranDateTime(post.scheduledAt)}
+              </p>
+
+              {post.status === 'published' && (
+                <PublishedNotice permalink={post.permalink} />
+              )}
+
+              {!isEditing && (
+                <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">
+                  {post.caption?.trim() || (
+                    <span className="text-slate-400">بدون متن</span>
+                  )}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {post.status === 'failed' && post.failureReason && (
+            <FailureCard
+              reason={post.failureReason}
+              detail={post.failureDetail}
+              attempts={post.attemptCount}
+              showDetail={showDetail}
+              onToggleDetail={() => setShowDetail((open) => !open)}
+            />
+          )}
+
+          {isEditing && (
+            <div className="space-y-4 rounded-2xl border border-slate-200 p-4">
+              <div>
+                <label
+                  htmlFor="post-caption"
+                  className="mb-2 block text-sm font-medium text-slate-700"
+                >
+                  متن پست
+                </label>
+                <textarea
+                  id="post-caption"
+                  value={caption}
+                  onChange={(event) => setCaption(event.target.value)}
+                  rows={5}
+                  className="w-full resize-none rounded-2xl border border-slate-200 bg-white p-3 text-sm leading-7 outline-none transition focus:border-slate-400"
+                />
+              </div>
+
+              <div className="grid gap-4 lg:grid-cols-[1fr_auto]">
+                <Calendar
+                  selectedDates={[day]}
+                  minSelectableDate={startOfDay(tehranNow())}
+                  onSelectDates={(dates) => setDay(dates.at(-1) ?? day)}
+                />
+                <div className="lg:w-44">
+                  <Input
+                    type="time"
+                    label="ساعت (به وقت تهران)"
+                    value={time}
+                    dir="ltr"
+                    onChange={(event) => setTime(event.target.value)}
+                  />
+                  <p className="mt-2 text-xs leading-5 text-slate-500">
+                    {formatTehranDate(day)}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/*
+            The image is intentionally not replaceable: swapping it would mean a
+            new stored object and a new URL for a post that may already be
+            mid-publish. Composing a new post is the honest path.
+          */}
+          {isEditing && (
+            <p className="text-xs leading-6 text-slate-500">
+              برای تغییر تصویر، پست تازه‌ای بسازید.
+            </p>
+          )}
+
+          {canEditAutoReply && (
+            <div className="space-y-3">
+              <AutoReplyFields
+                value={autoReply}
+                onChange={setAutoReply}
+                isLive={post.status === 'published'}
+                sentCount={post.autoReplySentCount}
+              />
+
+              {/*
+                Its own save, appearing only once something changed. The
+                auto-reply has a different lifetime from the caption — it stays
+                editable after publish, when "ذخیرهٔ تغییرات" is gone — so tying
+                it to that button would strand it exactly when it matters most.
+              */}
+              {autoReplyDirty && (
+                <div className="flex justify-end">
+                  <Button
+                    size="sm"
+                    onClick={handleSaveAutoReply}
+                    disabled={update.isLoading || !!autoReplyIssue}
+                    className="gap-1.5"
+                  >
+                    <IconMessage2Share className="size-4" />
+                    {update.isLoading
+                      ? 'در حال ذخیره...'
+                      : 'ذخیرهٔ پاسخ خودکار'}
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-5 py-4">
+          <div>
+            {editable && !confirmingDelete && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setConfirmingDelete(true)}
+                className="gap-1.5 text-slate-500 hover:text-red-600"
+              >
+                <IconTrash className="size-4" />
+                حذف
+              </Button>
+            )}
+
+            {confirmingDelete && (
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-slate-600">حذف شود؟</span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setConfirmingDelete(false)}
+                  className="border-slate-200 text-slate-600"
+                >
+                  انصراف
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={handleDelete}
+                  disabled={remove.isLoading}
+                  className="bg-red-600 hover:bg-red-700"
+                >
+                  {remove.isLoading ? 'در حال حذف...' : 'حذف'}
+                </Button>
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {post.status === 'failed' && (
+              <Button
+                size="sm"
+                onClick={handleRetry}
+                disabled={retry.isLoading}
+                className="gap-1.5"
+              >
+                <IconRefresh className="size-4" />
+                {retry.isLoading ? 'در حال ارسال...' : 'تلاش دوباره'}
+              </Button>
+            )}
+
+            {editable &&
+              (isEditing ? (
+                <>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setIsEditing(false)}
+                    className="border-slate-200 text-slate-600"
+                  >
+                    انصراف
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={handleSave}
+                    disabled={update.isLoading}
+                  >
+                    {update.isLoading ? 'در حال ذخیره...' : 'ذخیرهٔ تغییرات'}
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setIsEditing(true)}
+                  className="border-slate-200 text-slate-600 hover:bg-slate-50"
+                >
+                  ویرایش
+                </Button>
+              ))}
+          </div>
+        </footer>
+      </div>
+    </Modal>
+  );
+}
+
+function PublishedNotice({ permalink }: { permalink?: string }) {
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-3">
+      <span className="inline-flex items-center gap-1.5 text-sm text-emerald-600">
+        <IconCircleCheckFilled className="size-4" />
+        روی اینستاگرام منتشر شد
+      </span>
+
+      {permalink ? (
+        <a
+          href={permalink}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-700 underline-offset-4 hover:underline"
+        >
+          <IconBrandInstagram className="size-4" />
+          مشاهده در اینستاگرام
+          <IconExternalLink className="size-3.5" />
+        </a>
+      ) : (
+        // The permalink read is best-effort; its absence never means the post
+        // is missing, and saying so avoids a false alarm.
+        <span className="text-xs text-slate-400">
+          لینک پست در دسترس نیست، اما پست منتشر شده است.
+        </span>
+      )}
+    </div>
+  );
+}
+
+function FailureCard({
+  reason,
+  detail,
+  attempts,
+  showDetail,
+  onToggleDetail,
+}: {
+  reason: keyof typeof failureMeta;
+  detail?: string;
+  attempts: number;
+  showDetail: boolean;
+  onToggleDetail: () => void;
+}) {
+  const copy = failureMeta[reason];
+
+  return (
+    <div className="rounded-2xl bg-red-50 p-4 text-red-800">
+      <p className="flex items-start gap-2 text-sm font-semibold">
+        <IconAlertTriangle className="mt-0.5 size-4 shrink-0" />
+        {copy.title}
+      </p>
+      <p className="mt-1 pr-6 text-xs leading-6">{copy.hint}</p>
+
+      <div className="mt-3 flex flex-wrap items-center gap-3 pr-6 text-[11px] text-red-700/80">
+        <span>{fa(attempts)} تلاش</span>
+        {detail && (
+          <button
+            type="button"
+            onClick={onToggleDetail}
+            className="underline underline-offset-2"
+          >
+            {showDetail ? 'بستن جزئیات فنی' : 'جزئیات فنی'}
+          </button>
+        )}
+      </div>
+
+      {showDetail && detail && (
+        <pre
+          dir="ltr"
+          className="mt-2 max-h-40 overflow-auto rounded-xl bg-white/70 p-3 text-left text-[10px] leading-5 whitespace-pre-wrap text-red-900"
+        >
+          {detail}
+        </pre>
+      )}
+    </div>
+  );
+}

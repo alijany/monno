@@ -51,8 +51,10 @@ export const websiteStateMeta: Record<
   },
   linked: {
     label: 'متصل',
+    // Deliberately does not claim tours are being read — whether that has
+    // actually happened is a separate fact the card states from `lastCrawledAt`.
     tone: 'bg-emerald-50 text-emerald-600 ring-emerald-100',
-    body: 'وب‌سایت شما به موتور تور ورَوی متصل است و تورهای آن به‌صورت دوره‌ای خوانده می‌شود.',
+    body: 'وب‌سایت شما به موتور تور ورَوی متصل شده است.',
   },
   paused: {
     label: 'متوقف‌شده',

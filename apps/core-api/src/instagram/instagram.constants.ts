@@ -23,3 +23,28 @@ export const INSTAGRAM_SCOPES = [
 
 /** Below this, the UI nags to reconnect — a token that dies mid-schedule is a failed publish. */
 export const TOKEN_EXPIRY_WARNING_DAYS = 7;
+
+/**
+ * One incoming comment, normalised out of a webhook batch.
+ *
+ * Declared here, in the module that produces it, so `src/publishing/` can
+ * consume the queue without `src/instagram/` ever having to import back — the
+ * dependency runs one way (engine doc §4: this module is the only code that
+ * talks to Meta, and it does not know what the rest of the app does with what
+ * it hears).
+ *
+ * Every id is a `string`: Instagram ids exceed `Number.MAX_SAFE_INTEGER`
+ * (`docs/e2-state.md`).
+ */
+export interface InstagramCommentEvent {
+  /** The account the media belongs to — `entry.id` in the payload. */
+  igUserId: string;
+  igCommentId: string;
+  igMediaId: string;
+  text: string;
+  /** IGSID of the commenter. Absent on malformed or partial payloads. */
+  commenterId?: string;
+  commenterUsername?: string;
+  /** Epoch ms. The private-reply window is measured from here, not from now. */
+  commentAtMs: number;
+}

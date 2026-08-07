@@ -14,6 +14,7 @@ import { TourModule } from './tour/tour.module';
 import { CryptoModule } from './libs/crypto/crypto.module';
 import { postgresModuleFactory } from './libs/orm/orm.provider.base';
 import { NotificationModule } from './notification/notification.module';
+import { PublishingModule } from './publishing/publishing.module';
 import { RolesModule } from './roles/roles.module';
 import { S3StorageModule } from './storage/s3-storage.module';
 
@@ -55,6 +56,7 @@ import { S3StorageModule } from './storage/s3-storage.module';
     AgencyModule,
     TourModule,
     InstagramModule,
+    PublishingModule,
   ],
 })
 export class AppModule {}

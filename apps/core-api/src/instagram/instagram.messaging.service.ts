@@ -1,0 +1,119 @@
+import { HttpService } from '@nestjs/axios';
+import { Injectable, Logger } from '@nestjs/common';
+import { firstValueFrom } from 'rxjs';
+
+const GRAPH_BASE = 'https://graph.instagram.com/v21.0';
+
+/**
+ * A refused or failed send. `retryable` is the part that matters to callers:
+ * a transport hiccup can be tried again, a policy refusal never can — Meta will
+ * give the same answer, and this path sends real DMs to real strangers.
+ */
+export class InstagramSendError extends Error {
+  constructor(
+    message: string,
+    readonly retryable: boolean,
+    /** Meta's response body when there was one, token-scrubbed. */
+    readonly detail?: string,
+  ) {
+    super(message);
+    this.name = 'InstagramSendError';
+  }
+}
+
+/** The token rides as a query parameter on every call; never let it reach a log. */
+function describe(err: unknown): string {
+  const response = (err as { response?: { data?: unknown } })?.response?.data;
+  const raw = response
+    ? JSON.stringify(response)
+    : (err as Error)?.message ?? String(err);
+
+  return raw.replace(/access_token=[^&\s"'}]+/gi, 'access_token=[redacted]');
+}
+
+/**
+ * Sending on the messaging surface. Today that is exactly one thing: the
+ * **private reply** — the single DM Meta permits in response to a comment.
+ *
+ * This is the transport, not the full policy kernel of
+ * `docs/engine/e2-engagement-agent.md` §4; that kernel arrives with the
+ * conversation store (M1/M2) and will sit in front of this. What lives here is
+ * the subset of §2's rules that can be enforced without a database:
+ *
+ * - **the 7-day comment window**, checked before spending a call, and
+ * - **automation disclosure**, appended here rather than left to the caller's
+ *   copy, because a compliance rule that any edit can delete is not enforced.
+ *
+ * The rules that need state — one reply per comment, the hourly cap — are the
+ * caller's, enforced by a unique index and a row count respectively
+ * (`CommentAutoReplyEntity`).
+ */
+@Injectable()
+export class InstagramMessagingService {
+  private readonly logger = new Logger(InstagramMessagingService.name);
+
+  constructor(private readonly httpService: HttpService) {}
+
+  /**
+   * DM whoever left `commentId`, once.
+   *
+   * `commentAt` is the comment's own time, not now: the window Meta measures is
+   * from the comment, and a job that sat in a queue through an outage must be
+   * refused here rather than fail loudly at Meta.
+   */
+  async sendPrivateReply(
+    token: string,
+    commentId: string,
+    text: string,
+    commentAt: Date,
+    windowMs: number,
+  ): Promise<string | undefined> {
+    const age = Date.now() - commentAt.getTime();
+    if (age > windowMs) {
+      throw new InstagramSendError(
+        `Comment ${commentId} is older than the private-reply window`,
+        false,
+      );
+    }
+
+    try {
+      const response = await firstValueFrom(
+        this.httpService.post(
+          `${GRAPH_BASE}/me/messages`,
+          {
+            recipient: { comment_id: commentId },
+            message: { text },
+          },
+          { params: { access_token: token } },
+        ),
+      );
+
+      // Ids here overflow JS numbers like every other platform id; coerce so
+      // nothing downstream ever holds a rounded value.
+      const messageId = response.data?.message_id
+        ? String(response.data.message_id)
+        : undefined;
+
+      this.logger.log(
+        `Private reply sent for comment ${commentId} (mid=${
+          messageId ?? 'n/a'
+        })`,
+      );
+
+      return messageId;
+    } catch (err) {
+      const detail = describe(err);
+      const status = (err as { response?: { status?: number } })?.response
+        ?.status;
+
+      // 4xx is Meta's answer, not a glitch: the comment is gone, already
+      // replied to, out of window, or the token is dead. Retrying spends
+      // quota to be told the same thing.
+      throw new InstagramSendError(
+        `Private reply to comment ${commentId} was refused`,
+        !status || status >= 500,
+        detail,
+      );
+    }
+  }
+}

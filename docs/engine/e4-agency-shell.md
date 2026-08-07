@@ -112,6 +112,19 @@ ceremony, so (2) is never bundled into (1).
   updates; re-linking is an admin action.
 - **Deleting a linked website is refused (409)** — tours have been ingested under that
   consent record. Withdrawing consent (the real stop button) always works regardless.
+- **The crawler side links an existing channel; it never creates consent.** The "add
+  target" wizard has two modes. *آژانس ثبت‌شده* attaches a new target to a self-registered
+  agency by `PATCH`ing their **existing** website channel — their `optIn` is a record to
+  read, never one the crawler may write on their behalf; an agency without consent is
+  listed but disabled, because only they can grant it (from their own panel). *آژانس
+  آزمایشی* keeps the old create-everything path (E1-9 dogfooding), honest only because the
+  agency being consented for is one we just created. Consent is re-checked at submit, not
+  just at render — it can be withdrawn while the modal sits open.
+- **Being linked is not the same as having been read.** The panel reports `lastCrawledAt`
+  and a tour count separately from `linked`, and the `linked` copy deliberately stops short
+  of claiming tours are being read. A card that conflates the two is something the agency
+  discovers as a bug days later. (`listChannels` populates `crawlTarget` for this — without
+  it `lastCrawledAt` reads `undefined` forever and the card silently lies.)
 - **URLs are normalized and contained at the boundary**
   (`src/agency/agency.website-url.ts`): scheme defaulted, host lowercased,
   query/fragment/trailing-slash dropped. Refused: non-http(s) schemes, embedded
@@ -157,9 +170,10 @@ agencies review, tours, crawler, users, AI chat/tasks) / **حساب** (profile, 
   - `agency-channel.entity.ts`: `optIn`/`consentAt`/`crawlTarget`, `review` (JSON, Tier-0).
   - `agency.website-url.ts` — `normalizeWebsiteUrl` + `IsWebsiteUrl` validator.
   - `agency.service.ts` — self-service: `findByOwner`/`createForOwner`/`updateForOwner`/
-    `recordInstagramChannel`/`setWebsiteChannel`/`clearWebsiteChannel`; admin: `listForReview`
-    (3 queries, not N+1; `created_at, id` order so ties don't reshuffle the queue),
-    `findInstagramAccount`, `changeStatus` (validates before mutating).
+    `recordInstagramChannel`/`setWebsiteChannel`/`clearWebsiteChannel`/`countChannelTours`;
+    admin: `listForReview` (3 queries, not N+1; `created_at, id` order so ties don't
+    reshuffle the queue), `findInstagramAccount`, `changeStatus` (validates before mutating).
+    `listChannels` populates `crawlTarget`.
   - `agency.me.controller.ts` — `/agencies/me` (+ `/website`), agency-scoped.
   - `agency.controller.ts` — `/agencies` admin CRUD + channels + `GET ?status=` +
     `PATCH :id/status`.
@@ -199,6 +213,9 @@ shared shell.
 - `agencies/` review modal orders the way the question is actually answered: who are they
   → what did they give us → what did we decide last time → what now. Opens on the pending
   filter by default.
+- `crawler/crawler.component.add-target-modal.tsx` — two-mode wizard (§2.4). `linkBlocker()`
+  in `crawler.types.ts` is the single place that decides whether an agency can be attached
+  to, so the picker's disabled state and the submit-time re-check can't disagree.
 
 ## 6. Deferred, in pick-up order
 
@@ -207,13 +224,12 @@ shared shell.
 | Token refresh job (repeatable BullMQ, refresh before 60d) | Panel surfaces expiry honestly; reconnect works | With M5's publish queue |
 | Deauthorize + data-deletion callbacks | No conversation records exist yet to delete | E2-M1, alongside the conversation store |
 | Publish path on the stored token | M5 owns publishing; token + `getAccessToken()` are ready | E2-M5, first thing |
-| E1 linkage from the crawler dashboard | Already possible via `PATCH /agencies/channels/:id` — a wizard convenience, not a gap | When a founding agency's site gets a recipe |
 | Team members / invites | One owner is right at 3–5 founding agencies | Phase 1, when an agency asks |
 | E4-4 my-tours (agency-scoped), E4-5 leads report | Separate backlog items | After the planner ships |
 | Tier-1 scorecard | "Waived at start" in `agency-site-standards.md`; no repair loop yet to feed it | With M5's repair loop |
 | Showing the agency its Tier-0 result | A failure is "a lead, not a dead end" (standards doc) — wording is a sales decision | When someone actually fails Tier-0 |
-| Notifying an agency of activation | No event to fire on; 3–5 agencies is a phone call | Phase 1, with more agencies |
-| Crawl health / tour count on the website card | Nothing crawls a self-registered site yet | Once E1 linkage produces a first real crawl |
+| Notifying an agency of activation, or of their first successful crawl | No event to fire on; 3–5 agencies is a phone call | Phase 1, with more agencies |
+| Crawl *health* on the website card (failures, staleness) | Last-crawl time + tour count answer the agency's actual question; a failing crawl is an operator problem, and `lastError` is our internal detail | If agencies start asking why a count stopped moving |
 | Auto-creating a `CrawlTarget` on submit | Recipe authoring stays a dev task; a recipeless target is noise | Probably never — revisit only if M4 lands |
 | Editing `notes` from the review modal | Read-only there; generic `PATCH /agencies/:id` already edits it | If the queue becomes where notes get written |
 | Separate signup screen | OTP login + the checklist already *is* onboarding | Probably never — only with real drop-off data |
@@ -227,6 +243,13 @@ all five website-consent transitions, URL rejection (localhost/private IPs/bad s
 delete-guard on a linked website, the review queue's filter + projection, status-change
 validation (reason required, `pending` not a target, Tier-0 needs a website, invalid
 requests leave state untouched), and admin/non-admin isolation on every admin route.
+
+The E1 seam end to end: an agency signs up with a site + consent → the crawler wizard lists
+it as linkable (one without consent listed but blocked, and every agency without a site
+blocked) → a target is created and linked to their **existing** channel → the agency's own
+card flips to `linked`, and after a crawl reports its time and tour count. The
+`lastCrawledAt` path was checked against a *simulated completed crawl*, because
+linked-but-never-run and a broken `populate` look identical from the outside.
 
 **Not verified, and only a human can:** the live Instagram token exchange — needs a real
 authorize on a real Instagram account.

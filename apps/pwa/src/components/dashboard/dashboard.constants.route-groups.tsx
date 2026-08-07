@@ -1,6 +1,6 @@
 'use client';
 
-import { IconBrandInstagram, IconBuildingCommunity, IconBuildingStore, IconDashboard, IconMessageDots, IconNotification, IconPlaneDeparture, IconRobot, IconSpider, IconUser, IconUsers, IconWorldWww } from "@tabler/icons-react";
+import { IconBrandInstagram, IconBuildingCommunity, IconBuildingStore, IconCalendarPlus, IconDashboard, IconMessageDots, IconNotification, IconPlaneDeparture, IconRobot, IconSpider, IconUser, IconUsers, IconWorldWww } from "@tabler/icons-react";
 import { Role } from "../auth/auth.constants.roles";
 
 export interface RouteItem {
@@ -58,6 +58,12 @@ export const RouteItems = {
     roles: false as const,
     icon: <IconWorldWww className="size-5" />
   },
+  planner: {
+    href: "/dashboard/planner",
+    label: "تقویم انتشار",
+    roles: false as const,
+    icon: <IconCalendarPlus className="size-5" />
+  },
   agencies: {
     href: "/dashboard/agencies",
     label: "بررسی آژانس‌ها",
@@ -104,6 +110,7 @@ export const routeGroups: RouteGroup[] = [
       RouteItems.dashboard,
       RouteItems.agency,
       RouteItems.instagram,
+      RouteItems.planner,
       RouteItems.website,
     ]
   },

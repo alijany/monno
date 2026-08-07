@@ -5,6 +5,7 @@ import {
 import {
   deleteFetcher,
   fetcher,
+  patchFetcher,
   postFetcher,
   putFetcher,
 } from '@/libs/api/api.util.fetcher';
@@ -22,6 +23,7 @@ import {
   CrawlSchedule,
   CrawlTarget,
   CreateJobDto,
+  LinkableAgency,
   MetricsSnapshot,
   PilotAgency,
   PilotAgencyChannel,
@@ -72,6 +74,25 @@ export function addAgencyChannel(
   return postFetcher<CreateAgencyChannelDto, PilotAgencyChannel>(
     `/agencies/${agencyId}/channels`,
     { arg: dto },
+  );
+}
+
+/** Agencies that signed themselves up, for attaching a target to a real one. */
+export function useLinkableAgencies() {
+  const swr = useSWR<{ items: LinkableAgency[] }>('/agencies', fetcher);
+  return useSwrHelper(swr);
+}
+
+/**
+ * Attach a target to an agency's **existing** website channel, rather than
+ * minting a new agency + channel. This is the only correct path for a
+ * self-registered agency: their `optIn` is a consent record we must read, never
+ * one the crawler side may create on their behalf.
+ */
+export function linkChannelToTarget(channelId: number, crawlTargetId: number) {
+  return patchFetcher<{ crawlTargetId: number }, PilotAgencyChannel>(
+    `/agencies/channels/${channelId}`,
+    { arg: { crawlTargetId } },
   );
 }
 

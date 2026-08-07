@@ -13,6 +13,7 @@ import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { NormalizeNumbersPipe } from 'src/libs/utils/pipe.normalizeNumbers';
 import { UserEntity } from 'src/user/user.entity';
+import { AgencyChannelType } from './agency.constants';
 import { AgencyEntity } from './agency.entity';
 import { AgencyService } from './agency.service';
 import {
@@ -104,9 +105,15 @@ export class AgencyMeController {
 
   /** Every response carries the agency's channel-derived state, so one key refreshes it all. */
   private async present(agency: AgencyEntity): Promise<MyAgencyResponse> {
+    const channels = await this.agencyService.listChannels(agency.id);
+    const website = channels.find(
+      (channel) => channel.type === AgencyChannelType.WEBSITE,
+    );
+
     return toMyAgencyResponse(
       agency,
-      await this.agencyService.listChannels(agency.id),
+      channels,
+      website ? await this.agencyService.countChannelTours(website.id) : 0,
     );
   }
 }

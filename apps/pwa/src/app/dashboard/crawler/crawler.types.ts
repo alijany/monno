@@ -204,6 +204,43 @@ export interface PilotAgency {
   status: string;
 }
 
+/**
+ * An agency as the linking wizard sees it — the subset of the admin projection
+ * (`AgencyReviewItem`) needed to decide whether a crawl target may attach to it.
+ */
+export interface LinkableAgency {
+  id: number;
+  name: string;
+  status: string;
+  website?: {
+    /** Channel id — the thing a crawl target is attached to. */
+    id: number;
+    url: string;
+    crawlConsent: boolean;
+    linked: boolean;
+  };
+}
+
+/**
+ * Why an agency can't be attached to right now. Consent is the one that must
+ * never be worked around: the agency grants it in their own panel (E4-8), and
+ * ingesting without it is the product's hard rule (`TourSink` refuses).
+ */
+export type LinkBlocker = 'no-website' | 'no-consent' | 'already-linked';
+
+export function linkBlocker(agency: LinkableAgency): LinkBlocker | null {
+  if (!agency.website) return 'no-website';
+  if (!agency.website.crawlConsent) return 'no-consent';
+  if (agency.website.linked) return 'already-linked';
+  return null;
+}
+
+export const linkBlockerText: Record<LinkBlocker, string> = {
+  'no-website': 'وب‌سایتی معرفی نکرده',
+  'no-consent': 'اجازهٔ خزش نداده',
+  'already-linked': 'قبلاً متصل شده',
+};
+
 export interface CreateAgencyChannelDto {
   type: 'website';
   address: string;

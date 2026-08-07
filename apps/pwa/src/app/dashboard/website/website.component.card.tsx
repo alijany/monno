@@ -5,8 +5,11 @@ import { Button, Input, ToggleSwitch } from '@/ui/atoms';
 import { ConfirmModal } from '@/ui/molecules/confirm-modal';
 import {
   IconAlertTriangle,
+  IconClockPlay,
   IconInfoCircle,
   IconPencil,
+  IconPlaneDeparture,
+  IconRefresh,
   IconTrash,
   IconWorldWww,
 } from '@tabler/icons-react';
@@ -164,6 +167,8 @@ export function WebsiteCard({
           {meta.body}
         </p>
 
+        {website.linked && <CrawlState website={website} />}
+
         {/* The consent switch is the agency's stop button, so it stays one tap away. */}
         <div className="mt-4 flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3.5">
           <div className="min-w-0 grow">
@@ -198,6 +203,39 @@ export function WebsiteCard({
         confirmButtonText="حذف وب‌سایت"
       />
     </>
+  );
+}
+
+/**
+ * What being connected has actually produced. Split from the status line
+ * because "wired up" and "has read your tours" are different facts, and a card
+ * that reports the first as if it were the second is the kind of thing an
+ * agency discovers as a bug days later.
+ */
+function CrawlState({ website }: { website: AgencyWebsite }) {
+  if (!website.lastCrawledAt) {
+    return (
+      <div className="mt-3 flex items-start gap-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+        <IconClockPlay className="mt-0.5 size-4 shrink-0 text-slate-400" />
+        <span className="leading-6">
+          هنوز خوانشی از سایت شما انجام نشده است. اولین خوانش به‌زودی انجام
+          می‌شود و نتیجه‌اش همین‌جا نمایش داده خواهد شد.
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl bg-emerald-50/60 px-4 py-3 text-sm text-slate-600">
+      <span className="inline-flex items-center gap-1.5">
+        <IconRefresh className="size-4 text-emerald-500" />
+        آخرین خوانش: {formatDate(website.lastCrawledAt)}
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <IconPlaneDeparture className="size-4 text-emerald-500" />
+        {website.tourCount.toLocaleString('fa-IR')} تور از این سایت ثبت شده
+      </span>
+    </div>
   );
 }
 

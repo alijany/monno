@@ -52,6 +52,8 @@ export class ChangeAgencyStatusDto {
 }
 
 export interface AgencyReviewWebsite {
+  /** Channel id — what the crawler dashboard PATCHes to attach a crawl target. */
+  id: number;
   url: string;
   crawlConsent: boolean;
   consentAt?: Date;
@@ -116,6 +118,7 @@ export function toAgencyReviewItem(
       : undefined,
     website: website
       ? {
+          id: website.id,
           url: website.address,
           crawlConsent: website.optIn,
           consentAt: website.consentAt,

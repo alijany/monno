@@ -8,6 +8,10 @@ export interface AgencyWebsite {
   consentAt?: string;
   /** Whether the site is wired into the tour engine yet. Consent alone doesn't list tours. */
   linked: boolean;
+  /** Absent while linked-but-never-run — being wired up produced nothing yet. */
+  lastCrawledAt?: string;
+  /** Tours ingested from this site so far. */
+  tourCount: number;
 }
 
 export interface MyAgency {

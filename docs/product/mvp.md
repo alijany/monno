@@ -25,11 +25,13 @@ The fastest path to revenue *and* to unblocking all inbound work is the same art
    path. App Dashboard → Settings → Basic → Verification → Business portfolio →
    Security Center with company documents.
 2. **Minimum reviewable product:**
-   - **E2-M5 post planner v1** with real UI (connect account → compose from tour →
-     schedule → publish → permalink), built shaped as the review screencast.
-   - **E7 public pages** on veravoy.com: privacy policy, data-deletion
+   - ✅ **E2-M5 post planner v1** with real UI (connect account → compose → schedule →
+     publish → permalink), built shaped as the review screencast — **built 2026-08-07**
+     (`engine/e2-engagement-agent.md` §8.1). Open: one real publish end to end, which is
+     a deployment step, not a build one.
+   - ✅ **E7 public pages** on veravoy.com: privacy policy, data-deletion
      instructions/callback, terms, product landing, minimal agency dashboard shell
-     (none exist today).
+     (done 2026-08-04).
 3. **Stage-1 App Review** (content-publish + basic scopes) → **app published** →
    production webhooks start flowing to our own accounts.
 4. **E2-M1…M4** (connector/store, operator console + policy kernel, answer engine, lead
@@ -63,7 +65,7 @@ Two pillars, one connector; architecture and milestones in
 | E2-3 | Qualification flow: destination, dates, pax, budget, phone | P0 | Lead counts as qualified only with all five |
 | E2-4 | HITL console: AI draft → operator approve/edit/send | P0 | ≤30s per message for the operator; no unapproved sends in MVP |
 | E2-5 | Mandatory handoff triggers (visa, refunds, negotiation, anger) | P0 | Auto-detect, stop, notify operator |
-| E2-9 | Post planner: calendar, scheduled publish of free-form **or** tour-linked posts (compose-from-tour optional, carries the media→tour mapping) | P0 | A planned post publishes on schedule; a comment under a tour-linked post resolves tier-1 tour context |
+| E2-9 | ✅ **v1 built 2026-08-07** — Post planner: Jalali calendar, scheduled publish of free-form posts, media→tour mapping recorded (tour picker deferred) | P0 | A planned post publishes on schedule ⏳ *code done, one real publish still to run*; tier-1 comment resolution needs M1 |
 | E2-10 | Publishing insights + leads-per-post | P1 | Real metrics for ≥10 published posts |
 | E2-6 | ~~Telegram automation~~ | 🅿 | Descoped 2026-07-17; conversation model stays channel-agnostic |
 | E2-7 | Autonomous Instagram sending | 🅿 | Post-MVP, gated on HITL stability |
@@ -96,7 +98,10 @@ the gate on public listing — exists only as an admin REST call, so a self-regi
 agency cannot reach the crawler at all. A website stays **optional**: the Instagram half
 of the product works without one, and the fallback for an agency with no crawlable site
 is manual tour entry (E1-6), **not** building them a site — E9/E7-3 stay parked (§5).
-E4-9 gates onboarding real founding agencies; neither item blocks E2-M5.
+E4-9 gates onboarding real founding agencies; neither item blocks E2-M5. **The full chain
+Agency → website channel → CrawlTarget now connects end to end** (2026-08-06): the crawler
+dashboard attaches a target to a self-registered agency's channel, reading the consent the
+agency granted rather than manufacturing it.
 
 **E4-8 landed 2026-08-06** (`e4-agency-shell.md` §2.4) — built before E4-9 because E4-9's
 review queue has nothing in it until E4-8 fills it. Crawl consent is a separate act from
@@ -179,7 +184,7 @@ app. Requests outside this list go to the parking lot, not the sprint.
 |---|---|---|
 | Publish mechanics under the Instagram-Login dashboard (does one approved permission flip the app to published?) | Tech — confirm at stage-1 submission | For stage-1 timing |
 | Do `comments` webhooks deliver at our access level once published? | Tech — testable only post-publish | For E2-M1 comment surface |
-| Can Meta's media fetcher reach our self-hosted RustFS, or do publish assets need external storage? | Tech — first question E2-M5 settles | For E2-M5 |
+| Can Meta's media fetcher reach our self-hosted RustFS, or do publish assets need external storage? | **Deployment** — reassigned 2026-08-07 (founder): S3 URLs and Meta access are production-environment concerns. M5 ships the path plus a typed `media_unreachable` failure; swapping to a reachable bucket is configuration | For the stage-1 screencast |
 | Written qualified-lead definition agreed with agencies | Business — presales meetings | For paid billing |
 | Free-quota threshold + overage pricing | Product — after phase-0b meter data | No |
 | Operator capacity (concurrent conversations per operator) | Ops — observable in phase 0b | No |
@@ -188,6 +193,7 @@ app. Requests outside this list go to the parking lot, not the sprint.
 
 Existing from E1: `Agency`, `AgencyChannel` (opt-in/consent), `CrawlTarget`,
 `ExtractionRecipe`, `SiteSample`, `Tour`, `TourVariant`, `AiUsage`.
-New for E2/E3: `InstagramAccount` (encrypted token), `Conversation`, `Message`,
-`AgentDraft`, `ScheduledPost`, `PublishedMedia`, `Lead` (+ usage-meter rows).
+New for E2/E3: `InstagramAccount` ✅ (encrypted token), `ScheduledPost` ✅,
+`PublishedMedia` ✅ (all three built), `Conversation`, `Message`, `AgentDraft`, `Lead`
+(+ usage-meter rows).
 Parked with their epics: `AdOrder`, `Page`, `ServicePlan`, `Invoice`, `DisputeCase`.

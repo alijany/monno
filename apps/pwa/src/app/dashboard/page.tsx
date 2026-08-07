@@ -228,54 +228,54 @@ function WebsiteStatusCard({ website }: { website?: AgencyWebsite }) {
 }
 
 /**
- * What this door leads to. The planner (E2-M5) and the inbox (E2-M2) are not
- * built yet, and saying so plainly beats a dead link or a fake screen.
+ * What this door leads to. The planner is live since E2-M5; the inbox (E2-M2)
+ * is still blocked on Meta publishing the app, and saying so plainly beats a
+ * dead link or a fake screen.
  */
 function NextUpCard({ ready }: { ready: boolean }) {
-  const items = [
-    {
-      icon: <IconCalendarPlus className="size-5" />,
-      title: 'زمان‌بندی و انتشار پست',
-      description:
-        'تقویم محتوا، نگارش پست (آزاد یا از روی تور) و انتشار خودکار در زمان مقرر.',
-    },
-    {
-      icon: <IconMessageDots className="size-5" />,
-      title: 'پاسخ به دایرکت و کامنت',
-      description:
-        'صندوق یکپارچهٔ پیام‌ها با پیش‌نویس هوشمند، پس از تأیید نهایی متا.',
-    },
-  ];
-
   return (
     <section className="rounded-3xl border border-slate-200/70 bg-white p-5 shadow-sm lg:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-bold text-slate-900">قدم بعدی</h2>
-        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">
-          به‌زودی
-        </span>
-      </div>
+      <h2 className="font-bold text-slate-900">قدم بعدی</h2>
       <p className="mt-1 text-sm text-slate-600">
         {ready
-          ? 'حساب شما آماده است. این ابزارها به‌زودی در همین پنل فعال می‌شوند.'
+          ? 'حساب شما آماده است — می‌توانید اولین پست خود را زمان‌بندی کنید.'
           : 'پس از تکمیل گام‌های بالا، این ابزارها در دسترس شما خواهد بود.'}
       </p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        {items.map((item) => (
-          <div
-            key={item.title}
-            className="rounded-2xl border border-slate-100 p-4"
-          >
+        <div className="rounded-2xl border border-slate-100 p-4">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-slate-50 text-slate-400">
+            <IconCalendarPlus className="size-5" />
+          </span>
+          <p className="mt-3 font-semibold text-slate-800">
+            زمان‌بندی و انتشار پست
+          </p>
+          <p className="mt-1 text-xs leading-6 text-slate-500">
+            تقویم محتوا، نگارش پست و انتشار خودکار در زمان مقرر.
+          </p>
+          <Link href="/dashboard/planner" className="mt-3 inline-block">
+            <Button size="sm" variant={ready ? 'primary' : 'outline'}>
+              {ready ? 'ساختن اولین پست' : 'دیدن تقویم'}
+            </Button>
+          </Link>
+        </div>
+
+        <div className="rounded-2xl border border-slate-100 p-4">
+          <div className="flex items-start justify-between gap-2">
             <span className="flex size-10 items-center justify-center rounded-xl bg-slate-50 text-slate-400">
-              {item.icon}
+              <IconMessageDots className="size-5" />
             </span>
-            <p className="mt-3 font-semibold text-slate-800">{item.title}</p>
-            <p className="mt-1 text-xs leading-6 text-slate-500">
-              {item.description}
-            </p>
+            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">
+              به‌زودی
+            </span>
           </div>
-        ))}
+          <p className="mt-3 font-semibold text-slate-800">
+            پاسخ به دایرکت و کامنت
+          </p>
+          <p className="mt-1 text-xs leading-6 text-slate-500">
+            صندوق یکپارچهٔ پیام‌ها با پیش‌نویس هوشمند، پس از تأیید نهایی متا.
+          </p>
+        </div>
       </div>
     </section>
   );

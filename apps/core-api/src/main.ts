@@ -3,7 +3,11 @@ import { AppModule } from './app.module';
 import { VersioningType } from '@nestjs/common';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  // `rawBody` is what makes Instagram's webhook signature checkable: the SHA-256
+  // is over the exact bytes Meta sent, and a re-serialised parsed body is not
+  // those bytes. Without it the receiver would have to trust anything posted at
+  // its public URL — and that receiver can now cause DMs to be sent.
+  const app = await NestFactory.create(AppModule, { rawBody: true });
 
   // Configure API versioning
   app.enableVersioning({

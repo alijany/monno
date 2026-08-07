@@ -11,6 +11,7 @@ import { CrawlTargetEntity } from 'src/crawler/targets/crawl-target.entity';
 import { InstagramAccountEntity } from 'src/instagram/instagram-account.entity';
 import { InstagramAccountStatus } from 'src/instagram/instagram.constants';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
+import { TourEntity } from 'src/tour/tour.entity';
 import { UserEntity } from 'src/user/user.entity';
 import { AgencyChannelEntity } from './agency-channel.entity';
 import { AgencyChannelType, AgencyStatus } from './agency.constants';
@@ -40,6 +41,9 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
      */
     @InjectRepository(InstagramAccountEntity)
     private readonly instagramAccountRepository: EntityRepository<InstagramAccountEntity>,
+    /** Read-only, for the website card's tour count. Registered, not imported. */
+    @InjectRepository(TourEntity)
+    private readonly tourRepository: EntityRepository<TourEntity>,
   ) {
     super(repository);
   }
@@ -348,8 +352,19 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
   listChannels(agencyId: number) {
     return this.channelRepository.find(
       { agency: agencyId },
-      { orderBy: { created_at: 'ASC' } },
+      // `crawlTarget` populated so the panel can read `lastCrawledAt` — being
+      // linked and having actually been read are different things to an agency.
+      { orderBy: { created_at: 'ASC' }, populate: ['crawlTarget'] },
     );
+  }
+
+  /**
+   * Tours ingested from one channel. The agency's website card reports it
+   * because "is my site connected?" is not the question they're asking — "are
+   * my tours in there?" is.
+   */
+  countChannelTours(channelId: number): Promise<number> {
+    return this.tourRepository.count({ sourceChannel: channelId });
   }
 
   async addChannel(

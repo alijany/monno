@@ -29,14 +29,24 @@ all P0, in this order (founder sequencing, 2026-08-04):
    and activate/suspend that **requires** a reason and records who decided and when.
    Tier-0 is recorded as evidence against the website channel and is never a gate — an
    agency with no site activates normally. **Founding-agency onboarding is unblocked.**
-   Deferred: the crawler-dashboard linkage (E1 seam, already possible via API), Tier-1
-   scorecard, agency-facing Tier-0 feedback.
+   ✅ **E1 seam closed 2026-08-06** (§2.4): the crawler's "add target" wizard attaches a
+   target to a self-registered agency's existing website channel — reading their consent,
+   never creating it — and the agency sees last-crawl time and tour count on their own
+   website page. Deferred: Tier-1 scorecard, agency-facing Tier-0 feedback.
    Deferred within E4-1: token refresh job, deauthorize/data-deletion callbacks, team
    members, E4-4/E4-5.
-3. **E2-M5 post planner v1** — calendar → compose (free-form or from-tour) → schedule →
-   publish → permalink. The active E2 milestone; unblocked today. Detail: `e2-state.md`;
-   spec: `engine/e2-engagement-agent.md` §8 (free-form posts are first-class,
-   tour-linking optional — product note 2026-08-04).
+3. **E2-M5 post planner v1** — calendar → compose → schedule → publish → permalink.
+   ✅ **First slice done 2026-08-07** (`engine/e2-engagement-agent.md` §8.1): compose an
+   image + caption, pick a slot on a Jalali calendar in Tehran time, and the post
+   publishes itself on the agency's own connected account with the permalink read back
+   into the panel. The schedule lives in Postgres rather than as Bull delayed jobs, and
+   the claim on a due post is an atomic conditional UPDATE — this API variant **cannot
+   delete media**, so publishing exactly once is a correctness requirement, not an
+   optimisation. The unaudited M0 spike publish route is deleted.
+   Deferred: tour picker + compose-from-tour (needs an agency-scoped tour endpoint),
+   AI caption drafting (needs M3's numeric guard), carousel/reel/story, insights.
+   ⏳ **Still open:** one real publish end to end — a deployment step (asset URLs Meta
+   can fetch, an account we accept permanent posts on), not a build one.
 
 Together these form the screencast submitted for Meta's stage-1 App Review, which
 publishes the app and unblocks all inbound work — E2-M1…M4 are hard-blocked until then
@@ -75,7 +85,7 @@ one of the above, note it and keep building the product around it.
 | `product/mvp.md` | **Scope + backlog** (single source of truth), phases, risks, open questions | EN |
 | `e1-state.md` / `e2-state.md` | Living status per epic: what's done, what's next, gotchas | EN |
 | `engine/e1-extraction-engine.md` | Website-extraction architecture (recipe DSL, executor, validation) | EN |
-| `engine/e2-engagement-agent.md` | Instagram suite architecture (connector, policy kernel, planner, console) + Meta platform ground truth | EN |
+| `engine/e2-engagement-agent.md` | Instagram suite architecture (connector, policy kernel, planner incl. §8.1 post-planner build record, console) + Meta platform ground truth | EN |
 | `engine/e4-agency-shell.md` | Agency panel shell: agency ownership, Instagram connection (OAuth + token storage), dashboard front door, App Review login path | EN |
 | `engine/e7-public-site.md` | Public site architecture: the two landings (`/`, `/for-agencies`), B2C tour listing + public read API, compliance pages | EN |
 | `engine/tour-variants-and-pricing.md` | Tour/variant (SKU) data-model design record | EN |

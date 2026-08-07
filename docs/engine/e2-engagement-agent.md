@@ -254,14 +254,223 @@ Three tiers, in order, recorded on the conversation:
   way as replies (numeric guard included — a caption is also a claim in the agency's
   name), editable in the console → attach media (agency upload; sharp → JPEG derivative
   → storage at a Meta-reachable URL).
-- **Schedule:** calendar UI; `publish-post` BullMQ delayed job per post.
-- **Publish:** at fire time — `content_publishing_limit` check → create container → poll
+- **Schedule:** calendar UI; a `publish-post` job per post (see §8.1 — the schedule
+  itself lives in Postgres, not in the queue).
+- **Publish:** at fire time — quota check → create container → poll
   `status_code` → `media_publish` → store `igMediaId`, create `PublishedMediaEntity`
   with the tour link. Failures → status `failed` + operator notification with the typed
   error; no silent retries past the scheduled slot without operator consent.
 - **Feedback (M6/E2-10):** insights snapshots per published media (views, reach,
   interactions) + leads-per-post via the attribution chain — "which tour content
   produces leads" becomes a report, closing the planner→agent→lead loop.
+
+### 8.1 v1 as built (E2-M5, landed 2026-08-07)
+
+Slice shipped: **a free-form single-image post that publishes itself on schedule.**
+Compose (image + caption) → pick a slot on a Jalali calendar → the post goes out at
+that time on the agency's own connected account → the permalink comes back into the
+panel. Backend `apps/core-api/src/publishing/`, panel `apps/pwa/src/app/dashboard/planner/`.
+
+**Decisions of record — don't re-litigate:**
+
+1. **Postgres is the schedule; the queue only executes.** The obvious build is one Bull
+   delayed job per post, and it was rejected: a post planned three weeks out would live
+   in Redis for three weeks, and any flush, eviction or migration drops it *silently* —
+   the worst failure a scheduling product can have. `ScheduledPostEntity.scheduledAt` is
+   the truth; `PublishingDispatcher` ticks every minute (`@Cron`, the pattern
+   `CrawlScheduleService` already uses), claims what is due, and hands it to the
+   `publish-post` queue. Minute granularity is right for a content calendar, and a
+   restart costs at most one tick. It also removes any dependence on Redis holding
+   long-lived state — relevant given the cache-layer gotcha in `docs/e2-state.md`.
+2. **The claim is an atomic conditional UPDATE, and it is the safety property.**
+   `scheduled → publishing` is `nativeUpdate` guarded on `status = 'scheduled'`; a worker
+   acts only on a row where it saw exactly one row affected. Two API replicas can tick in
+   the same second and only one wins. This carries real weight because **this API variant
+   has no delete-media endpoint** — a double publish is permanent, public, and removable
+   only by hand in the Instagram app.
+3. **Nothing past `media_publish` is ever retried automatically.** Bull jobs run with
+   `attempts: 1`. A worker that dies mid-attempt leaves a claim behind; the dispatcher
+   reaps claims older than 10 minutes into `failed` with reason `interrupted` and copy
+   telling the agency to *check Instagram before re-arming*, because the outcome is
+   genuinely unknown. An honest "unknown" beats a confident wrong answer in either
+   direction. Re-arming is always a human act (`POST /publishing/posts/:id/retry`).
+4. **A post is bound to the account it was composed against.** `ScheduledPostEntity.account`
+   is set at schedule time, not resolved at fire time. If the agency connects a *different*
+   Instagram account, the post fails loudly rather than publishing to an account its
+   author never chose. Reconnecting the *same* account replaces the token on the same row,
+   so the ordinary case is unaffected.
+5. **The quota guard counts our own rows.** `content_publishing_limit` lags (it read `0`
+   right after a confirmed publish), so the real guard is `published` rows for that
+   account in the trailing 24h against the 100 cap; Meta's number is display-only.
+6. **The M0 spike publish route is deleted.** `InstagramPublishService` now takes a token
+   as a parameter and has no controller; the only way to publish is through the planner,
+   which owns scheduling, the once-only claim and the audit trail. An unaudited publish
+   route posting from a config token is a permanent post on a real account with nothing
+   to undo it. It also closes E4-1's "publish path on the stored token" item.
+7. **Failures are typed, and the panel answers "what do I do now".** `PublishFailureReason`
+   (`no_connection`, `token_invalid`, `quota_exceeded`, `media_unreachable`,
+   `container_failed`, `publish_rejected`, `interrupted`, `unknown`) each map to one
+   sentence and one action; Meta's raw response is stored verbatim — **token-scrubbed** —
+   and shown as collapsible technical detail, never in place of an answer. The agency
+   owner is also notified.
+8. **`PublishedMediaEntity` is written on every successful publish, tour or not.** It is
+   the resolver's tier-1 table (§7). Free-form posts write a row with a null tour, because
+   the resolver still needs to know the media is ours and whose account it is on. The
+   nullable `tour` FK exists on both entities **from day one**, so adding the tour picker
+   is additive and needs no backfill.
+9. **Times are composed in Tehran and stored UTC**, and rendered in Tehran rather than
+   browser-local: an agency means "۹ شب به وقت تهران", and a post going out at 9pm in
+   another zone is the wrong post. The calendar is Jalali (`date-fns-jalali` + `@date-fns/tz`,
+   both already dependencies) because that is the month agencies plan in.
+10. **The calendar is the date picker.** Composing starts by clicking the day you want.
+
+**Deferred, in suggested order:**
+
+1. **Tour picker + compose-from-tour** — needs an agency-scoped tour endpoint (`/tours` is
+   admin-only; E4-4 unbuilt). Everything else is in place: the FK, the mapping row, and
+   ownership validation on `tourId` already exist.
+2. **AI caption drafting on tour-linked composes** — depends on the numeric-claim guard
+   (E2-2/M3). Shipping grounded captions without it would put an unverified price in the
+   agency's own voice, which is exactly what §3's first invariant forbids.
+3. **Carousel / reel / story** — different container shapes and poll semantics.
+4. **`sharp` transcode** — v1 accepts JPEG/PNG and validates instead of converting, so no
+   native dependency was added. Add it when a real upload is refused by Meta.
+5. **Week view, drag-to-reschedule** — polish on a proven surface.
+6. **Backfill of existing account media** — useful once hand-mapping old posts to tours
+   matters, i.e. alongside item 1.
+7. **Insights snapshots / leads-per-post** — E2-M6 / E2-10 (P1); `insights` + `insightsAt`
+   columns are already on `PublishedMediaEntity`.
+8. **Token refresh job** — already-deferred E4-1 item. v1 degrades loudly instead of
+   pretending to cover it: the compose modal warns when a slot falls past
+   `tokenExpiresAt`, and a dead token at fire time is a `token_invalid` failure, never a
+   retry loop.
+
+### 8.2 Comment → DM auto-reply (E2-M5.1, landed 2026-08-07)
+
+> **Founder ask, 2026-08-07:** on a planned post, set a fixed word — "اطلاعات", "info" —
+> that a commenter can leave, and have the tour information go to them as a DM. This is
+> the first surface where the two pillars actually touch: Pillar B publishes the post,
+> Pillar A answers what lands under it.
+
+**Slice shipped:** compose a post → arm it with a keyword and the DM that answers it →
+after publish, anyone commenting that word is privately replied to, exactly once → the
+panel reports how many people were answered, and the rule stays editable while the post
+is live.
+
+Backend: `apps/core-api/src/publishing/comment-auto-reply.{entity,service,processor}.ts`,
+plus `src/instagram/instagram.messaging.service.ts` and a rebuilt webhook receiver.
+Panel: `planner.component.auto-reply-fields.tsx`, used by both planner modals.
+
+**What already existed, and what this had to build.** The planner (§8.1) already had
+compose → schedule → publish → `igMediaId`, and `PublishedMediaEntity` already answered
+"what is this media about?". Missing was everything inbound: the webhook receiver was M0's
+log-only surface with **no signature check and no parsing**, there was no send path on the
+messaging surface at all, and nothing anywhere had a per-comment identity to be idempotent
+against. So this slice is roughly one-third rule storage and two-thirds making a public
+endpoint trustworthy enough to act on.
+
+**Journeys, ranked by what a first-time agency needs.** The product is new to its users
+and the ask is "comment a word, get a DM" — so the ranking follows how far each journey is
+from that sentence being true:
+
+1. **Arm a post while composing** (P0) — the toggle lives in the compose modal, after the
+   slot, because the agency writes the post first and only then decides what happens under
+   it. Off by default: a post that DMs strangers must be an explicit act.
+2. **See what it did** (P0) — the post modal reports how many people were answered, and
+   the calendar badges armed posts. Without this the feature is invisible and therefore
+   untrusted, and it is also the artifact a stage-2 reviewer looks at.
+3. **The machine path** (P0) — comment → one DM, once, ever. Not a user journey but the
+   product; 1 and 2 are decoration without it.
+4. **Edit or silence it after publish** (P1) — nearly free once the rule lives on our side,
+   and it prevents the trapped state where a live post keeps sending a message with a typo
+   in it and the only exit is deleting the post from Instagram by hand.
+
+1–3 are one indivisible journey: any two of them without the third is not a feature. 4 was
+included because the alternative is a state the agency cannot get out of. Everything below
+in *Deferred* was ranked out because it needs a dependency this slice does not have (a tour
+picker, the numeric guard, a conversation store) or adds a permission surface for
+presentation only.
+
+**Decisions of record — don't re-litigate:**
+
+1. **The rule is the agency's own words, and that is what makes auto-sending safe.**
+   This is the only path in E2 that sends without a human approving first, and it does
+   not contradict the strictly-HITL rule in §6/E2-4: the DM is a canned message the
+   agency typed, so nothing here can state a price the data does not support (§3,
+   invariant 1). **AI-drafted DMs on this path stay forbidden until the numeric-claim
+   guard (M3) exists** — the moment the text is generated, this becomes autonomous
+   sending in the agency's name and belongs behind the console.
+2. **The webhook receiver now verifies `X-Hub-Signature-256`, and fails closed.** It
+   stopped being a log tap the moment a payload could make us DM a stranger: unsigned,
+   our public URL is a "send a message from any connected agency's account" API for
+   anyone who finds it. A missing header, a missing `INSTAGRAM_APP_SECRET`, or a body we
+   could not capture raw are all 403s. This required `rawBody: true` in `main.ts` — the
+   HMAC is over the exact bytes Meta sent, and a re-serialised parsed body is not those
+   bytes.
+3. **A unique index on `igCommentId` is how "exactly one private reply per comment" is
+   enforced.** `CommentAutoReplyEntity` is written **before** the send, so the insert
+   itself is the claim — the same shape as the publish claim (§8.1, decision 2) and for
+   the same reason. Check-then-send would leave a window, and Meta retries failed
+   deliveries for **36 hours**, so duplicate deliveries are a certainty rather than a
+   risk. Bull's `jobId: comment:<id>` takes the common case off the table first; the
+   index catches the rest.
+4. **Matching is forgiving, because Persian makes exact matching a bug.** `اطلاعات` and
+   `اطلاعـات` differ by an invisible kashida; Arabic ي/ك and Persian ی/ک render nearly
+   identically and come from different keyboards; three scripts have digits. The
+   normaliser folds all of that, plus case and whitespace, and the match is *contains*,
+   not equals — so "قیمت؟" triggers a rule armed with "قیمت". The panel says so, because
+   it changes how the agency writes their caption.
+5. **The disclosure is appended by the send path, not stored on the post.** Meta requires
+   automation disclosure at the start of a conversation (§2), and a private reply *is*
+   that start. A compliance rule enforced by editable copy is one careless edit away from
+   being gone — same argument as the numeric guard being code and not prompt.
+6. **The rule outlives the post's editability.** Caption and slot lock at publish;
+   the auto-reply stays editable for the post's whole life, because comments keep
+   arriving for days and a typo in the DM — or a rule that should stop — must be fixable
+   without deleting anything. `updateForAgency` splits the two lifetimes, and an
+   auto-reply edit never re-arms a published post into the publish queue.
+7. **The reply count is counted, never denormalised.** One grouped query per calendar
+   window instead of a counter column that can drift out of agreement with the rows it
+   claims to count.
+8. **The 7-day window and the 750/hour cap are both enforced before spending a call.**
+   The window is checked against the *comment's* time, not now, so a job that sat in a
+   queue through an outage is refused here rather than at Meta. The hourly cap counts our
+   own `sent` rows — Meta's counters lag, exactly as they do for the publish quota (§8.1,
+   decision 5). Capacity is checked *before* claiming, so a comment refused for capacity
+   leaves no row and a later delivery can still answer it.
+9. **We do not store the comment text.** A row exists only for a comment we acted on, and
+   it holds the commenter's handle (public under the post) and what we sent — not a copy
+   of what a stranger wrote. A non-matching comment leaves no trace, and costs no
+   idempotency either: a retry simply fails to match again.
+10. **`attempts: 1`, like the publish path.** A DM cannot be unsent. A failed claim keeps
+    its row rather than freeing the comment for another go, because Meta may have accepted
+    the send before failing to tell us.
+
+**⚠️ Built but unproven against Meta.** Comment webhooks do not flow until the app is
+published (§2), and `instagram_business_manage_messages` / `_manage_comments` are
+**stage-2** review permissions. This feature therefore ships *armed*, not *demonstrated*:
+it is the use case stage 2 is submitted on, and the stage-2 screencast is the first time
+it can run for real. What **was** verified locally, by replaying signed payloads against
+the running API (2026-08-07): a tampered signature is rejected 403; unknown media, a
+non-matching comment and the agency's own comment each do nothing; a match on
+`سلام، اطلاعـات؟` against a rule armed with `اطلاعات` claims the comment and reaches
+Meta's send endpoint (refused there only by the dev token being invalid); and a replay of
+that same comment is skipped as already answered. The chain is proven end to end except
+for Meta's own acceptance.
+
+**Deferred, in suggested order:**
+
+1. **Drafting the DM from linked tour data** — the founder's "tour info sent as a
+   message" in its fullest form. Needs the tour picker (§8.1 deferred item 1, blocked on
+   E4-4's agency-scoped tour endpoint) and, for any generated wording, M3's numeric
+   guard. The seam is in place: the post already carries a nullable tour FK.
+2. **A public comment reply** ("پاسخ در دایرکت 📩") alongside the DM — a second
+   permission surface and a second rate limit, for presentation only.
+3. **Several keywords per post**, and per-keyword messages.
+4. **A replies inbox** — who was answered, and when. Today the count is on the post; the
+   rows are there for the screen when M1's conversation store gives it a home.
+5. **Follow-up when they reply** — a commenter answering the DM opens a 24h window, which
+   is an ordinary conversation and therefore M1/M2's, not this path's.
 
 ## 9. Operator console (pwa domains)
 
@@ -274,9 +483,14 @@ routes in `dashboard.constants.route-groups.tsx`):
   progress chips (5 fields), tour-context card with resolver-tier badge, **window
   countdown** (visible because out-of-window sends are refused by the kernel), one-shot
   warning on private replies. This screen is also the App-Review "custom inbox" demo.
-- **`src/app/dashboard/planner/`** — month/week calendar of `ScheduledPost`s, compose
-  modal (tour picker → caption draft → media → schedule), status coloring, failure
-  surfacing, per-post metrics (M6).
+- **`src/app/dashboard/planner/`** ✅ **v1 built 2026-08-07** — Jalali month calendar of
+  `ScheduledPost`s in Tehran time, compose modal (image → caption → slot, or publish
+  now), status coloring, a failed-posts banner, and a post detail that links to the live
+  Instagram permalink or explains the failure and offers a retry. **M5.1 added** the
+  comment auto-reply editor (`planner.component.auto-reply-fields.tsx`, shared by both
+  modals so arming and later fixing a rule cannot drift apart), an armed-post badge on
+  the calendar, and the answered count on a published post — §8.2. Tour picker, caption
+  draft and per-post metrics (M6) are deferred — §8.1.
 
 ## 10. Boilerplate adjustments needed
 
@@ -287,9 +501,15 @@ routes in `dashboard.constants.route-groups.tsx`):
   `INSTAGRAM_WEBHOOK_VERIFY_TOKEN`, `TOKEN_ENCRYPTION_KEY` (+ `.env.example` entries).
 - **Dev webhook ingress:** public HTTPS tunnel (e.g. cloudflared) documented in the
   devcontainer setup; webhooks don't reach localhost.
-- **`sharp`** dependency for JPEG transcode.
-- **Storage:** a publish-assets location Meta's fetcher can reach (verify our RustFS's
-  external reachability at M5; else a reachable bucket for publish assets only).
+- ~~**`sharp`** dependency for JPEG transcode~~ — **not added at M5.** v1 accepts JPEG/PNG
+  and validates rather than converting, so no native dependency entered the image. Add it
+  when a real upload is actually refused by Meta.
+- **Storage:** a publish-assets location Meta's fetcher can reach. **M5 does not settle
+  this** — founder ruling 2026-08-07: S3 URLs and Meta access are a **production
+  environment** concern, not a code one. `PublishAssetService` returns whatever public URL
+  `S3StorageService` produces, so pointing publish assets at a reachable bucket is
+  configuration. If Meta cannot fetch it, the planner reports `media_unreachable` with
+  Meta's own words rather than guessing.
 
 ## 11. MVP work plan (ordered, each step shippable)
 
@@ -300,7 +520,7 @@ routes in `dashboard.constants.route-groups.tsx`):
 | E2-M2 | Operator console v1 — manual mode + policy kernel | send service (window / tag / private-reply-once / disclosure / rate cap), inbox UI, manual replies | operators run our pages from the console; out-of-window send provably refused; human baseline handling-time recorded |
 | E2-M3 | Answer engine (HITL drafts) | grounding, numeric-claim guard, qualification tracking, handoff triggers, `agent_draft` usage metering | phase-0 exit gate instrumentable: ≥60% approve-without-edit, zero numeric-guard breaches sent, leads/week countable |
 | E2-M4 | Lead seam to E3 | minimal `LeadEntity`, source-attribution chain, E3-5 counter | qualified conversation → lead row with full chain (message→conversation→media→tour→agency) ≤5 min |
-| E2-M5 | Post planner v1 | scheduled publish pipeline, calendar + compose-from-tour, media→tour mapping | a planned tour post publishes on schedule on our page; a comment under it drafts from exactly that tour (tier-1 context) |
+| E2-M5 | Post planner v1 ✅ **first slice 2026-08-07** | scheduled publish pipeline, calendar + compose, media→tour mapping (§8.1) | a planned post publishes on schedule on our page; **outstanding:** the live publish itself, and the tier-1 comment half, which needs M1 |
 | E2-M6 | Insights + planner analytics (P1) | insights snapshots, per-post performance + leads-per-post | real metrics visible for ≥10 published posts |
 
 Backlog mapping: M1→E2-1, M2→E2-4/E2-5(enforcement), M3→E2-2/E2-3/E2-5, M4→E3-1/E3-5,
@@ -328,8 +548,10 @@ M5→E2-9 (proposed), M6→E2-10 (proposed).
   accounts; if M0 confirms, phase 0 falls back to polling comments (fine at own-page
   scale under BUC limits).
 - **Media reachability for publishing** — Meta must fetch assets from our storage;
-  self-hosted RustFS may be unreachable from Meta's fetchers. Verified at M5; fallback
-  is a reachable bucket for publish assets.
+  self-hosted RustFS may be unreachable from Meta's fetchers. **Reassigned 2026-08-07
+  (founder): this is a production/deployment question, not a build one.** M5 ships the
+  code path and a typed `media_unreachable` failure carrying Meta's own error; the
+  fallback remains a reachable bucket for publish assets, applied as configuration.
 - **Token lifecycle** — revocation (password change, deauthorize) must degrade loudly:
   account status `revoked`, operator notification, reconnect flow. A dead token
   discovered at send time is too late.

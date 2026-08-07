@@ -86,6 +86,14 @@ export interface MyAgencyWebsite {
    * reported rather than implied.
    */
   linked: boolean;
+  /**
+   * When the crawler last read the site. Undefined while linked-but-never-run:
+   * being wired up is not the same as having produced anything, and the panel
+   * must not claim otherwise.
+   */
+  lastCrawledAt?: Date;
+  /** Tours ingested from this channel so far — the agency's real question. */
+  tourCount: number;
 }
 
 /**
@@ -108,6 +116,7 @@ export interface MyAgencyResponse {
 export function toMyAgencyResponse(
   agency: AgencyEntity,
   channels: AgencyChannelEntity[] = [],
+  websiteTourCount = 0,
 ): MyAgencyResponse {
   const website = channels.find(
     (channel) => channel.type === AgencyChannelType.WEBSITE,
@@ -128,6 +137,8 @@ export function toMyAgencyResponse(
           crawlConsent: website.optIn,
           consentAt: website.consentAt,
           linked: !!website.crawlTarget,
+          lastCrawledAt: website.crawlTarget?.lastCrawledAt,
+          tourCount: websiteTourCount,
         }
       : undefined,
     createdAt: agency.created_at,

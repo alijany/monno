@@ -1,0 +1,263 @@
+'use client';
+
+import { cn } from '@/libs/style/style.util.helpers';
+import { Button } from '@/ui/atoms';
+import {
+  IconChevronLeft,
+  IconChevronRight,
+  IconMessage2Share,
+  IconPlus,
+} from '@tabler/icons-react';
+import { format, isSameDay, isSameMonth, startOfDay } from 'date-fns-jalali';
+import { useMemo } from 'react';
+import {
+  dayKey,
+  fa,
+  formatTehranTime,
+  monthGrid,
+  postStatusMeta,
+  ScheduledPost,
+  shiftMonth,
+  tehran,
+  tehranNow,
+  WEEKDAY_LABELS,
+} from './planner.types';
+
+/** Beyond this a cell would grow taller than its neighbours and break the grid. */
+const CHIPS_PER_DAY = 3;
+
+/**
+ * The month view — the planner's main surface.
+ *
+ * Jalali and Tehran-anchored rather than a Gregorian grid with Persian
+ * numerals: the agencies using this think in Jalali months, and "۱۹ مرداد" is
+ * where they expect to find the post they planned. It doubles as the date
+ * picker — composing starts by clicking the day you want, which is how a
+ * calendar is supposed to be used.
+ */
+export function PlannerCalendar({
+  posts,
+  viewMonth,
+  onChangeMonth,
+  onPickDay,
+  onOpenPost,
+  canCompose,
+}: {
+  posts: ScheduledPost[];
+  viewMonth: Date;
+  onChangeMonth: (next: Date) => void;
+  onPickDay: (day: Date) => void;
+  onOpenPost: (post: ScheduledPost) => void;
+  canCompose: boolean;
+}) {
+  const days = useMemo(() => monthGrid(viewMonth), [viewMonth]);
+
+  /** Posts bucketed by Tehran day, each bucket ordered by the hour it goes out. */
+  const byDay = useMemo(() => {
+    const buckets = new Map<string, ScheduledPost[]>();
+
+    for (const post of posts) {
+      const key = dayKey(post.scheduledAt);
+      const bucket = buckets.get(key);
+      if (bucket) bucket.push(post);
+      else buckets.set(key, [post]);
+    }
+
+    for (const bucket of buckets.values()) {
+      bucket.sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+    }
+
+    return buckets;
+  }, [posts]);
+
+  const today = startOfDay(tehranNow());
+
+  return (
+    <section className="overflow-hidden rounded-3xl border border-slate-200/70 bg-white shadow-sm">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4">
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="ماه قبل"
+            onClick={() => onChangeMonth(shiftMonth(viewMonth, -1))}
+          >
+            <IconChevronRight className="size-5" />
+          </Button>
+          <h2 className="min-w-32 text-center font-bold text-slate-900">
+            {format(tehran(viewMonth), 'MMMM yyyy')}
+          </h2>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label="ماه بعد"
+            onClick={() => onChangeMonth(shiftMonth(viewMonth, 1))}
+          >
+            <IconChevronLeft className="size-5" />
+          </Button>
+        </div>
+
+        <Button
+          variant="outline"
+          size="sm"
+          className="border-slate-200 text-slate-600 hover:bg-slate-50"
+          onClick={() => onChangeMonth(tehranNow())}
+        >
+          این ماه
+        </Button>
+      </header>
+
+      <div className="grid grid-cols-7 border-b border-slate-100 bg-slate-50/60 text-center text-xs font-semibold text-slate-500">
+        {WEEKDAY_LABELS.map((label) => (
+          <div key={label} className="py-2">
+            {label}
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-7">
+        {days.map((day) => {
+          const key = dayKey(day);
+          const dayPosts = byDay.get(key) ?? [];
+          const inMonth = isSameMonth(day, tehran(viewMonth));
+          const isToday = isSameDay(day, today);
+          const isPast = startOfDay(day) < today;
+
+          return (
+            <DayCell
+              key={key}
+              day={day}
+              posts={dayPosts}
+              inMonth={inMonth}
+              isToday={isToday}
+              isPast={isPast}
+              canCompose={canCompose && !isPast}
+              onPickDay={onPickDay}
+              onOpenPost={onOpenPost}
+            />
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function DayCell({
+  day,
+  posts,
+  inMonth,
+  isToday,
+  isPast,
+  canCompose,
+  onPickDay,
+  onOpenPost,
+}: {
+  day: Date;
+  posts: ScheduledPost[];
+  inMonth: boolean;
+  isToday: boolean;
+  isPast: boolean;
+  canCompose: boolean;
+  onPickDay: (day: Date) => void;
+  onOpenPost: (post: ScheduledPost) => void;
+}) {
+  const visible = posts.slice(0, CHIPS_PER_DAY);
+  const hidden = posts.length - visible.length;
+
+  return (
+    <div
+      className={cn(
+        'group relative min-h-24 border-b border-l border-slate-100 p-1.5 last:border-l-0 lg:min-h-32 lg:p-2',
+        !inMonth && 'bg-slate-50/50',
+        isPast && inMonth && 'bg-slate-50/30',
+      )}
+    >
+      <div className="flex items-center justify-between">
+        <span
+          className={cn(
+            'flex size-6 items-center justify-center rounded-full text-xs',
+            isToday
+              ? 'bg-primary font-bold text-white'
+              : inMonth
+                ? 'text-slate-600'
+                : 'text-slate-300',
+          )}
+        >
+          {format(day, 'd')}
+        </span>
+
+        {/*
+          Compose lives on the day, not in a modal date field: the calendar is
+          the date picker. Hidden on past days — a slot that has already gone by
+          cannot be scheduled, and offering it would only produce an error.
+
+          Always visible on touch, hover-revealed on desktop: there is no hover
+          on a phone, so an `opacity-0 group-hover` affordance would simply not
+          exist for half the users.
+        */}
+        {canCompose && (
+          <button
+            type="button"
+            onClick={() => onPickDay(day)}
+            aria-label={`افزودن پست در ${format(day, 'd MMMM')}`}
+            className="flex size-6 items-center justify-center rounded-full text-slate-300 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
+          >
+            <IconPlus className="size-4" />
+          </button>
+        )}
+      </div>
+
+      <div className="mt-1 space-y-1">
+        {visible.map((post) => (
+          <PostChip key={post.id} post={post} onOpen={onOpenPost} />
+        ))}
+
+        {hidden > 0 && (
+          <p className="px-1 text-[10px] text-slate-400">
+            {fa(hidden)} پست دیگر
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PostChip({
+  post,
+  onOpen,
+}: {
+  post: ScheduledPost;
+  onOpen: (post: ScheduledPost) => void;
+}) {
+  const meta = postStatusMeta[post.status];
+
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(post)}
+      title={post.caption || meta.label}
+      className={cn(
+        'flex w-full items-center gap-1 rounded-lg px-1.5 py-1 text-right text-[10px] leading-4 transition hover:brightness-95 lg:text-[11px]',
+        meta.chip,
+      )}
+    >
+      <span className="shrink-0 font-medium tabular-nums" dir="ltr">
+        {formatTehranTime(post.scheduledAt)}
+      </span>
+      <span className="truncate opacity-90">
+        {post.caption?.trim() || 'بدون متن'}
+      </span>
+
+      {/*
+        An armed post answers strangers on its own, so the calendar says which
+        ones do — otherwise the only way to know is to open every post.
+      */}
+      {post.autoReplyEnabled && (
+        <IconMessage2Share
+          className="size-3 shrink-0 opacity-70"
+          aria-label="پاسخ خودکار به کامنت‌ها"
+        />
+      )}
+    </button>
+  );
+}

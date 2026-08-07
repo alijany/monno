@@ -1,39 +1,55 @@
 import { HttpModule } from '@nestjs/axios';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
+import { BullModule } from '@nestjs/bull';
 import { Module } from '@nestjs/common';
 import { AgencyModule } from 'src/agency/agency.module';
+import { COMMENT_REPLY_QUEUE } from 'src/publishing/publishing.constants';
 import { InstagramAccountEntity } from './instagram-account.entity';
 import { InstagramAccountController } from './instagram.account.controller';
 import { InstagramAccountService } from './instagram.account.service';
 import { InstagramWebhookController } from './instagram.controller';
 import { InstagramOAuthController } from './instagram.oauth.controller';
+import { InstagramMessagingService } from './instagram.messaging.service';
 import { InstagramOAuthService } from './instagram.oauth.service';
-import { InstagramPublishController } from './instagram.publish.controller';
 import { InstagramPublishService } from './instagram.publish.service';
 
 /**
  * The only code that talks to Meta (docs/engine/e2-engagement-agent.md §4).
- * Today: the agency's account connection (E4-1) plus the M0 webhook receiver
- * and publish spike. M5 adds the planner's publish path on top of the stored
- * per-agency token.
+ * Today: the agency's account connection (E4-1), the M0 webhook receiver, and
+ * the publish transport.
+ *
+ * `InstagramPublishService` is exported without a controller of its own: since
+ * E2-M5 the only way to publish is through the planner (`src/publishing/`),
+ * which owns scheduling, the once-only claim and the audit trail. The M0 spike
+ * route that posted straight from a config token is gone — an unaudited publish
+ * path is a permanent post on a real account with no delete endpoint to undo it.
+ *
+ * The webhook receiver only *produces* onto `instagram-comment`; who acts on a
+ * comment is `src/publishing/`'s business. Importing the queue name rather than
+ * the module keeps the dependency one-way and the module graph acyclic.
  */
 @Module({
   imports: [
     HttpModule,
     AgencyModule,
+    BullModule.registerQueue({ name: COMMENT_REPLY_QUEUE }),
     MikroOrmModule.forFeature([InstagramAccountEntity]),
   ],
   controllers: [
     InstagramWebhookController,
     InstagramOAuthController,
     InstagramAccountController,
-    InstagramPublishController,
   ],
   providers: [
     InstagramPublishService,
+    InstagramMessagingService,
     InstagramOAuthService,
     InstagramAccountService,
   ],
-  exports: [InstagramAccountService],
+  exports: [
+    InstagramAccountService,
+    InstagramPublishService,
+    InstagramMessagingService,
+  ],
 })
 export class InstagramModule {}

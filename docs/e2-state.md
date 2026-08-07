@@ -101,13 +101,15 @@ in this dashboard; and the Instagram App ID does not resolve on `graph.facebook.
 
 | File | What | Verified |
 |---|---|---|
-| `instagram.controller.ts` | Webhook `GET` verify challenge + `POST` log-only receive | GET ✅, dashboard Test POST ✅, real events ✖ (blocked above) |
+| `instagram.controller.ts` | Webhook `GET` verify challenge + `POST` receive. **Rewritten at M5.1:** signature-verified (fails closed), `comments` changes parsed and enqueued onto `instagram-comment`; everything else still log-only until M1 | GET ✅, signed replay ✅ (403 on tamper), real events ✖ (blocked above) |
+| `instagram.messaging.service.ts` | Private-reply transport (`POST /me/messages` with `recipient.comment_id`) + the two policy rules checkable without a database: the 7-day comment window and the automation disclosure | reaches Meta ✅, accepted ✖ (stage-2 permission) |
 | `instagram.oauth.controller.ts` | Business login: `GET .../oauth/connect` → authorize screen (five scopes from engine doc §2); `GET .../oauth/callback` → code → short-lived → long-lived token + `/me` identity | ✅ end-to-end |
 | `instagram.publish.service.ts` | Two-step publish: `POST /me/media` container → poll `status_code` to `FINISHED` (2s × 15) → `POST /me/media_publish`; permalink read-back; `content_publishing_limit` | ✅ end-to-end |
-| `instagram.publish.controller.ts` + `dtos/publish-image.dto.ts` | `POST /api/v1/instagram/publish/image` `{imageUrl, caption?}`, `GET .../publish/limit` | ✅ |
+| ~~`instagram.publish.controller.ts` + `dtos/publish-image.dto.ts`~~ | **Deleted at M5 (2026-08-07).** The spike route published from a config token with no audit trail and nothing to undo it. Publishing is now only reachable through the planner | — |
 
-Both spike surfaces are **unguarded and single-account, reading the tester token straight
-from config — M1/M5 replace them; don't build product on them.**
+`instagram.publish.service.ts` now takes the token as a **parameter** (M5) and has no
+controller of its own. The webhook receiver stopped being the M0 log tap at M5.1: it now
+authenticates every delivery, because a payload can make us send a DM.
 
 **Evidence:** OAuth connected `edisnow20` (`igUserId=17841444116876098`, app-scoped
 `id=28319154404364131`, `account_type=BUSINESS`), ~60-day token stored as
@@ -165,25 +167,80 @@ a **Cloudflare Tunnel** as a compose service (`.devcontainer/docker-compose.yml`
       never a gate — an agency with no site activates normally (§9.2's decoupling).
       **Founding-agency onboarding is unblocked**, and with it the "real tours before
       launch" gate in `engine/e7-public-site.md` §2.
+      ✅ **E1 seam closed 2026-08-06** (§2.4) — the crawler's "add target" wizard can
+      attach a target to a self-registered agency's existing website channel. It **reads**
+      their consent and never creates it: no consent ⇒ listed but not selectable, because
+      only the agency can grant it. The agency then sees last-crawl time and tour count on
+      `/dashboard/website`, stated separately from "linked" so the panel never claims a
+      read that hasn't happened.
       Still open in E4-1: token refresh job, deauthorize/data-deletion callbacks, team
-      members, E4-4/E4-5. Still open in the E1 seam: attaching a crawl target from the
-      crawler dashboard (works via `PATCH /agencies/channels/:id` today).
-   3. **M5 post planner v1** with a real UI (compose free-form or from-tour →
-      schedule → publish → permalink), built *shaped as the stage-1 review screencast*.
-      Free-form posts are first-class; tour-linking is optional and is what carries the
-      media→tour mapping (engine doc §8 product note, 2026-08-04). First open question
-      it must settle: whether Meta's media fetcher can reach our self-hosted RustFS
-      (today's test used an external URL) — engine doc §2 already flags this.
-3. **Scaffold M1 against fixtures** — the webhook payload shape is known, so
+      members, E4-4/E4-5.
+   3. **M5 post planner v1** with a real UI, built *shaped as the stage-1 review
+      screencast*. Free-form posts are first-class; tour-linking is optional and is what
+      carries the media→tour mapping (engine doc §8 product note, 2026-08-04).
+      ✅ **First slice done 2026-08-07** — compose an image + caption, pick a slot on a
+      Jalali calendar, and the post publishes itself at that time on the agency's own
+      connected account, with the permalink read back into the panel. Backend
+      `apps/core-api/src/publishing/`, panel `apps/pwa/src/app/dashboard/planner/`.
+      Design decisions, deferrals and their order: **engine doc §8.1**. The headline
+      ones: the **schedule lives in Postgres**, not as Bull delayed jobs (a post planned
+      three weeks out must survive a Redis flush); the `scheduled → publishing`
+      transition is an **atomic conditional UPDATE**, so two replicas can never both
+      publish a post this API cannot delete; and **nothing past `media_publish` is ever
+      retried automatically** — an interrupted attempt becomes a loud `interrupted`
+      failure telling the agency to check Instagram first. The M0 spike publish route is
+      **deleted**; publishing now happens only through the planner on the agency's stored
+      token, which closes E4-1's "publish path on the stored token" item.
+      Deferred: tour picker + compose-from-tour (needs an agency-scoped tour endpoint —
+      E4-4), AI caption drafting (needs M3's numeric guard), carousel/reel/story,
+      `sharp` transcode, week view, media backfill, insights.
+      ⚠️ **Not yet done: a real publish.** No post has been published through this
+      pipeline to a live account (founder ruling 2026-08-07: S3 URLs and Meta access are
+      production concerns, and no test against `edisnow20` was to be run). The stage-1
+      screencast still needs that run.
+   4. **M5.1 comment → DM auto-reply** ✅ **done 2026-08-07** (founder ask, same day) —
+      arm a planned post with a keyword ("اطلاعات") and the DM that answers it; after
+      publish, anyone commenting that word gets a private reply, **exactly once**, and
+      the panel reports how many were answered. Design record: **engine doc §8.2**.
+      The headline decisions: the webhook receiver now **verifies
+      `X-Hub-Signature-256` and fails closed** (unsigned, our public URL was a "DM anyone
+      from any connected account" API — this needed `rawBody: true` in `main.ts`); a
+      **unique index on `igCommentId`, written before the send**, is what enforces Meta's
+      one-private-reply-per-comment rule against 36h of guaranteed retry duplicates;
+      matching is **normalised and forgiving** because Persian ی/ي, ک/ك and the kashida
+      make exact matching a bug; the **automation disclosure is appended by the send
+      path**, not stored where an edit could remove it; and the rule stays **editable
+      after publish** while caption and slot lock.
+      **This is the stage-2 use case**, and it is *armed, not demonstrated* — see the
+      note below.
+3. ⚠️ **The auto-reply cannot be proven until the app is published, and that is expected.**
+   Comment webhooks do not flow to an unpublished app, and
+   `instagram_business_manage_messages` / `instagram_business_manage_comments` are
+   **stage-2** permissions. So M5.1 is built and armed but has never answered a real
+   comment. What *was* verified locally on 2026-08-07, by replaying signed payloads
+   against the running API: bad signature → 403; unknown media, non-matching text, and
+   the agency's own comment → nothing; a match on `سلام، اطلاعـات؟` against the keyword
+   `اطلاعات` → claimed and sent to Meta (refused only by the dev token being invalid);
+   replay of the same comment → skipped as already answered. Everything but Meta's
+   acceptance is proven. **The stage-2 screencast is the first real run** — and this
+   feature is what makes stage 2 submittable, since Meta will not approve messaging or
+   comments permissions without a use case reviewers can test.
+4. 👉 **Next (dev): scaffold M1 against fixtures** — the webhook payload shape is known, so
    `Conversation`/`Message` entities and idempotent ingestion can be built and tested by
    replaying captured/Test payloads, ready to switch on the moment the app is published.
    Keep the callback URL registered **and** the account subscription active
    (`subscribed_apps`) — a registered-but-unsubscribed webhook is a known review rejection.
-4. **Submit stage 1** (content publish + basic scopes, screencast from step 2) → app
+5. **Record the stage-1 screencast** — needs one real publish through the planner on an
+   account we accept permanent posts on, from an environment whose asset URLs Meta can
+   fetch. That run is the only part of the M5 gate still open, and it is deployment-shaped
+   rather than build-shaped (founder, 2026-08-07).
+6. **Submit stage 1** (content publish + basic scopes, screencast from step 5) → app
    published → production webhooks start flowing to our own accounts.
-5. **Post-publish:** verify real inbound (the deferred **in-window echo reply**, and
-   whether **`comments` webhooks** work at our access level), capture the flows, and
-   **submit stage 2**: messaging + comments permissions and the **Human Agent** feature.
+7. **Post-publish:** verify real inbound (the deferred **in-window echo reply**, and
+   whether **`comments` webhooks** work at our access level), then **run M5.1 for real**
+   — comment the keyword on a live post and confirm the DM lands. That run is both the
+   proof the auto-reply works and the **stage-2 screencast**: messaging + comments
+   permissions and the **Human Agent** feature, submitted on the auto-reply use case.
 
 ### Gotchas that will cost you time
 
@@ -210,8 +267,48 @@ a **Cloudflare Tunnel** as a compose service (`.devcontainer/docker-compose.yml`
   App ID/Secret in Settings → Basic. Using the latter fails `/oauth/authorize` with
   `Invalid platform app`. Correct value is in `.env` (`1014957861309444`).
 - **`content_publishing_limit` lags.** `quota_usage` still read `0` after a confirmed
-  publish, so it is **not** a usable real-time guard for the 100-posts/24h cap. M5 should
-  count our own publishes and treat the endpoint as advisory.
+  publish, so it is **not** a usable real-time guard for the 100-posts/24h cap. M5 counts
+  our own `published` rows in the trailing 24h and treats the endpoint as advisory.
+- **The planner's schedule is in Postgres, not in Bull.** If you go looking for delayed
+  jobs you will not find any: `PublishingDispatcher` ticks every minute and claims due
+  `ScheduledPostEntity` rows. Change `scheduledAt` and the schedule changes — there is no
+  job to chase. Enqueue failures release the claim rather than stranding the row.
+- **The webhook endpoint now rejects anything unsigned — including your curl.** Since
+  M5.1 it verifies `X-Hub-Signature-256` (HMAC-SHA256 of the **raw body** with
+  `INSTAGRAM_APP_SECRET`) and fails closed on a missing header, a missing secret, or a
+  missing raw body. To replay a payload by hand you must sign it; `main.ts` passes
+  `rawBody: true` for exactly this, so **don't remove that option** — a re-serialised
+  parsed body hashes differently and every delivery would 403. If Meta's dashboard "Test"
+  button ever stops working, check the signature first: this is the change that would
+  have broken it.
+- **One comment gets one DM, and the database is what guarantees it.** The unique index on
+  `comment_auto_reply_entity.ig_comment_id` is written *before* the send, so the insert is
+  the claim. Don't "optimise" it into a check-then-send: Meta retries deliveries for 36h,
+  so duplicates are guaranteed, and a DM cannot be unsent. A `failed` row deliberately
+  keeps its claim rather than freeing the comment to be tried again.
+- **Don't make the auto-reply keyword match exact.** Persian ی/ي and ک/ك are distinct
+  codepoints from different keyboards, the kashida is invisible, and digits exist in three
+  scripts — `normalizeForMatch()` in `comment-auto-reply.service.ts` folds all of it and
+  the match is *contains*. Tightening this would silently break triggers that look
+  identical on screen.
+- **Never add automatic retries to `publish-post`.** Jobs run with `attempts: 1` on
+  purpose. Past `media_publish` we cannot know whether a post exists, and this API variant
+  has no delete endpoint, so a retry is how you get two permanent posts. Interrupted
+  claims are reaped into a `failed`/`interrupted` state for a human to resolve.
+- **`nativeUpdate` skips MikroORM hooks.** The claim sets `updated_at` explicitly for
+  that reason — if you add columns with `onUpdate`, they will not fire on the claim path.
+- **`TZDate.toISOString()` is not UTC.** `@date-fns/tz` renders the *zone-local* wall
+  clock with an offset — `2026-07-18T00:00:00.000+03:30`, not `…T20:30:00.000Z`. Put that
+  in a query string and the `+` decodes to a space, so the API receives
+  `…000 03:30` and `@IsISO8601()` rejects it (`بازهٔ زمانی معتبر نیست` — hit for real on
+  2026-08-07). Two invisible traps stacked. The planner has `utcIso()` in
+  `planner.types.ts`; **never call `.toISOString()` on anything from the Tehran helpers**,
+  and build query strings with `URLSearchParams`.
+- **The shared `Calendar` molecule mis-lays-out months that begin on a Saturday.** Its
+  offset is `-(getDay() + 1)` with no `% 7`, so such a month starts a week early and the
+  top row is wasted. Cosmetic for a date picker, wrong for a planner grid — the planner's
+  own `monthGrid()` uses `-((getDay() + 1) % 7)`. Fix the molecule only with the screens
+  that use it in view.
 - **This variant cannot delete media.** No delete endpoint exists under Instagram Login
   (`instagram_manage_contents` is Facebook-Page-only), so test posts must be removed by hand
   from the IG app — the test post above is still live on `edisnow20` unless deleted. Think
@@ -244,7 +341,8 @@ negative ("nothing inbound until published") and needs a real test post-publish.
 | E2-M2 | ⛔ blocked on publish | Operator console v1, manual mode + policy kernel (send-path enforcement); Human Agent feature also needs review approval |
 | E2-M3 | ⛔ blocked on publish | Answer engine: HITL drafts, numeric-claim guard, qualification, handoff |
 | E2-M4 | — | Lead seam to E3 (attribution chain + E3-5 counter) |
-| E2-M5 | 👉 **next** | Post planner v1 — genuinely unblocked; publish path proven while unpublished. Build it shaped as the stage-1 App Review screencast (see staged-review decision) |
+| E2-M5 | ✅ first slice done 2026-08-07 | Post planner v1 — compose → schedule → automatic publish → permalink, on the agency's stored token. Design record: engine doc §8.1. Remaining before the stage-1 screencast: one real publish end to end |
+| E2-M5.1 | ✅ built 2026-08-07 / ⛔ unproven until publish | Comment → DM auto-reply: arm a post with a keyword, anyone commenting it gets one private reply. Signed webhook + unique-comment claim + forgiving Persian matching. Design record: engine doc §8.2. **This is the use case stage 2 is submitted on**; it cannot run until the app is published |
 | E2-M6 | — | Insights + planner analytics (P1) |
 
 ---

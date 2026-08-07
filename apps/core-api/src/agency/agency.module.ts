@@ -1,6 +1,7 @@
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
 import { InstagramAccountEntity } from 'src/instagram/instagram-account.entity';
+import { TourEntity } from 'src/tour/tour.entity';
 import { AgencyChannelEntity } from './agency-channel.entity';
 import { AgencyController } from './agency.controller';
 import { AgencyEntity } from './agency.entity';
@@ -13,14 +14,16 @@ import { AgencyService } from './agency.service';
  * panel epics (E4) grow it later.
  */
 @Module({
-  // InstagramAccountEntity is registered (not its module imported) so the review
-  // queue can read connection state without a cycle — InstagramModule already
-  // depends on this one.
+  // InstagramAccountEntity and TourEntity are registered (not their modules
+  // imported) so the review queue can read connection state and the website card
+  // its tour count — InstagramModule already depends on this one, and entity
+  // registration provides a repository without creating a module edge.
   imports: [
     MikroOrmModule.forFeature([
       AgencyEntity,
       AgencyChannelEntity,
       InstagramAccountEntity,
+      TourEntity,
     ]),
   ],
   providers: [AgencyService],
