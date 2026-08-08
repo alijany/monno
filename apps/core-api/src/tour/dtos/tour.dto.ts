@@ -1,6 +1,7 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
   IsDateString,
   IsEnum,
   IsInt,
@@ -11,6 +12,7 @@ import {
 } from 'class-validator';
 import {
   TourCapacityStatus,
+  TourLocationResolution,
   TourPriceBasis,
   TourSourceStatus,
 } from '../tour.constants';
@@ -58,6 +60,17 @@ class TourFieldsDto {
   @IsString()
   @IsOptional()
   destination?: string;
+
+  /**
+   * Explicit structured destination from the picker. When present it wins over
+   * {@link destination} — an operator choosing a city from a list is a stated
+   * fact, so it is stored as-is rather than round-tripped through text
+   * resolution (docs/engine/tour-destination-resolution.md §6).
+   */
+  @IsInt()
+  @Type(() => Number)
+  @IsOptional()
+  destinationCityId?: number;
 
   @IsString()
   @IsOptional()
@@ -180,6 +193,41 @@ export class ListToursQueryDto {
   @IsString()
   @IsOptional()
   destination?: string;
+
+  /** Structured filters; coexist with the free-text `destination` ILIKE. */
+  @IsInt()
+  @Type(() => Number)
+  @IsOptional()
+  destinationCityId?: number;
+
+  @IsInt()
+  @Type(() => Number)
+  @IsOptional()
+  destinationCountryId?: number;
+
+  @IsEnum(TourLocationResolution)
+  @IsOptional()
+  destinationResolution?: TourLocationResolution;
+
+  /**
+   * The review queue: tours whose destination text couldn't be turned into a
+   * place (ambiguous or unmatched). These are the ones a human has to look at
+   * — see docs/engine/tour-destination-resolution.md §3.
+   */
+  // `@Type(() => Boolean)` would turn the string "false" into `true`; parse it
+  // explicitly, same as notification.get.dto.ts does.
+  @Transform(({ value }) => {
+    if (typeof value === 'boolean') return value;
+    if (typeof value === 'string') {
+      const lower = value.toLowerCase();
+      if (lower === 'true' || lower === '1') return true;
+      if (lower === 'false' || lower === '0') return false;
+    }
+    return value;
+  })
+  @IsBoolean()
+  @IsOptional()
+  needsDestinationReview?: boolean;
 
   @IsInt()
   @Type(() => Number)

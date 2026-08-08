@@ -4,13 +4,22 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { AgencyEntity } from 'src/agency/agency.entity';
 import { AgencyChannelType } from 'src/agency/agency.constants';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
+import { CityEntity } from 'src/locations/city.entity';
+import {
+  LocationResolutionStatus,
+  LocationResolverService,
+} from 'src/locations/locations.resolver.service';
 import {
   CreateTourDto,
   ListToursQueryDto,
   TourVariantDto,
   UpdateTourDto,
 } from './dtos/tour.dto';
-import { TourCapacityStatus, TourPriceBasis } from './tour.constants';
+import {
+  TourCapacityStatus,
+  TourLocationResolution,
+  TourPriceBasis,
+} from './tour.constants';
 import { TourEntity } from './tour.entity';
 import { TourVariantEntity } from './tour-variant.entity';
 import {
@@ -21,6 +30,15 @@ import { applyTourPricing, computeVariantKey } from './tour.variant.helper';
 
 const DEFAULT_PAGE_SIZE = 50;
 
+const RESOLUTION_BY_STATUS: Record<
+  LocationResolutionStatus,
+  TourLocationResolution
+> = {
+  [LocationResolutionStatus.RESOLVED]: TourLocationResolution.RESOLVED,
+  [LocationResolutionStatus.AMBIGUOUS]: TourLocationResolution.AMBIGUOUS,
+  [LocationResolutionStatus.UNMATCHED]: TourLocationResolution.UNMATCHED,
+};
+
 @Injectable()
 export class TourService extends BaseRepositoryService<TourEntity> {
   constructor(
@@ -28,6 +46,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     protected repository: EntityRepository<TourEntity>,
     @InjectRepository(TourVariantEntity)
     private readonly variantRepository: EntityRepository<TourVariantEntity>,
+    private readonly locationResolver: LocationResolverService,
   ) {
     super(repository);
   }
@@ -35,7 +54,14 @@ export class TourService extends BaseRepositoryService<TourEntity> {
   async getByIdOrThrow(id: number): Promise<TourEntity> {
     const tour = await this.repository.findOne(
       { id },
-      { populate: ['agency', 'variants'] },
+      {
+        populate: [
+          'agency',
+          'variants',
+          'destinationCity',
+          'destinationCountry',
+        ],
+      },
     );
     if (!tour) {
       throw new NotFoundException(`Tour ${id} not found`);
@@ -51,8 +77,26 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     if (query.destination) {
       where.destination = { $ilike: `%${query.destination}%` };
     }
+    if (query.destinationCityId)
+      where.destinationCity = query.destinationCityId;
+    if (query.destinationCountryId) {
+      where.destinationCountry = query.destinationCountryId;
+    }
+    if (query.destinationResolution) {
+      where.destinationResolution = query.destinationResolution;
+    }
+    // The review queue — the two outcomes that produced no place and so need a
+    // human (docs/engine/tour-destination-resolution.md §3).
+    if (query.needsDestinationReview) {
+      where.destinationResolution = {
+        $in: [
+          TourLocationResolution.AMBIGUOUS,
+          TourLocationResolution.UNMATCHED,
+        ],
+      };
+    }
     const [items, total] = await this.repository.findAndCount(where, {
-      populate: ['agency', 'variants'],
+      populate: ['agency', 'variants', 'destinationCity', 'destinationCountry'],
       orderBy: { updated_at: 'DESC' },
       limit: query.limit ?? DEFAULT_PAGE_SIZE,
       offset: query.offset ?? 0,
@@ -66,6 +110,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     const mapped = this.mapDtoFields(fields);
     // Same tour-from-variants pricing rule as the crawl sink (M2.5).
     applyTourPricing(mapped, variants ?? []);
+    await this.applyDestination(mapped, fields);
     const tour = this.repository.create({
       agency: this.em.getReference(AgencyEntity, agencyId),
       channel: AgencyChannelType.MANUAL,
@@ -88,6 +133,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     const mapped = this.mapDtoFields(fields);
     // Same tour-from-variants pricing rule as manual create / the crawl sink.
     if (variants !== undefined) applyTourPricing(mapped, variants);
+    await this.applyDestination(mapped, fields);
     this.em.assign(tour, mapped);
     this.applyFingerprint(tour);
     if (variants !== undefined) this.replaceVariants(tour, variants);
@@ -131,6 +177,9 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     dto: Omit<UpdateTourDto, 'variants'>,
   ): Partial<TourEntity> {
     const { departureDate, returnDate, ...rest } = dto;
+    // `destinationCityId` is a DTO-only key — applyDestination turns it into
+    // the `destinationCity` relation, so it must not spread onto the entity.
+    delete rest.destinationCityId;
     const mapped: Partial<TourEntity> = { ...rest };
     if (departureDate !== undefined) {
       mapped.departureDate = new Date(departureDate);
@@ -139,6 +188,49 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       mapped.returnDate = new Date(returnDate);
     }
     return mapped;
+  }
+
+  /**
+   * Attach the structured destination for manual entry
+   * (docs/engine/tour-destination-resolution.md §6).
+   *
+   * An explicitly picked city wins outright — an operator choosing from the
+   * list has stated the fact, so there is nothing to infer. Free text still
+   * goes through the resolver, with the same never-guess semantics as a crawl.
+   */
+  private async applyDestination(
+    mapped: Partial<TourEntity>,
+    fields: Pick<UpdateTourDto, 'destination' | 'destinationCityId'>,
+  ): Promise<void> {
+    if (fields.destinationCityId !== undefined) {
+      const city = await this.em.findOne(CityEntity, {
+        id: fields.destinationCityId,
+      });
+      if (!city) {
+        throw new NotFoundException(
+          `City ${fields.destinationCityId} not found`,
+        );
+      }
+      mapped.destinationCity = city;
+      mapped.destinationCountry = city.country;
+      mapped.destinationResolution = TourLocationResolution.RESOLVED;
+      mapped.destinationResolutionCandidates = undefined;
+      return;
+    }
+
+    if (fields.destination === undefined) return;
+
+    const resolved = await this.locationResolver.resolve(fields.destination);
+    mapped.destinationCity =
+      resolved.status === LocationResolutionStatus.RESOLVED
+        ? resolved.city
+        : undefined;
+    mapped.destinationCountry =
+      resolved.status === LocationResolutionStatus.RESOLVED
+        ? resolved.country
+        : undefined;
+    mapped.destinationResolution = RESOLUTION_BY_STATUS[resolved.status];
+    mapped.destinationResolutionCandidates = resolved.candidates;
   }
 
   private applyFingerprint(tour: TourEntity): void {
@@ -180,6 +272,8 @@ export class TourService extends BaseRepositoryService<TourEntity> {
         sortOrder: index,
         fingerprint: computeVariantFingerprint({
           destination: tour.destination,
+          destinationCity: tour.destinationCity,
+          destinationCountry: tour.destinationCountry,
           departureDate: tour.departureDate,
           returnDate: tour.returnDate,
           nights: tour.nights,

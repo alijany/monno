@@ -1,5 +1,7 @@
 'use client';
 
+import { CitySelect } from '@/components/locations/locations.component.city-select';
+import { LocationCity } from '@/libs/locations/locations.types';
 import { Button, Input } from '@/ui/atoms';
 import { Modal } from '@/ui/atoms/ui.modal';
 import { IconPlus, IconTrash, IconX } from '@tabler/icons-react';
@@ -37,7 +39,9 @@ export function CreateTourModal({
 
   const [agencyId, setAgencyId] = useState('');
   const [title, setTitle] = useState('');
-  const [destination, setDestination] = useState('');
+  const [destinationCity, setDestinationCity] = useState<LocationCity | null>(
+    null,
+  );
   const [hotelName, setHotelName] = useState('');
   const [hotelStars, setHotelStars] = useState('');
   const [nights, setNights] = useState('');
@@ -74,7 +78,12 @@ export function CreateTourModal({
     const dto: CreateTourDto = {
       agencyId: Number(agencyId),
       title: title.trim() || undefined,
-      destination: destination.trim() || undefined,
+      // Send the id, plus the display name so the tour still reads correctly
+      // wherever the raw text is shown.
+      destinationCityId: destinationCity?.id,
+      destination: destinationCity
+        ? (destinationCity.nameFa ?? destinationCity.nameEn)
+        : undefined,
       hotelName: hotelName.trim() || undefined,
       hotelStars: hotelStars ? Number(hotelStars) : undefined,
       nights: nights ? Number(nights) : undefined,
@@ -132,12 +141,16 @@ export function CreateTourModal({
             onChange={(e) => setTitle(e.target.value)}
             placeholder="تور کیش ۳ شب"
           />
-          <Input
-            label="مقصد"
-            value={destination}
-            onChange={(e) => setDestination(e.target.value)}
-            placeholder="کیش"
-          />
+          <div className="w-full">
+            <label className="mb-2 flex items-center gap-2 font-medium text-slate-700">
+              مقصد
+            </label>
+            <CitySelect
+              value={destinationCity}
+              onChange={setDestinationCity}
+              placeholder="جستجوی شهر — مثلاً کیش"
+            />
+          </div>
           <Input
             label={variants.length ? 'هتل (در صورت نبود گزینه هتل)' : 'هتل'}
             value={hotelName}

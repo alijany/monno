@@ -7,6 +7,7 @@ import { IconMapSearch } from '@tabler/icons-react';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { TOURS_PAGE_SIZE, usePublicTours } from './tours.api';
+import { DestinationQuery } from './tours.component.destination-search';
 import { TourCard, TourCardSkeleton } from './tours.component.card';
 import {
   DepartureWindow,
@@ -31,33 +32,45 @@ export default function PublicToursPage() {
 }
 
 function ToursBrowser() {
-  // The landing's hero search lands here as ?destination=…
+  // The landing's hero search lands here as ?destination=… (free text) or
+  // ?destinationCityId=… once the hero has resolved the chip to a place.
   const searchParams = useSearchParams();
   const initialDestination = searchParams.get('destination') ?? '';
+  const initialCityId = searchParams.get('destinationCityId');
 
-  const [destination, setDestination] = useState(initialDestination);
-  const [debouncedDestination, setDebouncedDestination] =
-    useState(initialDestination);
+  const [destination, setDestination] = useState<DestinationQuery>({
+    text: initialDestination,
+    cityId: initialCityId ? Number(initialCityId) : undefined,
+  });
+  const [debouncedText, setDebouncedText] = useState(initialDestination);
   const [window, setWindow] = useState<DepartureWindow>('any');
   const [page, setPage] = useState(0);
 
   // Typing shouldn't fire a request per keystroke.
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedDestination(destination), 350);
+    const timer = setTimeout(() => setDebouncedText(destination.text), 350);
     return () => clearTimeout(timer);
-  }, [destination]);
+  }, [destination.text]);
 
   // Any filter change invalidates the current page number.
-  useEffect(() => setPage(0), [debouncedDestination, window]);
+  useEffect(
+    () => setPage(0),
+    [debouncedText, destination.cityId, window],
+  );
 
   const filters = useMemo(
     () => ({
-      destination: debouncedDestination.trim() || undefined,
+      // A picked place wins: it matches on the resolved city, so it also finds
+      // tours whose agency spelled the destination differently. Plain text
+      // stays the fallback, which is what keeps unresolved tours findable.
+      ...(destination.cityId
+        ? { destinationCityId: destination.cityId }
+        : { destination: debouncedText.trim() || undefined }),
       ...departureWindowToFilter(window),
       limit: TOURS_PAGE_SIZE,
       offset: page * TOURS_PAGE_SIZE,
     }),
-    [debouncedDestination, window, page],
+    [debouncedText, destination.cityId, window, page],
   );
 
   const { data, error, isLoading, refresh } = usePublicTours(filters);

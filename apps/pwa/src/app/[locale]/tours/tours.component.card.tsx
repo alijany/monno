@@ -18,9 +18,14 @@ import {
   IconCalendarEvent,
   IconMoon,
 } from '@tabler/icons-react';
+import { useLocale } from 'next-intl';
 import Link from 'next/link';
 import { TourImage } from './tours.component.image';
-import { PublicTour } from './tours.types';
+import {
+  PublicTour,
+  tourDestinationLabel,
+  tourDestinationToneKey,
+} from './tours.types';
 
 /**
  * One tour in the public grid.
@@ -35,6 +40,8 @@ import { PublicTour } from './tours.types';
  * proves the data is live without wasting the traveler's attention.
  */
 export function TourCard({ tour }: { tour: PublicTour }) {
+  const locale = useLocale();
+  const destination = tourDestinationLabel(tour, locale);
   const price = formatTourPrice(tour);
   const isFilled = tour.capacityStatus === 'filled';
   const dates = formatTourDateRange(
@@ -63,7 +70,8 @@ export function TourCard({ tour }: { tour: PublicTour }) {
         <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
           <TourImage
             src={tour.images?.[0]}
-            destination={tour.destination}
+            destination={destination}
+            toneKey={tourDestinationToneKey(tour)}
             className={cn(
               'transition-transform duration-700 group-hover:scale-105',
               isFilled && 'opacity-60 grayscale',
@@ -89,7 +97,7 @@ export function TourCard({ tour }: { tour: PublicTour }) {
 
           <div className="absolute bottom-0 start-0 end-0 p-4">
             <h3 className="text-lg font-extrabold leading-tight text-white drop-shadow-sm">
-              {tour.destination ?? tour.title ?? 'تور'}
+              {destination ?? tour.title ?? 'تور'}
             </h3>
             {tour.origin && (
               <p className="mt-0.5 text-[11px] text-white/75">
@@ -101,7 +109,7 @@ export function TourCard({ tour }: { tour: PublicTour }) {
 
         {/* ── Body: the facts that decide a click ── */}
         <div className="flex flex-1 flex-col gap-2.5 p-4">
-          {tour.title && tour.destination && (
+          {tour.title && destination && (
             <p className="line-clamp-2 text-[13px] font-medium leading-relaxed text-slate-700">
               {tour.title}
             </p>

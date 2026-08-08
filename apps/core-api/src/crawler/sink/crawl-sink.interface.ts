@@ -1,4 +1,5 @@
 import { RawCrawlItem } from '../providers/crawler-provider.interface';
+import { CrawlFieldHealth } from '../jobs/crawl-health.types';
 import { CrawlJobEntity } from '../jobs/crawl-job.entity';
 import { CrawlTargetEntity } from '../targets/crawl-target.entity';
 
@@ -13,6 +14,14 @@ export interface CrawlSinkResult {
   created: number;
   updated: number;
   skipped: number;
+  /**
+   * Per-field stats for work only the sink can measure — anything needing a
+   * DB lookup, which the executor deliberately cannot do. Merged into the
+   * run's health report alongside the executor's own field stats, so drift
+   * detection treats both the same way (e.g. `destination.resolution`,
+   * docs/engine/tour-destination-resolution.md §4).
+   */
+  fieldHealth?: Record<string, CrawlFieldHealth>;
 }
 
 /**

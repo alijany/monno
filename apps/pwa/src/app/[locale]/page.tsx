@@ -1,6 +1,7 @@
 'use client';
 
 import { RootLayout } from '@/components/layout/layout.component.root';
+import { findCityByName } from '@/libs/locations/locations.api';
 import { FaqSection } from '@/components/marketing/marketing.component.faq';
 import { TravelerPillarKey, brand } from '@/config/brand.config';
 import { Button } from '@/ui/atoms';
@@ -52,9 +53,27 @@ function Hero() {
   const router = useRouter();
   const [query, setQuery] = useState('');
 
-  const search = (destination: string) => {
+  /**
+   * Prefer the structured filter when the text names a city we know: that
+   * matches on the *resolved place*, so it also finds tours an agency wrote
+   * differently ("Kish", "جزیره کیش"). Anything we can't resolve still goes
+   * through as free text, which is what keeps unresolved tours findable.
+   */
+  const search = async (destination: string) => {
     const trimmed = destination.trim();
-    router.push(trimmed ? `/tours?destination=${encodeURIComponent(trimmed)}` : '/tours');
+    if (!trimmed) {
+      router.push('/tours');
+      return;
+    }
+    const city = await findCityByName(trimmed);
+    const text = `destination=${encodeURIComponent(trimmed)}`;
+    // The text rides along even when a city matched, so the listing's search
+    // box shows what was searched for instead of appearing empty.
+    router.push(
+      city
+        ? `/tours?destinationCityId=${city.id}&${text}`
+        : `/tours?${text}`,
+    );
   };
 
   return (
@@ -85,7 +104,7 @@ function Hero() {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            search(query);
+            void search(query);
           }}
           className="mx-auto mt-8 flex max-w-xl flex-col gap-2 rounded-2xl border border-slate-200/80 bg-white/90 p-2 shadow-[0_20px_50px_-30px_rgba(15,23,42,0.5)] backdrop-blur-xl sm:flex-row sm:items-center"
         >
@@ -119,7 +138,7 @@ function Hero() {
             <button
               key={destination}
               type="button"
-              onClick={() => search(destination)}
+              onClick={() => void search(destination)}
               className="rounded-full border border-slate-200 bg-white px-3 py-1 text-slate-600 transition hover:border-primary/40 hover:text-primary"
             >
               {destination}

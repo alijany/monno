@@ -114,9 +114,18 @@ export class CrawlJobProcessor {
       await this.metrics.sampleOnce().catch(() => undefined);
       this.metrics.observePeaks(accounting);
 
-      const result = await sink.consume(items, { target, job: crawlJob });
+      const { fieldHealth, ...result } = await sink.consume(items, {
+        target,
+        job: crawlJob,
+      });
       stats = { found: items.length, ...result };
       stats.resource = this.metrics.endJob(accounting, items.length);
+      // Fold the sink's own per-field stats (DB-backed work the executor can't
+      // do) into the run's health report, so both kinds of field health live
+      // in one place for drift detection.
+      if (health && fieldHealth) {
+        health.fields = { ...health.fields, ...fieldHealth };
+      }
       stats.health = health;
 
       crawlJob.status = CrawlJobStatus.COMPLETED;

@@ -14,14 +14,26 @@ import {
 export interface TourFilters {
   agencyId?: number;
   capacityStatus?: string;
-  destination?: string;
+  /** Structured destination filter — set by the city picker. */
+  destinationCityId?: number;
+  /**
+   * Only tours whose destination couldn't be resolved to a place (ambiguous or
+   * unmatched) — the review queue, see
+   * docs/engine/tour-destination-resolution.md §3.
+   */
+  needsDestinationReview?: boolean;
 }
 
 export function useTours(filters: TourFilters = {}) {
   const params = new URLSearchParams();
   if (filters.agencyId) params.set('agencyId', String(filters.agencyId));
   if (filters.capacityStatus) params.set('capacityStatus', filters.capacityStatus);
-  if (filters.destination) params.set('destination', filters.destination);
+  if (filters.destinationCityId != null) {
+    params.set('destinationCityId', String(filters.destinationCityId));
+  }
+  if (filters.needsDestinationReview) {
+    params.set('needsDestinationReview', 'true');
+  }
   const query = params.toString();
   const swr = useSWR<ToursResponse>(
     `/tours${query ? `?${query}` : ''}`,

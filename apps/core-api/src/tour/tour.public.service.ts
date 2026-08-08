@@ -5,6 +5,7 @@ import { AgencyChannelEntity } from 'src/agency/agency-channel.entity';
 import { AgencyChannelType, AgencyStatus } from 'src/agency/agency.constants';
 import {
   PublicTour,
+  PublicTourPlace,
   PublicTourVariant,
   PublicToursQueryDto,
   PublicToursResponse,
@@ -37,7 +38,12 @@ export class TourPublicService {
     const [items, total] = await this.tourRepository.findAndCount(
       this.buildWhere(query),
       {
-        populate: ['agency', 'variants'],
+        populate: [
+          'agency',
+          'variants',
+          'destinationCity',
+          'destinationCountry',
+        ],
         orderBy: [
           // Sold-out tours stay visible but sink to the bottom (founder,
           // 2026-08-04). Enum values don't sort usefully, hence the CASE.
@@ -76,7 +82,14 @@ export class TourPublicService {
   async getOneOrThrow(id: number): Promise<PublicTour> {
     const tour = await this.tourRepository.findOne(
       { ...this.buildWhere({}), id },
-      { populate: ['agency', 'variants'] },
+      {
+        populate: [
+          'agency',
+          'variants',
+          'destinationCity',
+          'destinationCountry',
+        ],
+      },
     );
     if (!tour) {
       throw new NotFoundException(`Tour ${id} not found`);
@@ -119,6 +132,11 @@ export class TourPublicService {
     if (query.destination) {
       where.destination = { $ilike: `%${query.destination}%` };
     }
+    if (query.destinationCityId)
+      where.destinationCity = query.destinationCityId;
+    if (query.destinationCountryId) {
+      where.destinationCountry = query.destinationCountryId;
+    }
     return where;
   }
 
@@ -148,6 +166,7 @@ export class TourPublicService {
       title: tour.title,
       destination: tour.destination,
       origin: tour.origin,
+      place: toPublicPlace(tour),
       nights: tour.nights,
       hotelName: tour.hotelName,
       hotelStars: tour.hotelStars,
@@ -180,6 +199,30 @@ export class TourPublicService {
       },
     };
   }
+}
+
+/**
+ * The resolved destination, or undefined when it never resolved — an
+ * unresolved tour falls back to its raw `destination` text in the UI rather
+ * than showing a guessed place.
+ */
+function toPublicPlace(tour: TourEntity): PublicTourPlace | undefined {
+  if (tour.destinationCity) {
+    return {
+      cityId: tour.destinationCity.id,
+      countryId: tour.destinationCountry?.id,
+      nameEn: tour.destinationCity.nameEn,
+      nameFa: tour.destinationCity.nameFa,
+    };
+  }
+  if (tour.destinationCountry) {
+    return {
+      countryId: tour.destinationCountry.id,
+      nameEn: tour.destinationCountry.nameEn,
+      nameFa: tour.destinationCountry.nameFa,
+    };
+  }
+  return undefined;
 }
 
 function toPublicVariant(variant: TourVariantEntity): PublicTourVariant {

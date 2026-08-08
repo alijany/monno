@@ -32,6 +32,33 @@ export interface TourVariant {
   sourceStatus: TourSourceStatus;
 }
 
+/**
+ * Whether the tour's free-text destination could be mapped onto a real place
+ * (docs/engine/tour-destination-resolution.md §3). `ambiguous`/`unmatched` are
+ * the review queue — the destination stayed unresolved rather than being
+ * pinned to a guessed city.
+ */
+export type TourLocationResolution =
+  | 'pending'
+  | 'resolved'
+  | 'ambiguous'
+  | 'unmatched';
+
+/** One place an ambiguous destination could have meant. */
+export interface TourLocationCandidate {
+  kind: 'city' | 'country';
+  id: number;
+  geonameId: number;
+  name: string;
+}
+
+/** A resolved place as the admin API serializes it. */
+export interface TourPlaceRef {
+  id: number;
+  nameEn: string;
+  nameFa?: string;
+}
+
 export interface Tour {
   id: number;
   agency: TourAgency;
@@ -40,7 +67,13 @@ export interface Tour {
   sourceUrl?: string;
   images?: string[];
   title?: string;
+  /** The source's own wording — the fallback when nothing resolved. */
   destination?: string;
+  destinationCity?: TourPlaceRef;
+  destinationCountry?: TourPlaceRef;
+  destinationResolution?: TourLocationResolution;
+  /** Populated only for `ambiguous` — the colliding places. */
+  destinationResolutionCandidates?: TourLocationCandidate[];
   origin?: string;
   /** Denormalized only when the tour has exactly one hotel option (M2.5). */
   hotelName?: string;
@@ -90,6 +123,12 @@ export interface CreateTourDto {
   agencyId: number;
   title?: string;
   destination?: string;
+  /**
+   * Structured destination from the city picker. Wins over `destination` —
+   * a picked city is a stated fact, not text to be resolved
+   * (docs/engine/tour-destination-resolution.md §6).
+   */
+  destinationCityId?: number;
   origin?: string;
   hotelName?: string;
   hotelStars?: number;
@@ -108,6 +147,22 @@ export interface SetCapacityDto {
 }
 
 /**
+ * The destination as it should read for the active locale: the resolved
+ * place's name when it resolved, else the source's own wording. Mirrors
+ * `tourDestinationLabel` on the public side.
+ */
+export function tourDestinationLabel(
+  tour: Pick<Tour, 'destinationCity' | 'destinationCountry' | 'destination'>,
+  locale: string,
+): string | undefined {
+  const place = tour.destinationCity ?? tour.destinationCountry;
+  if (place) {
+    return locale === 'fa' ? (place.nameFa ?? place.nameEn) : place.nameEn;
+  }
+  return tour.destination;
+}
+
+/**
  * Full-replace: when `variants` is present, the tour's variants become
  * exactly this set (rows not included are deleted). Omit the key to leave
  * variants untouched; send `[]` to clear them.
@@ -115,6 +170,7 @@ export interface SetCapacityDto {
 export interface UpdateTourDto {
   title?: string;
   destination?: string;
+  destinationCityId?: number;
   origin?: string;
   hotelName?: string;
   hotelStars?: number;

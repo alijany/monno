@@ -1,7 +1,10 @@
 'use client';
 
 import { cn } from '@/libs/style/style.util.helpers';
-import { IconSearch, IconX } from '@tabler/icons-react';
+import {
+  DestinationQuery,
+  DestinationSearch,
+} from './tours.component.destination-search';
 
 /**
  * Browse controls. Deliberately two: where, and roughly when.
@@ -43,8 +46,8 @@ export function TourFilters({
   onWindowChange,
   resultCount,
 }: {
-  destination: string;
-  onDestinationChange: (value: string) => void;
+  destination: DestinationQuery;
+  onDestinationChange: (value: DestinationQuery) => void;
   window: DepartureWindow;
   onWindowChange: (value: DepartureWindow) => void;
   resultCount?: number;
@@ -52,30 +55,13 @@ export function TourFilters({
   return (
     <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-3 shadow-[0_10px_30px_-24px_rgba(15,23,42,0.5)] backdrop-blur-xl sm:p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <IconSearch
-            size={17}
-            stroke={1.75}
-            className="pointer-events-none absolute inset-y-0 start-3 my-auto text-slate-400"
-          />
-          <input
-            type="search"
+        {/* One control for "where": type to search the source text, or pick a
+            suggestion to match the resolved place. See DestinationSearch. */}
+        <div className="flex-1">
+          <DestinationSearch
             value={destination}
-            onChange={(event) => onDestinationChange(event.target.value)}
-            placeholder="مقصد را جستجو کنید — مثلاً استانبول"
-            aria-label="جستجوی مقصد"
-            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 ps-9 pe-9 text-[13px] text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-primary/60 focus:ring-1 focus:ring-primary/30"
+            onChange={onDestinationChange}
           />
-          {destination && (
-            <button
-              type="button"
-              onClick={() => onDestinationChange('')}
-              aria-label="پاک کردن جستجو"
-              className="absolute inset-y-0 end-2 my-auto flex size-6 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
-            >
-              <IconX size={14} />
-            </button>
-          )}
         </div>
 
         <div

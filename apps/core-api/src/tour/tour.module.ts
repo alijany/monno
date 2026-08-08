@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { AgencyChannelEntity } from 'src/agency/agency-channel.entity';
 import { AgencyEntity } from 'src/agency/agency.entity';
 import { CrawlerModule } from 'src/crawler/crawler.module';
+import { LocationsModule } from 'src/locations/locations.module';
 import { TourController } from './tour.controller';
 import { TourEntity } from './tour.entity';
 import { TourVariantEntity } from './tour-variant.entity';
@@ -26,6 +27,7 @@ import { TourSink } from './tour.sink';
       AgencyChannelEntity,
     ]),
     CrawlerModule,
+    LocationsModule,
   ],
   providers: [TourService, TourPublicService, TourSink, TourCrawlRegistration],
   controllers: [TourController, TourPublicController],

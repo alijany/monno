@@ -47,7 +47,7 @@ export const brand = {
     privacyEmail: 'privacy@veravoy.com',
     /** Legal entity, per docs/product/overview.md (Canadian company). */
     entity: 'Veravoy',
-    jurisdiction: 'کانادا',
+    jurisdiction: 'ایران',
   },
 
   // ── SEO / Metadata ────────────────────────────────────────────────────────

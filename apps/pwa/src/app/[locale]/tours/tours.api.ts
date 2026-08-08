@@ -13,6 +13,12 @@ export const TOURS_PAGE_SIZE = 12;
 function toQuery(filters: PublicTourFilters): string {
   const params = new URLSearchParams();
   if (filters.destination) params.set('destination', filters.destination);
+  if (filters.destinationCityId != null) {
+    params.set('destinationCityId', String(filters.destinationCityId));
+  }
+  if (filters.destinationCountryId != null) {
+    params.set('destinationCountryId', String(filters.destinationCountryId));
+  }
   if (filters.departureFrom) params.set('departureFrom', filters.departureFrom);
   if (filters.departureTo) params.set('departureTo', filters.departureTo);
   if (filters.limit != null) params.set('limit', String(filters.limit));

@@ -13,8 +13,12 @@ import { AgencyChannelEntity } from 'src/agency/agency-channel.entity';
 import { AgencyEntity } from 'src/agency/agency.entity';
 import { AgencyChannelType } from 'src/agency/agency.constants';
 import { BaseEntity } from 'src/libs/orm/orm.entity.base';
+import { CityEntity } from 'src/locations/city.entity';
+import { CountryEntity } from 'src/locations/country.entity';
+import { LocationCandidate } from 'src/locations/locations.resolver.service';
 import {
   TourCapacityStatus,
+  TourLocationResolution,
   TourPriceBasis,
   TourSourceStatus,
 } from './tour.constants';
@@ -59,12 +63,56 @@ export class TourEntity extends BaseEntity {
   @Property({ nullable: true })
   title?: string;
 
+  /**
+   * The destination exactly as the source published it. Kept forever as the
+   * provenance record and the display/search fallback — the structured
+   * references below are derived from it, never a replacement for it
+   * (docs/engine/tour-destination-resolution.md §2).
+   */
   @Property({ nullable: true })
   @Index()
   destination?: string;
 
   @Property({ nullable: true })
   origin?: string;
+
+  // --- structured destination (docs/engine/tour-destination-resolution.md) ---
+
+  /**
+   * Set only when {@link destination} matched exactly one real place. Null for
+   * ambiguous or unmatched text — an unresolvable destination stays unresolved
+   * rather than being pinned to a plausible-but-wrong city (Invariant 4).
+   */
+  @ManyToOne(() => CityEntity, { nullable: true })
+  @Index()
+  destinationCity?: CityEntity;
+
+  /**
+   * The destination's country: derived from {@link destinationCity} when a city
+   * resolved, or matched directly when the source only named a country
+   * ("اندونزی"). Denormalized so country-level filtering is one predicate
+   * regardless of how deep the match went.
+   */
+  @ManyToOne(() => CountryEntity, { nullable: true })
+  @Index()
+  destinationCountry?: CountryEntity;
+
+  @ManyToOne(() => CityEntity, { nullable: true })
+  originCity?: CityEntity;
+
+  @Enum({
+    items: () => TourLocationResolution,
+    default: TourLocationResolution.PENDING,
+  })
+  destinationResolution: TourLocationResolution =
+    TourLocationResolution.PENDING;
+
+  /**
+   * The colliding places, stored only when resolution was AMBIGUOUS — without
+   * them a reviewer re-derives the collision by hand every time.
+   */
+  @Property({ type: 'json', nullable: true })
+  destinationResolutionCandidates?: LocationCandidate[];
 
   /**
    * Denormalized only when the tour has exactly one hotel option — the sink

@@ -16,12 +16,21 @@ import { useEffect, useState } from 'react';
 export function TourImage({
   src,
   destination,
+  toneKey,
   alt,
   className,
   iconClassName,
 }: {
   src?: string;
+  /** Localized destination label — used for `alt` text only. */
   destination?: string;
+  /**
+   * Locale-independent key the placeholder hue is derived from. Must NOT be
+   * the localized label: "Istanbul" and "استانبول" hash differently, which
+   * would repaint the same tour when the language changes. Callers pass the
+   * resolved place's canonical name, falling back to the raw source text.
+   */
+  toneKey?: string;
   alt?: string;
   className?: string;
   iconClassName?: string;
@@ -48,7 +57,7 @@ export function TourImage({
     <div
       className={cn(
         'relative flex h-full w-full items-center justify-center overflow-hidden',
-        placeholderTone(destination),
+        placeholderTone(toneKey ?? destination),
         className,
       )}
     >
@@ -73,11 +82,14 @@ const PLACEHOLDER_TONES = [
   'bg-gradient-to-br from-cyan-500 to-blue-600',
 ];
 
-/** Stable per destination, so the same city always looks the same. */
-function placeholderTone(destination?: string): string {
-  if (!destination) return PLACEHOLDER_TONES[0];
+/**
+ * Stable per place, so the same city always looks the same — including across
+ * locales, which is why callers pass a locale-independent key.
+ */
+function placeholderTone(key?: string): string {
+  if (!key) return PLACEHOLDER_TONES[0];
   let hash = 0;
-  for (const char of destination) {
+  for (const char of key) {
     hash = (hash * 31 + char.charCodeAt(0)) % 100_000;
   }
   return PLACEHOLDER_TONES[hash % PLACEHOLDER_TONES.length];

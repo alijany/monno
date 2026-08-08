@@ -8,9 +8,15 @@ import {
   CrawlSinkContext,
   CrawlSinkResult,
 } from 'src/crawler/sink/crawl-sink.interface';
+import { CrawlFieldHealth } from 'src/crawler/jobs/crawl-health.types';
 import { normalizeNumbers } from 'src/libs/utils/pipe.normalizeNumbers';
 import {
+  LocationResolutionStatus,
+  LocationResolverService,
+} from 'src/locations/locations.resolver.service';
+import {
   TourCapacityStatus,
+  TourLocationResolution,
   TourPriceBasis,
   TourSourceStatus,
 } from './tour.constants';
@@ -96,6 +102,7 @@ export class TourSink implements CrawlResultSink {
     private readonly variantRepository: EntityRepository<TourVariantEntity>,
     @InjectRepository(AgencyChannelEntity)
     private readonly channelRepository: EntityRepository<AgencyChannelEntity>,
+    private readonly locationResolver: LocationResolverService,
   ) {}
 
   async consume(
@@ -119,6 +126,7 @@ export class TourSink implements CrawlResultSink {
     }
 
     const result: CrawlSinkResult = { created: 0, updated: 0, skipped: 0 };
+    const resolutionHealth = emptyFieldHealth();
     const seenAt = new Date();
 
     for (const item of items) {
@@ -130,6 +138,7 @@ export class TourSink implements CrawlResultSink {
       const variants = this.mapVariants(item);
       const fields = this.mapItem(item);
       applyTourPricing(fields, variants);
+      await this.resolveLocations(fields, resolutionHealth);
 
       const existing = await this.tourRepository.findOne({
         agency: channel.agency.id,
@@ -166,10 +175,71 @@ export class TourSink implements CrawlResultSink {
     }
 
     await this.em().flush();
+    resolutionHealth.fillRate = resolutionHealth.attempted
+      ? resolutionHealth.filled / resolutionHealth.attempted
+      : 0;
+    result.fieldHealth = { 'destination.resolution': resolutionHealth };
     this.logger.log(
       `Target ${ctx.target.id} (job ${ctx.job.id}): ${result.created} created, ${result.updated} updated, ${result.skipped} skipped`,
     );
     return result;
+  }
+
+  /**
+   * Map the extracted destination/origin text onto structured locations
+   * (docs/engine/tour-destination-resolution.md §4). Runs here rather than in
+   * the extraction DSL because it needs a DB lookup, and the executor is
+   * deliberately I/O-free.
+   *
+   * Only an unambiguous match sets the FKs; ambiguous and unmatched text leave
+   * them null and keep the raw string, recording *why* so a review queue can
+   * find them. Health is tracked so "the site stopped printing a destination"
+   * (recipe repair) stays distinguishable from "it printed one we can't match"
+   * (grow the alias table) — those need different fixes.
+   */
+  private async resolveLocations(
+    fields: Partial<TourEntity>,
+    health: CrawlFieldHealth,
+  ): Promise<void> {
+    if (fields.destination !== undefined) {
+      health.attempted += 1;
+      const resolved = await this.locationResolver.resolve(fields.destination);
+
+      switch (resolved.status) {
+        case LocationResolutionStatus.RESOLVED:
+          health.matched += 1;
+          health.filled += 1;
+          fields.destinationCity = resolved.city;
+          fields.destinationCountry = resolved.country;
+          fields.destinationResolution = TourLocationResolution.RESOLVED;
+          fields.destinationResolutionCandidates = undefined;
+          break;
+        case LocationResolutionStatus.AMBIGUOUS:
+          // The gazetteer knew the name but couldn't pick a place — matched,
+          // yet unusable. Same shape as a transform that matched text and
+          // returned null rather than coercing it.
+          health.matched += 1;
+          health.transformFailed += 1;
+          fields.destinationCity = undefined;
+          fields.destinationCountry = undefined;
+          fields.destinationResolution = TourLocationResolution.AMBIGUOUS;
+          fields.destinationResolutionCandidates = resolved.candidates;
+          break;
+        default:
+          fields.destinationCity = undefined;
+          fields.destinationCountry = undefined;
+          fields.destinationResolution = TourLocationResolution.UNMATCHED;
+          fields.destinationResolutionCandidates = undefined;
+      }
+    }
+
+    if (fields.origin !== undefined) {
+      const resolved = await this.locationResolver.resolve(fields.origin);
+      fields.originCity =
+        resolved.status === LocationResolutionStatus.RESOLVED
+          ? resolved.city
+          : undefined;
+    }
   }
 
   private em() {
@@ -279,6 +349,8 @@ export class TourSink implements CrawlResultSink {
       seenKeys.add(mapped.variantKey);
       const fingerprint = computeVariantFingerprint({
         destination: tour.destination,
+        destinationCity: tour.destinationCity,
+        destinationCountry: tour.destinationCountry,
         departureDate: tour.departureDate,
         returnDate: tour.returnDate,
         nights: tour.nights,
@@ -345,6 +417,16 @@ export class TourSink implements CrawlResultSink {
   private rawPayload(item: RawCrawlItem): Record<string, unknown> {
     return { data: item.data, raw: item.raw };
   }
+}
+
+function emptyFieldHealth(): CrawlFieldHealth {
+  return {
+    attempted: 0,
+    matched: 0,
+    filled: 0,
+    transformFailed: 0,
+    fillRate: 0,
+  };
 }
 
 function stripUndefined<T extends Record<string, unknown>>(obj: T): T {

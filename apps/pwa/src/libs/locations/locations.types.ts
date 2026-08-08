@@ -1,0 +1,39 @@
+/**
+ * Mirrors the backend's `location.dto.ts` projections (`LocationCountry` /
+ * `LocationProvince` / `LocationCity`) — a public, locale-agnostic shape.
+ * Both `nameEn`/`nameFa` always come back; the caller resolves the display
+ * string for the active URL locale (see `locations.util.display-name.ts`).
+ */
+
+export interface LocationCountry {
+  id: number;
+  iso2: string;
+  iso3?: string;
+  nameEn: string;
+  nameFa?: string;
+}
+
+export interface LocationProvince {
+  id: number;
+  countryId: number;
+  nameEn: string;
+  nameFa?: string;
+}
+
+export interface LocationCity {
+  id: number;
+  countryId: number;
+  provinceId?: number;
+  nameEn: string;
+  nameFa?: string;
+  latitude: number;
+  longitude: number;
+  population: number;
+}
+
+export interface CitySearchFilters {
+  q?: string;
+  countryId?: number;
+  provinceId?: number;
+  limit?: number;
+}

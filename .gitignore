@@ -133,3 +133,5 @@ dist
 # next.js
 /.next/
 /out/
+
+apps/core-api/src/locations/tools/.geonames-tmp/

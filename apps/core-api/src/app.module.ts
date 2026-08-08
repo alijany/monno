@@ -10,6 +10,7 @@ import { AuthModule } from './auth/auth.module';
 import { CrawlerModule } from './crawler/crawler.module';
 import { ExtractionModule } from './extraction/extraction.module';
 import { InstagramModule } from './instagram/instagram.module';
+import { LocationsModule } from './locations/locations.module';
 import { TourModule } from './tour/tour.module';
 import { CryptoModule } from './libs/crypto/crypto.module';
 import { postgresModuleFactory } from './libs/orm/orm.provider.base';
@@ -57,6 +58,7 @@ import { S3StorageModule } from './storage/s3-storage.module';
     TourModule,
     InstagramModule,
     PublishingModule,
+    LocationsModule,
   ],
 })
 export class AppModule {}

@@ -8,6 +8,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+
 import { TourCapacityStatus, TourPriceBasis } from '../tour.constants';
 
 /**
@@ -19,6 +20,22 @@ export class PublicToursQueryDto {
   @MaxLength(80)
   @IsOptional()
   destination?: string;
+
+  /**
+   * Structured filters. They coexist with the free-text `destination` above
+   * rather than replacing it: the hero search is free text, and tours whose
+   * destination hasn't resolved must stay findable
+   * (docs/engine/tour-destination-resolution.md §6).
+   */
+  @IsInt()
+  @Type(() => Number)
+  @IsOptional()
+  destinationCityId?: number;
+
+  @IsInt()
+  @Type(() => Number)
+  @IsOptional()
+  destinationCountryId?: number;
 
   @IsDateString()
   @IsOptional()
@@ -76,11 +93,27 @@ export interface PublicTourVariant {
  * the agency's `licenseNumber`, `notes`, `status` or internal id. Adding a
  * field here publishes it — that is the point of the type.
  */
+/**
+ * A tour's destination as a structured place, when it resolved
+ * (docs/engine/tour-destination-resolution.md §6). Carries both names so the
+ * PWA can render whichever the active locale needs; absent when the
+ * destination is still just free text.
+ */
+export interface PublicTourPlace {
+  cityId?: number;
+  countryId?: number;
+  nameEn: string;
+  nameFa?: string;
+}
+
 export interface PublicTour {
   id: number;
   title?: string;
+  /** The source's own wording — the fallback when `place` is absent. */
   destination?: string;
   origin?: string;
+  /** Resolved destination; null when unresolved, never a guess. */
+  place?: PublicTourPlace;
   nights?: number;
   /** Denormalized only when the tour has exactly one hotel option (M2.5). */
   hotelName?: string;

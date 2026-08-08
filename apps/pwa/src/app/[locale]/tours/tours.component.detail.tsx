@@ -26,10 +26,16 @@ import {
   IconPhone,
   IconPlaneTilt,
 } from '@tabler/icons-react';
+import { useLocale } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
 import { TourImage } from './tours.component.image';
-import { PublicTour, PublicTourVariant } from './tours.types';
+import {
+  PublicTour,
+  PublicTourVariant,
+  tourDestinationLabel,
+  tourDestinationToneKey,
+} from './tours.types';
 
 /**
  * Tour detail — the decision page.
@@ -40,6 +46,8 @@ import { PublicTour, PublicTourVariant } from './tours.types';
  * bottom on mobile, because reaching the agency is the page's only conversion.
  */
 export function TourDetail({ tour }: { tour: PublicTour }) {
+  const locale = useLocale();
+  const destination = tourDestinationLabel(tour, locale);
   const price = formatTourPrice(tour);
   const isFilled = tour.capacityStatus === 'filled';
   // Detail view carries the year — a traveler comparing departures needs it.
@@ -54,7 +62,7 @@ export function TourDetail({ tour }: { tour: PublicTour }) {
 
   return (
     <div className="container mx-auto max-w-6xl px-4 pb-32 pt-4 sm:px-6 md:px-8 lg:pb-16">
-      <Breadcrumb destination={tour.destination} />
+      <Breadcrumb destination={destination} />
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <main className="min-w-0 space-y-6">
@@ -79,11 +87,9 @@ export function TourDetail({ tour }: { tour: PublicTour }) {
             </div>
 
             <h1 className="mt-3 text-xl font-black leading-snug text-slate-900 sm:text-3xl">
-              {tour.destination
-                ? `تور ${tour.destination}`
-                : (tour.title ?? 'تور')}
+              {destination ? `تور ${destination}` : (tour.title ?? 'تور')}
             </h1>
-            {tour.title && tour.destination && (
+            {tour.title && destination && (
               <p className="mt-2 text-[13px] leading-relaxed text-slate-600 sm:text-[15px]">
                 {tour.title}
               </p>
@@ -160,6 +166,8 @@ function Breadcrumb({ destination }: { destination?: string }) {
 
 /** Main image plus thumbnails; falls back to the designed placeholder. */
 function Gallery({ tour }: { tour: PublicTour }) {
+  const locale = useLocale();
+  const destination = tourDestinationLabel(tour, locale);
   const images = tour.images ?? [];
   const [active, setActive] = useState(0);
   const isFilled = tour.capacityStatus === 'filled';
@@ -169,7 +177,8 @@ function Gallery({ tour }: { tour: PublicTour }) {
       <div className="relative aspect-[16/10] overflow-hidden rounded-3xl bg-slate-100 sm:aspect-[16/9]">
         <TourImage
           src={images[active]}
-          destination={tour.destination}
+          destination={destination}
+          toneKey={tourDestinationToneKey(tour)}
           className={cn(isFilled && 'opacity-70 grayscale')}
           iconClassName="size-16"
         />
@@ -198,7 +207,8 @@ function Gallery({ tour }: { tour: PublicTour }) {
             >
               <TourImage
                 src={image}
-                destination={tour.destination}
+                destination={destination}
+                toneKey={tourDestinationToneKey(tour)}
                 iconClassName="size-5"
               />
             </button>
@@ -218,11 +228,12 @@ function QuickFacts({
   departure?: string;
   returning?: string;
 }) {
+  const locale = useLocale();
   const facts = [
     {
       icon: <IconMapPin size={17} stroke={1.6} />,
       label: 'مقصد',
-      value: tour.destination,
+      value: tourDestinationLabel(tour, locale),
     },
     {
       icon: <IconCalendarEvent size={17} stroke={1.6} />,

@@ -6,10 +6,17 @@ import {
   IconExternalLink,
   IconPencil,
 } from '@tabler/icons-react';
+import { useLocale } from 'next-intl';
 import { useState } from 'react';
 import { useSetTourCapacity, useSetVariantCapacity } from './tours.api';
 import { VariantEditor } from './tours.component.variant-editor';
-import { Tour, TourCapacityStatus, TourVariant } from './tours.types';
+import {
+  Tour,
+  TourCapacityStatus,
+  TourLocationResolution,
+  TourVariant,
+  tourDestinationLabel,
+} from './tours.types';
 
 const capacityLabels: Record<TourCapacityStatus, string> = {
   available: 'موجود',
@@ -21,6 +28,26 @@ const capacityStyles: Record<TourCapacityStatus, string> = {
   available: 'bg-emerald-50 text-emerald-600',
   filled: 'bg-rose-50 text-rose-600',
   unknown: 'bg-slate-100 text-slate-500',
+};
+
+/**
+ * Only the two unresolved outcomes get a badge — a resolved destination needs
+ * no annotation, and `pending` just means the backfill hasn't run yet.
+ */
+const resolutionBadges: Partial<
+  Record<TourLocationResolution, { label: string; title: string; style: string }>
+> = {
+  ambiguous: {
+    label: 'مبهم',
+    title:
+      'این نام به بیش از یک مکان واقعی می‌خورد؛ برای انتخاب مقصد درست نیاز به بررسی دارد.',
+    style: 'bg-amber-50 text-amber-700',
+  },
+  unmatched: {
+    label: 'ناشناخته',
+    title: 'این متن به هیچ مکان شناخته‌شده‌ای نخورد.',
+    style: 'bg-slate-100 text-slate-500',
+  },
 };
 
 const channelLabels: Record<string, string> = {
@@ -184,10 +211,15 @@ function VariantsPanel({
  * data-gap transparency rule.
  */
 export function TourRow({ tour, onChanged }: { tour: Tour; onChanged?: () => void }) {
+  const locale = useLocale();
   const setCapacity = useSetTourCapacity(tour.id);
   const [expanded, setExpanded] = useState(false);
   const variants = activeVariants(tour);
   const hasVariants = variants.length > 0;
+  const destination = tourDestinationLabel(tour, locale);
+  const resolution = tour.destinationResolution
+    ? resolutionBadges[tour.destinationResolution]
+    : undefined;
 
   const flip = async () => {
     const status = tour.capacityStatus === 'filled' ? 'available' : 'filled';
@@ -200,7 +232,7 @@ export function TourRow({ tour, onChanged }: { tour: Tour; onChanged?: () => voi
       <tr className="border-b border-slate-100 last:border-0 text-sm">
         <td className="py-3 px-2">
           <div className="font-medium text-slate-700">
-            {tour.title ?? tour.destination ?? '—'}
+            {tour.title ?? destination ?? '—'}
             {tour.sourceUrl && (
               <a
                 href={tour.sourceUrl}
@@ -217,7 +249,32 @@ export function TourRow({ tour, onChanged }: { tour: Tour; onChanged?: () => voi
           </div>
         </td>
         <td className="py-3 px-2 text-slate-600">
-          {tour.destination ?? 'نامشخص'}
+          <div className="flex items-center gap-1.5">
+            <span>{destination ?? 'نامشخص'}</span>
+            {resolution && (
+              <span
+                title={resolution.title}
+                className={`rounded px-1.5 py-0.5 text-[11px] ${resolution.style}`}
+              >
+                {resolution.label}
+              </span>
+            )}
+          </div>
+          {/* The colliding places — the whole content of an ambiguity finding,
+              so a reviewer doesn't have to re-derive it by hand. */}
+          {!!tour.destinationResolutionCandidates?.length && (
+            <div className="mt-0.5 text-[11px] text-slate-400">
+              {tour.destinationResolutionCandidates
+                .map((candidate) => candidate.name)
+                .join(' یا ')}
+            </div>
+          )}
+          {/* The source's own wording, when it differs from what we resolved. */}
+          {destination && tour.destination && destination !== tour.destination && (
+            <div className="mt-0.5 text-[11px] text-slate-400">
+              متن منبع: {tour.destination}
+            </div>
+          )}
         </td>
         <td className="py-3 px-2 text-slate-600">
           {hasVariants ? (
