@@ -123,7 +123,7 @@ export function ScheduleModal({
               اجرای خودکار کراول طبق زمان‌بندی
             </div>
           </div>
-          <ToggleSwitch checked={enabled} onChange={setEnabled} />
+          <ToggleSwitch checked={enabled} onChange={setEnabled} aria-label="فعال" />
         </div>
 
         <div className="space-y-1">

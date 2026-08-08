@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from '@/libs/style/style.util.helpers';
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useId } from 'react';
 
 export type ToggleSwitchProps = {
     id?: string;
@@ -14,12 +14,44 @@ export type ToggleSwitchProps = {
     onChange?: (checked: boolean) => void;
     disabled?: boolean;
     size?: 'sm' | 'md';
-    labelPosition?: 'left' | 'right';
+    /**
+     * Where the label sits. Defaults to `start` — the label leads and the switch
+     * trails, so the control lands on the edge of a settings row in either direction.
+     * `start`/`end` follow the document direction; `left`/`right` pin to a physical side.
+     */
+    labelPosition?: 'start' | 'end' | 'left' | 'right';
     'aria-label'?: string;
     onColor?: string;
     offColor?: string;
-    knobOnLeftWhenChecked?: boolean;
+    /** Park the knob on the leading edge when checked, mirroring the travel. */
+    knobAtStartWhenChecked?: boolean;
 };
+
+// The label is always first in the DOM; the flex direction decides where it lands,
+// so `start`/`end` mirror with the document while `left`/`right` stay physical.
+const labelRowMap = {
+    start: 'flex-row',
+    end: 'flex-row-reverse',
+    left: 'ltr:flex-row rtl:flex-row-reverse',
+    right: 'ltr:flex-row-reverse rtl:flex-row',
+} as const;
+
+// Base translation is the LTR travel; the `rtl:` override sends the knob the other way,
+// since in RTL the flex line starts at the right edge of the track.
+const sizeMap = {
+    sm: {
+        container: 'h-5 w-9',
+        dotSize: 'h-3 w-3',
+        dotTranslateOn: 'translate-x-5 rtl:-translate-x-5',
+        dotTranslateOff: 'translate-x-1 rtl:-translate-x-1',
+    },
+    md: {
+        container: 'h-6 w-11',
+        dotSize: 'h-4 w-4',
+        dotTranslateOn: 'translate-x-6 rtl:-translate-x-6',
+        dotTranslateOff: 'translate-x-1 rtl:-translate-x-1',
+    },
+} as const;
 
 export const ToggleSwitch = forwardRef<HTMLButtonElement, ToggleSwitchProps>(
     (
@@ -36,13 +68,17 @@ export const ToggleSwitch = forwardRef<HTMLButtonElement, ToggleSwitchProps>(
             onColor = 'bg-slate-600',
             offColor = 'bg-slate-300',
             size = 'md',
-            labelPosition = 'left',
+            labelPosition = 'start',
             'aria-label': ariaLabel,
-            knobOnLeftWhenChecked = false,
+            knobAtStartWhenChecked = false,
         },
         ref,
     ) => {
         const isChecked = checked ?? value ?? false;
+
+        const reactId = useId();
+        const switchId = id ?? `${reactId}-switch`;
+        const labelId = `${reactId}-label`;
 
         const handleToggle = () => {
             if (disabled) return;
@@ -50,50 +86,32 @@ export const ToggleSwitch = forwardRef<HTMLButtonElement, ToggleSwitchProps>(
             if (onChange) onChange(newState);
         };
 
-        const sizeMap = {
-            sm: {
-                container: 'h-5 w-9',
-                dotTranslateOn: 'translate-x-4',
-                dotTranslateOff: 'translate-x-1',
-                dotSize: 'h-3 w-3',
-            },
-            md: {
-                container: 'h-6 w-11',
-                dotTranslateOn: 'translate-x-6',
-                dotTranslateOff: 'translate-x-1',
-                dotSize: 'h-4 w-4',
-            },
-        } as const;
-
         const sizeConfig = sizeMap[size];
 
-        // Optionally invert knob positions so that checked => left instead of right
-        const dotTranslateOn = knobOnLeftWhenChecked ? sizeConfig.dotTranslateOff : sizeConfig.dotTranslateOn;
-        const dotTranslateOff = knobOnLeftWhenChecked ? sizeConfig.dotTranslateOn : sizeConfig.dotTranslateOff;
+        // Optionally invert knob positions so that checked => leading edge instead of trailing
+        const dotTranslateOn = knobAtStartWhenChecked ? sizeConfig.dotTranslateOff : sizeConfig.dotTranslateOn;
+        const dotTranslateOff = knobAtStartWhenChecked ? sizeConfig.dotTranslateOn : sizeConfig.dotTranslateOff;
 
         return (
-            <div
-                id={id}
-                className={cn(
-                    'flex items-center',
-                    labelPosition === 'right' ? 'flex-row' : 'flex-row-reverse',
-                    className,
-                )}
-            >
+            <div className={cn('flex items-center gap-2', labelRowMap[labelPosition], className)}>
                 {label && (
-                    <span className={cn('font-medium text-slate-700 select-none', disabled && 'text-slate-400', labelClass)}>
+                    <span
+                        id={labelId}
+                        className={cn('font-medium text-slate-700 select-none', disabled && 'text-slate-400', labelClass)}
+                    >
                         {label}
                     </span>
                 )}
 
                 <button
                     ref={ref}
+                    id={switchId}
                     type="button"
                     name={name}
-                    dir="ltr"
                     role="switch"
                     aria-checked={isChecked}
-                    aria-label={ariaLabel || label}
+                    aria-label={ariaLabel}
+                    aria-labelledby={!ariaLabel && label ? labelId : undefined}
                     onClick={handleToggle}
                     disabled={disabled}
                     className={cn(
@@ -103,10 +121,9 @@ export const ToggleSwitch = forwardRef<HTMLButtonElement, ToggleSwitchProps>(
                         sizeConfig.container,
                     )}
                 >
-                    <span className="sr-only">Toggle</span>
                     <span
-                            className={cn(
-                                isChecked ? dotTranslateOn : dotTranslateOff,
+                        className={cn(
+                            isChecked ? dotTranslateOn : dotTranslateOff,
                             'inline-block transform rounded-full bg-white transition-transform',
                             sizeConfig.dotSize,
                         )}

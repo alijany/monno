@@ -74,6 +74,26 @@ export function localeFromTimeZone(timeZone: string | undefined): Locale | null 
 }
 
 /**
+ * Namespaces the root layout serialises into every page's HTML for client
+ * components. Kept small on purpose — the full catalog would ship on every
+ * route — and limited to strings the shared chrome and shared `ui/` components
+ * actually need.
+ *
+ * An area layout that wants more must send *these plus its own*. A nested
+ * `NextIntlClientProvider` inherits `locale`, `timeZone` and `formats` from its
+ * parent, but a `messages` prop **replaces** the inherited catalog rather than
+ * merging into it — so picking only the area namespace silently strips these
+ * from the whole subtree. See `dashboard/layout.tsx` for the pattern.
+ */
+export const ROOT_CLIENT_NAMESPACES = [
+  'common',
+  'nav',
+  'footer',
+  'format',
+  'calendar',
+] as const;
+
+/**
  * Params shape for anything under `app/[locale]`.
  *
  * `locale` is typed as `Locale` rather than `string` because the root layout

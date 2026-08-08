@@ -1,7 +1,12 @@
 import { AuthProvider } from "@/components/auth/auth.context.provider";
 import { ClarityAnalytics } from "@/components/clarity/clarity.component.analytics";
 import { LocaleProbe } from "@/i18n/i18n.component.locale-probe";
-import { localeDirection, locales, type Locale } from "@/i18n/i18n.config";
+import {
+  localeDirection,
+  locales,
+  ROOT_CLIENT_NAMESPACES,
+  type Locale,
+} from "@/i18n/i18n.config";
 import { routing } from "@/i18n/i18n.routing";
 import type { Metadata } from "next";
 import pick from "lodash/pick";
@@ -146,7 +151,7 @@ export default async function RootLayout({
         */}
         <NextIntlClientProvider
           locale={locale}
-          messages={pick(messages, ['common', 'nav', 'footer', 'format', 'calendar'])}
+          messages={pick(messages, [...ROOT_CLIENT_NAMESPACES])}
         >
           <AuthProvider>
             {children}
