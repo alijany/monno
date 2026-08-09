@@ -6,6 +6,11 @@ export interface AgencyWebsite {
   /** Permission to read tours from the site — separate from having given us the address. */
   crawlConsent: boolean;
   consentAt?: string;
+  /**
+   * Our acceptance decision on this address (E4-10). The position only — the
+   * Tier-0 checks and the operator's note are never sent to the agency.
+   */
+  reviewStatus: 'pending' | 'approved' | 'rejected';
   /** Whether the site is wired into the tour engine yet. Consent alone doesn't list tours. */
   linked: boolean;
   /** Absent while linked-but-never-run — being wired up produced nothing yet. */

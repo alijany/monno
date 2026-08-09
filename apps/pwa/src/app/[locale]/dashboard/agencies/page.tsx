@@ -7,14 +7,14 @@ import { cn } from '@/libs/style/style.util.helpers';
 import { Button } from '@/ui/atoms';
 import { DataView } from '@/ui/molecules';
 import { IconRefresh } from '@tabler/icons-react';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useAgenciesForReview } from './agencies.api';
 import { AgencyReviewList } from './agencies.component.list';
 import { AgencyReviewModal } from './agencies.component.review-modal';
 import {
   AgencyReviewItem,
-  STATUS_FILTERS,
-  StatusFilter,
+  QUEUE_FILTERS,
+  QueueFilter,
 } from './agencies.types';
 
 /**
@@ -26,7 +26,7 @@ import {
  * screen is looking something up, and this is the only part that decides.
  */
 export default function AgenciesReviewPage() {
-  const [filter, setFilter] = useState<StatusFilter>('pending');
+  const [filter, setFilter] = useState<QueueFilter>('pending');
   const [reviewing, setReviewing] = useState<AgencyReviewItem | null>(null);
   const { data, error, isLoading, refresh } = useAgenciesForReview(filter);
 
@@ -47,21 +47,32 @@ export default function AgenciesReviewPage() {
             </Button>
           </div>
 
+          {/* Two queues, one selection. The divider is load-bearing: the chips
+              on the right ask about an *address*, and most of the rows they
+              return belong to agencies the chips on the left call done. */}
           <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-2">
-            {STATUS_FILTERS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setFilter(item.id)}
-                className={cn(
-                  'rounded-xl px-3 py-1.5 text-[13px] font-medium transition-colors',
-                  filter === item.id
-                    ? 'bg-primary text-white'
-                    : 'text-slate-500 hover:bg-slate-50',
-                )}
-              >
-                {item.label}
-              </button>
+            {QUEUE_FILTERS.map((item, index) => (
+              <Fragment key={item.id}>
+                {item.group === 'website' &&
+                  QUEUE_FILTERS[index - 1]?.group === 'agency' && (
+                    <span
+                      aria-hidden
+                      className="mx-1 h-5 w-px shrink-0 bg-slate-200"
+                    />
+                  )}
+                <button
+                  type="button"
+                  onClick={() => setFilter(item.id)}
+                  className={cn(
+                    'rounded-xl px-3 py-1.5 text-[13px] font-medium transition-colors',
+                    filter === item.id
+                      ? 'bg-primary text-white'
+                      : 'text-slate-500 hover:bg-slate-50',
+                  )}
+                >
+                  {item.label}
+                </button>
+              </Fragment>
             ))}
           </div>
 
@@ -75,7 +86,9 @@ export default function AgenciesReviewPage() {
                 emptyMessage={
                   filter === 'pending'
                     ? 'آژانسی در انتظار بررسی نیست.'
-                    : 'آژانسی در این وضعیت وجود ندارد.'
+                    : filter === 'website-pending'
+                      ? 'وب‌سایت بررسی‌نشده‌ای نمانده است.'
+                      : 'آژانسی در این وضعیت وجود ندارد.'
                 }
                 onRetry={refresh}
               >
@@ -94,6 +107,7 @@ export default function AgenciesReviewPage() {
           agency={reviewing}
           onClose={() => setReviewing(null)}
           onChanged={refresh}
+          onUpdated={setReviewing}
         />
       </DashboardLayout>
     </RoleProtectedRoute>

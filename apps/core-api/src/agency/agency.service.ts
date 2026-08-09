@@ -14,11 +14,18 @@ import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base'
 import { TourEntity } from 'src/tour/tour.entity';
 import { UserEntity } from 'src/user/user.entity';
 import { AgencyChannelEntity } from './agency-channel.entity';
-import { AgencyChannelType, AgencyStatus } from './agency.constants';
+import {
+  AgencyChannelType,
+  AgencyStatus,
+  WebsiteReviewStatus,
+} from './agency.constants';
 import { AgencyEntity } from './agency.entity';
 import { normalizeWebsiteUrl } from './agency.website-url';
 import { CreateMyAgencyDto, UpsertMyAgencyDto } from './dtos/agency-me.dto';
-import { ChangeAgencyStatusDto } from './dtos/agency-review.dto';
+import {
+  ChangeAgencyStatusDto,
+  ReviewWebsiteDto,
+} from './dtos/agency-review.dto';
 import {
   CreateAgencyChannelDto,
   UpdateAgencyChannelDto,
@@ -64,29 +71,62 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
    *
    * Loaded in three queries rather than N+1, and oldest-first because this is a
    * queue: the agency that has waited longest is the one to look at next.
+   *
+   * Two independent filters, because there are two queues on this screen
+   * (E4-10). `status` asks about the *agency* — who is waiting to be activated.
+   * `websiteReview` asks about an *address* — what nobody has looked at yet,
+   * which is a question a status filter structurally cannot answer, since an
+   * already-active agency can change their URL tomorrow.
    */
-  async listForReview(status?: AgencyStatus): Promise<
+  async listForReview(
+    filter: {
+      status?: AgencyStatus;
+      websiteReview?: WebsiteReviewStatus;
+    } = {},
+  ): Promise<
     {
       agency: AgencyEntity;
       channels: AgencyChannelEntity[];
       account: InstagramAccountEntity | null;
     }[]
   > {
+    // A website filter is a question about channels, so it is answered there
+    // first and narrows the agency query — rather than loading every agency and
+    // filtering afterwards, which works at five rows and quietly stops later.
+    let websiteMatchIds: number[] | undefined;
+    if (filter.websiteReview) {
+      const matching = await this.channelRepository.find({
+        type: AgencyChannelType.WEBSITE,
+        reviewStatus: filter.websiteReview,
+      });
+      if (!matching.length) return [];
+      websiteMatchIds = matching.map((channel) => channel.agency.id);
+    }
+
     // Straight to the repository: the base `findAll` types its populate hints as
     // `never`, and the decision-maker's name has to come back with the row.
-    const agencies = await this.repository.find(status ? { status } : {}, {
-      // `id` breaks ties: seeded rows share a timestamp, and a queue whose rows
-      // reshuffle between refreshes is one an operator loses their place in.
-      orderBy: { created_at: 'ASC', id: 'ASC' },
-      populate: ['statusChangedBy'],
-    });
+    const agencies = await this.repository.find(
+      {
+        ...(filter.status ? { status: filter.status } : {}),
+        ...(websiteMatchIds ? { id: { $in: websiteMatchIds } } : {}),
+      },
+      {
+        // `id` breaks ties: seeded rows share a timestamp, and a queue whose rows
+        // reshuffle between refreshes is one an operator loses their place in.
+        orderBy: { created_at: 'ASC', id: 'ASC' },
+        populate: ['statusChangedBy'],
+      },
+    );
 
     if (!agencies.length) return [];
 
     const ids = agencies.map((agency) => agency.id);
-    const channels = await this.channelRepository.find({
-      agency: { $in: ids },
-    });
+    const channels = await this.channelRepository.find(
+      { agency: { $in: ids } },
+      // Same reason `statusChangedBy` is populated above: "reviewed by whom?"
+      // has to arrive with the row, not as an N+1 the projection triggers.
+      { populate: ['reviewedBy'] },
+    );
     const accounts = await this.instagramAccountRepository.find(
       { agency: { $in: ids }, status: { $ne: InstagramAccountStatus.REVOKED } },
       { orderBy: { created_at: 'DESC' } },
@@ -116,10 +156,11 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
    * activation gates public listing, and "why is this agency active?" had no
    * answer before E4-9.
    *
-   * Tier-0 evidence is stored on the *website channel*, because that is what it
-   * assesses — an agency with no website is activated without it, which is the
-   * ordinary case the standards doc is explicit about (a Tier-0 failure rejects
-   * the website channel, never the agency).
+   * Judges the *agency*. The website is judged separately by
+   * {@link reviewWebsiteChannel} — the two decisions answer different questions
+   * ("is this a real, licensed business?" vs. "can we extract from this
+   * address?") and happen at different times, which is exactly why Tier-0 no
+   * longer travels with this call.
    */
   async changeStatus(
     agencyId: number,
@@ -128,30 +169,10 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
   ): Promise<AgencyEntity> {
     const agency = await this.getByIdOrThrow(agencyId);
 
-    // Resolved before anything is mutated, so a rejected review can't leave a
-    // half-applied decision behind in the identity map.
-    const website = dto.tier0
-      ? await this.findChannel(agencyId, AgencyChannelType.WEBSITE)
-      : null;
-
-    if (dto.tier0 && !website) {
-      throw new BadRequestException(
-        'برای این آژانس وب‌سایتی ثبت نشده است تا بررسی فنی روی آن ثبت شود.',
-      );
-    }
-
     agency.status = dto.status;
     agency.statusReason = dto.reason.trim();
     agency.statusChangedAt = new Date();
     agency.statusChangedBy = this.em.getReference(UserEntity, actor.id);
-
-    if (dto.tier0 && website) {
-      website.review = {
-        tier0: { ...dto.tier0 },
-        checkedAt: new Date().toISOString(),
-      };
-      this.em.persist(website);
-    }
 
     await this.em.flush();
 
@@ -160,6 +181,52 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
     );
 
     return agency;
+  }
+
+  /**
+   * Record the acceptance decision on one website channel (E4-10) — the door
+   * that did not exist before: Tier-0 could only be written as a passenger on
+   * an activation, so an agency that was already active had nowhere to be
+   * reviewed from, and an address changed after activation was never looked at
+   * again.
+   *
+   * Never touches agency status. A rejected website is a finding about *this
+   * channel*, and the agency behind it may be perfectly good — the Instagram
+   * half of the product needs no site at all.
+   */
+  async reviewWebsiteChannel(
+    channelId: number,
+    dto: ReviewWebsiteDto,
+    actor: UserEntity,
+  ): Promise<AgencyChannelEntity> {
+    const channel = await this.getChannelOrThrow(channelId);
+
+    if (channel.type !== AgencyChannelType.WEBSITE) {
+      throw new BadRequestException(
+        'بررسی فنی فقط برای کانال وب‌سایت معنا دارد.',
+      );
+    }
+
+    const decidedAt = new Date();
+    channel.reviewStatus = dto.decision;
+    channel.reviewedAt = decidedAt;
+    channel.reviewedBy = this.em.getReference(UserEntity, actor.id);
+    channel.reviewNote = dto.note?.trim() || undefined;
+
+    // Assigned unconditionally, so a decision recorded without a checklist
+    // clears the previous one rather than leaving evidence that describes an
+    // older decision — or, after an address change, an older site.
+    channel.review = dto.tier0
+      ? { tier0: { ...dto.tier0 }, checkedAt: decidedAt.toISOString() }
+      : undefined;
+
+    await this.em.persistAndFlush(channel);
+
+    this.logger.log(
+      `Website channel ${channelId} (agency ${channel.agency.id}) -> ${dto.decision} by user ${actor.id}`,
+    );
+
+    return channel;
   }
 
   // --- self-service (E4-1: the agency's own panel account) ---
@@ -305,6 +372,11 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
     const addressChanged = existing.address !== url;
     existing.address = url;
 
+    // This reset is the review queue's *only* trigger (E4-10): the work item is
+    // created by the same write that creates the need for it, so an operator's
+    // inbox cannot drift from what agencies have actually done.
+    if (addressChanged) this.resetWebsiteReview(existing);
+
     if (crawlConsent) {
       // Consent is per site: pointing us at a different address is a new grant,
       // so it gets a new date rather than inheriting the old one.
@@ -354,7 +426,12 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
       { agency: agencyId },
       // `crawlTarget` populated so the panel can read `lastCrawledAt` — being
       // linked and having actually been read are different things to an agency.
-      { orderBy: { created_at: 'ASC' }, populate: ['crawlTarget'] },
+      // `reviewedBy` for the admin projection's "decided by whom"; the agency's
+      // own response never carries it.
+      {
+        orderBy: { created_at: 'ASC' },
+        populate: ['crawlTarget', 'reviewedBy'],
+      },
     );
   }
 
@@ -370,8 +447,18 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
   async addChannel(
     agencyId: number,
     dto: CreateAgencyChannelDto,
+    actor?: UserEntity,
   ): Promise<AgencyChannelEntity> {
     const agency = await this.getByIdOrThrow(agencyId);
+
+    // Creating a website channel *with* its crawl target in one act is the
+    // crawler wizard's آژانس آزمایشی path (§2.4): the operator is standing up a
+    // site they chose, for an agency they just invented. Linking is the
+    // acceptance decision there, so it is recorded as one — otherwise every
+    // throwaway test agency files itself into the operator's own review queue.
+    const selfAccepted =
+      dto.type === AgencyChannelType.WEBSITE && !!dto.crawlTargetId;
+
     const channel = this.channelRepository.create({
       agency,
       type: dto.type,
@@ -381,9 +468,33 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
       crawlTarget: dto.crawlTargetId
         ? this.em.getReference(CrawlTargetEntity, dto.crawlTargetId)
         : undefined,
+      ...(selfAccepted
+        ? {
+            reviewStatus: WebsiteReviewStatus.APPROVED,
+            reviewedAt: new Date(),
+            reviewedBy: actor
+              ? this.em.getReference(UserEntity, actor.id)
+              : undefined,
+            reviewNote: 'هم‌زمان با ساخت هدف خزش، توسط اپراتور متصل شد.',
+          }
+        : {}),
     });
     await this.em.persistAndFlush(channel);
     return channel;
+  }
+
+  /**
+   * A review describes an address, so moving the address retires it — whichever
+   * door the move came through. Cleared rather than carried across, because an
+   * approval pointing at an unseen host is worse than no approval at all, and
+   * because this is what returns the channel to the operator's queue.
+   */
+  private resetWebsiteReview(channel: AgencyChannelEntity): void {
+    channel.reviewStatus = WebsiteReviewStatus.PENDING;
+    channel.review = undefined;
+    channel.reviewedAt = undefined;
+    channel.reviewedBy = undefined;
+    channel.reviewNote = undefined;
   }
 
   async updateChannel(
@@ -391,12 +502,38 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
     dto: UpdateAgencyChannelDto,
   ): Promise<AgencyChannelEntity> {
     const channel = await this.getChannelOrThrow(channelId);
-    if (dto.address !== undefined) channel.address = dto.address;
+    if (dto.address !== undefined && dto.address !== channel.address) {
+      channel.address = dto.address;
+      // The admin door onto the same invariant. Rarer than the agency's own
+      // route, and no less capable of pointing us somewhere nobody has looked.
+      if (channel.type === AgencyChannelType.WEBSITE) {
+        this.resetWebsiteReview(channel);
+      }
+    }
     if (dto.optIn !== undefined && dto.optIn !== channel.optIn) {
       channel.optIn = dto.optIn;
       channel.consentAt = dto.optIn ? new Date() : channel.consentAt;
     }
     if (dto.crawlTargetId !== undefined) {
+      // Checked after the address block above, so a request that moves the
+      // address *and* links in one call cannot slip past the reset it triggers.
+      //
+      // The gate (E4-10): a website reaches extraction only once a human has
+      // accepted the address. Consent alone was never enough — it answers "may
+      // we?", not "can we, and should we point a crawler here?" — and until now
+      // the only thing standing between an unreviewed URL and a running crawler
+      // was the operator remembering. Unlinking stays unconditional: stopping
+      // must never need permission.
+      if (
+        dto.crawlTargetId !== null &&
+        channel.type === AgencyChannelType.WEBSITE &&
+        channel.reviewStatus !== WebsiteReviewStatus.APPROVED
+      ) {
+        throw new ConflictException(
+          'وب‌سایت این آژانس تأیید نشده است. ابتدا در صف «وب‌سایت‌های بررسی‌نشده» دربارهٔ آن تصمیم بگیرید.',
+        );
+      }
+
       channel.crawlTarget =
         dto.crawlTargetId === null
           ? undefined

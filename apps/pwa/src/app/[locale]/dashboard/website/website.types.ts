@@ -1,14 +1,22 @@
 import { AgencyWebsite } from '../agency/agency.types';
 
 /**
- * The four honest positions a website channel can be in. The server reports
- * facts (`crawlConsent`, `linked`); the wording lives here, the same split the
- * Instagram callback codes use.
+ * The honest positions a website channel can be in. The server reports facts
+ * (`crawlConsent`, `reviewStatus`, `linked`); the wording lives here, the same
+ * split the Instagram callback codes use.
+ *
+ * `in-review` used to be inferred from `crawlConsent && !linked` — the absence
+ * of a crawl target wearing the name of a review, while nothing anywhere was
+ * actually queued. It now reads the operator's real decision (E4-10), which is
+ * what splits the old single waiting state into three: still queued, accepted
+ * and waiting on us, or needing a conversation.
  */
 export type WebsiteState =
   | 'none'
   | 'awaiting-consent'
   | 'in-review'
+  | 'approved'
+  | 'needs-coordination'
   | 'linked'
   | 'paused';
 
@@ -19,9 +27,21 @@ export function websiteState(
 export function websiteState(website?: AgencyWebsite): WebsiteState;
 export function websiteState(website?: AgencyWebsite): WebsiteState {
   if (!website) return 'none';
+
+  // Consent first: it is the only one of the three the agency can act on, and a
+  // state they can change belongs ahead of two they can only wait on.
   if (!website.crawlConsent)
     return website.linked ? 'paused' : 'awaiting-consent';
-  return website.linked ? 'linked' : 'in-review';
+
+  // Then `linked`, which describes what is actually happening to their data —
+  // their real question. It outranks the review deliberately: an operator who
+  // rejects a site that is already crawling has created an internal
+  // inconsistency, and the agency's card is the wrong place to surface it.
+  if (website.linked) return 'linked';
+
+  if (website.reviewStatus === 'approved') return 'approved';
+  if (website.reviewStatus === 'rejected') return 'needs-coordination';
+  return 'in-review';
 }
 
 interface WebsiteStateCopy {
@@ -47,7 +67,26 @@ export const websiteStateMeta: Record<
   'in-review': {
     label: 'در حال بررسی',
     tone: 'bg-amber-50 text-amber-700 ring-amber-100',
-    body: 'وب‌سایت شما در فهرست بررسی قرار گرفت. همکاران ما سایت را بررسی می‌کنند و برای راه‌اندازی خواندن خودکار تورها با شما هماهنگ می‌شوند. تا آن زمان تورها به‌صورت خودکار خوانده نمی‌شود.',
+    body: 'وب‌سایت شما در فهرست بررسی قرار گرفت. همکاران ما سایت را باز می‌کنند و بررسی می‌کنند. تا آن زمان تورها به‌صورت خودکار خوانده نمی‌شود.',
+  },
+  approved: {
+    // Says the review is done and nothing more. Setting up extraction is a
+    // hand-written recipe on our side (docs/engine/e4-agency-shell.md §9.2), so
+    // this must not turn "accepted" into a promise about when tours appear.
+    label: 'تأیید شده',
+    tone: 'bg-sky-50 text-sky-700 ring-sky-100',
+    body: 'وب‌سایت شما بررسی و تأیید شد. مرحلهٔ بعد، راه‌اندازی خواندن خودکار تورهاست که کار تیم ماست و در نوبت انجام قرار دارد. تا آن زمان تورها به‌صورت خودکار خوانده نمی‌شود و می‌توانید آن‌ها را دستی ثبت کنید.',
+  },
+  'needs-coordination': {
+    /**
+     * What the agency sees when Tier-0 didn't pass. Deliberately not a verdict:
+     * the standards doc calls a failure "a lead, not a dead end", so this names
+     * a next step and the paths that still work, and never shows the checklist
+     * or the operator's internal note.
+     */
+    label: 'نیازمند هماهنگی',
+    tone: 'bg-amber-50 text-amber-700 ring-amber-100',
+    body: 'برای راه‌اندازی خواندن خودکار تورها از این سایت، نیاز به هماهنگی با شماست و همکاران ما تماس می‌گیرند. این مانع کار شما نیست — ثبت دستی تورها و انتشار در اینستاگرام مثل قبل کار می‌کند.',
   },
   linked: {
     label: 'متصل',

@@ -217,20 +217,32 @@ export interface LinkableAgency {
     id: number;
     url: string;
     crawlConsent: boolean;
+    reviewStatus: 'pending' | 'approved' | 'rejected';
     linked: boolean;
   };
 }
 
 /**
- * Why an agency can't be attached to right now. Consent is the one that must
- * never be worked around: the agency grants it in their own panel (E4-8), and
- * ingesting without it is the product's hard rule (`TourSink` refuses).
+ * Why an agency can't be attached to right now, in pipeline order. Two of these
+ * must never be worked around, for different reasons: consent is the agency's
+ * own act (E4-8) and ingesting without it is the product's hard rule
+ * (`TourSink` refuses), while acceptance is *our* act (E4-10) and pointing a
+ * crawler at an address no human has opened is how we would find out the hard
+ * way. Both are re-checked server-side — this list exists so the picker and the
+ * server cannot disagree, not as the enforcement itself.
  */
-export type LinkBlocker = 'no-website' | 'no-consent' | 'already-linked';
+export type LinkBlocker =
+  | 'no-website'
+  | 'no-consent'
+  | 'not-reviewed'
+  | 'website-rejected'
+  | 'already-linked';
 
 export function linkBlocker(agency: LinkableAgency): LinkBlocker | null {
   if (!agency.website) return 'no-website';
   if (!agency.website.crawlConsent) return 'no-consent';
+  if (agency.website.reviewStatus === 'rejected') return 'website-rejected';
+  if (agency.website.reviewStatus !== 'approved') return 'not-reviewed';
   if (agency.website.linked) return 'already-linked';
   return null;
 }
@@ -238,6 +250,10 @@ export function linkBlocker(agency: LinkableAgency): LinkBlocker | null {
 export const linkBlockerText: Record<LinkBlocker, string> = {
   'no-website': 'وب‌سایتی معرفی نکرده',
   'no-consent': 'اجازهٔ خزش نداده',
+  // Names the operator's own next move, not a fact about the agency — this is
+  // the one blocker they can clear themselves, on the agencies screen.
+  'not-reviewed': 'وب‌سایتش هنوز بررسی نشده',
+  'website-rejected': 'وب‌سایتش رد شده',
   'already-linked': 'قبلاً متصل شده',
 };
 

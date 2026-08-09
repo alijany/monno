@@ -11,16 +11,18 @@ import {
   AgenciesReviewResponse,
   AgencyReviewItem,
   ChangeStatusPayload,
-  StatusFilter,
+  QueueFilter,
+  ReviewWebsitePayload,
 } from './agencies.types';
 
-export function agenciesReviewKey(status: StatusFilter) {
-  return status === 'all' ? '/agencies' : `/agencies?status=${status}`;
+export function agenciesReviewKey(filter: QueueFilter) {
+  if (filter === 'website-pending') return '/agencies?websiteReview=pending';
+  return filter === 'all' ? '/agencies' : `/agencies?status=${filter}`;
 }
 
-export function useAgenciesForReview(status: StatusFilter) {
+export function useAgenciesForReview(filter: QueueFilter) {
   return useSwrHelper(
-    useSWR<AgenciesReviewResponse>(agenciesReviewKey(status), fetcher),
+    useSWR<AgenciesReviewResponse>(agenciesReviewKey(filter), fetcher),
   );
 }
 
@@ -33,6 +35,21 @@ export function useChangeAgencyStatus(agencyId: number) {
     useSWRMutation(
       `/agencies/${agencyId}/status`,
       patchFetcher<ChangeStatusPayload, { agency: AgencyReviewItem }>,
+    ),
+  );
+}
+
+/**
+ * The website decision, keyed by *channel* rather than agency (E4-10) — it
+ * judges an address, and an address can be replaced while the agency stays put.
+ * Separate from the status mutation so neither can be recorded as a side effect
+ * of the other.
+ */
+export function useReviewWebsite(channelId: number) {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      `/agencies/channels/${channelId}/review`,
+      patchFetcher<ReviewWebsitePayload, { agency: AgencyReviewItem }>,
     ),
   );
 }

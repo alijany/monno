@@ -19,10 +19,11 @@ import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { RolesGuard } from 'src/auth/guards/roles.guard';
 import { Role } from 'src/roles/roles.constants';
 import { UserEntity } from 'src/user/user.entity';
-import { AgencyStatus } from './agency.constants';
+import { AgencyStatus, WebsiteReviewStatus } from './agency.constants';
 import { AgencyService } from './agency.service';
 import {
   ChangeAgencyStatusDto,
+  ReviewWebsiteDto,
   toAgencyReviewItem,
 } from './dtos/agency-review.dto';
 import {
@@ -46,16 +47,35 @@ export class AgencyController {
   /**
    * The review queue (E4-9). Each item carries the agency's website channel and
    * Instagram connection, so deciding on one doesn't mean stitching three
-   * endpoints together. `status` is optional and unfiltered by default — the
-   * tour and crawler dashboards read this same route for their agency pickers.
+   * endpoints together. Both filters are optional and unfiltered by default —
+   * the tour and crawler dashboards read this same route for their agency
+   * pickers.
+   *
+   * `websiteReview` is the second, independent axis (E4-10): "which addresses
+   * has nobody looked at?" — a question `status` cannot answer, because the
+   * agency behind an unreviewed address is very often already active.
    */
   @Get()
-  async list(@Query('status') status?: AgencyStatus) {
+  async list(
+    @Query('status') status?: AgencyStatus,
+    @Query('websiteReview') websiteReview?: WebsiteReviewStatus,
+  ) {
     if (status && !Object.values(AgencyStatus).includes(status)) {
       throw new BadRequestException(`Unknown agency status: ${status}`);
     }
+    if (
+      websiteReview &&
+      !Object.values(WebsiteReviewStatus).includes(websiteReview)
+    ) {
+      throw new BadRequestException(
+        `Unknown website review status: ${websiteReview}`,
+      );
+    }
 
-    const rows = await this.agencyService.listForReview(status);
+    const rows = await this.agencyService.listForReview({
+      status,
+      websiteReview,
+    });
     const items = rows.map(({ agency, channels, account }) =>
       toAgencyReviewItem(agency, channels, account),
     );
@@ -114,8 +134,42 @@ export class AgencyController {
   addChannel(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CreateAgencyChannelDto,
+    @CurrentUser() user: UserEntity,
   ) {
-    return this.agencyService.addChannel(id, dto);
+    return this.agencyService.addChannel(id, dto, user);
+  }
+
+  /**
+   * Accept or reject one website channel (E4-10). Its own route, and not part
+   * of the generic channel `PATCH`, for the same reason `PUT /agencies/me/website`
+   * is separate from `PUT /agencies/me`: a decision that must be deliberate
+   * cannot be something another request performs as a side effect.
+   *
+   * Returns the whole review item so the queue updates in place — the row is
+   * about to leave the pending filter, and re-fetching to learn that is a
+   * flicker the operator would see.
+   */
+  @Patch('channels/:channelId/review')
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
+  async reviewWebsite(
+    @Param('channelId', ParseIntPipe) channelId: number,
+    @Body() dto: ReviewWebsiteDto,
+    @CurrentUser() user: UserEntity,
+  ) {
+    const channel = await this.agencyService.reviewWebsiteChannel(
+      channelId,
+      dto,
+      user,
+    );
+    const agencyId = channel.agency.id;
+
+    return {
+      agency: toAgencyReviewItem(
+        await this.agencyService.getByIdOrThrow(agencyId),
+        await this.agencyService.listChannels(agencyId),
+        await this.agencyService.findInstagramAccount(agencyId),
+      ),
+    };
   }
 
   @Patch('channels/:channelId')

@@ -5,6 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { CrawlTargetStatus } from 'src/crawler/crawler.constants';
 import { CrawlTargetService } from 'src/crawler/targets/crawl-target.service';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
 import { ZodError } from 'zod';
@@ -73,7 +74,17 @@ export class ExtractionRecipeService extends BaseRepositoryService<ExtractionRec
     return recipe;
   }
 
-  /** Pointer flip: retire the current ACTIVE version, activate this one. */
+  /**
+   * Pointer flip: retire the current ACTIVE version, activate this one.
+   *
+   * Also configures the target. `NOT_CONFIGURED` is a target's default and, up
+   * to now, nothing ever cleared it — so it meant nothing, and a target linked
+   * without a recipe was indistinguishable from a working one until a crawl ran
+   * and {@link getActiveForTarget} threw mid-job. Activating the first recipe is
+   * exactly the moment "registered" becomes "runnable", so that is where the
+   * status moves. `RUNNING`/`ERROR`/`READY` are the job processor's to own and
+   * are left alone: they report what happened, not what exists.
+   */
   async activate(id: number): Promise<ExtractionRecipeEntity> {
     const recipe = await this.getByIdOrThrow(id);
     if (recipe.status === RecipeStatus.ACTIVE) return recipe;
@@ -84,6 +95,11 @@ export class ExtractionRecipeService extends BaseRepositoryService<ExtractionRec
     });
     for (const active of current) active.status = RecipeStatus.RETIRED;
     recipe.status = RecipeStatus.ACTIVE;
+
+    if (recipe.target.status === CrawlTargetStatus.NOT_CONFIGURED) {
+      recipe.target.status = CrawlTargetStatus.READY;
+    }
+
     await this.repository.getEntityManager().flush();
     return recipe;
   }

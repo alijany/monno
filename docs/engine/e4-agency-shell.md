@@ -149,6 +149,104 @@ ceremony, so (2) is never bundled into (1).
   from `InstagramModule` — that module already depends on this one; importing back would
   cycle. Gives the review query its connection column with no module cycle.
 
+### 2.6 Website review as a state (E4-10)
+
+§2.5 got the *storage* right — Tier-0 lives on the channel, because that is what it judges
+— but not the *lifecycle*: the only writer was `PATCH /agencies/:id/status`. Three things
+followed, and they are the reason this section exists.
+
+- An agency that was already `active` could not be reviewed at all. The panel hid the
+  activate button once active (correctly), and with it the only door to Tier-0.
+- An address changed after a decision kept the old approval. `setWebsiteChannel` reasoned
+  carefully about not moving `crawlTarget` and never asked the same question of `review`.
+- Nothing ever *asked* for a review. Meanwhile `/dashboard/website` told the agency
+  «همکاران ما سایت را بررسی می‌کنند» — a state inferred from `crawlConsent && !linked`,
+  which is the absence of a crawl target wearing the name of a review. A promise with no
+  inbox behind it.
+
+**The move: promote the review from evidence to state, owned by the channel.** The missing
+thing was never a screen — it was an object. No row anywhere meant "this address awaits a
+human". Screens can be built on objects; they cannot be built on absences.
+
+- **`reviewStatus` is a column, `review` stays JSON.** The §8 lean says JSON until it needs
+  querying, and the queue *is* that query. `reviewedAt`/`reviewedBy`/`reviewNote` join it;
+  `review.checkedAt` carries the same instant so the evidence blob stays self-describing.
+- **The trigger is data, not a job.** A changed address clears the decision and its
+  evidence and returns the channel to `pending`. The work item is created by the same write
+  that creates the need for it, so the operator's inbox cannot drift from what agencies have
+  done — nothing to schedule, nothing to replay, nothing to backfill after an outage.
+- **Both doors onto that invariant reset.** The agency's `PUT /agencies/me/website` and the
+  admin `PATCH /agencies/channels/:id` share one private `resetWebsiteReview` — an approval
+  that survived a move would point at a host nobody has opened.
+- **`PATCH /agencies/channels/:id/review` is its own door**, and `tier0` has left
+  `ChangeAgencyStatusDto`. Exactly the split that already separates `PUT /agencies/me/website`
+  from `PUT /agencies/me`: a decision that must be deliberate cannot be a side effect of
+  another request. Old clients that still send `tier0` on a status change have it stripped by
+  `whitelist` — silently ignored rather than rejected, and verified to leave the review alone.
+- **Tier-0 is required to approve, optional to reject; a note is required to reject,
+  optional to approve.** Approving asserts "I opened the site and looked at these five
+  things", which cannot be asserted without answering them; rejecting is usually for a
+  reason outside the five (parked domain, wrong business), where five forced ticks would be
+  theatre — and a rejection is the decision an agency may one day ask about. A *failing*
+  check still never blocks anything: §2.5's rule is unchanged.
+- **The decision replaces the evidence, never merges with it.** A rejection recorded without
+  a checklist clears `review` rather than leaving ticks that describe an older decision.
+- **Two queues, one screen, one selection.** `?status=` asks who is waiting to be activated;
+  `?websiteReview=` asks which addresses nobody has looked at — and most rows the second
+  returns belong to agencies the first calls done. The filter chips are one row with a
+  divider, because they are two questions, and an operator on «فعال» must not think they are
+  seeing website work.
+- **Back-fill assumed acceptance from either trace a human leaves**: a recorded Tier-0
+  result, or a crawl target an operator deliberately linked (linking is a decision, and E1
+  predates the checklist). `reviewedBy` stays null on those rows — we don't know who
+  decided, and the panel says so rather than inventing an author.
+- **Migrations must be generated, not hand-written.** `migrations/.snapshot-app.json` is
+  committed and is what `createMigration()` diffs against; a hand-written file leaves the
+  snapshot stale, so the next boot generates a duplicate and dies on a column collision.
+  The workflow is: change entities → boot → commit the generated migration (+ snapshot),
+  hand-adding any data statements to that file. This one carries its back-fill that way.
+
+### 2.7 What acceptance gates, and what the agency is told (E4-10, second pass)
+
+§2.6 made the decision exist. This makes it *do* something on both sides of the glass.
+
+- **`reviewStatus` reaches the agency; the evidence never does.** `MyAgencyWebsite` carries
+  the position and nothing else — no Tier-0 blob, no `reviewNote`, no reviewer. The
+  standards doc calls a failure "a lead, not a dead end", and five red crosses is not how
+  that conversation starts.
+- **`websiteState` reads the decision instead of guessing.** The old single waiting state
+  (`crawlConsent && !linked`) splits into three honest ones: `in-review` (queued, and now
+  actually true), `approved` (accepted, waiting on *us*), `needs-coordination` (rejected).
+  Precedence is consent → linked → review, and both steps are deliberate: consent first
+  because it is the only one the agency can act on, and a state they can change belongs
+  ahead of two they can only wait on; `linked` next because it describes what is happening
+  to their data, which is their real question — an operator who rejects an already-crawling
+  site has made an internal inconsistency, and the agency's card is the wrong place to
+  surface it.
+- **`approved` promises nothing about timing.** Setup is a hand-written recipe (§9.2), so
+  the copy says the review is done and the next step is ours and queued — and points at
+  manual entry meanwhile. `needs-coordination` names a next step and the paths that still
+  work, never a verdict.
+- **Acceptance gates linking, server-side.** `PATCH /agencies/channels/:id` refuses a
+  `crawlTargetId` on a website channel that is not `approved` (409). Consent was never
+  enough on its own: it answers "may we?", not "can we, and should we point a crawler
+  here?". Checked *after* the address block, so a request that moves the address and links
+  in one call cannot outrun the reset it triggers — verified, and it leaves no partial
+  state. **Unlinking stays unconditional**: stopping must never need permission.
+- **`linkBlocker()` gains `not-reviewed` and `website-rejected`** and stays the one place
+  the picker and the submit-time re-check agree — but it is no longer the only thing
+  standing between an unreviewed URL and a running crawler, which is the point.
+- **The wizard's آژانس آزمایشی mode self-accepts.** `addChannel` stamps `approved` when a
+  website channel is created *with* its crawl target: the operator is standing up a site
+  they chose, for an agency they just invented, and linking is the acceptance decision
+  there. This answers §8's open question about test agencies filing themselves into the
+  operator's own queue — they no longer do.
+- **`CrawlTargetStatus.NOT_CONFIGURED` finally means something.** Activating a target's
+  first recipe moves it to `READY`. Until now nothing ever cleared the default, so a target
+  linked without a recipe looked identical to a working one until a crawl ran and
+  `getActiveForTarget` threw mid-job. `RUNNING`/`ERROR`/`READY` stay the job processor's to
+  own — they report what happened; this reports what exists.
+
 ## 3. Surfaces
 
 | Route | Job |
@@ -157,7 +255,7 @@ ceremony, so (2) is never bundled into (1).
 | `/dashboard/agency` | Identity: name, phone, licence. One form for create + edit; website field on create only |
 | `/dashboard/instagram` | Connect / reconnect / disconnect, health, expiry, scopes; handles `?result=` |
 | `/dashboard/website` | Website channel: add/edit address, toggle crawl consent, review state |
-| `/dashboard/agencies` (admin) | Review queue — pending-first, filterable; activate/suspend with a required reason and optional Tier-0 checklist |
+| `/dashboard/agencies` (admin) | Two queues — agencies awaiting activation, and websites awaiting review. Each row carries both decisions; each decision has its own footer |
 
 Sidebar: **آژانس شما** (dashboard, agency, instagram, website) / **مدیریت** (admin-only:
 agencies review, tours, crawler, users, AI chat/tasks) / **حساب** (profile, notifications).
@@ -167,18 +265,22 @@ agencies review, tours, crawler, users, AI chat/tasks) / **حساب** (profile, 
 - `src/libs/crypto/` — `TokenCipherService` + global `CryptoModule`.
 - `src/agency/` —
   - `agency.entity.ts`: `owner`, `status`, `statusReason`/`statusChangedAt`/`statusChangedBy`.
-  - `agency-channel.entity.ts`: `optIn`/`consentAt`/`crawlTarget`, `review` (JSON, Tier-0).
+  - `agency-channel.entity.ts`: `optIn`/`consentAt`/`crawlTarget`, `review` (JSON, Tier-0),
+    `reviewStatus` (indexed enum) + `reviewedAt`/`reviewedBy`/`reviewNote`.
   - `agency.website-url.ts` — `normalizeWebsiteUrl` + `IsWebsiteUrl` validator.
   - `agency.service.ts` — self-service: `findByOwner`/`createForOwner`/`updateForOwner`/
     `recordInstagramChannel`/`setWebsiteChannel`/`clearWebsiteChannel`/`countChannelTours`;
     admin: `listForReview` (3 queries, not N+1; `created_at, id` order so ties don't
-    reshuffle the queue), `findInstagramAccount`, `changeStatus` (validates before mutating).
-    `listChannels` populates `crawlTarget`.
+    reshuffle the queue; a `websiteReview` filter resolves channels first and narrows the
+    agency query), `findInstagramAccount`, `changeStatus`, `reviewWebsiteChannel`.
+    `resetWebsiteReview` is private and is the single place the "a review belongs to an
+    address" invariant lives. `listChannels` populates `crawlTarget` and `reviewedBy`.
   - `agency.me.controller.ts` — `/agencies/me` (+ `/website`), agency-scoped.
   - `agency.controller.ts` — `/agencies` admin CRUD + channels + `GET ?status=` +
-    `PATCH :id/status`.
+    `GET ?websiteReview=` + `PATCH :id/status` + `PATCH channels/:id/review`.
   - `dtos/agency-me.dto.ts` (whitelist projection incl. website), `dtos/agency-review.dto.ts`
-    (admin projection incl. `notes`, decision history).
+    (admin projection incl. `notes`, decision history, website review state; `ReviewWebsiteDto`
+    uses `@ValidateIf` for the approve/reject asymmetry).
 - `src/instagram/` — `instagram-account.entity.ts`, `instagram.constants.ts`,
   `instagram.account.service.ts` (connect/disconnect/token read),
   `instagram.account.controller.ts`, `instagram.oauth.service.ts` (state + exchange),
@@ -208,11 +310,20 @@ shared shell.
   rendered state, not a `DataView` empty branch.
 - Codes on the server, Persian wording in the panel — the split used by the Instagram
   `?result=` callback, the website's `websiteState()`, and the Tier-0 checklist labels.
-- `website/website.types.ts` derives `none` / `awaiting-consent` / `in-review` / `linked`
-  / `paused` from the server's `{crawlConsent, linked}` facts.
+- `website/website.types.ts` derives `none` / `awaiting-consent` / `in-review` / `approved`
+  / `needs-coordination` / `linked` / `paused` from the server's
+  `{crawlConsent, reviewStatus, linked}` facts (§2.7).
 - `agencies/` review modal orders the way the question is actually answered: who are they
   → what did they give us → what did we decide last time → what now. Opens on the pending
-  filter by default.
+  filter by default. The website decision and the activation decision are separate blocks
+  with **separate footers** — sharing one bottom bar is how an operator who meant to accept
+  a site activates a business instead. A website decision keeps the modal open (the next
+  move is often the activation below it) and swaps in the row the server returned, so the
+  form is never stale; the reset effect is keyed on `agency.id` so doing that cannot wipe a
+  half-typed activation reason.
+- `websiteReviewMeta` deliberately does not reuse `reviewStatusMeta`'s words: an agency and
+  an address are both "در انتظار بررسی" at some point, and two identical chips on one row
+  tell an operator nothing about which question is still open.
 - `crawler/crawler.component.add-target-modal.tsx` — two-mode wizard (§2.4). `linkBlocker()`
   in `crawler.types.ts` is the single place that decides whether an agency can be attached
   to, so the picker's disabled state and the submit-time re-check can't disagree.
@@ -227,7 +338,10 @@ shared shell.
 | Team members / invites | One owner is right at 3–5 founding agencies | Phase 1, when an agency asks |
 | E4-4 my-tours (agency-scoped), E4-5 leads report | Separate backlog items | After the planner ships |
 | Tier-1 scorecard | "Waived at start" in `agency-site-standards.md`; no repair loop yet to feed it | With M5's repair loop |
-| Showing the agency its Tier-0 result | A failure is "a lead, not a dead end" (standards doc) — wording is a sales decision | When someone actually fails Tier-0 |
+| **Admin notification when a website enters review** | §6's own rule: 3–5 agencies is a phone call. The queue is the inbox for now | With more agencies, alongside the token-refresh job |
+| **Re-queuing a linked site whose review is withdrawn** | Rejecting an already-linked site is allowed and does not unlink it — the crawl keeps running. Rare, and unlinking is a deliberate operational act we don't want automated | If a rejection ever needs to stop ingest, decide it with §8's suspension question |
+| **Expiring an approval** | A site redesign silently invalidates a Tier-0 pass; only a changed *address* re-queues. Wants a real failure signal, not a timer | With M5's repair loop |
+| Showing the agency its Tier-0 result | A failure is "a lead, not a dead end" (standards doc) — wording is a sales decision. `needs-coordination` names a next step instead; the checklist itself stays internal | If an agency asks *which* check failed |
 | Notifying an agency of activation, or of their first successful crawl | No event to fire on; 3–5 agencies is a phone call | Phase 1, with more agencies |
 | Crawl *health* on the website card (failures, staleness) | Last-crawl time + tour count answer the agency's actual question; a failing crawl is an operator problem, and `lastError` is our internal detail | If agencies start asking why a count stopped moving |
 | Auto-creating a `CrawlTarget` on submit | Recipe authoring stays a dev task; a recipeless target is noise | Probably never — revisit only if M4 lands |
@@ -254,6 +368,43 @@ linked-but-never-run and a broken `populate` look identical from the outside.
 **Not verified, and only a human can:** the live Instagram token exchange — needs a real
 authorize on a real Instagram account.
 
+E4-10 is lint-clean (type-check included) and verified end to end against the dev server,
+admin-authenticated, on a database carrying the E1 pilot data:
+
+- Back-fill: the one existing website channel (linked, `tukansafir.com`) came up `approved`
+  with `reviewedAt` recovered and `reviewedBy` null, as intended; no other channel moved.
+- **The case that was structurally invisible before:** an agency whose status was already
+  `active` changed its address → approval and Tier-0 evidence cleared → the row appeared
+  under `?websiteReview=pending`. Same result through the admin `PATCH channels/:id`.
+- Decision validation: approve without `tier0` 400s; reject without `note` 400s; a partial
+  `tier0` 400s per missing check; `pending` is rejected as a decision; reviewing an
+  Instagram channel 400s.
+- Reject-with-note stores the note, the failing check, and the decider (falling back to the
+  phone for a user with no name), and the row leaves `pending` for `rejected`.
+- Decoupling: `PATCH :id/status` carrying a stale all-true `tier0` had it stripped and left
+  the channel's `rejected` state and its `priceInText: false` untouched.
+- Route order: `channels/:id/review` maps ahead of `channels/:id`; unauthenticated 401.
+
+The second pass (§2.7) is lint-clean and verified the same way:
+
+- `GET /agencies/me` carries `reviewStatus` and **nothing else** from the review — no
+  Tier-0 blob, no note, no reviewer.
+- The link gate, all four ways: unlink always allowed; linking a `pending` website 409s;
+  linking a `rejected` one 409s; approving then linking succeeds. A single call carrying
+  both a new address and a `crawlTargetId` is refused by the reset it triggers, and leaves
+  the address untouched — no partial state.
+- Target lifecycle: a freshly created target reads `not_configured`; activating its first
+  recipe moves it to `ready`.
+
+**Not verified:** the panel was exercised through the API rather than the browser — the
+modal's two-footer layout, the filter divider, and the three new website-card states have
+not been looked at on a screen. The `sky` tone on `approved` is the only colour in the
+website card that isn't already in `websiteStateMeta`'s vocabulary.
+
+**Found in passing, not fixed:** `DELETE /crawler/targets/:id` 500s when a recipe still
+references the target (FK violation surfacing raw). It should be a 409 with a message, the
+way the linked-website delete guard already is.
+
 ## 8. Open questions
 
 - **Does the agency owner need a distinct role?** Everything is scoped by `owner`, and the
@@ -269,3 +420,17 @@ authorize on a real Instagram account.
 - **Should activation require an Instagram connection or a licence?** Neither is enforced
   today; both are shown as chips and left to the operator's judgement. Correct at 3–5
   agencies; a hard rule would need a real reason to add it.
+- ~~**Should the crawler wizard's test agencies land in the review queue?**~~ **Answered
+  (§2.7):** no. Creating a website channel together with its crawl target records an
+  acceptance, because that is what the operator just did.
+- **Does `needs-coordination` actually get followed up?** The copy promises a call
+  («همکاران ما تماس می‌گیرند») and nothing in the system schedules one — the rejection note
+  is the only trace, and it is admin-only. Honest today at 3–5 agencies; it becomes a lie
+  the first time nobody calls.
+- **Is `reviewNote` ever agency-facing?** Internal today, and the agency reads
+  `needs-coordination` instead. If that note ever becomes the message, operators need
+  telling *before* they write the first one — they are currently writing for colleagues.
+- **Should rejecting a linked site stop the crawl?** It does not: rejection leaves
+  `crawlTarget` in place and ingestion continues. Deliberate (unlinking is an operational
+  act), and the same shape as §8's unresolved suspension question — worth deciding both at
+  once, before the first real rejection of a live site.

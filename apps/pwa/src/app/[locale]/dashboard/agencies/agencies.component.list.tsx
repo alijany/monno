@@ -9,7 +9,12 @@ import {
   IconWorldWww,
 } from '@tabler/icons-react';
 import { ReactNode } from 'react';
-import { AgencyReviewItem, reviewStatusMeta, waitedFor } from './agencies.types';
+import {
+  AgencyReviewItem,
+  reviewStatusMeta,
+  waitedFor,
+  websiteReviewMeta,
+} from './agencies.types';
 
 /**
  * The queue. Each row answers "is this one ready to decide on?" without opening
@@ -75,6 +80,19 @@ export function AgencyReviewList({
                       : 'وب‌سایت بدون رضایت'
                 }
               />
+              {/* Carried on the row, not just inside the modal: once a site is
+                  decided on it leaves the website queue, and this chip is how
+                  an operator finds it again from any other filter. */}
+              {agency.website && (
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1',
+                    websiteReviewMeta[agency.website.reviewStatus].tone,
+                  )}
+                >
+                  {websiteReviewMeta[agency.website.reviewStatus].label}
+                </span>
+              )}
               <ReadinessChip
                 icon={<IconBrandInstagram className="size-3.5" />}
                 on={agency.instagram?.status === 'connected'}
@@ -93,21 +111,41 @@ export function AgencyReviewList({
             </div>
           </div>
 
-          <Button
-            size="sm"
-            variant={agency.status === 'pending' ? 'primary' : 'outline'}
-            onClick={() => onReview(agency)}
-            className={cn(
-              'justify-self-start lg:justify-self-end',
-              agency.status !== 'pending' &&
-                'border-slate-200 text-slate-600 hover:bg-slate-50',
-            )}
-          >
-            {agency.status === 'pending' ? 'بررسی' : 'مشاهده'}
-          </Button>
+          <ReviewButton agency={agency} onReview={onReview} />
         </div>
       ))}
     </div>
+  );
+}
+
+/**
+ * Reads "بررسی" whenever *something* here is undecided — an unreviewed website
+ * counts, because in the website queue every row belongs to an agency whose own
+ * status was settled long ago, and "مشاهده" would tell the operator there is
+ * nothing to do on the one screen where there is.
+ */
+function ReviewButton({
+  agency,
+  onReview,
+}: {
+  agency: AgencyReviewItem;
+  onReview: (agency: AgencyReviewItem) => void;
+}) {
+  const decidable =
+    agency.status === 'pending' || agency.website?.reviewStatus === 'pending';
+
+  return (
+    <Button
+      size="sm"
+      variant={decidable ? 'primary' : 'outline'}
+      onClick={() => onReview(agency)}
+      className={cn(
+        'justify-self-start lg:justify-self-end',
+        !decidable && 'border-slate-200 text-slate-600 hover:bg-slate-50',
+      )}
+    >
+      {decidable ? 'بررسی' : 'مشاهده'}
+    </Button>
   );
 }
 

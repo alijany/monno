@@ -4,9 +4,9 @@ import {
   IsIn,
   IsNotEmptyObject,
   IsObject,
-  IsOptional,
   IsString,
   Length,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { InstagramAccountEntity } from 'src/instagram/instagram-account.entity';
@@ -16,6 +16,7 @@ import {
   AgencyChannelType,
   AgencyStatus,
   WebsiteReview,
+  WebsiteReviewStatus,
 } from '../agency.constants';
 import { AgencyEntity } from '../agency.entity';
 
@@ -33,6 +34,10 @@ export class Tier0Dto {
  * an operator moves an agency back to — and a status change with no stated
  * reason is what E4-9 exists to stop, so `reason` is required rather than
  * optional as it would be on the generic agency update.
+ *
+ * Tier-0 used to ride along here. It doesn't any more (E4-10): the website
+ * decision is about an address and outlives any single activation, so it has
+ * its own door in {@link ReviewWebsiteDto}.
  */
 export class ChangeAgencyStatusDto {
   @IsIn([AgencyStatus.ACTIVE, AgencyStatus.SUSPENDED])
@@ -41,14 +46,45 @@ export class ChangeAgencyStatusDto {
   @IsString()
   @Length(3, 1000, { message: 'دلیل تغییر وضعیت را بنویسید.' })
   reason: string;
+}
 
-  /** Only meaningful for an agency that supplied a website. Never a gate. */
-  @IsOptional()
+/**
+ * The operator's acceptance decision on one website channel (E4-10). Pending
+ * is an inbox position, never a decision, so it can't be submitted.
+ */
+export class ReviewWebsiteDto {
+  @IsIn([WebsiteReviewStatus.APPROVED, WebsiteReviewStatus.REJECTED])
+  decision: WebsiteReviewStatus.APPROVED | WebsiteReviewStatus.REJECTED;
+
+  /**
+   * Required to approve, optional to reject. Approving asserts "I opened the
+   * site and looked at these five things", and that assertion can't be made
+   * without answering them — while a rejection is usually for a reason outside
+   * the five (parked domain, wrong business), where demanding five ticks would
+   * be theatre. A *failing* check still never blocks the decision: §2.5's rule
+   * is that Tier-0 is evidence, and the operator decides.
+   */
+  @ValidateIf(
+    (dto: ReviewWebsiteDto) => dto.decision === WebsiteReviewStatus.APPROVED,
+  )
   @IsObject()
   @IsNotEmptyObject()
   @ValidateNested()
   @Type(() => Tier0Dto)
   tier0?: Tier0Dto;
+
+  /**
+   * Required to reject — a rejection is the decision an agency may one day ask
+   * about, and "why?" having no answer is what E4-9 exists to stop. Optional on
+   * approval, but validated whenever it is sent.
+   */
+  @ValidateIf(
+    (dto: ReviewWebsiteDto) =>
+      dto.decision === WebsiteReviewStatus.REJECTED || dto.note !== undefined,
+  )
+  @IsString()
+  @Length(3, 1000, { message: 'دلیل تصمیم را بنویسید — دست‌کم ۳ نویسه.' })
+  note?: string;
 }
 
 export interface AgencyReviewWebsite {
@@ -59,6 +95,11 @@ export interface AgencyReviewWebsite {
   consentAt?: Date;
   linked: boolean;
   review?: WebsiteReview;
+  reviewStatus: WebsiteReviewStatus;
+  reviewedAt?: Date;
+  /** Absent on back-filled rows, and on every row never decided on. */
+  reviewedBy?: string;
+  reviewNote?: string;
 }
 
 export interface AgencyReviewInstagram {
@@ -124,6 +165,14 @@ export function toAgencyReviewItem(
           consentAt: website.consentAt,
           linked: !!website.crawlTarget,
           review: website.review,
+          reviewStatus: website.reviewStatus,
+          reviewedAt: website.reviewedAt,
+          // Same fallback as `statusChangedBy`: `name` is a getter that yields
+          // undefined for a user with no first/last name.
+          reviewedBy: website.reviewedBy
+            ? website.reviewedBy.name ?? website.reviewedBy.phone
+            : undefined,
+          reviewNote: website.reviewNote,
         }
       : undefined,
     instagram: account

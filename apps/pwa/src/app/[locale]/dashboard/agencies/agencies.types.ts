@@ -52,12 +52,22 @@ export const TIER0_ITEMS: {
   },
 ];
 
+/** Where the operator's acceptance decision on an address stands (E4-10). */
+export type WebsiteReviewStatus = 'pending' | 'approved' | 'rejected';
+
 export interface AgencyReviewWebsite {
+  /** Channel id — what a decision is recorded against. */
+  id: number;
   url: string;
   crawlConsent: boolean;
   consentAt?: string;
   linked: boolean;
   review?: WebsiteReview;
+  reviewStatus: WebsiteReviewStatus;
+  reviewedAt?: string;
+  /** Absent on rows back-filled by migration — nobody recorded who decided. */
+  reviewedBy?: string;
+  reviewNote?: string;
 }
 
 export interface AgencyReviewInstagram {
@@ -91,7 +101,17 @@ export interface AgenciesReviewResponse {
 export interface ChangeStatusPayload {
   status: 'active' | 'suspended';
   reason: string;
+}
+
+/**
+ * A decision about an address, never about the agency behind it. `tier0` is
+ * what the server requires to approve — the operator asserting they opened the
+ * site and looked — and `note` is what it requires to reject.
+ */
+export interface ReviewWebsitePayload {
+  decision: 'approved' | 'rejected';
   tier0?: Tier0Result;
+  note?: string;
 }
 
 export type StatusFilter = AgencyStatus | 'all';
@@ -119,11 +139,49 @@ export const reviewStatusMeta: Record<
   },
 };
 
-export const STATUS_FILTERS: { id: StatusFilter; label: string }[] = [
-  { id: 'pending', label: 'در انتظار بررسی' },
-  { id: 'active', label: 'فعال' },
-  { id: 'suspended', label: 'معلق' },
-  { id: 'all', label: 'همه' },
+/**
+ * Website-decision wording. Deliberately not the same words as
+ * `reviewStatusMeta`: an agency and an address are both "در انتظار بررسی" at
+ * some point, and an operator reading two identical chips on one row cannot
+ * tell which of the two questions is still open.
+ */
+export const websiteReviewMeta: Record<
+  WebsiteReviewStatus,
+  { label: string; tone: string }
+> = {
+  pending: {
+    label: 'وب‌سایت بررسی‌نشده',
+    tone: 'bg-amber-50 text-amber-700 ring-amber-100',
+  },
+  approved: {
+    label: 'وب‌سایت تأیید شده',
+    tone: 'bg-emerald-50 text-emerald-600 ring-emerald-100',
+  },
+  rejected: {
+    label: 'وب‌سایت رد شده',
+    tone: 'bg-red-50 text-red-600 ring-red-100',
+  },
+};
+
+/**
+ * One selection, two queues. The chips stay in a single row because an
+ * operator picks one position at a time, but they are grouped and divided:
+ * `status` asks who is waiting to be *activated*, `website-pending` asks which
+ * *addresses* nobody has looked at — and the second list is mostly made of
+ * agencies the first one calls done.
+ */
+export type QueueFilter = StatusFilter | 'website-pending';
+
+export const QUEUE_FILTERS: {
+  id: QueueFilter;
+  label: string;
+  group: 'agency' | 'website';
+}[] = [
+  { id: 'pending', label: 'در انتظار بررسی', group: 'agency' },
+  { id: 'active', label: 'فعال', group: 'agency' },
+  { id: 'suspended', label: 'معلق', group: 'agency' },
+  { id: 'all', label: 'همه', group: 'agency' },
+  { id: 'website-pending', label: 'وب‌سایت‌های بررسی‌نشده', group: 'website' },
 ];
 
 /** "۳ روز پیش" — how long an agency has been waiting is the queue's real signal. */

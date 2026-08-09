@@ -7,7 +7,11 @@ import {
   Matches,
 } from 'class-validator';
 import { AgencyChannelEntity } from '../agency-channel.entity';
-import { AgencyChannelType, AgencyStatus } from '../agency.constants';
+import {
+  AgencyChannelType,
+  AgencyStatus,
+  WebsiteReviewStatus,
+} from '../agency.constants';
 import { AgencyEntity } from '../agency.entity';
 import { IsWebsiteUrl } from '../agency.website-url';
 
@@ -81,6 +85,13 @@ export interface MyAgencyWebsite {
   crawlConsent: boolean;
   consentAt?: Date;
   /**
+   * Where our acceptance decision stands (E4-10). The *position* only — the
+   * Tier-0 checklist and the operator's note stay internal: a failing check is
+   * "a lead, not a dead end" (docs/discovery/agency-site-standards.md), and
+   * five red crosses is not how that conversation should start.
+   */
+  reviewStatus: WebsiteReviewStatus;
+  /**
    * Whether the site is wired into the extraction pipeline yet. Consent alone
    * doesn't list tours — a recipe still has to be written (E4-9), so this is
    * reported rather than implied.
@@ -136,6 +147,7 @@ export function toMyAgencyResponse(
           url: website.address,
           crawlConsent: website.optIn,
           consentAt: website.consentAt,
+          reviewStatus: website.reviewStatus,
           linked: !!website.crawlTarget,
           lastCrawledAt: website.crawlTarget?.lastCrawledAt,
           tourCount: websiteTourCount,

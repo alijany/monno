@@ -16,13 +16,14 @@ import {
 } from '@tabler/icons-react';
 import { ReactNode, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
-import { useChangeAgencyStatus } from './agencies.api';
+import { useChangeAgencyStatus, useReviewWebsite } from './agencies.api';
 import {
   AgencyReviewItem,
   reviewStatusMeta,
   TIER0_ITEMS,
   Tier0Check,
   Tier0Result,
+  websiteReviewMeta,
 } from './agencies.types';
 
 const EMPTY_TIER0: Tier0Result = {
@@ -34,30 +35,51 @@ const EMPTY_TIER0: Tier0Result = {
 };
 
 /**
- * Everything needed to decide, plus the decision itself. Ordered the way the
- * question is actually answered: who are they → what did they give us → what did
- * we decide last time → what do we decide now.
+ * Everything needed to decide, plus the two decisions themselves. Ordered the
+ * way the question is actually answered: who are they → what did they give us →
+ * what did we decide last time → what do we decide now.
+ *
+ * The two decisions are deliberately not one form (E4-10). Activation judges
+ * the agency and gates public listing; the website decision judges an address
+ * and gates extraction. They are recorded separately, each with its own
+ * evidence and its own footer, because an operator who wanted to accept a site
+ * and an operator who wanted to activate a business must never be the same
+ * click.
  */
 export function AgencyReviewModal({
   agency,
   onClose,
   onChanged,
+  onUpdated,
 }: {
   agency: AgencyReviewItem | null;
   onClose: () => void;
   onChanged: () => void;
+  /** Hands back the row the server returned, so the open modal isn't stale. */
+  onUpdated: (agency: AgencyReviewItem) => void;
 }) {
   const [reason, setReason] = useState('');
   const [tier0, setTier0] = useState<Tier0Result>(EMPTY_TIER0);
+  const [note, setNote] = useState('');
   const [error, setError] = useState<string | undefined>();
+  const [websiteError, setWebsiteError] = useState<string | undefined>();
   const { submit, isLoading } = useChangeAgencyStatus(agency?.id ?? 0);
+  const { submit: submitReview, isLoading: isReviewing } = useReviewWebsite(
+    agency?.website?.id ?? 0,
+  );
 
-  // A fresh decision each time the modal opens — never the last agency's text.
+  // Keyed on the id, not the object: a website decision replaces the row with
+  // the server's copy, and re-running this on that would wipe an activation
+  // reason the operator had already typed.
+  const agencyId = agency?.id;
   useEffect(() => {
     setReason('');
+    setNote('');
     setError(undefined);
+    setWebsiteError(undefined);
     setTier0(agency?.website?.review?.tier0 ?? EMPTY_TIER0);
-  }, [agency]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [agencyId]);
 
   if (!agency) return null;
 
@@ -69,27 +91,59 @@ export function AgencyReviewModal({
 
     setError(undefined);
     try {
-      await submit({
-        status,
-        reason: reason.trim(),
-        // Tier-0 assesses the website; an agency without one is decided without it.
-        tier0: agency.website ? tier0 : undefined,
-      });
+      await submit({ status, reason: reason.trim() });
       onChanged();
       onClose();
-      toast.success(
-        status === 'active' ? 'آژانس فعال شد' : 'آژانس معلق شد',
-      );
+      toast.success(status === 'active' ? 'آژانس فعال شد' : 'آژانس معلق شد');
     } catch (submitError) {
       setError(
+        (submitError as { message?: string })?.message ?? 'ثبت تصمیم انجام نشد',
+      );
+    }
+  };
+
+  /**
+   * Stays open afterwards: the row may have just left the queue behind the
+   * modal, and the operator's next move is often the activation below it.
+   */
+  const decideWebsite = async (decision: 'approved' | 'rejected') => {
+    if (decision === 'rejected' && note.trim().length < 3) {
+      setWebsiteError(
+        'دلیل رد وب‌سایت را بنویسید — این تنها چیزی است که بعداً به آژانس می‌شود گفت.',
+      );
+      return;
+    }
+
+    setWebsiteError(undefined);
+    try {
+      const result = await submitReview({
+        decision,
+        // Approval asserts the operator looked at the five checks, so it always
+        // carries them. A rejection carries them only if any were ticked —
+        // otherwise the note is the whole evidence, and sending an all-false
+        // checklist would claim five findings nobody actually made.
+        tier0:
+          decision === 'approved' || Object.values(tier0).some(Boolean)
+            ? tier0
+            : undefined,
+        note: note.trim() || undefined,
+      });
+      onUpdated(result.agency);
+      onChanged();
+      toast.success(
+        decision === 'approved' ? 'وب‌سایت تأیید شد' : 'وب‌سایت رد شد',
+      );
+    } catch (submitError) {
+      setWebsiteError(
         (submitError as { message?: string })?.message ??
-          'ثبت تصمیم انجام نشد',
+          'ثبت بررسی وب‌سایت انجام نشد',
       );
     }
   };
 
   const canActivate = agency.status !== 'active';
   const canSuspend = agency.status !== 'suspended';
+  const busy = isLoading || isReviewing;
 
   return (
     <Modal
@@ -143,7 +197,7 @@ export function AgencyReviewModal({
 
         <Section title="وب‌سایت">
           {agency.website ? (
-            <>
+            <div className="space-y-3 rounded-2xl border border-slate-100 p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <a
                   href={agency.website.url}
@@ -156,6 +210,14 @@ export function AgencyReviewModal({
                   {agency.website.url.replace(/^https?:\/\//, '')}
                   <IconExternalLink className="size-3.5" />
                 </a>
+                <span
+                  className={cn(
+                    'rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1',
+                    websiteReviewMeta[agency.website.reviewStatus].tone,
+                  )}
+                >
+                  {websiteReviewMeta[agency.website.reviewStatus].label}
+                </span>
                 <StateChip
                   on={agency.website.crawlConsent}
                   onLabel="رضایت خزش ثبت شده"
@@ -165,13 +227,88 @@ export function AgencyReviewModal({
                   <StateChip on onLabel="به هدف خزش متصل" offLabel="" />
                 )}
               </div>
+
               {!agency.website.crawlConsent && (
                 <p className="text-[12px] leading-6 text-amber-700">
                   بدون رضایت، چیزی از این سایت خوانده نمی‌شود. این مانع فعال‌سازی
                   نیست.
                 </p>
               )}
-            </>
+
+              {/* The last decision on *this* address — cleared whenever the
+                  agency points us at a different one. */}
+              {agency.website.reviewedAt && (
+                <div className="space-y-1.5">
+                  <p className="text-[11px] text-slate-400">
+                    آخرین تصمیم: {formatDate(agency.website.reviewedAt)}
+                    {agency.website.reviewedBy
+                      ? ` توسط ${agency.website.reviewedBy}`
+                      : ' (پیش از ثبت تصمیم‌گیرنده)'}
+                  </p>
+                  {agency.website.reviewNote && (
+                    <p className="rounded-xl bg-slate-50 px-3 py-2 text-[12px] leading-6 text-slate-600">
+                      {agency.website.reviewNote}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div className="space-y-2 border-t border-slate-100 pt-3">
+                <p className="text-[11px] leading-5 text-slate-400">
+                  سایت را باز کنید و موارد زیر را واقعاً ببینید. رد شدن یک مورد،
+                  ایرادِ همان کانال وب‌سایت است — نه دلیل ردکردن آژانس.
+                </p>
+                {TIER0_ITEMS.map((item) => (
+                  <Tier0Row
+                    key={item.key}
+                    item={item}
+                    checked={tier0[item.key]}
+                    disabled={busy}
+                    onToggle={(next) =>
+                      setTier0((prev) => ({ ...prev, [item.key]: next }))
+                    }
+                  />
+                ))}
+                {/* Check #1 in the standard, answered by data rather than re-asserted. */}
+                <p className="flex items-start gap-2 pt-1 text-[11px] leading-5 text-slate-400">
+                  <IconCircleCheck className="mt-0.5 size-3.5 shrink-0" />
+                  «رضایت ثبت‌شده» از روی خودِ کانال خوانده می‌شود و اینجا دوباره
+                  پرسیده نمی‌شود.
+                </p>
+              </div>
+
+              <Input
+                textarea
+                rows={2}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                placeholder="یادداشت بررسی — برای رد کردن الزامی است. مثلاً: قیمت‌ها فقط داخل عکس است."
+                error={websiteError}
+                disabled={busy}
+              />
+
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => decideWebsite('rejected')}
+                  disabled={busy}
+                  className="gap-1.5 border-red-200 text-red-600 hover:bg-red-50"
+                >
+                  <IconBan className="size-4" />
+                  رد وب‌سایت
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => decideWebsite('approved')}
+                  disabled={busy}
+                  className="gap-1.5"
+                >
+                  <IconCircleCheck className="size-4" />
+                  {isReviewing ? 'در حال ثبت...' : 'تأیید وب‌سایت'}
+                </Button>
+              </div>
+            </div>
           ) : (
             <p className="text-[12px] leading-6 text-slate-500">
               وب‌سایتی معرفی نشده است. این کاملاً عادی است — نیمهٔ اینستاگرامی
@@ -217,73 +354,44 @@ export function AgencyReviewModal({
           </Section>
         )}
 
-        {agency.website && (
-          <Section
-            title="بررسی فنی وب‌سایت (Tier 0)"
-            subtitle="سایت را باز کنید و موارد زیر را واقعاً ببینید. رد شدن یک مورد، ایرادِ همان کانال وب‌سایت است — نه دلیل ردکردن آژانس."
-          >
-            <div className="flex flex-col gap-2">
-              {TIER0_ITEMS.map((item) => (
-                <Tier0Row
-                  key={item.key}
-                  item={item}
-                  checked={tier0[item.key]}
-                  disabled={isLoading}
-                  onToggle={(next) =>
-                    setTier0((prev) => ({ ...prev, [item.key]: next }))
-                  }
-                />
-              ))}
-              {/* Check #1 in the standard, answered by data rather than re-asserted. */}
-              <p className="flex items-start gap-2 pt-1 text-[11px] leading-5 text-slate-400">
-                <IconCircleCheck className="mt-0.5 size-3.5 shrink-0" />
-                «رضایت ثبت‌شده» از روی خودِ کانال خوانده می‌شود و اینجا دوباره
-                پرسیده نمی‌شود.
-              </p>
-              {agency.website.review && (
-                <p className="text-[11px] text-slate-400">
-                  آخرین بررسی: {formatDate(agency.website.review.checkedAt)}
-                </p>
-              )}
-            </div>
-          </Section>
-        )}
-
-        <Section title="دلیل تصمیم">
+        <Section
+          title="وضعیت آژانس"
+          subtitle="این تصمیم دربارهٔ خودِ کسب‌وکار است و دیده‌شدن در صفحهٔ عمومی را تعیین می‌کند — مستقل از تصمیم وب‌سایت."
+        >
           <Input
             textarea
             rows={3}
             value={reason}
             onChange={(event) => setReason(event.target.value)}
-            placeholder="مثلاً: مجوز بررسی شد، سایت Tier 0 را پاس می‌کند، تماس تلفنی انجام شد."
+            placeholder="مثلاً: مجوز بررسی شد، تماس تلفنی انجام شد."
             error={error}
-            disabled={isLoading}
+            disabled={busy}
           />
         </Section>
 
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-4">
-          <Button variant="outline" onClick={onClose} disabled={isLoading}>
-            انصراف
+          <Button variant="outline" onClick={onClose} disabled={busy}>
+            بستن
           </Button>
           {canSuspend && (
             <Button
               variant="outline"
               onClick={() => decide('suspended')}
-              disabled={isLoading}
+              disabled={busy}
               className="gap-1.5 border-red-200 text-red-600 hover:bg-red-50"
             >
               <IconBan className="size-4" />
-              تعلیق
+              تعلیق آژانس
             </Button>
           )}
           {canActivate && (
             <Button
               onClick={() => decide('active')}
-              disabled={isLoading}
+              disabled={busy}
               className="gap-1.5"
             >
               <IconCircleCheck className="size-4" />
-              {isLoading ? 'در حال ثبت...' : 'تأیید و فعال‌سازی'}
+              {isLoading ? 'در حال ثبت...' : 'تأیید و فعال‌سازی آژانس'}
             </Button>
           )}
         </div>

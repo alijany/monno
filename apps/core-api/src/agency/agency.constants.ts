@@ -38,6 +38,24 @@ export interface WebsiteReview {
 }
 
 /**
+ * Where a website channel stands in the operator's acceptance decision (E4-10).
+ *
+ * A column of its own rather than a field inside {@link WebsiteReview}, because
+ * this is the one part of the review that gets *queried*: the queue's whole
+ * question is "which addresses has nobody looked at yet?", and the §8 lean
+ * (JSON until it needs querying) is what turns that into a column.
+ *
+ * Only meaningful for website channels. Other types carry the default and are
+ * never queued — nothing reviews an Instagram handle.
+ */
+export enum WebsiteReviewStatus {
+  /** Recorded, not yet looked at. Where every new or changed address lands. */
+  PENDING = 'pending',
+  APPROVED = 'approved',
+  REJECTED = 'rejected',
+}
+
+/**
  * Where agency content comes from. Channels are provenance, not
  * architecture: every channel feeds the same tour store through the same
  * sink pattern (docs/engine/e1-extraction-engine.md §8).
