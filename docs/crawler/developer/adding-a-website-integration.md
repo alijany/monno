@@ -40,7 +40,7 @@ target appears automatically with status pills, login (if `requiresAuth`), run (
 debug-mode toggle), and scheduling. No per-site UI is required.
 
 Only touch the frontend if the site needs bespoke config UI or a domain-specific results view
-(then add a route under `apps/pwa/src/app/dashboard/<domain>/`).
+(then add a route under `apps/pwa/src/app/[locale]/dashboard/<domain>/`).
 
 ## Config
 

@@ -25,13 +25,15 @@ The fastest path to revenue *and* to unblocking all inbound work is the same art
    path. App Dashboard → Settings → Basic → Verification → Business portfolio →
    Security Center with company documents.
 2. **Minimum reviewable product:**
+   - ✅ **E4 agency shell**: signup/login, profile, Instagram connection, review and
+     activation, website/crawl consent, and own-tour management.
    - ✅ **E2-M5 post planner v1** with real UI (connect account → compose → schedule →
-     publish → permalink), built shaped as the review screencast — **built 2026-08-07**
-     (`engine/e2-engagement-agent.md` §8.1). Open: one real publish end to end, which is
-     a deployment step, not a build one.
+     publish → permalink), shaped as the review screencast. Open: one real deployed
+     publish, which is an operational proof rather than a build item.
    - ✅ **E7 public pages** on veravoy.com: privacy policy, data-deletion
-     instructions/callback, terms, product landing, minimal agency dashboard shell
-     (done 2026-08-04).
+     instructions/callback, terms, B2C tour landing, and B2B agency landing.
+   - 🔨 **UX and fa/en localization pass** before submission; this improves the built
+     surfaces without expanding the feature scope (`engine/localization.md`).
 3. **Stage-1 App Review** (content-publish + basic scopes) → **app published** →
    production webhooks start flowing to our own accounts.
 4. **E2-M1…M4** (connector/store, operator console + policy kernel, answer engine, lead
@@ -85,82 +87,37 @@ Two pillars, one connector; architecture and milestones in
 
 | # | Requirement | Priority |
 |---|---|---|
-| E4-1 | Agency signup/login, profile, Instagram connect (OAuth) | P0 |
+| E4-1 | ✅ Agency signup/login, profile, persisted Instagram connection (OAuth), dashboard shell | P0 |
 | E4-8 | ✅ Website channel in onboarding: optional site URL + explicit crawl consent, recorded as the agency's `website` channel (done 2026-08-06) | P0 |
 | E4-9 | ✅ Admin agency review & activation: pending queue, Tier-0 evidence + note, activate/suspend with a recorded reason (done 2026-08-06) | P0 |
 | E4-4 | ✅ **"تورهای من" done 2026-08-10** — agency-scoped `/tours/me`: crawled + hand-entered tours in one list; capacity flip at tour and hotel-option level on both kinds; manual entry/edit incl. hotel options and photos (E1-6). **The channel decides who owns a tour's content; capacity is always the agency's** | P0 |
 | E4-5 | Simple report: leads received, source, status | P0 |
 | E4-2/3/6/7 | Service catalog, managed-service form, cross-sells, wallet | 🅿 — services are sold manually at MVP scale |
 
-**E4-8/E4-9 close the seam between E4 and E1** (added 2026-08-05, specced in
-`docs/engine/e4-agency-shell.md` §2.4/§2.5). E4-1 never asks for a website, and activation —
-the gate on public listing — exists only as an admin REST call, so a self-registered
-agency cannot reach the crawler at all. A website stays **optional**: the Instagram half
-of the product works without one, and the fallback for an agency with no crawlable site
-is manual tour entry (E1-6), **not** building them a site — E9/E7-3 stay parked (§5).
-E4-9 gates onboarding real founding agencies; neither item blocks E2-M5. **The full chain
-Agency → website channel → CrawlTarget now connects end to end** (2026-08-06): the crawler
-dashboard attaches a target to a self-registered agency's channel, reading the consent the
-agency granted rather than manufacturing it.
+The E4↔E1 seam is complete: a self-registered agency may grant website crawl consent,
+an operator attaches a target to that existing channel without manufacturing consent,
+and the agency sees crawl status and its tours. A website remains optional; manual tour
+entry is the fallback, not a site-builder project.
 
-**E4-4 landed 2026-08-09** (`e4-agency-shell.md` §2.7), closing the last loop the agency
-could see but not open: the website card reported a tour count and nothing else. One
-agency-scoped door (`/tours/me`) plus one screen — the store, sink, manual entry (E1-6) and
-capacity flip already existed from E1. Two consequences beyond the screen. **A crawl no
-longer reverts an agency's capacity confirmation** — `tour.sink.ts` overwrote
-`capacityStatus` on every run and `mahbantour.recipe.json` extracts it, so E4-4's own gate
-would have failed silently; a confirmed capacity now belongs to the agency permanently.
-And **the planner's tour picker is unblocked** — it was deferred for exactly this endpoint
-(`e2-engagement-agent.md` §8.1, deferred item 1). **E1-6 is delivered by the same slice.**
-**Photos followed the same day**: a hand-entered tour can carry up to six of them, uploaded
-to our own storage on their own endpoints, so a manual tour now looks the same as a crawled
-one in the public listing. One deployment consequence to check before launch — `S3_DOMAIN`
-must be a publicly reachable base, since the visitor's browser is what loads them.
-
-**The model was corrected on 2026-08-10** (founder) and the code and docs now follow it:
-there are not two kinds of tour with an exception, there are **two owners**. A tour's
-channel decides who owns its *content* — fields, hotel options, photos; **capacity is the
-agency's on every tour of theirs**, at tour and at hotel-option level. That closed two live
-defects (a crawl reverted an agency's per-option «پر شد»; editing hotel options deleted and
-recreated them, wiping ids and capacity) and let the agency form take hotel options.
-Remaining from the same conversation and written up as its own brief:
-`docs/tasks/tour-image-mirroring.md` — crawled photos must live in our storage too,
-re-fetched only when their address or hash changes. It blocks the planner's tour picker.
-
-**E4-8 landed 2026-08-06** (`e4-agency-shell.md` §2.4) — built before E4-9 because E4-9's
-review queue has nothing in it until E4-8 fills it. Crawl consent is a separate act from
-supplying a URL, and lives behind its own endpoint so an identity edit can't change it.
-**E4-9 landed the same day** (§11): a pending-first review queue, and activation that
-cannot happen without a recorded reason. Tier-0 evidence is stored against the website
-channel and never gates activation — an agency with no website activates normally, which
-is what keeps §9.2's decoupling real. **Founding-agency onboarding is unblocked.** The one
-piece of the E4↔E1 seam still open is attaching a crawl target from the crawler dashboard,
-which the API already supports.
+The durable ownership rule is: the channel owns tour content (fields, hotel options,
+photos), while the agency owns capacity at tour and option level. Crawled photos are
+mirrored into our object store, so the planner tour picker is unblocked end to end.
+Implementation detail and deferrals belong in `engine/e4-agency-shell.md` §2.7.
 
 ### E7 — Public site & review prerequisites 🔨
 
 Architecture and decisions of record: `docs/engine/e7-public-site.md`.
 
-veravoy.com is **one site with two faces** (definition refined 2026-08-04). The **B2C
-face is a read-only tour listing**: live tours from the tour engine's read API
-(Persian/Toman; explicit-unknown semantics honored — a missing price renders as
-"contact agency", never a guess), each tour linking to the owning agency's
-contact/Instagram. It makes the landing a real product with real content instead of a
-brochure, and demonstrates on the public side the exact value the B2B side sells
-("your tours, listed and current, sending demand to you"). No search, compare, or
-ranking — that is E8 and stays parked; this listing is only its seed. The **B2B face
-is the agency pitch**: what the suite does (planner + engagement agent + leads), why
-it's safe (official API only), demo-request CTA, and panel login. **The two faces live
-on separate pages** (`/` and `/for-agencies`, founder 2026-08-04) — one page selling to
-both audiences weakened each. Constraint: public
-display of an agency's tours must be covered by that agency's recorded opt-in —
-trivially true for phase-0 own pages; recheck consent wording at agency onboarding.
+veravoy.com has two separate faces: `/` is the B2C read-only tour listing and
+`/for-agencies` is the B2B pitch plus panel login. Missing tour facts stay explicit; no
+search, comparison, or ranking expands this into the parked E8 index. Public display also
+requires an active agency and the recorded website/channel consent contract.
 
 | # | Requirement | Priority |
 |---|---|---|
-| E7-5 | Privacy policy, data-deletion instructions/callback, terms on veravoy.com — hard App Review prerequisites, none exist today | P0 |
-| E7-1 | Public landing: B2C read-only tour listing (from tour read API) + product pitch; doubles as the app's public face for review | P0 |
-| E7-2 | Agency landing `/for-agencies` → panel login (own page since 2026-08-04, not a section of `/`) | P0 |
+| E7-5 | ✅ Privacy policy, data-deletion instructions/callback, and terms; legal review/contact replacement remain operational | P0 |
+| E7-1 | ✅ B2C landing and read-only public tour listing/detail from the public read API | P0 |
+| E7-2 | ✅ Agency landing `/for-agencies` → panel login | P0 |
 | E7-3/4 | Site-order landing, index placeholder shell | 🅿 — E7-1's listing supersedes the placeholder-shell idea |
 
 ## 4. Phases and gates

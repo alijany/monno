@@ -1,4 +1,8 @@
-# E8 — Localization
+# Localization
+
+**Status:** infrastructure landed; product-copy migration is in progress. This document
+owns the localization contract. “E8” remains the stable backlog ID for the parked B2C
+index in `docs/product/mvp.md`.
 
 How the PWA decides what language to speak, and why it is built the way it is.
 

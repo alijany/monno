@@ -1,6 +1,6 @@
 # PWA — Frontend Application
 
-Next.js 15 progressive web application with domain-driven architecture, SSR/RSC support, and built-in auth.
+Next.js 16 progressive web application with domain-driven architecture, SSR/RSC support, and built-in auth.
 
 ## Architecture Overview
 
@@ -29,7 +29,7 @@ src/
   assets/         Static assets
 ```
 
-Domain-local code stays inside `src/app/<domain>/`. Only move code to `src/libs/` or `src/components/` when it is used by two or more domains.
+Domain-local code stays inside `src/app/[locale]/<domain>/`. Only move code to `src/libs/` or `src/components/` when it is used by two or more domains.
 
 ## File Naming Convention
 
@@ -77,7 +77,7 @@ import { useSwrHelper, useSwrMutationHelper } from '@/libs/api/api.hook.use-swr-
 Co-locate all hooks and fetcher calls for a domain in a single `<domain>.api.ts` file.
 
 ```typescript
-// src/app/items/items.api.ts
+// src/app/[locale]/items/items.api.ts
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
 import { fetcher, postFetcher, patchFetcher, deleteFetcher } from '@/libs/api/api.util.fetcher';
@@ -162,11 +162,11 @@ const { data, error, isLoading, refresh } = useItems();
 ## Adding a New Domain
 
 ```bash
-mkdir -p src/app/items
-touch src/app/items/page.tsx
-touch src/app/items/items.types.ts
-touch src/app/items/items.api.ts
-touch src/app/items/items.component.list.tsx
+mkdir -p 'src/app/[locale]/items'
+touch 'src/app/[locale]/items/page.tsx'
+touch 'src/app/[locale]/items/items.types.ts'
+touch 'src/app/[locale]/items/items.api.ts'
+touch 'src/app/[locale]/items/items.component.list.tsx'
 ```
 
 Checklist:
@@ -226,7 +226,7 @@ export enum Role {
 ## Localization
 
 The language is detected automatically and **users cannot choose it** — there is
-no switcher and none should be added. See `docs/engine/e8-localization.md` for
+no switcher and none should be added. See `docs/engine/localization.md` for
 the full design.
 
 Four rules matter when writing components:
@@ -273,7 +273,7 @@ Fonts: Yekan Bakh for `fa`, Inter for everything else — chosen in
 `app/[locale]/layout.tsx` via one `font-yekan`/`font-inter` class, never both.
 Both loaders use `preload: false`; changing that reintroduces a cross-locale
 font download, so verify with a network trace, not by reading the build output
-(see docs/engine/e8-localization.md).
+(see `docs/engine/localization.md`).
 
 Legal pages (`privacy`, `terms`, `data-deletion`) are `page.tsx` orchestrators
 that pick `<Domain>ContentFa` or `<Domain>ContentEn` via `getLocale()`. The

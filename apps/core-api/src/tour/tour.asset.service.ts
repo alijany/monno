@@ -34,17 +34,26 @@ export class TourAssetService {
 
   /** Validates and stores one image, returning its public URL. */
   async store(file: Express.Multer.File, agencyId: number): Promise<string> {
-    if (!file?.buffer?.length) {
+    return this.storeBytes(file?.buffer, file?.mimetype, agencyId);
+  }
+
+  /** Shared validation and storage core for uploads and crawled images. */
+  async storeBytes(
+    buffer: Buffer | undefined,
+    mimetype: string | undefined,
+    agencyId: number,
+  ): Promise<string> {
+    if (!buffer?.length) {
       throw new BadRequestException('تصویری انتخاب نشده است.');
     }
 
-    if (!TOUR_IMAGE_MIME_TYPES.includes(file.mimetype)) {
+    if (!mimetype || !TOUR_IMAGE_MIME_TYPES.includes(mimetype)) {
       throw new BadRequestException('فقط تصویر JPG، PNG یا WebP قابل ثبت است.');
     }
 
     // Multer's own limit aborts the stream, but a request that slipped past it
     // (a wrong limit, a future caller) must not become a stored object.
-    if (file.size > TOUR_IMAGE_MAX_BYTES) {
+    if (buffer.length > TOUR_IMAGE_MAX_BYTES) {
       throw new BadRequestException(
         `حجم تصویر باید کمتر از ${Math.round(
           TOUR_IMAGE_MAX_BYTES / (1024 * 1024),
@@ -53,11 +62,11 @@ export class TourAssetService {
     }
 
     const folder = `${TOUR_IMAGE_FOLDER}/agency-${agencyId}`;
-    const filename = `${randomUUID()}.${EXTENSION_BY_MIME[file.mimetype]}`;
+    const filename = `${randomUUID()}.${EXTENSION_BY_MIME[mimetype]}`;
     const url = await this.storage.uploadBuffer(
-      file.buffer,
+      buffer,
       filename,
-      file.mimetype,
+      mimetype,
       folder,
     );
 

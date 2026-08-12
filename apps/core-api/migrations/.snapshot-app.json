@@ -6498,6 +6498,22 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "json"
+        },
+        "image_sources": {
+          "name": "image_sources",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "json"
         }
       },
       "name": "tour_entity",

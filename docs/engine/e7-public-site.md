@@ -72,7 +72,7 @@ payments. The listing is E8's (B2C index) seed, not E8 itself — E8 stays parke
 **Rendering invariant (same rule as the DM agent, third home):** a null price or capacity
 renders as `نامشخص` / `برای قیمت تماس بگیرید` — never a guessed number, never a
 placeholder zero. The dashboard list already implements this
-(`apps/pwa/src/app/dashboard/tours/tours.component.list.tsx`); its price-range, Jalali
+(`apps/pwa/src/app/[locale]/dashboard/tours/tours.component.list.tsx`); its price-range, locale-aware
 date and capacity-label formatters move to `src/libs/format/` now that two domains
 render tours.
 
@@ -100,7 +100,7 @@ New public read surface in `src/tour/`, alongside (never replacing) the admin on
 
 ## 5. Frontend build surface
 
-New public domain `apps/pwa/src/app/tours/`, standard conventions (`tours.types.ts`,
+New public domain `apps/pwa/src/app/[locale]/tours/`, standard conventions (`tours.types.ts`,
 `tours.api.ts` with SWR helpers, `tours.component.*.tsx`), wrapped in `RootLayout`,
 async states through `DataView`.
 
@@ -116,7 +116,7 @@ async states through `DataView`.
    `tour.public.service.ts`, `dtos/public-tour.dto.ts`. Verified against seeded rows:
    departed / removed / non-ACTIVE-agency tours are absent from the list *and* 404 by
    id; sold-out tours sort last; no internal field appears in the payload.
-2. ✅ **`/tours` listing and `/tours/[id]` detail.** `apps/pwa/src/app/tours/`; shared
+2. ✅ **`/tours` listing and `/tours/[id]` detail.** `apps/pwa/src/app/[locale]/tours/`; shared
    rendering rules extracted to `src/libs/format/format.tour.ts`. Reachable from the
    public navbar.
 3. ✅ **Landings rebuilt for this product** (the boilerplate page was replaced, not

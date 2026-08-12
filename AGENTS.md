@@ -1,7 +1,7 @@
 # Repository guide for coding agents
 
 This repository is a pnpm monorepo for an Instagram-first B2B platform for
-Iranian travel agencies. The backend is NestJS; the frontend is Next.js.
+Iranian travel agencies. The backend is NestJS; the frontend is Next.js 16.
 
 ## Start here
 
@@ -24,7 +24,7 @@ document is stale. Call out material conflicts instead of silently guessing.
 
 ```text
 apps/core-api/   NestJS API, PostgreSQL/MikroORM, Redis/BullMQ, S3
-apps/pwa/        Next.js 15 App Router frontend, React 19, SWR, next-intl
+apps/pwa/        Next.js 16 App Router frontend, React 19, SWR, next-intl
 docs/            Product scope, living state, architecture, and task briefs
 scripts/setup/   Interactive server provisioning
 .devcontainer/   Preferred local development environment

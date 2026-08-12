@@ -1,4 +1,5 @@
 import { MikroOrmModule } from '@mikro-orm/nestjs';
+import { HttpModule } from '@nestjs/axios';
 import { Module } from '@nestjs/common';
 import { AgencyChannelEntity } from 'src/agency/agency-channel.entity';
 import { AgencyEntity } from 'src/agency/agency.entity';
@@ -7,6 +8,7 @@ import { CrawlerModule } from 'src/crawler/crawler.module';
 import { LocationsModule } from 'src/locations/locations.module';
 import { S3StorageModule } from 'src/storage/s3-storage.module';
 import { TourAssetService } from './tour.asset.service';
+import { TourImageMirrorService } from './tour.image-mirror.service';
 import { TourController } from './tour.controller';
 import { TourEntity } from './tour.entity';
 import { TourVariantEntity } from './tour-variant.entity';
@@ -24,6 +26,7 @@ import { TourSink } from './tour.sink';
  */
 @Module({
   imports: [
+    HttpModule,
     MikroOrmModule.forFeature([
       TourEntity,
       TourVariantEntity,
@@ -46,6 +49,7 @@ import { TourSink } from './tour.sink';
     TourSink,
     TourCrawlRegistration,
     TourAssetService,
+    TourImageMirrorService,
   ],
   // TourMeController first: `/tours/me` must match before `/tours/:id`.
   controllers: [TourMeController, TourController, TourPublicController],

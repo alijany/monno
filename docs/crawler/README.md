@@ -36,9 +36,9 @@ session persistence/reset), a step-by-step debug mode, and a live resource-metri
 
 ## TL;DR for the impatient
 
-- Engine: [`apps/core-api/src/crawler/`](../apps/core-api/src/crawler) — targets, auth
+- Engine: [`apps/core-api/src/crawler/`](../../apps/core-api/src/crawler) — targets, auth
   sessions, jobs/queue, scheduling, provider + sink registries, browser gateway.
-- Frontend dashboard: [`apps/pwa/src/app/dashboard/crawler/`](../apps/pwa/src/app/dashboard/crawler)
+- Frontend dashboard: `apps/pwa/src/app/[locale]/dashboard/crawler/`
 - No domain module ships by default — see
   [adding-a-website-integration.md](./developer/adding-a-website-integration.md) to add one.
 - Run any job with `debug: true` in its params to get a step-by-step trace with screenshots,

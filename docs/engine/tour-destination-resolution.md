@@ -5,16 +5,15 @@ Verified end-to-end against the full world GeoNames import (170,584 cities, 205,
 aliases) and the seeded pilot tours. Two rules in §3 were added *after* real-data testing
 contradicted the original design — see the disambiguation section.
 
-Named rather than E-numbered on purpose: `docs/product/mvp.md:100,159` already uses "E9"
-for the parked site-builder/widget backlog item, and `docs/engine/e9-locations.md` claimed
-E9 in the engine series. This is a cross-cutting data-model revision, so it follows the
-`tour-variants-and-pricing.md` precedent instead.
+Named rather than E-numbered on purpose: `docs/product/mvp.md` reserves E9 for the parked
+site-builder/widget backlog item. This is a cross-cutting data-model revision, so it
+follows the `tour-variants-and-pricing.md` precedent instead.
 
 ## 1. The problem
 
 `TourEntity.destination` and `TourEntity.origin` (`tour.entity.ts:59-67`) are free-text
 nullable strings, written verbatim from whatever a crawl recipe extracted. The
-`locations` module (`docs/engine/e9-locations.md`) now provides GeoNames-backed
+`locations` module (`docs/engine/locations.md`) now provides GeoNames-backed
 countries/provinces/cities with fa/en names, and explicitly deferred wiring itself in.
 This is that step.
 
@@ -22,7 +21,7 @@ Three findings make this more than "add a foreign key".
 
 ### The stored data is already wrong
 
-`docs/e1-state.md:200-203` records two of three pilot recipes failing the M3 accuracy
+`docs/e1-state.md` records two of three pilot recipes failing the M3 accuracy
 gate on this exact field:
 
 - **tukansafir** — gate FAILED on `destination`; the rule falls back to a category term
@@ -31,7 +30,7 @@ gate on this exact field:
   flatly wrong (کشمیر and کنیا tours categorized "عمان") or coarser than the page
   (بالی→"اندونزی", زنگبار→"تانزانیا").
 
-And `docs/e1-state.md:244-246` is explicit that this is live data, not a comparator
+The state file is explicit that this is live data, not a comparator
 artifact: *"the wrong values are sitting in the tour table today (e.g. کشمیر tour stored
 with destination 'عمان')."*
 
@@ -209,7 +208,7 @@ instead of the raw string:
 **Key off `geonameId`, not the row `id`.** Row ids are assigned by a serial sequence and
 are not stable across a database rebuild or a re-import; `geonameId` is GeoNames' own
 permanent identifier and is already the natural key the importer upserts against
-(`docs/engine/e9-locations.md` §Entities). Hashing row ids would silently invalidate every
+(`docs/engine/locations.md` §Entities). Hashing row ids would silently invalidate every
 stored fingerprint the next time someone reseeds.
 
 Existing stored fingerprints become invalid and must be recomputed — `applyChanges`
@@ -292,7 +291,7 @@ normalizer changes.
 **Sequencing:** running it against today's data would correctly flag the known-bad
 tukansafir/mahbantour rows as `AMBIGUOUS`/`UNMATCHED`. That is the desired behavior, but
 it means backfill should follow the recipe fixes rather than precede them, to avoid
-running it twice. Those fixes are a separate track — `docs/e1-state.md:242-245` already
+running it twice. Those fixes are a separate track — `docs/e1-state.md` already
 scopes them (*"tukansafir and mahbantour need a destination-rule revision (likely
 title-first ranked rules) and a re-validation"*) through the existing recipe-repair
 workflow.

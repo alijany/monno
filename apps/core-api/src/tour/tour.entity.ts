@@ -24,6 +24,13 @@ import {
 } from './tour.constants';
 import { TourVariantEntity } from './tour-variant.entity';
 
+/** Provenance and change-detection record for one crawled tour image. */
+export interface TourImageSource {
+  source: string;
+  stored: string;
+  hash: string;
+}
+
 /**
  * The single tour schema every service reads from (E1-1, Invariant 2).
  * Extractable fields are nullable on purpose: a missing value is stored and
@@ -57,6 +64,13 @@ export class TourEntity extends BaseEntity {
 
   @Property({ type: 'json', nullable: true })
   images?: string[];
+
+  /**
+   * Source-site URL mapped to our stored object. Crawled tours use this to
+   * avoid downloading unchanged images; hand-entered tours leave it empty.
+   */
+  @Property({ type: 'json', nullable: true })
+  imageSources?: TourImageSource[];
 
   // --- what ---
 

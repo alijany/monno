@@ -269,7 +269,8 @@ Three tiers, in order, recorded on the conversation:
 Slice shipped: **a free-form single-image post that publishes itself on schedule.**
 Compose (image + caption) → pick a slot on a Jalali calendar → the post goes out at
 that time on the agency's own connected account → the permalink comes back into the
-panel. Backend `apps/core-api/src/publishing/`, panel `apps/pwa/src/app/dashboard/planner/`.
+panel. Backend `apps/core-api/src/publishing/`, panel
+`apps/pwa/src/app/[locale]/dashboard/planner/`.
 
 **Decisions of record — don't re-litigate:**
 
@@ -326,9 +327,9 @@ panel. Backend `apps/core-api/src/publishing/`, panel `apps/pwa/src/app/dashboar
 
 **Deferred, in suggested order:**
 
-1. **Tour picker + compose-from-tour** — needs an agency-scoped tour endpoint (`/tours` is
-   admin-only; E4-4 unbuilt). Everything else is in place: the FK, the mapping row, and
-   ownership validation on `tourId` already exist.
+1. **Tour picker + compose-from-tour** — now unblocked by agency-scoped `GET /tours/me`
+   and crawled-photo mirroring. The FK, mapping row, and ownership validation on `tourId`
+   already exist.
 2. **AI caption drafting on tour-linked composes** — depends on the numeric-claim guard
    (E2-2/M3). Shipping grounded captions without it would put an unverified price in the
    agency's own voice, which is exactly what §3's first invariant forbids.
@@ -461,9 +462,9 @@ for Meta's own acceptance.
 **Deferred, in suggested order:**
 
 1. **Drafting the DM from linked tour data** — the founder's "tour info sent as a
-   message" in its fullest form. Needs the tour picker (§8.1 deferred item 1, blocked on
-   E4-4's agency-scoped tour endpoint) and, for any generated wording, M3's numeric
-   guard. The seam is in place: the post already carries a nullable tour FK.
+   message" in its fullest form. Needs the now-unblocked tour picker (§8.1 deferred item
+   1) and, for any generated wording, M3's numeric guard. The seam is in place: the post
+   already carries a nullable tour FK.
 2. **A public comment reply** ("پاسخ در دایرکت 📩") alongside the DM — a second
    permission surface and a second rate limit, for presentation only.
 3. **Several keywords per post**, and per-keyword messages.
@@ -477,13 +478,13 @@ for Meta's own acceptance.
 Two new dashboard domains, standard conventions (SWR helpers, `DataView`, role-gated
 routes in `dashboard.constants.route-groups.tsx`):
 
-- **`src/app/dashboard/inbox/`** — unified queue (comments + DMs; filters: needs-action
+- **`src/app/[locale]/dashboard/inbox/`** — unified queue (comments + DMs; filters: needs-action
   / handoff / awaiting-user), conversation pane with: thread, draft card
   (approve/edit/discard — approve is one click, the ≤30s budget), qualification
   progress chips (5 fields), tour-context card with resolver-tier badge, **window
   countdown** (visible because out-of-window sends are refused by the kernel), one-shot
   warning on private replies. This screen is also the App-Review "custom inbox" demo.
-- **`src/app/dashboard/planner/`** ✅ **v1 built 2026-08-07** — Jalali month calendar of
+- **`src/app/[locale]/dashboard/planner/`** ✅ **v1 built 2026-08-07** — locale-aware month calendar of
   `ScheduledPost`s in Tehran time, compose modal (image → caption → slot, or publish
   now), status coloring, a failed-posts banner, and a post detail that links to the live
   Instagram permalink or explains the failure and offers a retry. **M5.1 added** the
@@ -492,7 +493,7 @@ routes in `dashboard.constants.route-groups.tsx`):
   the calendar, and the answered count on a published post — §8.2. Tour picker, caption
   draft and per-post metrics (M6) are deferred — §8.1.
 
-## 10. Boilerplate adjustments needed
+## 10. Runtime and infrastructure contract
 
 - **Raw-body capture** in Nest bootstrap (`rawBody: true`) for webhook signature checks.
 - **Token encryption helper** in `src/libs/` (AES-GCM, key from env) — first entity
@@ -501,7 +502,7 @@ routes in `dashboard.constants.route-groups.tsx`):
   `INSTAGRAM_WEBHOOK_VERIFY_TOKEN`, `TOKEN_ENCRYPTION_KEY` (+ `.env.example` entries).
 - **Dev webhook ingress:** public HTTPS tunnel (e.g. cloudflared) documented in the
   devcontainer setup; webhooks don't reach localhost.
-- ~~**`sharp`** dependency for JPEG transcode~~ — **not added at M5.** v1 accepts JPEG/PNG
+- **No `sharp` dependency yet.** v1 accepts JPEG/PNG
   and validates rather than converting, so no native dependency entered the image. Add it
   when a real upload is actually refused by Meta.
 - **Storage:** a publish-assets location Meta's fetcher can reach. **M5 does not settle
@@ -524,7 +525,7 @@ routes in `dashboard.constants.route-groups.tsx`):
 | E2-M6 | Insights + planner analytics (P1) | insights snapshots, per-post performance + leads-per-post | real metrics visible for ≥10 published posts |
 
 Backlog mapping: M1→E2-1, M2→E2-4/E2-5(enforcement), M3→E2-2/E2-3/E2-5, M4→E3-1/E3-5,
-M5→E2-9 (proposed), M6→E2-10 (proposed).
+M5→E2-9, M6→E2-10.
 
 **Sequencing decisions:**
 - **Console before AI (M2 before M3)** — manual mode is shippable value on its own

@@ -21,6 +21,7 @@ import {
   TourSourceStatus,
 } from './tour.constants';
 import { TourEntity } from './tour.entity';
+import { TourImageMirrorService } from './tour.image-mirror.service';
 import { TourVariantEntity } from './tour-variant.entity';
 import {
   computeTourFingerprint,
@@ -103,6 +104,7 @@ export class TourSink implements CrawlResultSink {
     @InjectRepository(AgencyChannelEntity)
     private readonly channelRepository: EntityRepository<AgencyChannelEntity>,
     private readonly locationResolver: LocationResolverService,
+    private readonly imageMirror: TourImageMirrorService,
   ) {}
 
   async consume(
@@ -127,58 +129,95 @@ export class TourSink implements CrawlResultSink {
 
     const result: CrawlSinkResult = { created: 0, updated: 0, skipped: 0 };
     const resolutionHealth = emptyFieldHealth();
+    const mirrorHealth = emptyFieldHealth();
+    const stagedUploads: string[] = [];
+    const orphanedImages: string[] = [];
     const seenAt = new Date();
 
-    for (const item of items) {
-      if (!item.externalId) {
-        result.skipped += 1;
-        continue;
-      }
+    try {
+      for (const item of items) {
+        if (!item.externalId) {
+          result.skipped += 1;
+          continue;
+        }
 
-      const variants = this.mapVariants(item);
-      const fields = this.mapItem(item);
-      applyTourPricing(fields, variants);
-      await this.resolveLocations(fields, resolutionHealth);
+        const variants = this.mapVariants(item);
+        const fields = this.mapItem(item);
+        const sourceImages = asStringArray(
+          ((item.data ?? {}) as TourItemData).images,
+        );
+        applyTourPricing(fields, variants);
+        await this.resolveLocations(fields, resolutionHealth);
 
-      const existing = await this.tourRepository.findOne({
-        agency: channel.agency.id,
-        channel: channel.type,
-        externalId: item.externalId,
-      });
-
-      let tour: TourEntity;
-      if (!existing) {
-        tour = this.tourRepository.create({
-          agency: channel.agency,
-          sourceChannel: channel,
+        const existing = await this.tourRepository.findOne({
+          agency: channel.agency.id,
           channel: channel.type,
           externalId: item.externalId,
-          sourceSeenAt: seenAt,
-          raw: this.rawPayload(item),
-          ...fields,
         });
-        tour.fingerprint = computeTourFingerprint(tour);
-        this.em().persist(tour);
-        result.created += 1;
-      } else {
-        existing.sourceSeenAt = seenAt;
-        existing.sourceStatus = TourSourceStatus.ACTIVE;
-        if (this.applyChanges(existing, fields, item)) {
-          result.updated += 1;
-        } else {
-          result.skipped += 1;
+
+        if (sourceImages) {
+          const mirrored = await this.imageMirror.mirror(
+            sourceImages,
+            existing?.images ?? [],
+            existing?.imageSources ?? [],
+            channel.agency.id,
+          );
+          fields.images = mirrored.images;
+          fields.imageSources = mirrored.imageSources;
+          mergeFieldHealth(mirrorHealth, mirrored.health);
+          stagedUploads.push(...mirrored.uploaded);
+          orphanedImages.push(...mirrored.orphans);
         }
-        tour = existing;
+
+        let tour: TourEntity;
+        if (!existing) {
+          tour = this.tourRepository.create({
+            agency: channel.agency,
+            sourceChannel: channel,
+            channel: channel.type,
+            externalId: item.externalId,
+            sourceSeenAt: seenAt,
+            raw: this.rawPayload(item),
+            ...fields,
+          });
+          tour.fingerprint = computeTourFingerprint(tour);
+          this.em().persist(tour);
+          result.created += 1;
+        } else {
+          existing.sourceSeenAt = seenAt;
+          existing.sourceStatus = TourSourceStatus.ACTIVE;
+          if (this.applyChanges(existing, fields, item)) {
+            result.updated += 1;
+          } else {
+            result.skipped += 1;
+          }
+          tour = existing;
+        }
+
+        await this.upsertVariants(tour, variants, seenAt);
       }
 
-      await this.upsertVariants(tour, variants, seenAt);
+      await this.em().flush();
+    } catch (error) {
+      await Promise.all(
+        stagedUploads.map((url) =>
+          this.imageMirror.discard(url, channel.agency.id),
+        ),
+      );
+      throw error;
     }
 
-    await this.em().flush();
-    resolutionHealth.fillRate = resolutionHealth.attempted
-      ? resolutionHealth.filled / resolutionHealth.attempted
-      : 0;
-    result.fieldHealth = { 'destination.resolution': resolutionHealth };
+    await Promise.all(
+      [...new Set(orphanedImages)].map((url) =>
+        this.imageMirror.discard(url, channel.agency.id),
+      ),
+    );
+    finalizeFieldHealth(resolutionHealth);
+    finalizeFieldHealth(mirrorHealth);
+    result.fieldHealth = {
+      'destination.resolution': resolutionHealth,
+      'images.mirror': mirrorHealth,
+    };
     this.logger.log(
       `Target ${ctx.target.id} (job ${ctx.job.id}): ${result.created} created, ${result.updated} updated, ${result.skipped} skipped`,
     );
@@ -307,7 +346,6 @@ export class TourSink implements CrawlResultSink {
       priceBasis: asEnum(data.priceBasis, TourPriceBasis),
       capacityStatus: asEnum(data.capacityStatus, TourCapacityStatus),
       sourceUrl: asString(item.sourceUrl),
-      images: asStringArray(data.images),
     });
   }
 
@@ -445,6 +483,20 @@ function emptyFieldHealth(): CrawlFieldHealth {
     transformFailed: 0,
     fillRate: 0,
   };
+}
+
+function mergeFieldHealth(
+  total: CrawlFieldHealth,
+  current: CrawlFieldHealth,
+): void {
+  total.attempted += current.attempted;
+  total.matched += current.matched;
+  total.filled += current.filled;
+  total.transformFailed += current.transformFailed;
+}
+
+function finalizeFieldHealth(health: CrawlFieldHealth): void {
+  health.fillRate = health.attempted ? health.filled / health.attempted : 0;
 }
 
 function stripUndefined<T extends Record<string, unknown>>(obj: T): T {

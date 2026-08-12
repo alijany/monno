@@ -5,7 +5,7 @@ The crawling platform is a single backend module plus a dashboard domain:
 - **`apps/core-api/src/crawler/`** — a **generic, domain-agnostic crawling engine**: targets,
   auth sessions, the Bull job queue + worker, scheduling, the browser gateway, and the
   provider/sink registries. It knows nothing about any specific site or domain entity.
-- **`apps/pwa/src/app/dashboard/crawler/`** — the dashboard.
+- **`apps/pwa/src/app/[locale]/dashboard/crawler/`** — the dashboard.
 
 A **domain module** (not included — see
 [adding-a-website-integration.md](../developer/adding-a-website-integration.md)) uses the

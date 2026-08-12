@@ -2,11 +2,18 @@ import { Agent } from 'https';
 import { HttpService } from '@nestjs/axios';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { AxiosError, AxiosRequestConfig } from 'axios';
+import { AxiosError, AxiosRequestConfig, AxiosResponse } from 'axios';
 import { firstValueFrom } from 'rxjs';
 
 export interface CheerioFetchResult {
   html: string;
+  status: number;
+  url: string;
+}
+
+export interface CheerioFetchBytesResult {
+  bytes: Buffer;
+  contentType?: string;
   status: number;
   url: string;
 }
@@ -62,21 +69,56 @@ export class CheerioFetchClient {
     url: string,
     opts: { headers?: Record<string, string>; httpsAgent?: Agent } = {},
   ): Promise<CheerioFetchResult> {
-    const config: AxiosRequestConfig = {
+    const response = await this.request<string>(url, {
       method: 'get',
       url,
       timeout: this.timeoutMs,
       headers: { 'User-Agent': this.userAgent, ...opts.headers },
       responseType: 'text',
       httpsAgent: opts.httpsAgent,
-    };
+    });
+    return { html: response.data, status: response.status, url };
+  }
 
+  /** Fetch binary content with the same timeout, user agent and retry policy. */
+  async fetchBytes(
+    url: string,
+    maxBytes: number,
+  ): Promise<CheerioFetchBytesResult> {
+    const response = await this.request<ArrayBuffer>(url, {
+      method: 'get',
+      url,
+      timeout: this.timeoutMs,
+      headers: { 'User-Agent': this.userAgent },
+      responseType: 'arraybuffer',
+      maxContentLength: maxBytes,
+      maxBodyLength: maxBytes,
+    });
+    const bytes = Buffer.from(response.data);
+    if (bytes.length > maxBytes) {
+      throw new CheerioFetchError(`Fetch ${url} exceeded ${maxBytes} bytes`, {
+        url,
+        transient: false,
+      });
+    }
+    const contentType = response.headers['content-type'];
+    return {
+      bytes,
+      contentType: typeof contentType === 'string' ? contentType : undefined,
+      status: response.status,
+      url,
+    };
+  }
+
+  private async request<T>(
+    url: string,
+    config: AxiosRequestConfig,
+  ): Promise<AxiosResponse<T>> {
     let lastError: CheerioFetchError | undefined;
 
     for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
       try {
-        const res = await firstValueFrom(this.http.request<string>(config));
-        return { html: res.data, status: res.status, url };
+        return await firstValueFrom(this.http.request<T>(config));
       } catch (err) {
         lastError = this.toFetchError(url, err);
         if (!lastError.context.transient || attempt === this.maxRetries) {
@@ -97,12 +139,16 @@ export class CheerioFetchClient {
   private toFetchError(url: string, err: unknown): CheerioFetchError {
     const axiosErr = err as AxiosError;
     const status = axiosErr.response?.status;
+    const exceededSize = /maxContentLength|maxBodyLength/i.test(
+      axiosErr.message ?? '',
+    );
     // No response => network/DNS/timeout; 5xx and 429 are retryable too.
     const transient =
-      !axiosErr.response ||
-      status === 429 ||
-      (status !== undefined && status >= 500) ||
-      axiosErr.code === 'ECONNABORTED';
+      !exceededSize &&
+      (!axiosErr.response ||
+        status === 429 ||
+        (status !== undefined && status >= 500) ||
+        axiosErr.code === 'ECONNABORTED');
     return new CheerioFetchError(
       `Fetch ${url} failed${status ? ` (HTTP ${status})` : ''}: ${
         axiosErr.message ?? 'unknown error'

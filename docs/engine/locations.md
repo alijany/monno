@@ -1,8 +1,9 @@
-# E9 — Locations (GeoNames)
+# Locations (GeoNames)
 
-**Status: infrastructure landed, not wired in.** Entities, import pipeline, read API and
-a frontend picker exist; nothing in the product calls them yet. This doc is the design
-for both what exists and what's deliberately deferred.
+**Status:** infrastructure landed. Tour destination integration is implemented separately
+in `tour-destination-resolution.md`; other product entities are not wired in. This
+document owns the GeoNames data, importer, API, and shared picker. “E9” remains the stable
+backlog ID for the parked site-builder/widget in `docs/product/mvp.md`.
 
 ## The problem
 
@@ -178,9 +179,9 @@ already used in `app/[locale]/tours/page.tsx` (local `useState` + `useEffect` +
 
 ## What's explicitly not done
 
-- **Not wired into any existing entity.** `TourEntity.destination`/`origin` stay
-  free-text; migrating them to a `CityEntity` FK is a deliberate future step once a real
-  consumer needs it (structured filtering, dedup by place), not assumed here.
+- **No location fields outside tours.** Tour destination resolution is now implemented
+  as documented in `tour-destination-resolution.md`; agency/user addresses and other
+  future consumers remain deliberately unwired.
 - **No scheduled sync.** The importer is a manual, re-run-when-needed script — GeoNames
   data changes slowly enough that a cron job is unjustified complexity for now.
 - **No PostGIS / distance queries** — see "Data source and scope" above.

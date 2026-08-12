@@ -40,7 +40,7 @@ persisting. See [extraction-pipelines.md](../developer/extraction-pipelines.md).
 ## Stage 3 — Display (dashboard)
 
 Add a search endpoint on your domain module (pagination + whatever filters make sense for
-your entity) and a route under `apps/pwa/src/app/dashboard/<your-domain>/`, rendering results
+your entity) and a route under `apps/pwa/src/app/[locale]/dashboard/<your-domain>/`, rendering results
 with the shared `DataView` + pagination components — the same pattern the crawler dashboard
 itself uses.
 
