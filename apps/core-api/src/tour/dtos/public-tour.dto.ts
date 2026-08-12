@@ -89,7 +89,7 @@ export interface PublicTourVariant {
  * (docs/engine/e7-public-site.md §2).
  *
  * Never exposed: `raw` (untouched scraped payload), `fingerprint`,
- * `externalId`, `sourceUrl`, `sourceChannel`/`channel`, `sourceStatus`, and
+ * `externalId`, `sourceChannel`/`channel`, `sourceStatus`, and
  * the agency's `licenseNumber`, `notes`, `status` or internal id. Adding a
  * field here publishes it — that is the point of the type.
  */
@@ -108,6 +108,8 @@ export interface PublicTourPlace {
 
 export interface PublicTour {
   id: number;
+  /** This tour's page on the agency website, when the agency supplied one. */
+  sourceUrl?: string;
   title?: string;
   /** The source's own wording — the fallback when `place` is absent. */
   destination?: string;

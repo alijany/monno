@@ -35,16 +35,18 @@ payments. The listing is E8's (B2C index) seed, not E8 itself — E8 stays parke
   capacity-flip agencies get; showing departed ones would undercut the "always current"
   claim. A tour with an *unknown* departure date is **not** hidden — unknown is not
   "past" (Invariant 4: explicit unknown, never inferred).
-- **Contact CTA is phone-first, Instagram secondary.** Matches how the market actually
-  converts today. Trade-off accepted knowingly: a phone call happens off-platform where
-  the engagement agent sees nothing, so the listing does not feed the agent's inbox in
-  v1. Revisit once the agent is live (Instagram-first would close
-  listing → DM → agent → qualified lead into one loop).
+- **Contact CTA is phone-first; the tour's own agency-site page and Instagram follow when
+  recorded.** The website action belongs to the tour (`sourceUrl`), not to the agency's
+  general website channel. Trade-off accepted knowingly: a phone call happens off-platform
+  where the engagement agent sees nothing, so the listing does not feed the agent's inbox
+  in v1. Revisit once the agent is live
+  (Instagram-first would close listing → DM → agent → qualified lead into one loop).
 - **Public projection is a whitelist, not the entity.** The admin `/tours` response
   returns whole entities including `raw` (untouched scraped payload), `fingerprint`,
-  `externalId`, `sourceUrl`, and the agency's `licenseNumber` / `notes`. None of that is
-  public. A separate public controller and DTO exist so the admin surface can never leak
-  by accident — do **not** solve this by relaxing guards on `TourController`.
+  `externalId`, and the agency's `licenseNumber` / `notes`. None of that is public.
+  `sourceUrl` is the explicit exception: it is the agency-supplied page for this tour.
+  A separate public controller and DTO exist so the admin surface can never leak by
+  accident — do **not** solve this by relaxing guards on `TourController`.
 - **Consent gate = `AgencyStatus.ACTIVE`.** Public display of an agency's tours is a
   *different use* than the ingestion opt-in recorded on `AgencyChannelEntity`. Agency
   activation is the deliberate onboarding moment, so only `ACTIVE` agencies' tours are
@@ -64,7 +66,7 @@ payments. The listing is E8's (B2C index) seed, not E8 itself — E8 stays parke
 | Route | Job | Content |
 |---|---|---|
 | `/tours` | The shop window | Tour cards: destination, dates, nights, price range, agency, availability badge. Filters: destination, month. Pagination / load-more. |
-| `/tours/[id]` | The decision page | Full tour data, hotel-option (variant) table with stars / room basis / per-option price and availability, services, freshness stamp, agency card + phone CTA. |
+| `/tours/[id]` | The decision page | Full tour data, hotel-option (variant) table with stars / room basis / per-option price and availability, services, freshness stamp, agency card + phone-first contact actions, followed by the tour's own agency-site page and Instagram when recorded. |
 | `/` | Traveler landing | Hero with destination search into `/tours`, latest-tours strip off the public API, traveler trust pillars, traveler FAQ, and one cross-link to `/for-agencies`. |
 | `/for-agencies` | Agency landing (B2B) | Dark hero + CTAs, the problem, three features, onboarding steps, account-safety band, agency FAQ, closing CTA. Server component so it carries its own metadata. |
 | `/privacy`, `/terms`, `/data-deletion` | Compliance | Stable URLs registered in the Meta app settings; shared shell in `src/components/legal/`. |
@@ -85,9 +87,10 @@ New public read surface in `src/tour/`, alongside (never replacing) the admin on
 - **`dtos/public-tour.dto.ts`** — the whitelist. Exposes: id, title, destination, origin,
   nights, departure/return (ISO + raw), price range + currency + basis, capacity status
   and `capacityConfirmedAt`, images, services, active variants (hotel, stars, room basis,
-  price, capacity), and an agency block of **name + public contact** (phone, plus the
-  Instagram handle from `AgencyChannelEntity.address`). Never exposes: `raw`,
-  `fingerprint`, `externalId`, `sourceUrl`, `sourceChannel`, `licenseNumber`, `notes`,
+  price, capacity), the tour's own agency-site `sourceUrl`, and an agency block of
+  **name + public contact** (phone plus the Instagram handle from
+  `AgencyChannelEntity.address`). Never exposes: `raw`,
+  `fingerprint`, `externalId`, `sourceChannel`, `licenseNumber`, `notes`,
   internal ids of channels/targets.
 - **Visibility rules, in the service, in one place:** agency `ACTIVE`; tour
   `sourceStatus = active`; `departureDate` null **or** in the future. Ordering:
@@ -161,6 +164,9 @@ async states through `DataView`.
   would contradict the hotel list directly below it.
 - **Dates are human** ("۱۴ تا ۲۰ شهریور"), not `۱۴۰۵/۶/۱۴`; the detail view carries the
   year, cards don't.
+- **Currency display is shared and locale-aware.** IRT uses the global Toman label
+  because it is not an ISO 4217 code; standard codes such as IRR, USD, EUR and AED use
+  `Intl.DisplayNames`, while an unknown code remains visible rather than being guessed.
 - **Images fail often** (hotlinked from agency sites), so the fallback is a designed
   gradient keyed to the destination, never a broken-image icon.
 

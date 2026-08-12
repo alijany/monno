@@ -11,6 +11,7 @@ import {
   formatTourDateRange,
   formatTourPrice,
 } from '@/libs/format/format.tour';
+import { useCurrencyFormatter } from '@/libs/format/format.util';
 import { cn } from '@/libs/style/style.util.helpers';
 import {
   IconArrowLeft,
@@ -18,7 +19,7 @@ import {
   IconCalendarEvent,
   IconMoon,
 } from '@tabler/icons-react';
-import { useLocale } from 'next-intl';
+import { useFormatter, useLocale } from 'next-intl';
 import Link from 'next/link';
 import { TourImage } from './tours.component.image';
 import {
@@ -41,8 +42,13 @@ import {
  */
 export function TourCard({ tour }: { tour: PublicTour }) {
   const locale = useLocale();
+  const format = useFormatter();
+  const currencyName = useCurrencyFormatter();
   const destination = tourDestinationLabel(tour, locale);
-  const price = formatTourPrice(tour);
+  const price = formatTourPrice(tour, {
+    amount: (value) => format.number(value, 'integer'),
+    currency: currencyName,
+  });
   const isFilled = tour.capacityStatus === 'filled';
   const dates = formatTourDateRange(
     { iso: tour.departureDate, raw: tour.departureDateRaw },

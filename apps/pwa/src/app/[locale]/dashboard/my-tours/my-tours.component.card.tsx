@@ -4,7 +4,6 @@ import {
   capacityShortLabels,
   capacityTones,
   formatAmount,
-  formatCurrency,
   formatNights,
   formatPriceBasis,
   formatRelativeTime,
@@ -13,6 +12,7 @@ import {
   formatTourPrice,
   UNKNOWN_LABEL,
 } from '@/libs/format/format.tour';
+import { useCurrencyFormatter } from '@/libs/format/format.util';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button } from '@/ui/atoms';
 import {
@@ -25,6 +25,7 @@ import {
   IconEyeOff,
   IconPencil,
 } from '@tabler/icons-react';
+import { useFormatter } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import {
@@ -62,9 +63,14 @@ export function MyTourCard({
 }) {
   const [showOptions, setShowOptions] = useState(false);
   const setCapacity = useSetMyTourCapacity(tour.id);
+  const format = useFormatter();
+  const currencyName = useCurrencyFormatter();
 
   const source = sourceMeta[tour.source];
-  const price = formatTourPrice(tour);
+  const price = formatTourPrice(tour, {
+    amount: (value) => format.number(value, 'integer'),
+    currency: currencyName,
+  });
   const dates = formatTourDateRange(
     { iso: tour.departureDate, raw: tour.departureDateRaw },
     { iso: tour.returnDate, raw: tour.returnDateRaw },
@@ -341,6 +347,8 @@ function VariantRow({
 }) {
   const setCapacity = useSetMyVariantCapacity(tourId, variant.id);
   const isFilled = variant.capacityStatus === 'filled';
+  const format = useFormatter();
+  const currencyName = useCurrencyFormatter();
 
   const flip = async () => {
     try {
@@ -373,7 +381,10 @@ function VariantRow({
       <span className="flex items-center gap-2 whitespace-nowrap">
         <span className="text-slate-600">
           {variant.priceAmount != null
-            ? `${formatAmount(variant.priceAmount)} ${formatCurrency(variant.priceCurrency)}`
+            ? `${format.number(
+                variant.priceAmount,
+                'integer',
+              )} ${currencyName(variant.priceCurrency)}`
             : UNKNOWN_LABEL}
         </span>
         <span

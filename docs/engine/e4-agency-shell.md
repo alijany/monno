@@ -281,6 +281,9 @@ sink's, at either level. Two consequences that are now structural rather than in
   matching machinery — and no agency fields, since the reader is the agency. What they may
   *set* is a whitelist too (`MyTourFieldsDto`), so `agencyId` from a request body is
   stripped rather than trusted.
+- **A tour may link to its own page on the agency website.** Crawled tours already carry
+  that page as `sourceUrl`; the manual create/edit form accepts the same optional URL and
+  may clear it. This is tour content, distinct from the agency's general website channel.
 - **A missing value renders «نامشخص» here too**, and that is a feature on this screen: a
   blank price is how an agency discovers our reading of their site has a gap. Expect the
   first support calls to be about exactly that.

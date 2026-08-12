@@ -3,8 +3,8 @@
  * (`PublicTour`), which is a deliberate whitelist rather than the entity.
  *
  * Intentionally *not* shared with the panel's `dashboard/tours` types: the
- * public shape is narrower on purpose (no source URLs, ids, fingerprints or
- * agency internals) and the two must be free to diverge.
+ * public shape is narrower on purpose (no internal ids, fingerprints or agency
+ * internals) and the two must be free to diverge.
  */
 
 export type PublicTourCapacity = 'available' | 'filled' | 'unknown';
@@ -44,6 +44,8 @@ export interface PublicTourPlace {
 
 export interface PublicTour {
   id: number;
+  /** This tour's page on the agency website, when one was supplied. */
+  sourceUrl?: string;
   title?: string;
   /** The source's own wording — the fallback when `place` is absent. */
   destination?: string;

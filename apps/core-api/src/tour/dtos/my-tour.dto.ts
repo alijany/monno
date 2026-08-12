@@ -7,6 +7,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsUrl,
   Max,
   MaxLength,
   Min,
@@ -64,6 +65,12 @@ export class MyTourVariantDto {
 
 /** What an agency may set on a tour it enters by hand (E1-6). */
 export class MyTourFieldsDto {
+  /** This tour's own page on the agency website, not the agency homepage. */
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @MaxLength(255)
+  @IsOptional()
+  sourceUrl?: string | null;
+
   @IsString()
   @MaxLength(200)
   @IsOptional()
@@ -288,7 +295,7 @@ export function toMyTour(tour: TourEntity, agencyActive: boolean): MyTour {
   return {
     id: tour.id,
     source: toSource(tour.channel),
-    sourceUrl: tour.sourceUrl,
+    sourceUrl: tour.sourceUrl ?? undefined,
 
     title: tour.title,
     destination: tour.destination,

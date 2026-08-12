@@ -19,10 +19,7 @@ import {
   uploadTourImage,
   useUpdateMyTour,
 } from './my-tours.api';
-import {
-  PendingImage,
-  TourImageManager,
-} from './my-tours.component.images';
+import { PendingImage, TourImageManager } from './my-tours.component.images';
 import {
   MyTour,
   MyTourPayload,
@@ -37,6 +34,7 @@ const selectClass =
 
 interface FormState {
   title: string;
+  sourceUrl: string;
   hotelName: string;
   hotelStars: string;
   nights: string;
@@ -80,6 +78,7 @@ const isRealVariant = (row: VariantRow) =>
 
 const emptyForm: FormState = {
   title: '',
+  sourceUrl: '',
   hotelName: '',
   hotelStars: '',
   nights: '',
@@ -91,6 +90,7 @@ const emptyForm: FormState = {
 
 const fromTour = (tour: MyTour): FormState => ({
   title: tour.title ?? '',
+  sourceUrl: tour.sourceUrl ?? '',
   hotelName: tour.hotelName ?? '',
   hotelStars: tour.hotelStars != null ? String(tour.hotelStars) : '',
   nights: tour.nights != null ? String(tour.nights) : '',
@@ -217,7 +217,8 @@ export function MyTourFormModal({
         onSaved();
       } catch (caught) {
         toast.error(
-          (caught as { message?: string })?.message ?? 'بارگذاری تصویر انجام نشد',
+          (caught as { message?: string })?.message ??
+            'بارگذاری تصویر انجام نشد',
         );
       } finally {
         setUploading(false);
@@ -289,7 +290,15 @@ export function MyTourFormModal({
       return;
     }
 
+    const sourceUrl = normalizeTourUrl(form.sourceUrl);
+    if (form.sourceUrl.trim() && !sourceUrl) {
+      setError('آدرس صفحهٔ تور باید یک لینک معتبر باشد.');
+      return;
+    }
+
     const payload: MyTourPayload = {
+      // Null is deliberate on edit: clearing the input removes an earlier URL.
+      sourceUrl,
       title: form.title.trim() || undefined,
       // Send the picked city's id *and* its name: the id is the structured
       // fact, the name keeps the tour readable wherever the raw text is shown.
@@ -310,9 +319,13 @@ export function MyTourFormModal({
           ? Number(form.priceAmount)
           : undefined,
       priceBasis: form.priceAmount ? form.priceBasis : undefined,
-      hotelName: priceIsDerived ? undefined : form.hotelName.trim() || undefined,
+      hotelName: priceIsDerived
+        ? undefined
+        : form.hotelName.trim() || undefined,
       hotelStars:
-        !priceIsDerived && form.hotelStars ? Number(form.hotelStars) : undefined,
+        !priceIsDerived && form.hotelStars
+          ? Number(form.hotelStars)
+          : undefined,
       // A tour the agency just described is a tour they are confirming.
       capacityStatus: tour ? undefined : 'available',
       // Sent as a complete set — including `[]`, which is how the agency
@@ -389,6 +402,15 @@ export function MyTourFormModal({
             value={form.title}
             onChange={(event) => set({ title: event.target.value })}
             placeholder="تور کیش ۳ شب و ۴ روز"
+          />
+
+          <Input
+            label="لینک این تور در وب‌سایت آژانس (اختیاری)"
+            type="url"
+            dir="ltr"
+            value={form.sourceUrl}
+            onChange={(event) => set({ sourceUrl: event.target.value })}
+            placeholder="https://example.com/tours/kish"
           />
 
           <div className="grid gap-3 sm:grid-cols-2">
@@ -514,6 +536,27 @@ export function MyTourFormModal({
       </div>
     </Modal>
   );
+}
+
+/** Accepts the domain-first form agencies commonly paste, but stores a full URL. */
+function normalizeTourUrl(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+
+  try {
+    const url = new URL(candidate);
+    if (!['http:', 'https:'].includes(url.protocol)) return null;
+    if (!url.hostname.includes('.') || url.username || url.password)
+      return null;
+    const normalized = url.toString();
+    return normalized.length <= 255 ? normalized : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

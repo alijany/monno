@@ -17,18 +17,23 @@ export interface TourPriceFields {
   priceCurrency?: string;
 }
 
-export interface FormattedPrice {
-  /** False when the source never stated a price — show the contact path. */
-  known: boolean;
-  /** Lower bound, Persian digits. Undefined when unknown. */
-  amount?: string;
-  /** Upper bound — present only when the tour spans several hotel options. */
-  upperAmount?: string;
-  currency?: string;
-}
+export type FormattedPrice =
+  | {
+      /** The source never stated a price — show the contact path. */
+      known: false;
+    }
+  | {
+      known: true;
+      /** Localized lower bound. */
+      amount: string;
+      /** Upper bound — present only when the tour spans several hotel options. */
+      upperAmount?: string;
+      currency: string;
+    };
 
-export function formatCurrency(code?: string): string {
-  return code === 'IRT' || !code ? 'تومان' : code;
+export interface TourPriceFormatters {
+  amount: (value: number) => string;
+  currency: (code: string | undefined) => string;
 }
 
 export function formatAmount(value: number): string {
@@ -39,7 +44,10 @@ export function formatAmount(value: number): string {
  * A tour's price is a *range* over its hotel options (M2.5): the cheapest
  * variant is the "از قیمت", the dearest closes the range.
  */
-export function formatTourPrice(tour: TourPriceFields): FormattedPrice {
+export function formatTourPrice(
+  tour: TourPriceFields,
+  formatters: TourPriceFormatters,
+): FormattedPrice {
   if (tour.priceAmount == null) return { known: false };
 
   const hasRange =
@@ -47,9 +55,9 @@ export function formatTourPrice(tour: TourPriceFields): FormattedPrice {
 
   return {
     known: true,
-    amount: formatAmount(tour.priceAmount),
-    upperAmount: hasRange ? formatAmount(tour.priceToAmount!) : undefined,
-    currency: formatCurrency(tour.priceCurrency),
+    amount: formatters.amount(tour.priceAmount),
+    upperAmount: hasRange ? formatters.amount(tour.priceToAmount!) : undefined,
+    currency: formatters.currency(tour.priceCurrency),
   };
 }
 

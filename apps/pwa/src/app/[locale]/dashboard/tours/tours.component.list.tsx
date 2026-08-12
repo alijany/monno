@@ -1,12 +1,13 @@
 'use client';
 
+import { useCurrencyFormatter } from '@/libs/format/format.util';
 import { Button } from '@/ui/atoms';
 import {
   IconChevronDown,
   IconExternalLink,
   IconPencil,
 } from '@tabler/icons-react';
-import { useLocale } from 'next-intl';
+import { useFormatter, useLocale } from 'next-intl';
 import { useState } from 'react';
 import { useSetTourCapacity, useSetVariantCapacity } from './tours.api';
 import { VariantEditor } from './tours.component.variant-editor';
@@ -64,17 +65,18 @@ const fmtDate = (iso?: string) =>
 const fmtDateTime = (iso?: string) =>
   iso ? new Date(iso).toLocaleString('fa-IR') : '—';
 
-const fmtCurrency = (currency: string) =>
-  currency === 'IRT' ? 'تومان' : currency;
-
 /** Price is a *range* over variants (M2.5): "از X تا Y" when a range exists. */
-const fmtPrice = (tour: Tour) => {
+const fmtPrice = (
+  tour: Tour,
+  amount: (value: number) => string,
+  currency: (code: string) => string,
+) => {
   if (tour.priceAmount == null) return 'نامشخص';
-  const from = `${tour.priceAmount.toLocaleString('fa-IR')} ${fmtCurrency(tour.priceCurrency)}`;
+  const from = `${amount(tour.priceAmount)} ${currency(tour.priceCurrency)}`;
   if (tour.priceToAmount == null || tour.priceToAmount === tour.priceAmount) {
     return from;
   }
-  return `از ${from} تا ${tour.priceToAmount.toLocaleString('fa-IR')}`;
+  return `از ${from} تا ${amount(tour.priceToAmount)}`;
 };
 
 const activeVariants = (tour: Tour) =>
@@ -91,6 +93,8 @@ function VariantRow({
   onChanged?: () => void;
 }) {
   const setVariantCapacity = useSetVariantCapacity(tourId, variant.id);
+  const format = useFormatter();
+  const currencyName = useCurrencyFormatter();
 
   const flip = async () => {
     const status = variant.capacityStatus === 'filled' ? 'available' : 'filled';
@@ -111,7 +115,10 @@ function VariantRow({
       <td className="py-2 px-2 text-slate-500">{variant.roomBasis ?? '—'}</td>
       <td className="py-2 px-2 text-slate-700 whitespace-nowrap">
         {variant.priceAmount != null
-          ? `${variant.priceAmount.toLocaleString('fa-IR')} ${fmtCurrency(variant.priceCurrency)}`
+          ? `${format.number(
+              variant.priceAmount,
+              'integer',
+            )} ${currencyName(variant.priceCurrency)}`
           : 'نامشخص'}
       </td>
       <td className="py-2 px-2">
@@ -212,6 +219,8 @@ function VariantsPanel({
  */
 export function TourRow({ tour, onChanged }: { tour: Tour; onChanged?: () => void }) {
   const locale = useLocale();
+  const format = useFormatter();
+  const currencyName = useCurrencyFormatter();
   const setCapacity = useSetTourCapacity(tour.id);
   const [expanded, setExpanded] = useState(false);
   const variants = activeVariants(tour);
@@ -312,7 +321,11 @@ export function TourRow({ tour, onChanged }: { tour: Tour; onChanged?: () => voi
           )}
         </td>
         <td className="py-3 px-2 text-slate-700 whitespace-nowrap">
-          {fmtPrice(tour)}
+          {fmtPrice(
+            tour,
+            (value) => format.number(value, 'integer'),
+            currencyName,
+          )}
         </td>
         <td className="py-3 px-2">
           <span

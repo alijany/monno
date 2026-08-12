@@ -181,11 +181,12 @@ keeping the prefix on the URL, next-intl's `usePathname` returns the path
 *without* the locale prefix, which is what active-route comparisons need — the
 plain one returns `/en/dashboard` and breaks them.
 
-**Client payload.** The root layout ships only `common`, `nav`, `footer` and
-`format` to the client. Area-specific namespaces are added by that area's own
-layout (see `app/[locale]/dashboard/layout.tsx`), so someone reading the
-marketing pages never downloads dashboard strings. Add new namespaces the same
-way rather than widening the root.
+**Client payload.** The root layout ships only the namespaces listed in
+`ROOT_CLIENT_NAMESPACES` (`common`, `nav`, `footer`, `format` and `calendar`) to
+the client. Area-specific namespaces are added by that area's own layout (see
+`app/[locale]/dashboard/layout.tsx`), so someone reading the marketing pages
+never downloads dashboard strings. Add new namespaces the same way rather than
+widening the root.
 
 **Numbers and dates.** Use `useFormatter()`; do not call `toLocaleString('fa-IR')`.
 `Intl` resolves bare `fa` to the Persian numbering system *and* the Persian
@@ -198,11 +199,15 @@ fixed zone the server formats in the container's zone and the browser in the
 visitor's, which is both a hydration mismatch and a source of request-dependent
 output.
 
-**Currency is not localised.** A tour priced in Toman is priced in Toman
-whatever language the page is in. Only the presentation of the number changes,
-and the unit lives inside the message (`"{amount} ت"`) rather than being
-concatenated, because where the unit sits relative to the amount is a
-translator's decision.
+**Currency values are not converted; their display is localised.** A tour priced
+in Toman, Rial or US dollars keeps that denomination in every language. Format
+amounts with `useFormatter()` and currency labels with `useCurrencyFormatter()`
+from `src/libs/format/format.util.ts`. IRT is a market convention rather than an
+ISO 4217 code, so it uses the global `format.unit` message (`تومان` / `Toman`).
+Standard codes such as IRR, USD, EUR and AED use `Intl.DisplayNames`; an invalid
+or unknown code remains visible as its normalized code rather than being
+guessed. For fixed Toman-only costs, keep the unit inside the message
+(`"{amount} ت"`) because unit placement is a translator decision.
 
 **Bidi.** `<html dir>` is set per locale, which activates Tailwind's `rtl:` and
 `ltr:` variants automatically. Use logical utilities — `ms/me`, `ps/pe`,
@@ -303,7 +308,9 @@ is content migration, listed here so it is not mistaken for missing plumbing:
 - ~1,200 lines of Persian strings across the dashboard domains, migrated
   per-domain using the pattern in `dashboard.constants.route-groups.tsx`
   (structure keeps a `labelKey`, wording moves to the catalog).
-- ~20 remaining `toLocaleString('fa-IR')` calls in the tours domain and
-  `libs/format/format.tour.ts` — replace with `useFormatter()`. The planner is
-  done.
+- Remaining `toLocaleString('fa-IR')` calls are concentrated in the public tour
+  listing, dashboard tour management and legacy helpers in
+  `libs/format/format.tour.ts`; replace them with `useFormatter()` as those
+  screens are migrated. Tour-detail amounts and all tour currency labels are
+  locale-aware now. The planner is done.
 - ~79 physical-direction Tailwind utilities to convert to logical ones.

@@ -89,6 +89,8 @@ export interface MyToursResponse {
 
 /** Fields an agency may set on a tour it enters by hand. */
 export interface MyTourPayload {
+  /** This tour's own page on the agency website; null removes a previous URL. */
+  sourceUrl?: string | null;
   title?: string;
   destination?: string;
   destinationCityId?: number;

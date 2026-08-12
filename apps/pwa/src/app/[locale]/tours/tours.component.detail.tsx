@@ -1,18 +1,13 @@
 'use client';
 
+import { Link } from '@/i18n/i18n.navigation';
 import {
-  capacityLabels,
-  capacityShortLabels,
   capacityTones,
-  formatAmount,
-  formatCurrency,
-  formatNights,
-  formatPriceBasis,
-  formatRelativeTime,
   formatStars,
-  formatTourDate,
   formatTourPrice,
+  type FormattedPrice,
 } from '@/libs/format/format.tour';
+import { useCurrencyFormatter } from '@/libs/format/format.util';
 import { cn } from '@/libs/style/style.util.helpers';
 import {
   IconAlertCircle,
@@ -25,9 +20,9 @@ import {
   IconMoon,
   IconPhone,
   IconPlaneTilt,
+  IconWorld,
 } from '@tabler/icons-react';
-import { useLocale } from 'next-intl';
-import Link from 'next/link';
+import { useFormatter, useLocale, useNow, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { TourImage } from './tours.component.image';
 import {
@@ -46,19 +41,46 @@ import {
  * bottom on mobile, because reaching the agency is the page's only conversion.
  */
 export function TourDetail({ tour }: { tour: PublicTour }) {
+  const t = useTranslations('tours.detail');
+  const format = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
   const locale = useLocale();
   const destination = tourDestinationLabel(tour, locale);
-  const price = formatTourPrice(tour);
+  const currencyName = useCurrencyFormatter();
+  const price = formatTourPrice(tour, {
+    amount: (value) => format.number(value, 'integer'),
+    currency: currencyName,
+  });
   const isFilled = tour.capacityStatus === 'filled';
   // Detail view carries the year — a traveler comparing departures needs it.
-  const departure = formatTourDate(tour.departureDate, tour.departureDateRaw, {
-    withYear: true,
-  });
-  const returning = formatTourDate(tour.returnDate, tour.returnDateRaw, {
-    withYear: true,
-  });
-  const confirmedAt = formatRelativeTime(tour.capacityConfirmedAt);
-  const basis = formatPriceBasis(tour.priceBasis);
+  const departure = formatLocalizedDate(
+    tour.departureDate,
+    tour.departureDateRaw,
+    format,
+  );
+  const returning = formatLocalizedDate(
+    tour.returnDate,
+    tour.returnDateRaw,
+    format,
+  );
+  const confirmedAt = formatLocalizedRelativeTime(
+    tour.capacityConfirmedAt,
+    format,
+    now,
+  );
+  const basis =
+    tour.priceBasis === 'per_person'
+      ? t('priceBasis.perPerson')
+      : tour.priceBasis === 'per_room'
+      ? t('priceBasis.perRoom')
+      : tour.priceBasis === 'total'
+      ? t('priceBasis.total')
+      : undefined;
+  const capacityLabel = {
+    available: t('capacity.available'),
+    filled: t('capacity.filled'),
+    unknown: t('capacity.unknown'),
+  }[tour.capacityStatus];
 
   return (
     <div className="container mx-auto max-w-6xl px-4 pb-32 pt-4 sm:px-6 md:px-8 lg:pb-16">
@@ -76,18 +98,20 @@ export function TourDetail({ tour }: { tour: PublicTour }) {
                   capacityTones[tour.capacityStatus],
                 )}
               >
-                {capacityLabels[tour.capacityStatus]}
+                {capacityLabel}
               </span>
               {confirmedAt && (
                 <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] text-emerald-700 ring-1 ring-emerald-600/15">
                   <span className="size-1.5 rounded-full bg-emerald-500" />
-                  تایید شده‌ی {confirmedAt}
+                  {t('confirmed', { relative: confirmedAt })}
                 </span>
               )}
             </div>
 
             <h1 className="mt-3 text-xl font-black leading-snug text-slate-900 sm:text-3xl">
-              {destination ? `تور ${destination}` : (tour.title ?? 'تور')}
+              {destination
+                ? t('tourWithDestination', { destination })
+                : tour.title ?? t('tour')}
             </h1>
             {tour.title && destination && (
               <p className="mt-2 text-[13px] leading-relaxed text-slate-600 sm:text-[15px]">
@@ -101,7 +125,7 @@ export function TourDetail({ tour }: { tour: PublicTour }) {
           {tour.variants.length > 0 && <HotelOptions tour={tour} />}
 
           {tour.services && tour.services.length > 0 && (
-            <Section title="خدمات تور">
+            <Section title={t('servicesTitle')}>
               <ul className="flex flex-wrap gap-2">
                 {tour.services.map((service) => (
                   <li
@@ -118,11 +142,7 @@ export function TourDetail({ tour }: { tour: PublicTour }) {
 
           <p className="flex items-start gap-2 rounded-2xl bg-amber-50/70 p-4 text-[11px] leading-relaxed text-amber-800 ring-1 ring-amber-200/60">
             <IconAlertCircle size={16} className="mt-0.5 shrink-0" />
-            <span>
-              قیمت و ظرفیت را آژانس برگزارکننده اعلام کرده و ممکن است تغییر کند.
-              پیش از پرداخت، جزئیات را مستقیماً با آژانس تایید کنید. ما واسطه‌ی
-              فروش نیستیم و هزینه‌ای از شما دریافت نمی‌کنیم.
-            </span>
+            <span>{t('disclaimer')}</span>
           </p>
         </main>
 
@@ -142,21 +162,23 @@ export function TourDetail({ tour }: { tour: PublicTour }) {
 }
 
 function Breadcrumb({ destination }: { destination?: string }) {
+  const t = useTranslations('tours.detail');
+
   return (
     <nav
-      aria-label="مسیر صفحه"
+      aria-label={t('breadcrumbAria')}
       className="mb-4 flex items-center gap-1 text-[11px] text-slate-400"
     >
       <Link href="/" className="transition hover:text-slate-600">
-        خانه
+        {t('home')}
       </Link>
-      <IconChevronLeft size={13} />
+      <IconChevronLeft size={13} className="ltr:rotate-180" />
       <Link href="/tours" className="transition hover:text-slate-600">
-        تورها
+        {t('tours')}
       </Link>
       {destination && (
         <>
-          <IconChevronLeft size={13} />
+          <IconChevronLeft size={13} className="ltr:rotate-180" />
           <span className="text-slate-600">{destination}</span>
         </>
       )}
@@ -166,6 +188,7 @@ function Breadcrumb({ destination }: { destination?: string }) {
 
 /** Main image plus thumbnails; falls back to the designed placeholder. */
 function Gallery({ tour }: { tour: PublicTour }) {
+  const t = useTranslations('tours.detail');
   const locale = useLocale();
   const destination = tourDestinationLabel(tour, locale);
   const images = tour.images ?? [];
@@ -185,7 +208,7 @@ function Gallery({ tour }: { tour: PublicTour }) {
         {tour.origin && (
           <span className="absolute bottom-3 start-3 flex items-center gap-1.5 rounded-full bg-slate-950/50 px-3 py-1.5 text-[11px] text-white backdrop-blur">
             <IconPlaneTilt size={14} />
-            پرواز از {tour.origin}
+            {t('flightFrom', { origin: tour.origin })}
           </span>
         )}
       </div>
@@ -197,7 +220,7 @@ function Gallery({ tour }: { tour: PublicTour }) {
               key={image}
               type="button"
               onClick={() => setActive(index)}
-              aria-label={`تصویر ${index + 1}`}
+              aria-label={t('imageAria', { number: index + 1 })}
               className={cn(
                 'size-16 shrink-0 overflow-hidden rounded-xl ring-2 transition',
                 active === index
@@ -228,49 +251,51 @@ function QuickFacts({
   departure?: string;
   returning?: string;
 }) {
+  const t = useTranslations('tours.detail');
   const locale = useLocale();
   const facts = [
     {
       icon: <IconMapPin size={17} stroke={1.6} />,
-      label: 'مقصد',
+      label: t('destination'),
       value: tourDestinationLabel(tour, locale),
     },
     {
       icon: <IconCalendarEvent size={17} stroke={1.6} />,
-      label: 'تاریخ رفت',
+      label: t('departureDate'),
       value: departure,
     },
     {
       icon: <IconCalendarEvent size={17} stroke={1.6} />,
-      label: 'تاریخ برگشت',
+      label: t('returnDate'),
       value: returning,
     },
     {
       icon: <IconMoon size={17} stroke={1.6} />,
-      label: 'مدت اقامت',
-      value: formatNights(tour.nights),
+      label: t('duration'),
+      value:
+        tour.nights == null ? undefined : t('nights', { count: tour.nights }),
     },
     {
       icon: <IconPlaneTilt size={17} stroke={1.6} />,
-      label: 'نوع پرواز',
+      label: t('flightType'),
       value: tour.flightType,
     },
     {
       icon: <IconBuildingSkyscraper size={17} stroke={1.6} />,
-      label: 'هتل',
+      label: t('hotel'),
       // `hotelName` is denormalized only for single-option tours, so on a
       // multi-option tour it is null *by design* — calling that "نامشخص" would
       // contradict the hotel list sitting right below.
       value:
         tour.hotelName ??
         (tour.variants.length > 1
-          ? `${formatAmount(tour.variants.length)} گزینه`
+          ? t('optionCount', { count: tour.variants.length })
           : tour.variants[0]?.hotelName),
     },
   ];
 
   return (
-    <Section title="مشخصات تور">
+    <Section title={t('factsTitle')}>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {facts.map((fact) => (
           <div
@@ -288,7 +313,7 @@ function QuickFacts({
                 fact.value ? 'text-slate-800' : 'text-slate-400',
               )}
             >
-              {fact.value ?? 'نامشخص'}
+              {fact.value ?? t('unknown')}
             </dd>
           </div>
         ))}
@@ -302,10 +327,12 @@ function QuickFacts({
  * compares, and the reason the tour shows "از X تا Y" rather than one number.
  */
 function HotelOptions({ tour }: { tour: PublicTour }) {
+  const t = useTranslations('tours.detail');
+
   return (
     <Section
-      title="گزینه‌های هتل"
-      hint={`${formatAmount(tour.variants.length)} گزینه`}
+      title={t('hotelOptionsTitle')}
+      hint={t('optionCount', { count: tour.variants.length })}
     >
       <ul className="space-y-2">
         {tour.variants.map((variant) => (
@@ -317,8 +344,16 @@ function HotelOptions({ tour }: { tour: PublicTour }) {
 }
 
 function VariantRow({ variant }: { variant: PublicTourVariant }) {
+  const t = useTranslations('tours.detail');
+  const format = useFormatter();
+  const currencyName = useCurrencyFormatter();
   const stars = formatStars(variant.hotelStars);
   const isFilled = variant.capacityStatus === 'filled';
+  const capacityLabel = {
+    available: t('capacity.availableShort'),
+    filled: t('capacity.filledShort'),
+    unknown: t('capacity.unknownShort'),
+  }[variant.capacityStatus];
 
   return (
     <li
@@ -337,7 +372,7 @@ function VariantRow({ variant }: { variant: PublicTourVariant }) {
               isFilled ? 'text-slate-400' : 'text-slate-800',
             )}
           >
-            {variant.hotelName ?? 'هتل نامشخص'}
+            {variant.hotelName ?? t('unknownHotel')}
           </span>
           {stars && <span className="text-[12px] text-amber-500">{stars}</span>}
         </div>
@@ -354,7 +389,7 @@ function VariantRow({ variant }: { variant: PublicTourVariant }) {
             capacityTones[variant.capacityStatus],
           )}
         >
-          {capacityShortLabels[variant.capacityStatus]}
+          {capacityLabel}
         </span>
         <div className="text-end">
           {variant.priceAmount != null ? (
@@ -365,14 +400,16 @@ function VariantRow({ variant }: { variant: PublicTourVariant }) {
                   isFilled ? 'text-slate-400' : 'text-slate-900',
                 )}
               >
-                {formatAmount(variant.priceAmount)}
+                {format.number(variant.priceAmount, 'integer')}
               </span>
               <span className="ms-1 text-[10px] text-slate-400">
-                {formatCurrency(variant.priceCurrency)}
+                {currencyName(variant.priceCurrency)}
               </span>
             </>
           ) : (
-            <span className="text-[12px] text-slate-400">قیمت نامشخص</span>
+            <span className="text-[12px] text-slate-400">
+              {t('unknownPrice')}
+            </span>
           )}
         </div>
       </div>
@@ -388,10 +425,11 @@ function ContactPanel({
   isFilled,
 }: {
   tour: PublicTour;
-  price: ReturnType<typeof formatTourPrice>;
+  price: FormattedPrice;
   basis?: string;
   isFilled: boolean;
 }) {
+  const t = useTranslations('tours.detail');
   const { phone, instagram, name } = tour.agency;
 
   return (
@@ -400,7 +438,7 @@ function ContactPanel({
         {price.known ? (
           <>
             <span className="text-[11px] text-slate-400">
-              {price.upperAmount ? 'قیمت از' : 'قیمت'}
+              {price.upperAmount ? t('priceFrom') : t('price')}
             </span>
             <div className="mt-0.5 flex items-baseline gap-1.5">
               <span
@@ -417,7 +455,10 @@ function ContactPanel({
             </div>
             {price.upperAmount && (
               <span className="mt-0.5 block text-[11px] text-slate-400">
-                تا {price.upperAmount} {price.currency} بسته به هتل
+                {t('priceRange', {
+                  upper: price.upperAmount!,
+                  currency: price.currency,
+                })}
               </span>
             )}
             {basis && (
@@ -429,11 +470,10 @@ function ContactPanel({
         ) : (
           <>
             <span className="text-[15px] font-bold text-slate-700">
-              قیمت اعلام نشده
+              {t('priceNotAnnounced')}
             </span>
             <span className="mt-1 block text-[11px] leading-relaxed text-slate-400">
-              آژانس قیمتی برای این تور ثبت نکرده است. برای قیمت دقیق تماس
-              بگیرید.
+              {t('priceNotAnnouncedDescription')}
             </span>
           </>
         )}
@@ -441,14 +481,15 @@ function ContactPanel({
 
       {isFilled && (
         <p className="rounded-xl bg-rose-50 px-3 py-2 text-[11px] leading-relaxed text-rose-700 ring-1 ring-rose-200/60">
-          ظرفیت این تور تکمیل شده است. برای تاریخ‌های مشابه با آژانس تماس
-          بگیرید.
+          {t('filledDescription')}
         </p>
       )}
 
       <div className="border-t border-dashed border-slate-200 pt-3">
-        <span className="text-[11px] text-slate-400">برگزارکننده</span>
-        <p className="mt-0.5 text-[13px] font-semibold text-slate-800">{name}</p>
+        <span className="text-[11px] text-slate-400">{t('organizer')}</span>
+        <p className="mt-0.5 text-[13px] font-semibold text-slate-800">
+          {name}
+        </p>
       </div>
 
       <div className="space-y-2">
@@ -462,8 +503,20 @@ function ContactPanel({
           </a>
         ) : (
           <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-center text-[11px] text-slate-400">
-            شماره تماسی ثبت نشده است
+            {t('missingPhone')}
           </p>
+        )}
+
+        {tour.sourceUrl && (
+          <a
+            href={tour.sourceUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-[12px] font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+          >
+            <IconWorld size={17} className="text-sky-600" />
+            {t('tourWebsite')}
+          </a>
         )}
 
         {instagram && (
@@ -474,7 +527,7 @@ function ContactPanel({
             className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-[12px] font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
           >
             <IconBrandInstagram size={17} className="text-rose-500" />
-            پیام در اینستاگرام
+            {t('instagramMessage')}
           </a>
         )}
       </div>
@@ -489,9 +542,10 @@ function MobileActionBar({
   isFilled,
 }: {
   tour: PublicTour;
-  price: ReturnType<typeof formatTourPrice>;
+  price: FormattedPrice;
   isFilled: boolean;
 }) {
+  const t = useTranslations('tours.detail');
   const { phone } = tour.agency;
 
   return (
@@ -502,7 +556,7 @@ function MobileActionBar({
             <>
               {price.upperAmount && (
                 <span className="block text-[10px] text-slate-400">
-                  شروع از
+                  {t('startsFrom')}
                 </span>
               )}
               <span
@@ -519,7 +573,7 @@ function MobileActionBar({
             </>
           ) : (
             <span className="text-[12px] font-semibold text-slate-500">
-              قیمت نامشخص
+              {t('unknownPrice')}
             </span>
           )}
         </div>
@@ -530,11 +584,11 @@ function MobileActionBar({
             className="flex shrink-0 items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-[13px] font-semibold text-white shadow-lg shadow-primary/25"
           >
             <IconPhone size={16} />
-            تماس با آژانس
+            {t('contactAgency')}
           </a>
         ) : (
           <span className="text-[11px] text-slate-400">
-            شماره تماس ثبت نشده
+            {t('missingPhone')}
           </span>
         )}
       </div>
@@ -560,4 +614,25 @@ function Section({
       {children}
     </section>
   );
+}
+
+function formatLocalizedDate(
+  iso: string | undefined,
+  raw: string | undefined,
+  format: ReturnType<typeof useFormatter>,
+): string | undefined {
+  if (!iso) return raw || undefined;
+  return format.dateTime(new Date(iso), 'full');
+}
+
+function formatLocalizedRelativeTime(
+  iso: string | undefined,
+  format: ReturnType<typeof useFormatter>,
+  now: Date,
+): string | undefined {
+  if (!iso) return undefined;
+
+  const confirmedAt = new Date(iso);
+  if (confirmedAt.getTime() > now.getTime()) return undefined;
+  return format.relativeTime(confirmedAt, now);
 }

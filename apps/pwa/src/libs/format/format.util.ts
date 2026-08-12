@@ -1,4 +1,5 @@
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { formatCurrency } from './format.currency';
 
 /**
  * Locale-aware cost formatting.
@@ -38,4 +39,13 @@ export function useCostFormatter() {
   }
 
   return { formatCost, formatCostLong, formatCostSubtext };
+}
+
+/** Locale-aware display names for Toman and any ISO 4217 currency code. */
+export function useCurrencyFormatter() {
+  const locale = useLocale();
+  const t = useTranslations('format');
+
+  return (code: string | null | undefined) =>
+    formatCurrency(code, locale, t('unit'));
 }

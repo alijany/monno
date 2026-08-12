@@ -8,6 +8,8 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsUrl,
+  MaxLength,
   ValidateNested,
 } from 'class-validator';
 import {
@@ -133,9 +135,10 @@ class TourFieldsDto {
   @IsOptional()
   capacityStatus?: TourCapacityStatus;
 
-  @IsString()
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @MaxLength(255)
   @IsOptional()
-  sourceUrl?: string;
+  sourceUrl?: string | null;
 
   @IsArray()
   @IsString({ each: true })

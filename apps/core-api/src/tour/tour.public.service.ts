@@ -154,6 +154,7 @@ export class TourPublicService {
   private toPublicTour(tour: TourEntity, instagram?: string): PublicTour {
     return {
       id: tour.id,
+      sourceUrl: tour.sourceUrl ?? undefined,
       title: tour.title,
       destination: tour.destination,
       origin: tour.origin,

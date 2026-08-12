@@ -59,8 +59,8 @@ export class TourEntity extends BaseEntity {
   @Index()
   externalId?: string;
 
-  @Property({ nullable: true })
-  sourceUrl?: string;
+  @Property({ type: 'string', nullable: true })
+  sourceUrl?: string | null;
 
   @Property({ type: 'json', nullable: true })
   images?: string[];
