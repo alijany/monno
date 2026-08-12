@@ -18,7 +18,7 @@ so Telegram can return post-MVP.
 
 **Read order for a new session:**
 1. This file (current status, what's next).
-2. `CLAUDE.md` (repo conventions — lint is the verification loop, not build/test).
+2. `AGENTS.md` (repo conventions — lint is the verification loop, not build/test).
 3. `docs/engine/e2-engagement-agent.md` — the E2 architecture + E2-M0…M6 milestone plan
    this state file tracks, including the Meta-platform ground-truth section (API variant,
    messaging windows/tags, publishing limits, access levels — researched 2026-07-17).
@@ -173,8 +173,28 @@ a **Cloudflare Tunnel** as a compose service (`.devcontainer/docker-compose.yml`
       only the agency can grant it. The agency then sees last-crawl time and tour count on
       `/dashboard/website`, stated separately from "linked" so the panel never claims a
       read that hasn't happened.
+      ✅ **E4-4 «تورهای من» done 2026-08-09** (§2.7) — `/tours/me`, agency-scoped: crawled
+      and hand-entered tours in one list, the «پر شد» flip on both, manual entry/edit
+      (E1-6). Crawled rows are read-only apart from capacity, because the sink re-derives
+      them. **Gotcha it fixed:** the sink overwrote `capacityStatus` on every crawl and
+      `mahbantour.recipe.json` extracts it — an agency's flip was being silently reverted.
+      A tour whose `capacityConfirmedAt` is set is now never re-written by extraction.
+      **This unblocks the planner's tour picker** (M5 deferred item 1 below).
+      ✅ **Ownership model corrected 2026-08-10** (§2.7): not "crawled tours are read-only
+      with a capacity exception" but **two owners** — the channel decides who owns a tour's
+      *content*, and capacity is the agency's on every tour of theirs, at tour and
+      hotel-option level. Shipped with it: per-option flip (+ its sink guard and
+      `Migration20260810041721`), hotel options in the agency form, and `syncVariants`
+      merging by `variantKey` instead of rebuilding — which also fixed the admin editor
+      silently resetting every option's capacity on save.
+      ✅ **Photos on hand-entered tours, same day**: `POST`/`DELETE /tours/me/:id/images`,
+      up to six per tour in our own object store under `tours/agency-{id}/`. Crawled rows
+      are refused (every recipe extracts `images`, so an upload would be reverted).
+      **Gotcha for deployment:** the stored URL comes from `S3_DOMAIN`, which is
+      `http://localhost/minio` in dev and unreachable from inside the container — the
+      visitor's browser loads these, so it must be a real public base in production.
       Still open in E4-1: token refresh job, deauthorize/data-deletion callbacks, team
-      members, E4-4/E4-5.
+      members, E4-5.
    3. **M5 post planner v1** with a real UI, built *shaped as the stage-1 review
       screencast*. Free-form posts are first-class; tour-linking is optional and is what
       carries the media→tour mapping (engine doc §8 product note, 2026-08-04).
@@ -191,8 +211,9 @@ a **Cloudflare Tunnel** as a compose service (`.devcontainer/docker-compose.yml`
       failure telling the agency to check Instagram first. The M0 spike publish route is
       **deleted**; publishing now happens only through the planner on the agency's stored
       token, which closes E4-1's "publish path on the stored token" item.
-      Deferred: tour picker + compose-from-tour (needs an agency-scoped tour endpoint —
-      E4-4), AI caption drafting (needs M3's numeric guard), carousel/reel/story,
+      Deferred: tour picker + compose-from-tour (**no longer blocked** — E4-4 shipped
+      `GET /tours/me` on 2026-08-09; this is now the next pickup here), AI caption
+      drafting (needs M3's numeric guard), carousel/reel/story,
       `sharp` transcode, week view, media backfill, insights.
       ⚠️ **Not yet done: a real publish.** No post has been published through this
       pipeline to a live account (founder ruling 2026-08-07: S3 URLs and Meta access are

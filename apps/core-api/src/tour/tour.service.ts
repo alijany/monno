@@ -1,6 +1,10 @@
 import { EntityRepository } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { AgencyEntity } from 'src/agency/agency.entity';
 import { AgencyChannelType } from 'src/agency/agency.constants';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
@@ -9,6 +13,12 @@ import {
   LocationResolutionStatus,
   LocationResolverService,
 } from 'src/locations/locations.resolver.service';
+import {
+  CreateMyTourDto,
+  isAgencyOwned,
+  MyToursQueryDto,
+  UpdateMyTourDto,
+} from './dtos/my-tour.dto';
 import {
   CreateTourDto,
   ListToursQueryDto,
@@ -104,6 +114,139 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     return { items, total };
   }
 
+  // --- the agency's own tours (E4-4) ---
+
+  /**
+   * "تورهای من": everything under this agency, whatever channel produced it —
+   * a crawled tour and a hand-entered one are the same product to the agency,
+   * and splitting them into two lists would only make them ask which is which.
+   *
+   * Newest first rather than the admin list's `updated_at`, which reshuffles on
+   * every crawl and makes the agency's own tour move around under their finger.
+   */
+  async listForAgency(
+    agencyId: number,
+    query: MyToursQueryDto,
+  ): Promise<{ items: TourEntity[]; total: number }> {
+    const where: Record<string, unknown> = { agency: agencyId };
+    if (query.capacityStatus) where.capacityStatus = query.capacityStatus;
+    if (query.channel) where.channel = query.channel;
+
+    const [items, total] = await this.repository.findAndCount(where, {
+      populate: ['variants', 'destinationCity', 'destinationCountry'],
+      orderBy: { created_at: 'DESC', id: 'DESC' },
+      limit: query.limit ?? DEFAULT_PAGE_SIZE,
+      offset: query.offset ?? 0,
+    });
+    return { items, total };
+  }
+
+  /**
+   * A tour the caller's agency owns. Another agency's id reads as "not found"
+   * rather than "forbidden" — the honest answer, and it doesn't confirm the row
+   * exists (same rule as the planner's post lookups).
+   */
+  async getOwnOrThrow(agencyId: number, id: number): Promise<TourEntity> {
+    const tour = await this.repository.findOne(
+      { id, agency: agencyId },
+      { populate: ['variants', 'destinationCity', 'destinationCountry'] },
+    );
+    if (!tour) {
+      throw new NotFoundException(`Tour ${id} not found`);
+    }
+    return tour;
+  }
+
+  /** Manual entry by the agency itself (E1-6) — the agency comes from the session. */
+  createOwnManual(agencyId: number, dto: CreateMyTourDto): Promise<TourEntity> {
+    return this.createManual({ ...dto, agencyId });
+  }
+
+  /**
+   * A tour the agency may change, not merely read. Anything the crawl owns is
+   * refused: a crawled row is re-derived from the agency's site on every run, so
+   * accepting a write would show a change that quietly disappears at the next
+   * crawl — worse than refusing it (docs/engine/e4-agency-shell.md §2.7).
+   *
+   * Every agency-side write goes through this, and it runs *before* any side
+   * effect (an upload, say), so a refusal never leaves something behind.
+   */
+  async getOwnEditableOrThrow(
+    agencyId: number,
+    id: number,
+  ): Promise<TourEntity> {
+    const tour = await this.getOwnOrThrow(agencyId, id);
+    if (!isAgencyOwned(tour)) {
+      throw new ConflictException(
+        'این تور از وب‌سایت شما خوانده شده و در هر خوانش دوباره از روی سایت به‌روز می‌شود. برای اصلاح آن، سایت خود را به‌روز کنید.',
+      );
+    }
+    return tour;
+  }
+
+  async updateOwnManual(
+    agencyId: number,
+    id: number,
+    dto: UpdateMyTourDto,
+  ): Promise<TourEntity> {
+    await this.getOwnEditableOrThrow(agencyId, id);
+    return this.updateTour(id, dto);
+  }
+
+  /**
+   * Append a stored photo. The tour's own array is the order the gallery
+   * renders in, so a new image goes last and the first upload stays the cover
+   * until it is removed.
+   */
+  async addImage(tour: TourEntity, url: string): Promise<TourEntity> {
+    tour.images = [...(tour.images ?? []), url];
+    await this.persistAndFlush(tour);
+    return tour;
+  }
+
+  /**
+   * Drop a photo from the tour. Returns whether it was actually referenced, so
+   * the caller only reaches storage for an image this tour really had —
+   * repeating a delete must not delete an object a later upload reused.
+   */
+  async removeImage(
+    tour: TourEntity,
+    url: string,
+  ): Promise<{ tour: TourEntity; removed: boolean }> {
+    const remaining = (tour.images ?? []).filter((image) => image !== url);
+    const removed = remaining.length !== (tour.images ?? []).length;
+
+    if (removed) {
+      tour.images = remaining;
+      await this.persistAndFlush(tour);
+    }
+    return { tour, removed };
+  }
+
+  /**
+   * The capacity flip — allowed on every tour of theirs, crawled or not.
+   * Capacity is the agency's on both kinds; only *content* follows the channel.
+   */
+  async setOwnCapacity(
+    agencyId: number,
+    id: number,
+    status: TourCapacityStatus,
+  ): Promise<TourEntity> {
+    await this.getOwnOrThrow(agencyId, id);
+    return this.setCapacity(id, status);
+  }
+
+  /** The same, one hotel option deep — and on both kinds for the same reason. */
+  async setOwnVariantCapacity(
+    agencyId: number,
+    tourId: number,
+    variantId: number,
+    status: TourCapacityStatus,
+  ): Promise<TourVariantEntity> {
+    await this.getOwnOrThrow(agencyId, tourId);
+    return this.setVariantCapacity(tourId, variantId, status);
+  }
+
   /** Manual entry from the panel (E1-6 groundwork). */
   async createManual(dto: CreateTourDto): Promise<TourEntity> {
     const { agencyId, variants, ...fields } = dto;
@@ -136,7 +279,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     await this.applyDestination(mapped, fields);
     this.em.assign(tour, mapped);
     this.applyFingerprint(tour);
-    if (variants !== undefined) this.replaceVariants(tour, variants);
+    if (variants !== undefined) this.syncVariants(tour, variants);
     await this.persistAndFlush(tour);
     return tour;
   }
@@ -169,6 +312,10 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       );
     }
     variant.capacityStatus = status;
+    // From here the crawl stops writing this option's capacity, exactly as at
+    // tour level. Before this stamp existed, the flip was reverted on the next
+    // run of any recipe that extracts variant capacity.
+    variant.capacityConfirmedAt = new Date();
     await this.em.persistAndFlush(variant);
     return variant;
   }
@@ -238,17 +385,58 @@ export class TourService extends BaseRepositoryService<TourEntity> {
   }
 
   /**
-   * Full-replace a tour's variants (M2.5 manual edit): deletes every
-   * existing row and rebuilds from `dtos` (an empty array clears them).
-   * Requires `tour.variants` already populated — callers reach this only
-   * through `updateTour`, which loads via `getByIdOrThrow`.
+   * Bring a tour's hotel options in line with `dtos` — the whole set, so a row
+   * that isn't listed is deleted and an empty array clears them.
+   *
+   * **Merged by `variantKey`, not rebuilt.** The obvious implementation deletes
+   * every row and recreates it, and that quietly costs three things: the row ids
+   * (so a per-option capacity endpoint would 404 after any edit), each option's
+   * `capacityStatus`, and its `capacityConfirmedAt`. An agency correcting a
+   * price would have wiped every "این آپشن پر شد" they had set. Identity already
+   * exists for exactly this — the normalized `(hotelName, roomBasis)` pair,
+   * unique per tour — and the sink's `upsertVariants` already merges on it, so
+   * this makes the two write paths agree rather than inventing a rule.
+   *
+   * Capacity is deliberately untouched on an existing row: it belongs to the
+   * agency and has its own door (docs/engine/e4-agency-shell.md §2.7).
+   *
+   * Requires `tour.variants` to be populated — callers reach this only through
+   * `updateTour`, which loads via `getByIdOrThrow`.
    */
-  private replaceVariants(tour: TourEntity, dtos: TourVariantDto[]): void {
-    for (const existing of tour.variants.getItems()) {
-      this.em.remove(existing);
+  private syncVariants(tour: TourEntity, dtos: TourVariantDto[]): void {
+    const existing = new Map(
+      tour.variants.getItems().map((variant) => [variant.variantKey, variant]),
+    );
+    const kept = new Set<string>();
+
+    dtos.forEach((dto, index) => {
+      // A row with neither hotel nor room is not a SKU; its price has already
+      // fed the tour's range through `applyTourPricing`.
+      const variantKey = computeVariantKey(dto.hotelName, dto.roomBasis);
+      if (!variantKey || kept.has(variantKey)) return;
+
+      const previous = existing.get(variantKey);
+      if (previous) {
+        this.em.assign(previous, {
+          hotelName: dto.hotelName,
+          hotelStars: dto.hotelStars,
+          roomBasis: dto.roomBasis,
+          flightType: dto.flightType,
+          priceAmount: dto.priceAmount,
+          priceCurrency: dto.priceCurrency ?? previous.priceCurrency,
+          priceBasis: dto.priceBasis ?? previous.priceBasis,
+          sortOrder: index,
+          fingerprint: this.variantFingerprint(tour, dto),
+        });
+      } else {
+        this.createVariant(tour, dto, index);
+      }
+      kept.add(variantKey);
+    });
+
+    for (const [variantKey, variant] of existing) {
+      if (!kept.has(variantKey)) this.em.remove(variant);
     }
-    tour.variants.removeAll();
-    this.buildVariants(tour, dtos);
   }
 
   /** Persist manually-entered variants (M2.5). Rows with no hotel/room
@@ -256,33 +444,56 @@ export class TourService extends BaseRepositoryService<TourEntity> {
   private buildVariants(tour: TourEntity, dtos?: TourVariantDto[]): void {
     if (!dtos?.length) return;
     dtos.forEach((dto, index) => {
-      const variantKey = computeVariantKey(dto.hotelName, dto.roomBasis);
-      if (!variantKey) return;
-      const variant = this.em.create(TourVariantEntity, {
-        tour,
-        variantKey,
-        hotelName: dto.hotelName,
-        hotelStars: dto.hotelStars,
-        roomBasis: dto.roomBasis,
-        flightType: dto.flightType,
-        priceAmount: dto.priceAmount,
-        priceCurrency: dto.priceCurrency ?? 'IRT',
-        priceBasis: dto.priceBasis ?? TourPriceBasis.UNKNOWN,
-        capacityStatus: dto.capacityStatus ?? TourCapacityStatus.UNKNOWN,
-        sortOrder: index,
-        fingerprint: computeVariantFingerprint({
-          destination: tour.destination,
-          destinationCity: tour.destinationCity,
-          destinationCountry: tour.destinationCountry,
-          departureDate: tour.departureDate,
-          returnDate: tour.returnDate,
-          nights: tour.nights,
-          flightType: dto.flightType ?? tour.flightType,
-          hotelName: dto.hotelName,
-        }),
-        sourceSeenAt: new Date(),
-      });
-      this.em.persist(variant);
+      if (!computeVariantKey(dto.hotelName, dto.roomBasis)) return;
+      this.createVariant(tour, dto, index);
+    });
+  }
+
+  /**
+   * One new hand-entered option. Capacity defaults to the tour's rather than to
+   * "unknown": someone has just described this tour and said whether it is
+   * available, and its options are part of that description — an option that
+   * claimed «نامشخص» beside an available tour would be a gap nobody created.
+   * Stating it is a confirmation, so it is stamped like one.
+   */
+  private createVariant(
+    tour: TourEntity,
+    dto: TourVariantDto,
+    index: number,
+  ): void {
+    const capacityStatus =
+      dto.capacityStatus ?? tour.capacityStatus ?? TourCapacityStatus.UNKNOWN;
+
+    const variant = this.em.create(TourVariantEntity, {
+      tour,
+      variantKey: computeVariantKey(dto.hotelName, dto.roomBasis),
+      hotelName: dto.hotelName,
+      hotelStars: dto.hotelStars,
+      roomBasis: dto.roomBasis,
+      flightType: dto.flightType,
+      priceAmount: dto.priceAmount,
+      priceCurrency: dto.priceCurrency ?? 'IRT',
+      priceBasis: dto.priceBasis ?? TourPriceBasis.UNKNOWN,
+      capacityStatus,
+      capacityConfirmedAt:
+        capacityStatus === TourCapacityStatus.UNKNOWN ? undefined : new Date(),
+      sortOrder: index,
+      fingerprint: this.variantFingerprint(tour, dto),
+      sourceSeenAt: new Date(),
+    });
+    this.em.persist(variant);
+  }
+
+  private variantFingerprint(tour: TourEntity, dto: TourVariantDto): string {
+    return computeVariantFingerprint({
+      destination: tour.destination,
+      destinationCity: tour.destinationCity,
+      destinationCountry: tour.destinationCountry,
+      departureDate: tour.departureDate,
+      returnDate: tour.returnDate,
+      nights: tour.nights,
+      flightType: dto.flightType ?? tour.flightType,
+      hotelName: dto.hotelName,
     });
   }
 }

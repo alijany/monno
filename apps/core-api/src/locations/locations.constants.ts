@@ -13,7 +13,7 @@ export const GEONAMES_URLS = {
 };
 
 /**
- * Only Persian is imported as a translation column — CLAUDE.md's two supported
+ * Only Persian is imported as a translation column — AGENTS.md's two supported
  * locales are fa/en, and English already comes for free from GeoNames' own
  * name/asciiname columns. Add an isolanguage code here to pick up another
  * locale later; no schema change needed beyond a new `name<Lang>` column.

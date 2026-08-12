@@ -68,6 +68,12 @@ export const RouteItems = {
     roles: false as const,
     icon: <IconWorldWww className="size-5" />
   },
+  myTours: {
+    href: "/dashboard/my-tours",
+    labelKey: "myTours",
+    roles: false as const,
+    icon: <IconPlaneDeparture className="size-5" />
+  },
   planner: {
     href: "/dashboard/planner",
     labelKey: "planner",
@@ -120,6 +126,7 @@ export const routeGroups: RouteGroup[] = [
       RouteItems.dashboard,
       RouteItems.agency,
       RouteItems.instagram,
+      RouteItems.myTours,
       RouteItems.planner,
       RouteItems.website,
     ]

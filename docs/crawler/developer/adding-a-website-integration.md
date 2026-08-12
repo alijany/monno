@@ -51,7 +51,7 @@ Only touch the frontend if the site needs bespoke config UI or a domain-specific
 
 ## Verify
 
-`lint` both apps (per the root `CLAUDE.md`, this also type-checks), start the API (target
+`lint` both apps (per the root `AGENTS.md`, this also type-checks), start the API (target
 seeds + migrates), then exercise the flow: optional login → enqueue job → records appear via
 your domain's search endpoint. Try one run with the debug toggle on and confirm the trace
 shows up in the job list.

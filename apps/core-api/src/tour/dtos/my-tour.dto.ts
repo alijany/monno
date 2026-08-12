@@ -1,0 +1,355 @@
+import { Type } from 'class-transformer';
+import {
+  IsArray,
+  IsDateString,
+  IsEnum,
+  IsInt,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import { AgencyChannelType, AgencyStatus } from 'src/agency/agency.constants';
+import {
+  TourCapacityStatus,
+  TourPriceBasis,
+  TourSourceStatus,
+} from '../tour.constants';
+import { TourEntity } from '../tour.entity';
+import { TourVariantEntity } from '../tour-variant.entity';
+import { TourListingBlocker, tourListingBlocker } from '../tour.visibility';
+
+/**
+ * The agency's own tour surface (E4-4, "تورهای من").
+ *
+ * Deliberately **not** derived from the admin `CreateTourDto`/`TourEntity`:
+ * what an agency may set and what an agency may see are their own whitelists,
+ * auditable in one file — the same reason `/agencies/me` is a different door
+ * from `/agencies/:id` rather than the same one with softer guards.
+ */
+
+/**
+ * One hotel option as the agency enters it.
+ *
+ * No capacity field on purpose: capacity has its own endpoint on every tour, and
+ * a form that could also set it would let a content edit quietly overwrite a
+ * confirmation the agency made yesterday. Currency and price basis are the
+ * tour's — four fields per row is the ceiling for a form used on a phone.
+ */
+export class MyTourVariantDto {
+  @IsString()
+  @MaxLength(160)
+  @IsOptional()
+  hotelName?: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  @IsOptional()
+  hotelStars?: number;
+
+  @IsString()
+  @MaxLength(80)
+  @IsOptional()
+  roomBasis?: string;
+
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  priceAmount?: number;
+}
+
+/** What an agency may set on a tour it enters by hand (E1-6). */
+export class MyTourFieldsDto {
+  @IsString()
+  @MaxLength(200)
+  @IsOptional()
+  title?: string;
+
+  @IsString()
+  @MaxLength(120)
+  @IsOptional()
+  destination?: string;
+
+  /**
+   * Explicit structured destination from the city picker; wins over
+   * {@link destination} (docs/engine/tour-destination-resolution.md §6).
+   */
+  @IsInt()
+  @Type(() => Number)
+  @IsOptional()
+  destinationCityId?: number;
+
+  @IsString()
+  @MaxLength(120)
+  @IsOptional()
+  origin?: string;
+
+  @IsString()
+  @MaxLength(160)
+  @IsOptional()
+  hotelName?: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  @IsOptional()
+  hotelStars?: number;
+
+  @IsString()
+  @MaxLength(60)
+  @IsOptional()
+  flightType?: string;
+
+  @IsInt()
+  @Min(0)
+  @Max(365)
+  @IsOptional()
+  nights?: number;
+
+  @IsDateString()
+  @IsOptional()
+  departureDate?: string;
+
+  @IsDateString()
+  @IsOptional()
+  returnDate?: string;
+
+  @IsNumber()
+  @Min(0)
+  @IsOptional()
+  priceAmount?: number;
+
+  @IsEnum(TourPriceBasis)
+  @IsOptional()
+  priceBasis?: TourPriceBasis;
+
+  @IsEnum(TourCapacityStatus)
+  @IsOptional()
+  capacityStatus?: TourCapacityStatus;
+
+  /**
+   * The tour's hotel options, as a complete set. Present ⇒ the tour's options
+   * become exactly this (rows that vanish are deleted, rows whose hotel+room
+   * pair is unchanged keep their id **and their capacity confirmation**). Omit
+   * the key to leave them alone; send `[]` to clear them.
+   *
+   * When any of them carries a price, the tour's own price stops being a field
+   * and becomes the min→max range over these (`applyTourPricing`).
+   */
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => MyTourVariantDto)
+  @IsOptional()
+  variants?: MyTourVariantDto[];
+}
+
+export class CreateMyTourDto extends MyTourFieldsDto {}
+
+export class UpdateMyTourDto extends MyTourFieldsDto {}
+
+/** The "پر شد / تمدید شد" flip — the one write allowed on a crawled tour. */
+export class SetMyTourCapacityDto {
+  @IsEnum(TourCapacityStatus)
+  status: TourCapacityStatus;
+}
+
+/**
+ * Which photo to drop. Identified by its URL rather than an index: the panel
+ * holds the list it was served, and an index would delete the wrong photo if a
+ * second tab added one in between.
+ */
+export class RemoveTourImageDto {
+  @IsString()
+  @MaxLength(1000)
+  url: string;
+}
+
+export class MyToursQueryDto {
+  @IsEnum(TourCapacityStatus)
+  @IsOptional()
+  capacityStatus?: TourCapacityStatus;
+
+  @IsEnum(AgencyChannelType)
+  @IsOptional()
+  channel?: AgencyChannelType;
+
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  @Type(() => Number)
+  @IsOptional()
+  limit?: number;
+
+  @IsInt()
+  @Min(0)
+  @Type(() => Number)
+  @IsOptional()
+  offset?: number;
+}
+
+/**
+ * One hotel option as its agency sees it. Its capacity is always theirs to
+ * flip; the rest is content, so it follows {@link MyTour.canEditContent}.
+ */
+export interface MyTourVariant {
+  id: number;
+  hotelName?: string;
+  hotelStars?: number;
+  roomBasis?: string;
+  priceAmount?: number;
+  priceCurrency: string;
+  capacityStatus: TourCapacityStatus;
+  capacityConfirmedAt?: string;
+}
+
+/**
+ * A tour as its own agency sees it.
+ *
+ * Never exposed: `raw` (the untouched scraped payload), `fingerprint` and
+ * `externalId` (cross-agency dedup identity), `destinationResolution*` (our
+ * matching machinery — the agency should not have to debug it) and every
+ * agency field, since the caller *is* the agency. Adding a field here shows it
+ * to the agency; that is the point of the type.
+ */
+export interface MyTour {
+  id: number;
+  /** Where this row came from — the crawler or their own hands. */
+  source: 'website' | 'manual' | 'other';
+  /** Their own page, when we read it from one. */
+  sourceUrl?: string;
+
+  title?: string;
+  destination?: string;
+  destinationCityId?: number;
+  origin?: string;
+  hotelName?: string;
+  hotelStars?: number;
+  flightType?: string;
+  nights?: number;
+  /**
+   * Gallery order, cover first. Hotlinked from the agency's site on a crawled
+   * tour, uploaded to our storage on a hand-entered one — the panel doesn't
+   * distinguish, but only the latter may be changed (`editable`).
+   */
+  images: string[];
+
+  departureDate?: string;
+  returnDate?: string;
+  /** The source's own date text, when we never parsed one. */
+  departureDateRaw?: string;
+  returnDateRaw?: string;
+
+  priceAmount?: number;
+  priceToAmount?: number;
+  priceCurrency: string;
+  priceBasis: TourPriceBasis;
+
+  capacityStatus: TourCapacityStatus;
+  capacityConfirmedAt?: string;
+
+  variants: MyTourVariant[];
+
+  /**
+   * Whether the agency owns this tour's **content** — its fields, its hotel
+   * options and its photos. False for crawled tours, whose content the sink
+   * re-derives on every run.
+   *
+   * There is deliberately no matching flag for capacity: capacity belongs to
+   * the agency on every tour of theirs, so a flag would only invite a caller to
+   * check the wrong one (docs/engine/e4-agency-shell.md §2.7).
+   */
+  canEditContent: boolean;
+  /**
+   * Whether a traveler sees this tour on veravoy.com right now, and — when the
+   * reason lies with the tour itself — which rule stops it. An agency that is
+   * not yet active is reported once on the envelope instead, so it doesn't
+   * shout from every card (`tour.visibility.ts`).
+   */
+  listedPublicly: boolean;
+  listingBlocker?: TourListingBlocker;
+
+  updatedAt: string;
+}
+
+/** Always 200: "no agency yet" is an ordinary setup state, not an error. */
+export interface MyToursResponse {
+  agencyStatus: AgencyStatus | null;
+  items: MyTour[];
+  total: number;
+}
+
+export function toMyTour(tour: TourEntity, agencyActive: boolean): MyTour {
+  const blocker = tourListingBlocker(tour);
+
+  return {
+    id: tour.id,
+    source: toSource(tour.channel),
+    sourceUrl: tour.sourceUrl,
+
+    title: tour.title,
+    destination: tour.destination,
+    destinationCityId: tour.destinationCity?.id,
+    origin: tour.origin,
+    hotelName: tour.hotelName,
+    hotelStars: tour.hotelStars,
+    flightType: tour.flightType,
+    nights: tour.nights,
+    images: tour.images ?? [],
+
+    departureDate: tour.departureDate?.toISOString(),
+    returnDate: tour.returnDate?.toISOString(),
+    departureDateRaw: tour.departureDateRaw,
+    returnDateRaw: tour.returnDateRaw,
+
+    priceAmount: tour.priceAmount,
+    priceToAmount: tour.priceToAmount,
+    priceCurrency: tour.priceCurrency,
+    priceBasis: tour.priceBasis,
+
+    capacityStatus: tour.capacityStatus,
+    capacityConfirmedAt: tour.capacityConfirmedAt?.toISOString(),
+
+    variants: tour.variants
+      .getItems()
+      .filter((variant) => variant.sourceStatus === TourSourceStatus.ACTIVE)
+      .map(toMyTourVariant),
+
+    canEditContent: isAgencyOwned(tour),
+    listedPublicly: agencyActive && blocker === null,
+    listingBlocker: blocker ?? undefined,
+
+    updatedAt: tour.updated_at.toISOString(),
+  };
+}
+
+/**
+ * Only hand-entered tours are the agency's to edit. Everything else is derived
+ * from a source the crawl re-reads, so an edit would live until the next run
+ * and then vanish.
+ */
+export function isAgencyOwned(tour: TourEntity): boolean {
+  return tour.channel === AgencyChannelType.MANUAL;
+}
+
+function toSource(channel: AgencyChannelType): MyTour['source'] {
+  if (channel === AgencyChannelType.WEBSITE) return 'website';
+  if (channel === AgencyChannelType.MANUAL) return 'manual';
+  return 'other';
+}
+
+function toMyTourVariant(variant: TourVariantEntity): MyTourVariant {
+  return {
+    id: variant.id,
+    hotelName: variant.hotelName,
+    hotelStars: variant.hotelStars,
+    roomBasis: variant.roomBasis,
+    priceAmount: variant.priceAmount,
+    priceCurrency: variant.priceCurrency,
+    capacityStatus: variant.capacityStatus,
+    capacityConfirmedAt: variant.capacityConfirmedAt?.toISOString(),
+  };
+}

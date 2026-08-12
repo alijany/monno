@@ -130,8 +130,8 @@ Port forwarding can be configured via VS Code Ports view if you need host access
 pnpm install                 # Install deps
 pnpm --filter core-api start:dev   # Backend dev server
 pnpm --filter pwa dev        # Frontend dev server
-pnpm lint                    # Lint all packages
-pnpm test                    # Run test suite
+pnpm --filter core-api lint  # Backend type-check + ESLint
+pnpm --filter pwa lint       # Frontend type-check + ESLint
 ```
 
 ## Development Process
@@ -198,36 +198,33 @@ We use ESLint for code quality and formatting:
 
 ```bash
 # Run linting
-pnpm run lint
+pnpm --filter core-api lint
+pnpm --filter pwa lint
 
-# Fix lint issues automatically
-pnpm run lint:fix
-
+# The backend lint script may auto-fix files; inspect its diff.
 ```
 
 ## Testing Guidelines
 
-### Testing Requirements
-
-- Write unit tests for all services and utilities
-- Add integration tests for API endpoints
-- Include E2E tests for critical user flows
-- Maintain minimum 80% code coverage
+The repository-wide test harness is currently unstable and the root `pnpm test`
+command is a failing placeholder. Add or update focused tests when changing
+behavior that already has coverage, and run them from the owning app. The PWA
+currently has no test script.
 
 ### Running Tests
 
 ```bash
 # Unit tests
-pnpm run test
+pnpm --filter core-api test
 
 # E2E tests
-pnpm run test:e2e
+pnpm --filter core-api test:e2e
 
 # Test coverage
-pnpm run test:cov
+pnpm --filter core-api test:cov
 
 # Watch mode during development
-pnpm run test:watch
+pnpm --filter core-api test:watch
 ```
 
 ### Testing Structure
@@ -299,11 +296,11 @@ chore(deps): update NestJS dependencies to latest version
 
 ### Before Submitting
 
-1. **Test your changes**
+1. **Verify the apps you changed**
    ```bash
-   pnpm run test
-   pnpm run test:e2e
-   pnpm run lint
+   pnpm --filter core-api lint   # for backend changes
+   pnpm --filter pwa lint        # for frontend changes
+   # Run focused backend tests when relevant.
    ```
 
 2. **Update documentation** if needed

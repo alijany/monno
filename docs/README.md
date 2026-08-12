@@ -33,8 +33,24 @@ all P0, in this order (founder sequencing, 2026-08-04):
    target to a self-registered agency's existing website channel — reading their consent,
    never creating it — and the agency sees last-crawl time and tour count on their own
    website page. Deferred: Tier-1 scorecard, agency-facing Tier-0 feedback.
+   ✅ **E4-4 «تورهای من» done 2026-08-09** (`engine/e4-agency-shell.md` §2.7): an
+   agency-scoped `/tours/me` and one screen where an agency sees what the crawler read
+   from their site, marks a tour «پر شد», and enters tours that aren't on their site at
+   all (E1-6). Crawled rows stay read-only apart from capacity — the crawl owns them. It
+   also fixed a live bug: the sink overwrote `capacityStatus` on every run, so the flip
+   would have been silently reverted. **The planner's tour picker is unblocked by this.**
+   Photos on hand-entered tours followed the same day (up to six, own endpoints, our own
+   object store) — with one thing for the deployment track to confirm: `S3_DOMAIN` must be
+   publicly reachable, since a visitor's browser is what loads them.
+   ✅ **Model corrected 2026-08-10**: there are **two owners**, not two kinds of tour. The
+   channel decides who owns a tour's *content* (fields, hotel options, photos); **capacity
+   is always the agency's**, at tour and hotel-option level. Shipped with it: the per-option
+   flip and its sink guard, hotel options in the agency form, and merge-by-`variantKey` so
+   editing options no longer wipes their ids and capacity.
+   ⏭ **Next here:** `tasks/tour-image-mirroring.md` — crawled photos into our own storage,
+   re-fetched only when address or hash changes. It blocks the planner's tour picker.
    Deferred within E4-1: token refresh job, deauthorize/data-deletion callbacks, team
-   members, E4-4/E4-5.
+   members, E4-5.
 3. **E2-M5 post planner v1** — calendar → compose → schedule → publish → permalink.
    ✅ **First slice done 2026-08-07** (`engine/e2-engagement-agent.md` §8.1): compose an
    image + caption, pick a slot on a Jalali calendar in Tehran time, and the post
@@ -70,7 +86,7 @@ one of the above, note it and keep building the product around it.
 1. **The state file for the epic you're working on** — `e1-state.md` (tour engine,
    wrapped for MVP) or `e2-state.md` (Instagram suite, active). These are always
    current: status, next step, gotchas. Read them before anything else.
-2. **`/CLAUDE.md`** — repo conventions. Key one: `pnpm --filter <app> lint` is the
+2. **`/AGENTS.md`** — repo conventions. Key one: `pnpm --filter <app> lint` is the
    verification loop (tests are unstable; no need to run build).
 3. **`product/mvp.md`** — what's in scope, the backlog IDs (E1-x, E2-x…), phases and
    gates. If a task isn't on its critical path, question it.
@@ -89,6 +105,7 @@ one of the above, note it and keep building the product around it.
 | `engine/e4-agency-shell.md` | Agency panel shell: agency ownership, Instagram connection (OAuth + token storage), dashboard front door, App Review login path | EN |
 | `engine/e7-public-site.md` | Public site architecture: the two landings (`/`, `/for-agencies`), B2C tour listing + public read API, compliance pages | EN |
 | `engine/tour-variants-and-pricing.md` | Tour/variant (SKU) data-model design record | EN |
+| `tasks/` | Hand-off briefs for agreed-but-unstarted work: what, why, the decided design, and a prompt to run it | EN |
 | `crawler/` | Generic crawler infrastructure that ships with the boilerplate (E1 builds on it) | EN |
 | `discovery/agency-site-standards.md` | Acceptance bar for agency websites entering extraction | EN |
 | `discovery/agency-web-presence-opportunity.md` | Parked product observation (agency web presence) | EN |

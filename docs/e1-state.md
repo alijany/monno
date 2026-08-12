@@ -6,7 +6,7 @@ State files are per-epic: E2 (engagement agent) is tracked in `docs/e2-state.md`
 
 **Read order for a new session:**
 1. This file (current status, what's next).
-2. `CLAUDE.md` (repo conventions — lint is the verification loop, not build/test).
+2. `AGENTS.md` (repo conventions — lint is the verification loop, not build/test).
 3. `docs/product/overview.md` + `docs/product/mvp.md` (product
    context, backlog IDs like E1-9).
 4. `docs/engine/e1-extraction-engine.md` (the E1 architecture + M0–M6 milestone plan this
@@ -99,6 +99,24 @@ live), E1-11's *automated* repair, and E1-12.
   upserts tours + variants without letting an extraction gap overwrite stored data.
 - Admin API `/tours` (list/filter, manual entry incl. `variants[]`, capacity flip); read
   detail embeds ordered variants. `apps/pwa/src/app/dashboard/tours/` — tours list UI.
+- **Agency-facing `/tours/me` since 2026-08-09** (E4-4, `docs/engine/e4-agency-shell.md`
+  §2.7): the agency's own crawled + manual tours, capacity flip at tour **and** option
+  level, manual entry/edit including hotel options and photos — this is what finally
+  delivers E1-6 to the agency rather than to an operator. The rule: the channel decides who
+  owns *content*; capacity is always the agency's. The projection `MyTour` deliberately
+  hides `raw`, `fingerprint`, `externalId` and the destination-resolution fields.
+- `TourService.syncVariants` **merges hand-entered options by `variantKey`** instead of
+  deleting and rebuilding them (2026-08-10). Rebuilding silently reset every option's
+  capacity and changed its id on each edit — a live defect in the admin variant editor.
+  It now merges the same way `TourSink.upsertVariants` does; change them together.
+- `src/tour/tour.asset.service.ts` — photos an agency uploads for a hand-entered tour
+  (2026-08-09), keyed `tours/agency-{id}/{uuid}` in the same object store the publish path
+  uses. Crawled tours are refused: all three recipes extract `images`, so the sink owns
+  that field for them.
+- `src/tour/tour.visibility.ts` — the public-listing rule (agency active + tour present in
+  source + not departed) as **both** the query the public listing runs and a per-tour
+  predicate the agency panel reports from. Change them together; that is why they share a
+  file.
 
 ### Recipe DSL + executor (M2, extended M2.5)
 - `src/extraction/recipe/recipe.schema.ts` (zod, runtime-validated) +
@@ -219,6 +237,16 @@ two pilots) — all 3 pilot sites are live in the DB and visible in both dashboa
   `.expired-tour` banner said otherwise; a third status "محدود (N نفر مانده)" (limited but
   bookable) exists beyond available/filled. Check the more specific/authoritative signal
   first, generic badges second.
+- **A human's capacity beats extraction, permanently — at both levels** (2026-08-09 for the
+  tour, 2026-08-10 for each variant, with E4-4). The sink used to overwrite `capacityStatus`
+  on every crawl, so a «پر شد» was silently reverted on the next run — and mahbantour's
+  recipe really does extract capacity, so this was live, not theoretical. `applyChanges`
+  and `assignVariant` now skip `capacityStatus` whenever `capacityConfirmedAt` is set;
+  `TourVariantEntity` gained that column in `Migration20260810041721`. Consequence for
+  recipe work: **once a human touches a tour's or an option's capacity, no recipe change
+  will move it again** — don't debug an "unresponsive" capacity extraction without checking
+  that column first. The rule in one line: the channel decides who owns a tour's *content*;
+  capacity is always the agency's (`docs/engine/e4-agency-shell.md` §2.7).
 - **Prefer structured data over title-regex when both exist** (tukansafir: a `مدت اقامت`
   product attribute beat 58%-fill title-regex for `nights`).
 - **Don't assume JS-only rendering — check the detail page harder first.** mahbantour's

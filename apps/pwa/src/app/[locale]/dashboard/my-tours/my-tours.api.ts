@@ -1,0 +1,116 @@
+'use client';
+
+import {
+  useSwrHelper,
+  useSwrMutationHelper,
+} from '@/libs/api/api.hook.use-swr-helper';
+import {
+  deleteFetcher,
+  fetcher,
+  formDataFetcher,
+  patchFetcher,
+  postFetcher,
+} from '@/libs/api/api.util.fetcher';
+import useSWR from 'swr';
+import useSWRMutation from 'swr/mutation';
+import {
+  MyTour,
+  MyToursResponse,
+  MyTourPayload,
+  SetCapacityPayload,
+} from './my-tours.types';
+
+const MY_TOURS_KEY = '/tours/me';
+
+export interface MyTourFilters {
+  capacityStatus?: string;
+  source?: string;
+  /** Grows as the agency asks for more; the server pages from the top. */
+  limit?: number;
+}
+
+export function useMyTours(filters: MyTourFilters = {}) {
+  const params = new URLSearchParams();
+  if (filters.capacityStatus) {
+    params.set('capacityStatus', filters.capacityStatus);
+  }
+  // The panel calls it a source, the tour store calls it a channel — the server
+  // owns the vocabulary, so the translation happens here rather than leaking
+  // `channel` into the agency-facing types.
+  if (filters.source) params.set('channel', filters.source);
+  if (filters.limit) params.set('limit', String(filters.limit));
+
+  const query = params.toString();
+  const swr = useSWR<MyToursResponse>(
+    `${MY_TOURS_KEY}${query ? `?${query}` : ''}`,
+    fetcher,
+  );
+
+  return useSwrHelper(swr);
+}
+
+export function useCreateMyTour() {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      MY_TOURS_KEY,
+      postFetcher<MyTourPayload, { tour: MyTour }>,
+    ),
+  );
+}
+
+export function useUpdateMyTour(tourId: number) {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      `${MY_TOURS_KEY}/${tourId}`,
+      patchFetcher<MyTourPayload, { tour: MyTour }>,
+    ),
+  );
+}
+
+/** "این تور پر شد / تمدید شد" — allowed on crawled tours too (E4-4). */
+export function useSetMyTourCapacity(tourId: number) {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      `${MY_TOURS_KEY}/${tourId}/capacity`,
+      postFetcher<SetCapacityPayload, { tour: MyTour }>,
+    ),
+  );
+}
+
+/** "این آپشن پر شد" — also allowed on crawled tours (E4-4). */
+export function useSetMyVariantCapacity(tourId: number, variantId: number) {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      `${MY_TOURS_KEY}/${tourId}/variants/${variantId}/capacity`,
+      postFetcher<SetCapacityPayload, { tour: MyTour }>,
+    ),
+  );
+}
+
+/**
+ * Photos are one-shot calls rather than SWR mutation hooks, for the same reason
+ * `findCityByName` is: they run from event handlers, sometimes in a loop — a
+ * newly created tour uploads each picked file in turn, and a hook can't be
+ * called with an id that didn't exist when the component rendered. Both still
+ * go through the shared fetchers, so auth and error shape are unchanged.
+ */
+export function uploadTourImage(
+  tourId: number,
+  file: File,
+): Promise<{ tour: MyTour }> {
+  const form = new FormData();
+  form.append('file', file);
+
+  return formDataFetcher<{ tour: MyTour }>(`${MY_TOURS_KEY}/${tourId}/images`, {
+    arg: form,
+  });
+}
+
+export function deleteTourImage(
+  tourId: number,
+  url: string,
+): Promise<{ tour: MyTour }> {
+  return deleteFetcher<{ tour: MyTour }>(
+    `${MY_TOURS_KEY}/${tourId}/images?url=${encodeURIComponent(url)}`,
+  );
+}

@@ -75,4 +75,4 @@ Nothing crawls anything until a domain module exists. See
 - Review/moderation workflow on collected records (approve/reject, dedupe across targets).
 - Metrics/alerting on crawl failures and accessibility changes.
 - Tests once the test harness is stabilized (currently `lint` is the loop; see root
-  `CLAUDE.md`).
+  `AGENTS.md`).

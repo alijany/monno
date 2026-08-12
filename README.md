@@ -71,6 +71,20 @@ Telegram notification steps are included in `.drone.yml` but commented out — a
 
 See [SETUP.md](SETUP.md) for the full first-run checklist.
 
+## Working with coding agents
+
+Codex reads [AGENTS.md](AGENTS.md) automatically. It contains the repository
+map, exact verification commands, documentation routing, and durable project
+rules. More specific guidance lives beside each app:
+
+- [Core API agent guide](apps/core-api/AGENTS.md)
+- [PWA agent guide](apps/pwa/AGENTS.md)
+
+Start product tasks from [docs/README.md](docs/README.md), which points to the
+current epic state and the document that owns each kind of decision. The small
+`CLAUDE.md` file remains only as a compatibility bridge and should not duplicate
+project instructions.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development workflow, coding standards, and commit guidelines.

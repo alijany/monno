@@ -2,7 +2,7 @@ import { EntityRepository, raw } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { AgencyChannelEntity } from 'src/agency/agency-channel.entity';
-import { AgencyChannelType, AgencyStatus } from 'src/agency/agency.constants';
+import { AgencyChannelType } from 'src/agency/agency.constants';
 import {
   PublicTour,
   PublicTourPlace,
@@ -13,6 +13,7 @@ import {
 import { TourCapacityStatus, TourSourceStatus } from './tour.constants';
 import { TourEntity } from './tour.entity';
 import { TourVariantEntity } from './tour-variant.entity';
+import { publicVisibilityWhere } from './tour.visibility';
 
 const DEFAULT_PAGE_SIZE = 12;
 
@@ -99,36 +100,26 @@ export class TourPublicService {
   }
 
   /**
-   * Visibility rules, in one place:
-   * - the agency is ACTIVE — activation is the deliberate onboarding moment,
-   *   and public display is a different use than the ingestion opt-in;
-   * - the tour is still present in its source (`active`, not candidate/removed);
-   * - the tour hasn't departed. A tour with an *unknown* departure date is not
-   *   hidden: unknown is not "past" (Invariant 4 — never infer a missing fact).
+   * Visibility (the agency is active, the tour is still in its source and
+   * hasn't departed) comes from `tour.visibility.ts`, which also states the
+   * same rules as a per-tour predicate for the agency's own "تورهای من" screen.
+   * Only the browse filters are built here.
    */
   private buildWhere(query: PublicToursQueryDto): Record<string, unknown> {
-    const notDeparted = {
-      $or: [
-        { departureDate: null },
-        { departureDate: { $gte: startOfToday() } },
-      ],
-    };
-    const conditions: Record<string, unknown>[] = [notDeparted];
+    const visibility = publicVisibilityWhere();
 
     if (query.departureFrom) {
-      conditions.push({
+      visibility.$and.push({
         departureDate: { $gte: new Date(query.departureFrom) },
       });
     }
     if (query.departureTo) {
-      conditions.push({ departureDate: { $lte: new Date(query.departureTo) } });
+      visibility.$and.push({
+        departureDate: { $lte: new Date(query.departureTo) },
+      });
     }
 
-    const where: Record<string, unknown> = {
-      sourceStatus: TourSourceStatus.ACTIVE,
-      agency: { status: AgencyStatus.ACTIVE },
-      $and: conditions,
-    };
+    const where: Record<string, unknown> = { ...visibility };
     if (query.destination) {
       where.destination = { $ilike: `%${query.destination}%` };
     }
@@ -237,11 +228,4 @@ function toPublicVariant(variant: TourVariantEntity): PublicTourVariant {
     priceBasis: variant.priceBasis,
     capacityStatus: variant.capacityStatus,
   };
-}
-
-/** Midnight today — a tour departing later today is still bookable. */
-function startOfToday(): Date {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return today;
 }

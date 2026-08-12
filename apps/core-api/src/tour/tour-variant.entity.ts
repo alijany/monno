@@ -69,6 +69,16 @@ export class TourVariantEntity extends BaseEntity {
   })
   capacityStatus: TourCapacityStatus = TourCapacityStatus.UNKNOWN;
 
+  /**
+   * Last explicit confirmation of {@link capacityStatus} by a human, mirroring
+   * `TourEntity.capacityConfirmedAt` — and carrying the same weight: once it is
+   * set, extraction never writes this option's capacity again. Capacity belongs
+   * to the agency on *every* tour, crawled or not
+   * (docs/engine/e4-agency-shell.md §2.7).
+   */
+  @Property({ type: 'timestamp', nullable: true })
+  capacityConfirmedAt?: Date;
+
   /** Source page order — sites rank options ascending by price. */
   @Property({ nullable: true })
   sortOrder?: number;

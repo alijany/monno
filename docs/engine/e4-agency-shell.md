@@ -151,101 +151,167 @@ ceremony, so (2) is never bundled into (1).
 
 ### 2.6 Website review as a state (E4-10)
 
-§2.5 got the *storage* right — Tier-0 lives on the channel, because that is what it judges
-— but not the *lifecycle*: the only writer was `PATCH /agencies/:id/status`. Three things
-followed, and they are the reason this section exists.
+§2.5's storage was right (Tier-0 on the channel) but its lifecycle wasn't: the only writer
+was `PATCH /agencies/:id/status`, so an already-`active` agency had no door to review, an
+address change silently kept the old approval, and nothing ever queued a review despite the
+panel promising one («همکاران ما سایت را بررسی می‌کنند», inferred from `crawlConsent &&
+!linked` — the absence of a crawl target, not an actual review).
 
-- An agency that was already `active` could not be reviewed at all. The panel hid the
-  activate button once active (correctly), and with it the only door to Tier-0.
-- An address changed after a decision kept the old approval. `setWebsiteChannel` reasoned
-  carefully about not moving `crawlTarget` and never asked the same question of `review`.
-- Nothing ever *asked* for a review. Meanwhile `/dashboard/website` told the agency
-  «همکاران ما سایت را بررسی می‌کنند» — a state inferred from `crawlConsent && !linked`,
-  which is the absence of a crawl target wearing the name of a review. A promise with no
-  inbox behind it.
+**Fix: `reviewStatus` is a column on the channel** (`pending`/`approved`/`rejected`,
+indexed) + `reviewedAt`/`reviewedBy`/`reviewNote`. `review` (Tier-0 JSON) stays evidence;
+`reviewStatus` is what gets queried, per the §3 JSON-until-queried lean.
 
-**The move: promote the review from evidence to state, owned by the channel.** The missing
-thing was never a screen — it was an object. No row anywhere meant "this address awaits a
-human". Screens can be built on objects; they cannot be built on absences.
-
-- **`reviewStatus` is a column, `review` stays JSON.** The §8 lean says JSON until it needs
-  querying, and the queue *is* that query. `reviewedAt`/`reviewedBy`/`reviewNote` join it;
-  `review.checkedAt` carries the same instant so the evidence blob stays self-describing.
-- **The trigger is data, not a job.** A changed address clears the decision and its
-  evidence and returns the channel to `pending`. The work item is created by the same write
-  that creates the need for it, so the operator's inbox cannot drift from what agencies have
-  done — nothing to schedule, nothing to replay, nothing to backfill after an outage.
-- **Both doors onto that invariant reset.** The agency's `PUT /agencies/me/website` and the
-  admin `PATCH /agencies/channels/:id` share one private `resetWebsiteReview` — an approval
-  that survived a move would point at a host nobody has opened.
-- **`PATCH /agencies/channels/:id/review` is its own door**, and `tier0` has left
-  `ChangeAgencyStatusDto`. Exactly the split that already separates `PUT /agencies/me/website`
-  from `PUT /agencies/me`: a decision that must be deliberate cannot be a side effect of
-  another request. Old clients that still send `tier0` on a status change have it stripped by
-  `whitelist` — silently ignored rather than rejected, and verified to leave the review alone.
-- **Tier-0 is required to approve, optional to reject; a note is required to reject,
-  optional to approve.** Approving asserts "I opened the site and looked at these five
-  things", which cannot be asserted without answering them; rejecting is usually for a
-  reason outside the five (parked domain, wrong business), where five forced ticks would be
-  theatre — and a rejection is the decision an agency may one day ask about. A *failing*
-  check still never blocks anything: §2.5's rule is unchanged.
-- **The decision replaces the evidence, never merges with it.** A rejection recorded without
-  a checklist clears `review` rather than leaving ticks that describe an older decision.
-- **Two queues, one screen, one selection.** `?status=` asks who is waiting to be activated;
-  `?websiteReview=` asks which addresses nobody has looked at — and most rows the second
-  returns belong to agencies the first calls done. The filter chips are one row with a
-  divider, because they are two questions, and an operator on «فعال» must not think they are
-  seeing website work.
-- **Back-fill assumed acceptance from either trace a human leaves**: a recorded Tier-0
-  result, or a crawl target an operator deliberately linked (linking is a decision, and E1
-  predates the checklist). `reviewedBy` stays null on those rows — we don't know who
-  decided, and the panel says so rather than inventing an author.
+- **Trigger is data, not a job.** Both doors that can move a website address —
+  `PUT /agencies/me/website` and admin `PATCH /agencies/channels/:id` — call one private
+  `resetWebsiteReview`: address changed → decision + evidence cleared → back to `pending`.
+  An approval never survives pointing at a different host. This is the queue's only
+  trigger; the operator's inbox cannot drift from what agencies have done.
+- **`PATCH /agencies/channels/:id/review` is its own door.** `tier0` left
+  `ChangeAgencyStatusDto` — same split as `PUT /website` vs `PUT /agencies/me`. Old clients
+  sending `tier0` on a status change have it silently stripped by `whitelist`.
+- **Approve requires all-5 `tier0`; reject requires `note`; both optional the other way.**
+  Approving asserts "I looked"; rejecting is often for a reason outside the five (parked
+  domain, wrong business) where forced ticks would be theatre. A failing check never blocks
+  anything — §2.5's rule is unchanged. A decision *replaces* `review`, never merges — a
+  checklist-less rejection clears stale ticks rather than keeping them.
+- **Two independent filters, one screen.** `?status=` (agency) and `?websiteReview=`
+  (channel) — most `websiteReview=pending` rows belong to agencies `status` already calls
+  done. One filter-chip row, divided, so an operator on «فعال» doesn't mistake it for
+  website work.
+- **Acceptance gates linking, server-side.** `PATCH /agencies/channels/:id` 409s a
+  `crawlTargetId` on a non-`approved` website — checked *after* the address-reset block, so
+  a request moving the address and linking in one call can't outrun the reset (verified: no
+  partial state). Unlinking (`crawlTargetId: null`) is always allowed. `linkBlocker()`
+  (`crawler.types.ts`, `not-reviewed`/`website-rejected`) mirrors this client-side so picker
+  and server agree.
+- **Wizard's آژانس آزمایشی mode self-accepts.** `addChannel` stamps `approved` when a
+  website channel is created *with* its crawl target — the operator chose that site for an
+  agency they just invented, so linking *is* the acceptance. Keeps test agencies out of the
+  real review queue.
+- **Agency sees `reviewStatus` only** — never the Tier-0 blob or `reviewNote`
+  (`MyAgencyWebsite`). `websiteState()` derives `in-review`/`approved`/`needs-coordination`
+  from `{crawlConsent, reviewStatus, linked}`; precedence is consent → linked → review
+  (consent is the only fact the agency can act on; `linked` describes what's actually
+  happening to their data, which outranks the review — a rejected-but-still-crawling site is
+  our internal inconsistency, not something the agency's card should surface). `approved`
+  promises nothing about timing — recipe authoring is still manual (§9.2);
+  `needs-coordination` names a next step, never the checklist.
+- **`CrawlTargetStatus.NOT_CONFIGURED` → `READY` on first recipe activation**
+  (`recipe.service.ts#activate`, adjacent fix). Previously nothing ever cleared the
+  default, so a recipeless linked target looked identical to a working one until a crawl
+  threw mid-job. `RUNNING`/`ERROR`/`READY` afterward stay the job processor's.
+- **Back-fill:** a channel counts as already-accepted if it has a `review` blob *or* a
+  linked `crawlTarget` (linking predates the checklist for E1 rows). `reviewedBy` stays
+  null on those — unknown decider, stated rather than invented.
 - **Migrations must be generated, not hand-written.** `migrations/.snapshot-app.json` is
-  committed and is what `createMigration()` diffs against; a hand-written file leaves the
-  snapshot stale, so the next boot generates a duplicate and dies on a column collision.
-  The workflow is: change entities → boot → commit the generated migration (+ snapshot),
-  hand-adding any data statements to that file. This one carries its back-fill that way.
+  committed and is what `createMigration()` diffs against; a hand-written migration leaves
+  it stale and the next boot generates a duplicate that collides. Workflow: change entities
+  → boot → commit the generated migration + snapshot, hand-add data statements to that file.
 
-### 2.7 What acceptance gates, and what the agency is told (E4-10, second pass)
+### 2.7 The agency's own tours (E4-4)
 
-§2.6 made the decision exist. This makes it *do* something on both sides of the glass.
+Until this landed the agency could see **a number** — «۱۲ تور» on the website card — and
+nothing else: `/tours` is admin-only, so neither what we had read from their site nor a way
+to add a tour that isn't on it existed for them. E1 already had the store, the sink, manual
+entry (E1-6), the capacity flip and an admin UI; the gap was one agency-scoped door and one
+screen. Same shape as `/agencies/me`: a separate controller (`tours/me`, registered ahead
+of `/tours/:id`) that resolves the caller's agency from the session and **cannot** name
+another one.
 
-- **`reviewStatus` reaches the agency; the evidence never does.** `MyAgencyWebsite` carries
-  the position and nothing else — no Tier-0 blob, no `reviewNote`, no reviewer. The
-  standards doc calls a failure "a lead, not a dead end", and five red crosses is not how
-  that conversation starts.
-- **`websiteState` reads the decision instead of guessing.** The old single waiting state
-  (`crawlConsent && !linked`) splits into three honest ones: `in-review` (queued, and now
-  actually true), `approved` (accepted, waiting on *us*), `needs-coordination` (rejected).
-  Precedence is consent → linked → review, and both steps are deliberate: consent first
-  because it is the only one the agency can act on, and a state they can change belongs
-  ahead of two they can only wait on; `linked` next because it describes what is happening
-  to their data, which is their real question — an operator who rejects an already-crawling
-  site has made an internal inconsistency, and the agency's card is the wrong place to
-  surface it.
-- **`approved` promises nothing about timing.** Setup is a hand-written recipe (§9.2), so
-  the copy says the review is done and the next step is ours and queued — and points at
-  manual entry meanwhile. `needs-coordination` names a next step and the paths that still
-  work, never a verdict.
-- **Acceptance gates linking, server-side.** `PATCH /agencies/channels/:id` refuses a
-  `crawlTargetId` on a website channel that is not `approved` (409). Consent was never
-  enough on its own: it answers "may we?", not "can we, and should we point a crawler
-  here?". Checked *after* the address block, so a request that moves the address and links
-  in one call cannot outrun the reset it triggers — verified, and it leaves no partial
-  state. **Unlinking stays unconditional**: stopping must never need permission.
-- **`linkBlocker()` gains `not-reviewed` and `website-rejected`** and stays the one place
-  the picker and the submit-time re-check agree — but it is no longer the only thing
-  standing between an unreviewed URL and a running crawler, which is the point.
-- **The wizard's آژانس آزمایشی mode self-accepts.** `addChannel` stamps `approved` when a
-  website channel is created *with* its crawl target: the operator is standing up a site
-  they chose, for an agency they just invented, and linking is the acceptance decision
-  there. This answers §8's open question about test agencies filing themselves into the
-  operator's own queue — they no longer do.
-- **`CrawlTargetStatus.NOT_CONFIGURED` finally means something.** Activating a target's
-  first recipe moves it to `READY`. Until now nothing ever cleared the default, so a target
-  linked without a recipe looked identical to a working one until a crawl ran and
-  `getActiveForTarget` threw mid-job. `RUNNING`/`ERROR`/`READY` stay the job processor's to
-  own — they report what happened; this reports what exists.
+- **One list, not two.** Crawled and hand-entered tours sit together, source as a chip on
+  the row. To an agency a tour is a tour; splitting the screen by provenance would only
+  make them ask which half to look in. Ordered `created_at DESC` rather than the admin
+  list's `updated_at`, which reshuffles on every crawl and moves rows under the reader's
+  finger.
+#### Two owners, not two kinds of tour (corrected 2026-08-10)
+
+The first cut of this section said "crawled rows are read-only, capacity is the exception".
+That framing was wrong, and wrong in a way that cost work: it made capacity look like a
+carve-out to be minimised, which is why the per-option flip was deferred and why the agency
+form refused hotel options. The rule is simpler than the exception was:
+
+| Owner of… | Crawled tour | Hand-entered tour |
+|---|---|---|
+| **Content** — fields, the set of hotel options, photos | the sink | the agency |
+| **Capacity** — the tour's, and each option's | **the agency** | the agency |
+
+**The tour's channel decides who owns its content. Nothing else.** Capacity is never the
+sink's, at either level. Two consequences that are now structural rather than incidental:
+
+- Content writes go through **`getOwnEditableOrThrow`** (404 if not theirs, 409 if the
+  crawl owns it) — `PATCH /tours/me/:id` and both photo endpoints. Capacity writes go
+  through plain `getOwnOrThrow`, on both kinds: `POST /tours/me/:id/capacity` and
+  `POST /tours/me/:id/variants/:variantId/capacity`.
+- The projection carries **`canEditContent`** (was `editable`) and deliberately has **no**
+  companion flag for capacity — a second flag would only invite a caller to check the wrong
+  one. If it is your tour, its capacity is yours.
+
+- **The bug that made the flip a lie, at both levels.** `tour.sink.ts` overwrote
+  `capacityStatus` on every crawl — for the tour (found 2026-08-09) and for each variant
+  (2026-08-10) — and `mahbantour.recipe.json` genuinely extracts it, so «پر شد» would have
+  been silently reverted on the next run. **Fix: once `capacityConfirmedAt` is set,
+  extraction stops writing that capacity, permanently.** Not "for one crawl" — an expiring
+  guard is a revert with a delay. `TourVariantEntity` gained the same column
+  (`Migration20260810041721`) so the rule reads identically at both levels, which also
+  closes the same hole under the *admin's* per-option flip. It states in one sentence what
+  the agency can rely on: *if you set the capacity, the automatic reading no longer changes
+  it.* Everything else on the row keeps following the site — verified at both levels.
+- **Editing hotel options merges, it does not rebuild.** `syncVariants` matches on
+  `variantKey` — the normalized `(hotelName, roomBasis)` pair that is already unique per
+  tour and already how the sink's `upsertVariants` merges. The obvious delete-and-recreate
+  implementation silently cost three things: the row ids (so the per-option capacity route
+  would 404 after any edit), each option's `capacityStatus`, and its `capacityConfirmedAt`
+  — an agency fixing a price would have wiped every «پر شد» they had set. This was a live
+  defect in the **admin** variant editor too, which sends only four fields back. Capacity is
+  never touched on an existing row: it is not content.
+- **A hand-entered option inherits the tour's stated capacity** rather than defaulting to
+  «نامشخص». Someone has just described this tour and said whether it is available; its
+  options are part of that description, so an option claiming unknown beside an available
+  tour would be a gap nobody created. Stating it is a confirmation, so it is stamped as one.
+  (This is not the same as inferring a *missing* value — Invariant 4 governs extraction.)
+- **Public visibility is reported per row, and both forms of that rule live in one file.**
+  `tour.visibility.ts` holds the public-listing rule as the query the public listing runs
+  *and* as `tourListingBlocker(tour)` for this projection — the same arrangement as
+  `linkBlocker()` in §2.6, and for the same reason: a panel promising a listing the public
+  query doesn't produce is a bug found days later. The agency's own status is deliberately
+  **not** folded into the per-tour blocker; it is one fact about the account, stated once
+  in a banner, so a pending agency's cards still show their own reasons underneath.
+- **`MyTour` is its own whitelist, not a relaxed `TourEntity`.** No `raw`, `fingerprint`,
+  `externalId`, no `destinationResolution*` — the agency should not have to debug our
+  matching machinery — and no agency fields, since the reader is the agency. What they may
+  *set* is a whitelist too (`MyTourFieldsDto`), so `agencyId` from a request body is
+  stripped rather than trusted.
+- **A missing value renders «نامشخص» here too**, and that is a feature on this screen: a
+  blank price is how an agency discovers our reading of their site has a gap. Expect the
+  first support calls to be about exactly that.
+- **Photos are their own endpoints, not a field on the form** (added 2026-08-09).
+  `POST /tours/me/:id/images` (multipart) and `DELETE /tours/me/:id/images?url=`. The
+  planner fuses upload and save into one act because Meta *fetches* the image from a URL
+  that must already exist; nothing couples a photo to a tour's other fields here, and
+  adding or dropping one later is its own act — so the form stays JSON. Consequence the
+  panel owns: creating a tour holds picked files until the row exists, then uploads them,
+  and a failed upload reports which photo didn't make it rather than failing a save that
+  already succeeded.
+- **Only hand-entered tours take photos.** Every one of the three live recipes extracts
+  `images`, so an upload onto a crawled row would survive exactly until the next crawl —
+  the same reasoning as the read-only rule, with no new exception. The editable check runs
+  *before* the upload (`getOwnEditableOrThrow`), so a refusal never leaves an orphaned
+  object in storage.
+- **A delete can only reach the caller's own folder.** Objects are keyed
+  `tours/agency-{id}/{uuid}.{ext}` and `TourAssetService` derives the storage key from that
+  layout, refusing anything outside `agency-{callerId}/` — a crafted URL drops the
+  reference but never touches the object. Storage is reached only when the row actually
+  referenced that URL, so a repeated delete cannot remove an object a later upload reused.
+- **`TourAssetService` is deliberately not `PublishAssetService`.** They look alike today,
+  but one exists to satisfy Meta (JPEG/PNG only, because Meta fetches it) and the other
+  serves our own listing (WebP is fine, the size budget is page weight). Merging them would
+  couple two sets of rules that answer to different owners.
+- **Hotel options are edited in the same form, and priced by the same rule as a crawl.**
+  Optional and usually empty — most agencies sell one tour at one price, and a table they
+  had to empty first would make the common case the awkward one. Once a row carries a
+  price, `applyTourPricing` turns the tour's price into the min→max range over the options
+  and the tour-level price/hotel inputs are **disabled rather than hidden**, so the agency
+  sees why they stopped being editable. The form never sends a price it no longer owns.
 
 ## 3. Surfaces
 
@@ -255,9 +321,10 @@ human". Screens can be built on objects; they cannot be built on absences.
 | `/dashboard/agency` | Identity: name, phone, licence. One form for create + edit; website field on create only |
 | `/dashboard/instagram` | Connect / reconnect / disconnect, health, expiry, scopes; handles `?result=` |
 | `/dashboard/website` | Website channel: add/edit address, toggle crawl consent, review state |
+| `/dashboard/my-tours` | «تورهای من» — crawled + hand-entered tours, capacity flip, add/edit (E4-4) |
 | `/dashboard/agencies` (admin) | Two queues — agencies awaiting activation, and websites awaiting review. Each row carries both decisions; each decision has its own footer |
 
-Sidebar: **آژانس شما** (dashboard, agency, instagram, website) / **مدیریت** (admin-only:
+Sidebar: **آژانس شما** (dashboard, agency, instagram, my-tours, planner, website) / **مدیریت** (admin-only:
 agencies review, tours, crawler, users, AI chat/tasks) / **حساب** (profile, notifications).
 
 ## 4. Backend build surface
@@ -281,6 +348,24 @@ agencies review, tours, crawler, users, AI chat/tasks) / **حساب** (profile, 
   - `dtos/agency-me.dto.ts` (whitelist projection incl. website), `dtos/agency-review.dto.ts`
     (admin projection incl. `notes`, decision history, website review state; `ReviewWebsiteDto`
     uses `@ValidateIf` for the approve/reject asymmetry).
+- `src/tour/` (E4-4) —
+  - `tour.me.controller.ts` — `/tours/me` (list, create, `PATCH :id`, `POST :id/capacity`,
+    `POST :id/variants/:variantId/capacity`, `POST :id/images`, `DELETE :id/images`),
+    agency-scoped; registered ahead of `TourController` in `tour.module.ts`.
+  - `tour.service.ts` — the two gates are the model in code: `getOwnOrThrow` for capacity
+    (both kinds), `getOwnEditableOrThrow` for content (409 on crawled). Then
+    `listForAgency` / `createOwnManual` / `updateOwnManual` / `setOwnCapacity` /
+    `setOwnVariantCapacity` / `addImage` / `removeImage`, each delegating to the existing
+    write path so manual entry and admin entry can't diverge. `syncVariants` is the
+    merge-by-`variantKey` that replaced the old destroy-and-rebuild.
+  - `tour-variant.entity.ts` — `capacityConfirmedAt`, mirroring the tour's.
+  - `tour.asset.service.ts` — validate, store under `tours/agency-{id}/`, and a delete that
+    provably stays inside the caller's folder. `TOUR_IMAGE_*` constants in `tour.constants.ts`.
+  - `tour.visibility.ts` — the public-listing rule in both its forms; `tour.public.service.ts`
+    now reads its query from here.
+  - `dtos/my-tour.dto.ts` — `MyTour` projection + `MyTourFieldsDto` (what an agency may set).
+  - `tour.sink.ts` — capacity guard: extraction stops writing `capacityStatus` once
+    `capacityConfirmedAt` is set.
 - `src/instagram/` — `instagram-account.entity.ts`, `instagram.constants.ts`,
   `instagram.account.service.ts` (connect/disconnect/token read),
   `instagram.account.controller.ts`, `instagram.oauth.service.ts` (state + exchange),
@@ -300,8 +385,8 @@ token, not by reading the decorator.
 
 ## 5. Frontend build surface
 
-Domains under `src/app/dashboard/`: `agency/`, `instagram/`, `website/`, `agencies/`
-(admin) — standard conventions (`*.types.ts`, `*.api.ts` with SWR helpers,
+Domains under `src/app/dashboard/`: `agency/`, `instagram/`, `website/`, `my-tours/`,
+`agencies/` (admin) — standard conventions (`*.types.ts`, `*.api.ts` with SWR helpers,
 `*.component.*.tsx`, `DataView`), plus `dashboard.component.setup-checklist.tsx` in the
 shared shell.
 
@@ -312,7 +397,7 @@ shared shell.
   `?result=` callback, the website's `websiteState()`, and the Tier-0 checklist labels.
 - `website/website.types.ts` derives `none` / `awaiting-consent` / `in-review` / `approved`
   / `needs-coordination` / `linked` / `paused` from the server's
-  `{crawlConsent, reviewStatus, linked}` facts (§2.7).
+  `{crawlConsent, reviewStatus, linked}` facts (§2.6).
 - `agencies/` review modal orders the way the question is actually answered: who are they
   → what did they give us → what did we decide last time → what now. Opens on the pending
   filter by default. The website decision and the activation decision are separate blocks
@@ -324,6 +409,21 @@ shared shell.
 - `websiteReviewMeta` deliberately does not reuse `reviewStatusMeta`'s words: an agency and
   an address are both "در انتظار بررسی" at some point, and two identical chips on one row
   tell an operator nothing about which question is still open.
+- `my-tours/` (E4-4) — cards, not the admin table: the reader is phone-first and RTL, and
+  both things they came to do (read the row, tap «پر شد») must fit without a horizontal
+  scroll. Rendering reuses `libs/format/format.tour.ts`, already shared with the public
+  listing, so «نامشخص» and the price-range wording cannot drift between the two places an
+  agency's tour is shown. Empty state offers both doors — add a tour, or introduce the
+  website — because which one is right is the agency's answer, not ours. The website card's
+  tour count links here; a bare number with nowhere to go was the whole gap.
+  `my-tours.component.images.tsx` holds the photo strip and `TourThumb`, which is
+  deliberately **not** the public listing's `TourImage`: that component's designed gradient
+  placeholder exists so a public page never looks half-built, and here the opposite is
+  wanted — a tour with no photo must look like a tour with no photo, or the agency can't
+  see which ones are still bare. Uploads are one-shot calls (`uploadTourImage`,
+  `deleteTourImage`) rather than SWR mutation hooks, the same shape as `findCityByName`:
+  they run from event handlers, sometimes in a loop, and a hook can't be given an id that
+  didn't exist when the component rendered.
 - `crawler/crawler.component.add-target-modal.tsx` — two-mode wizard (§2.4). `linkBlocker()`
   in `crawler.types.ts` is the single place that decides whether an agency can be attached
   to, so the picker's disabled state and the submit-time re-check can't disagree.
@@ -336,7 +436,18 @@ shared shell.
 | Deauthorize + data-deletion callbacks | No conversation records exist yet to delete | E2-M1, alongside the conversation store |
 | Publish path on the stored token | M5 owns publishing; token + `getAccessToken()` are ready | E2-M5, first thing |
 | Team members / invites | One owner is right at 3–5 founding agencies | Phase 1, when an agency asks |
-| E4-4 my-tours (agency-scoped), E4-5 leads report | Separate backlog items | After the planner ships |
+| ~~E4-4 my-tours~~ | ✅ **done 2026-08-09** (§2.7) | — |
+| E4-5 leads report | Separate backlog item; no leads exist until E2-M4 | With the lead seam |
+| ~~Hotel options (variants) in the agency form~~ | ✅ **done 2026-08-10** (§2.7) | — |
+| ~~Per-variant capacity flip for the agency~~ | ✅ **done 2026-08-10** (§2.7) — column, guard, endpoint and UI; fixed the admin flip's revert bug with it | — |
+| **Mirroring crawled photos into our storage** | Own task brief: `docs/tasks/tour-image-mirroring.md`. Blocks the planner's compose-from-tour | Next, and before the tour picker |
+| **Deleting a hand-entered tour** | `ScheduledPost.tour` FKs to it, so deletion needs a rule (refuse? unlink?) rather than a button | When an agency has actually mis-entered one |
+| **Editing crawled rows (a per-field override layer)** | Needs per-field provenance so a crawl knows what not to touch. §2.7's read-only rule is honest without it | First agency whose site we read wrongly and can't fix by recipe |
+| ~~Images on a hand-entered tour~~ | ✅ **done 2026-08-09** (§2.7) | — |
+| **Reordering photos / picking the cover** | The first upload is the cover; changing it is remove-and-re-add. Drag-to-reorder is a real interaction, not a flag | If an agency uploads enough photos to care about their order |
+| **Resizing / transcoding uploads (`sharp`)** | Same call as the planner made: no native dependency until something is actually refused. A 5MB cap keeps the page honest meanwhile | If agencies upload photos that make the listing slow |
+| **Photos on a crawled tour** | Every live recipe extracts `images`, so an upload would be reverted on the next crawl — it needs the per-field override layer above, not a special case | With the override layer |
+| **Variant-level currency, price basis and flight type in the agency form** | Inherited from the tour; four fields per row is the ceiling for a form used on a phone | If an agency prices one hotel option in a different currency |
 | Tier-1 scorecard | "Waived at start" in `agency-site-standards.md`; no repair loop yet to feed it | With M5's repair loop |
 | **Admin notification when a website enters review** | §6's own rule: 3–5 agencies is a phone call. The queue is the inbox for now | With more agencies, alongside the token-refresh job |
 | **Re-queuing a linked site whose review is withdrawn** | Rejecting an already-linked site is allowed and does not unlink it — the crawl keeps running. Rare, and unlinking is a deliberate operational act we don't want automated | If a rejection ever needs to stop ingest, decide it with §8's suspension question |
@@ -368,38 +479,81 @@ linked-but-never-run and a broken `populate` look identical from the outside.
 **Not verified, and only a human can:** the live Instagram token exchange — needs a real
 authorize on a real Instagram account.
 
-E4-10 is lint-clean (type-check included) and verified end to end against the dev server,
-admin-authenticated, on a database carrying the E1 pilot data:
+**E4-10** is lint-clean (type-check included) and verified end to end against the dev
+server, admin-authenticated, on a database carrying the E1 pilot data:
 
-- Back-fill: the one existing website channel (linked, `tukansafir.com`) came up `approved`
-  with `reviewedAt` recovered and `reviewedBy` null, as intended; no other channel moved.
-- **The case that was structurally invisible before:** an agency whose status was already
-  `active` changed its address → approval and Tier-0 evidence cleared → the row appeared
-  under `?websiteReview=pending`. Same result through the admin `PATCH channels/:id`.
-- Decision validation: approve without `tier0` 400s; reject without `note` 400s; a partial
-  `tier0` 400s per missing check; `pending` is rejected as a decision; reviewing an
-  Instagram channel 400s.
-- Reject-with-note stores the note, the failing check, and the decider (falling back to the
-  phone for a user with no name), and the row leaves `pending` for `rejected`.
-- Decoupling: `PATCH :id/status` carrying a stale all-true `tier0` had it stripped and left
-  the channel's `rejected` state and its `priceInText: false` untouched.
+- Back-fill: the linked `tukansafir.com` channel came up `approved` with `reviewedAt`
+  recovered and `reviewedBy` null; no other channel moved.
+- **The case that was structurally invisible before:** an already-`active` agency changed
+  its address → approval + evidence cleared → row appeared under `?websiteReview=pending`
+  (via both the agency's own `PUT` and the admin `PATCH`).
+- Decision validation: approve w/o `tier0` 400s; reject w/o `note` 400s; a partial `tier0`
+  400s; `pending` rejected as a decision; reviewing an Instagram channel 400s.
+- Reject-with-note stores note + failing check + decider (phone fallback); row moves
+  `pending` → `rejected`.
+- Decoupling: `PATCH :id/status` carrying a stale all-true `tier0` had it stripped, leaving
+  the channel's `rejected` state untouched.
 - Route order: `channels/:id/review` maps ahead of `channels/:id`; unauthenticated 401.
+- Link gate: unlink always allowed; linking `pending`/`rejected` 409s; approve-then-link
+  succeeds; a combined address+link request is refused with no partial state.
+- `GET /agencies/me` carries `reviewStatus` only — no Tier-0/note/reviewer.
+- Target lifecycle: fresh target `not_configured` → `ready` on first recipe activation.
 
-The second pass (§2.7) is lint-clean and verified the same way:
+**Not verified:** browser UI — the modal's two-footer layout, the filter divider, and the
+three new website-card states have not been looked at on a screen. The `sky` tone on
+`approved` is the only colour in the website card outside `websiteStateMeta`'s existing
+vocabulary.
 
-- `GET /agencies/me` carries `reviewStatus` and **nothing else** from the review — no
-  Tier-0 blob, no note, no reviewer.
-- The link gate, all four ways: unlink always allowed; linking a `pending` website 409s;
-  linking a `rejected` one 409s; approving then linking succeeds. A single call carrying
-  both a new address and a `crawlTargetId` is refused by the reset it triggers, and leaves
-  the address untouched — no partial state.
-- Target lifecycle: a freshly created target reads `not_configured`; activating its first
-  recipe moves it to `ready`.
+**E4-4** is lint-clean (type-check included) and verified against the dev database with a
+throwaway harness that created its own agencies, website channel and crawl target, drove
+`TourSink.consume` directly, and deleted everything it made (27 checks, all passing):
 
-**Not verified:** the panel was exercised through the API rather than the browser — the
-modal's two-footer layout, the filter divider, and the three new website-card states have
-not been looked at on a screen. The `sky` tone on `approved` is the only colour in the
-website card that isn't already in `websiteStateMeta`'s vocabulary.
+- Crawl → the tour appears in the agency's list as `source: website`, `editable: false`;
+  the projection carries no `raw`/`fingerprint`/`externalId`/agency fields.
+- **The guard, on the case that was broken:** flip to `filled` → re-crawl with the site
+  still saying `available` and a changed price → capacity stayed `filled`, price updated.
+  A tour nobody confirmed still follows the site (`available` → `filled`), so the guard is
+  the confirmation and not a general freeze.
+- Editing a crawled tour 409s; manual create/edit works and stamps `capacityConfirmedAt`.
+- Isolation: another agency's tour id reads 404 on both read and capacity flip, and never
+  appears in their list. Unauthenticated: 401 on every `/tours/me` verb; `/tours/me` matches
+  ahead of `/tours/:id`.
+- Filters (`capacityStatus`, `channel`) and `limit` narrow without losing `total`.
+- Visibility, both forms agreeing: a departed tour reports `departed` and is absent from
+  `GET /public/tours`; a future one is present; a pending agency's tour is in neither.
+
+**Tour photos** (2026-08-09) were verified the same way, against **real object storage**
+(18 checks, all passing): a stored object lands under `tours/agency-{id}/`, is readable
+back byte-for-byte, and attaches to the tour with the first upload staying the cover; PDF,
+oversized and empty uploads are refused; a crawled row 409s and another agency's row 404s
+*before* anything is stored; removing detaches, promotes the next photo to cover, and is a
+no-op on a repeat; a discarded object is really gone; and a URL rewritten to point at
+another agency's folder drops the reference **without** deleting that agency's object.
+`POST`/`DELETE /tours/me/:id/images` 401 unauthenticated.
+
+**The ownership model** (2026-08-10) was verified the same way (20 checks, all passing):
+a crawled tour's content stays refused while a per-option flip on it succeeds and stamps a
+confirmation; re-crawling leaves the confirmed option's capacity alone but still updates its
+price, and an unconfirmed option still follows the site; a hand-entered tour's options
+produce the min→max range and inherit its stated capacity; editing that option set keeps the
+unchanged row's **id and capacity confirmation** while dropping and adding the others,
+re-derives the range, and clears cleanly on `[]`; another agency cannot flip an option, and
+a variant id belonging to a different tour is refused. `Migration20260810041721` was
+generated by booting the app (§2.6's rule) — one column, snapshot in step.
+
+**Found while verifying — a deployment question, not a code one:** the URL we store comes
+from `S3_DOMAIN`, which is `http://localhost/minio` in the dev env and is *not* reachable
+from inside the container (the harness had to assert against `S3_ENDPOINT` directly). Tour
+photos are loaded by the **visitor's browser**, so `S3_DOMAIN` must be a genuinely public
+base in production or every uploaded photo renders as `TourThumb`'s empty state. Same
+family as M5's open "can Meta's fetcher reach our RustFS" question, and owned by the same
+people.
+
+**Not verified:** the browser UI — the card layout, the filter chips, the form modal, the
+photo strip and the empty states have not been looked at on a screen. Panel login is SMS-OTP
+and reading a live code out of Redis is (correctly) not something this environment allows,
+so the HTTP layer was exercised unauthenticated only and every authenticated path was driven
+through the services instead.
 
 **Found in passing, not fixed:** `DELETE /crawler/targets/:id` 500s when a recipe still
 references the target (FK violation surfacing raw). It should be a 409 with a message, the
@@ -421,8 +575,7 @@ way the linked-website delete guard already is.
   today; both are shown as chips and left to the operator's judgement. Correct at 3–5
   agencies; a hard rule would need a real reason to add it.
 - ~~**Should the crawler wizard's test agencies land in the review queue?**~~ **Answered
-  (§2.7):** no. Creating a website channel together with its crawl target records an
-  acceptance, because that is what the operator just did.
+  (§2.6):** no — creating a channel with its crawl target records an acceptance.
 - **Does `needs-coordination` actually get followed up?** The copy promises a call
   («همکاران ما تماس می‌گیرند») and nothing in the system schedules one — the rejection note
   is the only trace, and it is admin-only. Honest today at 3–5 agencies; it becomes a lie
@@ -430,6 +583,14 @@ way the linked-website delete guard already is.
 - **Is `reviewNote` ever agency-facing?** Internal today, and the agency reads
   `needs-coordination` instead. If that note ever becomes the message, operators need
   telling *before* they write the first one — they are currently writing for colleagues.
+- **What does an agency do about a wrongly-extracted price?** Today: tell us, and we fix
+  the recipe. §2.7 makes the wrong value *visible*, which is the improvement; it does not
+  give them a fix. Correct at 3–5 agencies where that is a phone call — the first agency
+  who can't reach us for a day is when the override layer (§6) stops being deferrable.
+- **Does the capacity guard ever need releasing?** Once an agency confirms capacity on a
+  crawled tour, the site never drives that field again. Deliberate and explainable, but
+  there is no "let the site take it back" action. Add one only if an agency asks; a reset
+  nobody requested would silently undo the thing they were promised.
 - **Should rejecting a linked site stop the crawl?** It does not: rejection leaves
   `crawlTarget` in place and ingestion continues. Deliberate (unlinking is an operational
   act), and the same shape as §8's unresolved suspension question — worth deciding both at

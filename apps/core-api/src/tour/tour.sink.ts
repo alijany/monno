@@ -253,10 +253,21 @@ export class TourSink implements CrawlResultSink {
     item: RawCrawlItem,
   ): boolean {
     let changed = false;
+    // Once a human has confirmed capacity, extraction stops writing it (E4-4).
+    // The agency's "پر شد" flip and a sold-out badge on their own site are both
+    // claims about the same fact, and theirs is the one they were asked to
+    // make: a crawl that silently reverted it would turn the panel's one-tap
+    // button into a lie the agency only discovers from a traveler. The rule
+    // holds from then on rather than for one crawl — an expiring guard is a
+    // revert with a delay — and the panel says so on the card
+    // (docs/engine/e4-agency-shell.md §2.7).
+    const capacityIsAgencyOwned = tour.capacityConfirmedAt != null;
+
     for (const [key, value] of Object.entries(fields) as [
       keyof TourEntity,
       unknown,
     ][]) {
+      if (key === 'capacityStatus' && capacityIsAgencyOwned) continue;
       if (!isSameValue(tour[key], value)) {
         Object.assign(tour, { [key]: value });
         changed = true;
@@ -408,7 +419,14 @@ export class TourSink implements CrawlResultSink {
       prev.priceCurrency = mapped.priceCurrency;
     }
     if (mapped.priceBasis !== undefined) prev.priceBasis = mapped.priceBasis;
-    if (mapped.capacityStatus !== undefined) {
+    // Same rule as the tour's own capacity: a human's confirmation is not
+    // overwritten by extraction, permanently. Capacity belongs to the agency on
+    // every tour of theirs; only content follows the channel
+    // (docs/engine/e4-agency-shell.md §2.7).
+    if (
+      mapped.capacityStatus !== undefined &&
+      prev.capacityConfirmedAt == null
+    ) {
       prev.capacityStatus = mapped.capacityStatus;
     }
     if (mapped.sortOrder !== undefined) prev.sortOrder = mapped.sortOrder;

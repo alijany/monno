@@ -40,3 +40,25 @@ export enum TourPriceBasis {
   TOTAL = 'total',
   UNKNOWN = 'unknown',
 }
+
+// --- photos on a hand-entered tour (E4-4) ----------------------------------
+
+/**
+ * Storage folder for tour photos an agency uploads. Objects are keyed
+ * `tours/agency-{id}/{uuid}.{ext}` so a file can be traced to its owner — and
+ * so a delete can be *proved* to stay inside the caller's own folder — without
+ * a database lookup.
+ */
+export const TOUR_IMAGE_FOLDER = 'tours';
+
+/**
+ * Deliberately looser than the publish path's rules: these images are served
+ * by our own listing, not fetched by Meta, so WebP is fine and the size budget
+ * is a page-weight decision rather than a platform one.
+ */
+export const TOUR_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+export const TOUR_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+
+/** The public detail page shows a gallery; six is past the point of diminishing returns. */
+export const TOUR_IMAGE_MAX_COUNT = 6;

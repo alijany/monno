@@ -17,7 +17,7 @@ scratch, badly, one free-text field at a time.
 
 This doc adds the primitive: `CountryEntity` / `ProvinceEntity` / `CityEntity`, seeded
 from [GeoNames](https://www.geonames.org/), with English (native to the source data) and
-Persian (the platform's other supported locale, per the root `CLAUDE.md`) names.
+Persian (the platform's other supported locale, per the root `AGENTS.md`) names.
 
 ## Data source and scope
 
@@ -40,8 +40,8 @@ change needed to move tiers.
 
 **Why not `allCountries.txt` + PostGIS for proximity search:** out of scope for this
 pass. `docker-compose.yml`'s `db` service is plain `postgres:15` — no PostGIS extension
-enabled — despite this repo's root `CLAUDE.md` describing it as "postgis" (a pre-existing
-doc/reality mismatch, not something this change fixes). Nearest-city / distance queries
+enabled. Earlier project guidance described it as "postgis"; that was a pre-existing
+documentation/reality mismatch, not something this change fixes. Nearest-city / distance queries
 are a real future need but require infrastructure (the extension, `geography` columns,
 GiST indexes) this pass doesn't add.
 
@@ -54,7 +54,7 @@ columns directly on each entity. This lands on **sibling columns**:
 
 - It matches the flat, denormalized style of every other entity here (`TourEntity`,
   `AgencyEntity`) — no new abstraction layer for a two-locale platform to carry.
-- The product supports exactly two locales by design (`CLAUDE.md`: "Do not add a
+- The product supports exactly two locales by design (`AGENTS.md`: "Do not add a
   language switcher — the locale is negotiated automatically"). A translations table
   earns its cost at N-locale scale; at N=2 it's pure overhead.
 - Adding a third locale later is a column + an importer language code, not a schema
@@ -153,7 +153,7 @@ locale logic already lives (`src/i18n/`).
 
 ## Frontend
 
-Per the root `CLAUDE.md`: *"Move code to `src/libs/` or `src/components/` only when used
+Per the root `AGENTS.md`: *"Move code to `src/libs/` or `src/components/` only when used
 across 2+ domains."* Locations is inherently cross-domain (a future destination filter,
 an agency address form, anything that needs a place) — it does **not** get a routed
 `src/app/[locale]/locations/` domain:

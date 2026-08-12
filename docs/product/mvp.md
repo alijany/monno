@@ -88,7 +88,7 @@ Two pillars, one connector; architecture and milestones in
 | E4-1 | Agency signup/login, profile, Instagram connect (OAuth) | P0 |
 | E4-8 | ✅ Website channel in onboarding: optional site URL + explicit crawl consent, recorded as the agency's `website` channel (done 2026-08-06) | P0 |
 | E4-9 | ✅ Admin agency review & activation: pending queue, Tier-0 evidence + note, activate/suspend with a recorded reason (done 2026-08-06) | P0 |
-| E4-4 | "My tours" view + capacity-filled flip (exists from E1) | P0 |
+| E4-4 | ✅ **"تورهای من" done 2026-08-10** — agency-scoped `/tours/me`: crawled + hand-entered tours in one list; capacity flip at tour and hotel-option level on both kinds; manual entry/edit incl. hotel options and photos (E1-6). **The channel decides who owns a tour's content; capacity is always the agency's** | P0 |
 | E4-5 | Simple report: leads received, source, status | P0 |
 | E4-2/3/6/7 | Service catalog, managed-service form, cross-sells, wallet | 🅿 — services are sold manually at MVP scale |
 
@@ -102,6 +102,30 @@ E4-9 gates onboarding real founding agencies; neither item blocks E2-M5. **The f
 Agency → website channel → CrawlTarget now connects end to end** (2026-08-06): the crawler
 dashboard attaches a target to a self-registered agency's channel, reading the consent the
 agency granted rather than manufacturing it.
+
+**E4-4 landed 2026-08-09** (`e4-agency-shell.md` §2.7), closing the last loop the agency
+could see but not open: the website card reported a tour count and nothing else. One
+agency-scoped door (`/tours/me`) plus one screen — the store, sink, manual entry (E1-6) and
+capacity flip already existed from E1. Two consequences beyond the screen. **A crawl no
+longer reverts an agency's capacity confirmation** — `tour.sink.ts` overwrote
+`capacityStatus` on every run and `mahbantour.recipe.json` extracts it, so E4-4's own gate
+would have failed silently; a confirmed capacity now belongs to the agency permanently.
+And **the planner's tour picker is unblocked** — it was deferred for exactly this endpoint
+(`e2-engagement-agent.md` §8.1, deferred item 1). **E1-6 is delivered by the same slice.**
+**Photos followed the same day**: a hand-entered tour can carry up to six of them, uploaded
+to our own storage on their own endpoints, so a manual tour now looks the same as a crawled
+one in the public listing. One deployment consequence to check before launch — `S3_DOMAIN`
+must be a publicly reachable base, since the visitor's browser is what loads them.
+
+**The model was corrected on 2026-08-10** (founder) and the code and docs now follow it:
+there are not two kinds of tour with an exception, there are **two owners**. A tour's
+channel decides who owns its *content* — fields, hotel options, photos; **capacity is the
+agency's on every tour of theirs**, at tour and at hotel-option level. That closed two live
+defects (a crawl reverted an agency's per-option «پر شد»; editing hotel options deleted and
+recreated them, wiping ids and capacity) and let the agency form take hotel options.
+Remaining from the same conversation and written up as its own brief:
+`docs/tasks/tour-image-mirroring.md` — crawled photos must live in our storage too,
+re-fetched only when their address or hash changes. It blocks the planner's tour picker.
 
 **E4-8 landed 2026-08-06** (`e4-agency-shell.md` §2.4) — built before E4-9 because E4-9's
 review queue has nothing in it until E4-8 fills it. Crawl consent is a separate act from

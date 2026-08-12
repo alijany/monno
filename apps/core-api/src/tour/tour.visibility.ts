@@ -1,0 +1,68 @@
+import { AgencyStatus } from 'src/agency/agency.constants';
+import { TourSourceStatus } from './tour.constants';
+import { TourEntity } from './tour.entity';
+
+/**
+ * The public-listing rules (docs/engine/e7-public-site.md §2), in the two forms
+ * the system needs them: a **query** — what the public listing selects — and a
+ * **predicate** — why one particular tour of an agency's own is or isn't out
+ * there (E4-4).
+ *
+ * They are two expressions of one rule, so they live in one file and must be
+ * changed together. Same arrangement as `linkBlocker()` mirroring the
+ * crawl-target link gate (docs/engine/e4-agency-shell.md §2.6): without it the
+ * agency's own panel would promise a listing the public query doesn't produce,
+ * which is exactly the class of bug an agency discovers days later.
+ */
+
+/**
+ * Why a tour is not listed publicly, as far as the *tour* is concerned. The
+ * owning agency's status is deliberately not folded in: that is one fact about
+ * the whole account, stated once, and repeating it on every tour would bury the
+ * per-tour reasons underneath it.
+ */
+export type TourListingBlocker = 'departed' | 'source-removed';
+
+/** Midnight today — a tour departing later today is still bookable. */
+export function startOfToday(): Date {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return today;
+}
+
+/**
+ * Query form. The `$and` array is returned open so date filters can be added
+ * to it — several conditions constrain `departureDate`, and sibling keys would
+ * overwrite each other.
+ */
+export function publicVisibilityWhere(): {
+  sourceStatus: TourSourceStatus;
+  agency: { status: AgencyStatus };
+  $and: Record<string, unknown>[];
+} {
+  return {
+    sourceStatus: TourSourceStatus.ACTIVE,
+    agency: { status: AgencyStatus.ACTIVE },
+    $and: [
+      {
+        $or: [
+          // Unknown is not "past": a tour with no departure date stays listed
+          // rather than being inferred into the past (Invariant 4).
+          { departureDate: null },
+          { departureDate: { $gte: startOfToday() } },
+        ],
+      },
+    ],
+  };
+}
+
+/** Predicate form. `null` means nothing about the tour itself blocks listing. */
+export function tourListingBlocker(
+  tour: TourEntity,
+): TourListingBlocker | null {
+  if (tour.sourceStatus !== TourSourceStatus.ACTIVE) return 'source-removed';
+  if (tour.departureDate && tour.departureDate < startOfToday()) {
+    return 'departed';
+  }
+  return null;
+}

@@ -1,6 +1,7 @@
 'use client';
 
 import { Link } from '@/i18n/i18n.navigation';
+import { formatAmount } from '@/libs/format/format.tour';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button, Input, ToggleSwitch } from '@/ui/atoms';
 import { ConfirmModal } from '@/ui/molecules/confirm-modal';
@@ -232,10 +233,17 @@ function CrawlState({ website }: { website: AgencyWebsite }) {
         <IconRefresh className="size-4 text-emerald-500" />
         آخرین خوانش: {formatDate(website.lastCrawledAt)}
       </span>
-      <span className="inline-flex items-center gap-1.5">
+      {/* The count is the agency's cue to go look — leaving it as a bare number
+          was the whole gap E4-4 closed. */}
+      <Link
+        href="/dashboard/my-tours"
+        className="inline-flex items-center gap-1.5 hover:text-slate-800"
+      >
         <IconPlaneDeparture className="size-4 text-emerald-500" />
-        {website.tourCount.toLocaleString('fa-IR')} تور از این سایت ثبت شده
-      </span>
+        <span className="underline decoration-emerald-200 underline-offset-4">
+          {formatAmount(website.tourCount)} تور از این سایت ثبت شده
+        </span>
+      </Link>
     </div>
   );
 }

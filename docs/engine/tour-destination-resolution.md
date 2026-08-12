@@ -83,7 +83,7 @@ originCity?          ManyToOne → CityEntity      nullable
 filtering a single indexed predicate regardless of match depth.
 
 `ProvinceEntity` is deliberately **not** referenced — no observed tour destination is
-province-granular, and the root `CLAUDE.md` forbids designing for hypothetical futures.
+province-granular, and the root `AGENTS.md` forbids designing for hypothetical futures.
 
 ### The raw string is never removed
 
