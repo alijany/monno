@@ -83,10 +83,10 @@ export function TourDetail({ tour }: { tour: PublicTour }) {
   }[tour.capacityStatus];
 
   return (
-    <div className="container mx-auto max-w-6xl px-4 pb-32 pt-4 sm:px-6 md:px-8 lg:pb-16">
+    <div className="container mx-auto max-w-6xl px-4 pb-32 pt-6 sm:px-6 md:px-8 lg:pb-16 lg:pt-8">
       <Breadcrumb destination={destination} />
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
         <main className="min-w-0 space-y-6">
           <Gallery tour={tour} />
 
@@ -108,13 +108,19 @@ export function TourDetail({ tour }: { tour: PublicTour }) {
               )}
             </div>
 
-            <h1 className="mt-3 text-xl font-black leading-snug text-slate-900 sm:text-3xl">
+            <h1
+              dir="auto"
+              className="mt-3 text-xl font-black leading-snug tracking-[-0.025em] text-brand-ink sm:text-[2rem]"
+            >
               {destination
                 ? t('tourWithDestination', { destination })
                 : tour.title ?? t('tour')}
             </h1>
             {tour.title && destination && (
-              <p className="mt-2 text-[13px] leading-relaxed text-slate-600 sm:text-[15px]">
+              <p
+                dir="auto"
+                className="mt-2 text-[13px] leading-relaxed text-slate-600 sm:text-[15px]"
+              >
                 {tour.title}
               </p>
             )}
@@ -130,23 +136,23 @@ export function TourDetail({ tour }: { tour: PublicTour }) {
                 {tour.services.map((service) => (
                   <li
                     key={service}
-                    className="flex items-center gap-1.5 rounded-xl bg-slate-50 px-3 py-1.5 text-[12px] text-slate-700 ring-1 ring-slate-200/70"
+                    className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-[12px] text-slate-700"
                   >
                     <IconCheck size={14} className="text-emerald-500" />
-                    {service}
+                    <span dir="auto">{service}</span>
                   </li>
                 ))}
               </ul>
             </Section>
           )}
 
-          <p className="flex items-start gap-2 rounded-2xl bg-amber-50/70 p-4 text-[11px] leading-relaxed text-amber-800 ring-1 ring-amber-200/60">
+          <p className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-[11px] leading-relaxed text-amber-800">
             <IconAlertCircle size={16} className="mt-0.5 shrink-0" />
             <span>{t('disclaimer')}</span>
           </p>
         </main>
 
-        <aside className="lg:sticky lg:top-28 lg:h-fit">
+        <aside className="lg:sticky lg:top-24 lg:h-fit">
           <ContactPanel
             tour={tour}
             price={price}
@@ -169,13 +175,15 @@ function Breadcrumb({ destination }: { destination?: string }) {
       aria-label={t('breadcrumbAria')}
       className="mb-4 flex items-center gap-1 text-[11px] text-slate-400"
     >
-      <Link href="/" className="transition hover:text-slate-600">
+      <Link href="/" className="transition-colors hover:text-primary-700">
         {t('browseTours')}
       </Link>
       {destination && (
         <>
           <IconChevronLeft size={13} className="ltr:rotate-180" />
-          <span className="text-slate-600">{destination}</span>
+          <span dir="auto" className="text-slate-600">
+            {destination}
+          </span>
         </>
       )}
     </nav>
@@ -193,7 +201,7 @@ function Gallery({ tour }: { tour: PublicTour }) {
 
   return (
     <div className="space-y-2">
-      <div className="relative aspect-[16/10] overflow-hidden rounded-3xl bg-slate-100 sm:aspect-[16/9]">
+      <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-line bg-slate-100 sm:aspect-[16/9]">
         <TourImage
           src={images[active]}
           destination={destination}
@@ -203,7 +211,7 @@ function Gallery({ tour }: { tour: PublicTour }) {
           iconClassName="size-16"
         />
         {tour.origin && (
-          <span className="absolute bottom-3 start-3 flex items-center gap-1.5 rounded-full bg-slate-950/50 px-3 py-1.5 text-[11px] text-white backdrop-blur">
+          <span className="absolute bottom-3 start-3 flex items-center gap-1.5 rounded-lg border border-white/15 bg-slate-950/55 px-3 py-1.5 text-[11px] text-white backdrop-blur-sm">
             <IconPlaneTilt size={14} />
             {t('flightFrom', { origin: tour.origin })}
           </span>
@@ -219,7 +227,7 @@ function Gallery({ tour }: { tour: PublicTour }) {
               onClick={() => setActive(index)}
               aria-label={t('imageAria', { number: index + 1 })}
               className={cn(
-                'size-16 shrink-0 overflow-hidden rounded-xl ring-2 transition',
+                'size-16 shrink-0 overflow-hidden rounded-lg ring-2 transition-colors',
                 active === index
                   ? 'ring-primary'
                   : 'ring-transparent hover:ring-slate-300',
@@ -293,18 +301,19 @@ function QuickFacts({
 
   return (
     <Section title={t('factsTitle')}>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         {facts.map((fact) => (
           <div
             key={fact.label}
-            className="rounded-2xl border border-slate-200/70 bg-white p-3"
+            className="rounded-xl border border-line bg-white p-3"
           >
             <dt className="flex items-center gap-1.5 text-[11px] text-slate-400">
-              <span className="text-slate-400">{fact.icon}</span>
+              <span className="text-primary-700">{fact.icon}</span>
               {fact.label}
             </dt>
             {/* An absent fact is labelled, not hidden and not invented. */}
             <dd
+              dir="auto"
               className={cn(
                 'mt-1 text-[13px] font-medium',
                 fact.value ? 'text-slate-800' : 'text-slate-400',
@@ -355,15 +364,16 @@ function VariantRow({ variant }: { variant: PublicTourVariant }) {
   return (
     <li
       className={cn(
-        'flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 transition',
+        'flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 transition-colors duration-200',
         isFilled
-          ? 'border-slate-200/60 bg-slate-50/60'
-          : 'border-slate-200/70 bg-white hover:border-slate-300',
+          ? 'border-line bg-canvas'
+          : 'border-line bg-white hover:border-primary-300',
       )}
     >
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span
+            dir="auto"
             className={cn(
               'truncate text-[13px] font-semibold',
               isFilled ? 'text-slate-400' : 'text-slate-800',
@@ -374,8 +384,8 @@ function VariantRow({ variant }: { variant: PublicTourVariant }) {
           {stars && <span className="text-[12px] text-amber-500">{stars}</span>}
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-slate-400">
-          {variant.roomBasis && <span>{variant.roomBasis}</span>}
-          {variant.flightType && <span>· {variant.flightType}</span>}
+          {variant.roomBasis && <span dir="auto">{variant.roomBasis}</span>}
+          {variant.flightType && <span dir="auto">· {variant.flightType}</span>}
         </div>
       </div>
 
@@ -430,7 +440,7 @@ function ContactPanel({
   const { phone, instagram, name } = tour.agency;
 
   return (
-    <div className="space-y-3 rounded-3xl border border-slate-200/70 bg-white p-5 shadow-[0_20px_50px_-35px_rgba(15,23,42,0.5)]">
+    <div className="space-y-3 rounded-2xl border border-line bg-white p-5 shadow-lift">
       <div>
         {price.known ? (
           <>
@@ -482,9 +492,9 @@ function ContactPanel({
         </p>
       )}
 
-      <div className="border-t border-dashed border-slate-200 pt-3">
+      <div className="border-t border-line pt-3">
         <span className="text-[11px] text-slate-400">{t('organizer')}</span>
-        <p className="mt-0.5 text-[13px] font-semibold text-slate-800">
+        <p dir="auto" className="mt-0.5 text-[13px] font-semibold text-slate-800">
           {name}
         </p>
       </div>
@@ -493,13 +503,13 @@ function ContactPanel({
         {phone ? (
           <a
             href={`tel:${phone}`}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-[13px] font-semibold text-white shadow-lg shadow-primary/25 transition hover:brightness-110"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-[13px] font-semibold text-primary-ink transition-colors hover:bg-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             <IconPhone size={17} />
             <span dir="ltr">{phone}</span>
           </a>
         ) : (
-          <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-center text-[11px] text-slate-400">
+          <p className="rounded-lg border border-line bg-canvas px-3 py-2.5 text-center text-[11px] text-slate-400">
             {t('missingPhone')}
           </p>
         )}
@@ -509,7 +519,7 @@ function ContactPanel({
             href={tour.sourceUrl}
             target="_blank"
             rel="noreferrer noopener"
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-[12px] font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-line px-4 py-2.5 text-[12px] font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             <IconWorld size={17} className="text-sky-600" />
             {t('tourWebsite')}
@@ -521,7 +531,7 @@ function ContactPanel({
             href={`https://instagram.com/${instagram.replace(/^@/, '')}`}
             target="_blank"
             rel="noreferrer noopener"
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-[12px] font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-line px-4 py-2.5 text-[12px] font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             <IconBrandInstagram size={17} className="text-rose-500" />
             {t('instagramMessage')}
@@ -546,7 +556,7 @@ function MobileActionBar({
   const { phone } = tour.agency;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-xl lg:hidden">
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-4 py-3 backdrop-blur-xl lg:hidden">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           {price.known ? (
@@ -578,7 +588,7 @@ function MobileActionBar({
         {phone ? (
           <a
             href={`tel:${phone}`}
-            className="flex shrink-0 items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-[13px] font-semibold text-white shadow-lg shadow-primary/25"
+            className="flex shrink-0 items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-[13px] font-semibold text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             <IconPhone size={16} />
             {t('contactAgency')}
@@ -605,7 +615,7 @@ function Section({
   return (
     <section>
       <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-[15px] font-bold text-slate-900">{title}</h2>
+        <h2 className="text-[15px] font-bold text-brand-ink">{title}</h2>
         {hint && <span className="text-[11px] text-slate-400">{hint}</span>}
       </div>
       {children}

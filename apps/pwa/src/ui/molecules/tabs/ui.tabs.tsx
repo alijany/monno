@@ -100,7 +100,7 @@ function TabButton({
             className={cn(
                 "flex items-center gap-2 px-4 py-2 text-sm font-medium border-b-2 transition-all whitespace-nowrap",
                 isActive
-                    ? "border-primary text-primary"
+                    ? "border-primary text-primary-700"
                     : "border-transparent text-muted-foreground hover:text-foreground"
             )}
         >
@@ -110,7 +110,7 @@ function TabButton({
                     className={cn(
                         "rounded-full px-2 py-0.5 text-xs",
                         isActive
-                            ? "bg-primary/10 text-primary"
+                            ? "bg-primary/10 text-primary-700"
                             : "bg-muted-foreground/10 text-muted-foreground"
                     )}
                 >

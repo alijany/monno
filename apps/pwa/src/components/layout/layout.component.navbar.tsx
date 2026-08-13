@@ -3,7 +3,7 @@
 import { brand } from '@/config/brand.config';
 import { Button } from '@/ui/atoms';
 import { Dialog, DialogPanel, Transition, TransitionChild } from '@headlessui/react';
-import { IconCancel, IconMail, IconMenu, IconUser } from '@tabler/icons-react';
+import { IconMail, IconMenu2, IconUser, IconX } from '@tabler/icons-react';
 import { Link } from '@/i18n/i18n.navigation';
 import { useTranslations } from 'next-intl';
 import { Fragment, useState } from 'react';
@@ -18,39 +18,38 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
 
   return (
     <>
-      <div className="z-30 sticky top-4 m-4 lg:top-6">
+      <header className="sticky top-0 z-30 border-b border-line/90 bg-canvas/90 backdrop-blur-xl">
         <nav
-          className={`max-w-7xl mx-auto flex justify-between items-center rounded-2xl p-3 lg:p-4 border transition-all duration-300 ${transparent
-            ? 'bg-white/10 backdrop-blur-xl border-white/40 shadow-lg shadow-black/10'
-            : 'bg-white/80 backdrop-blur-xl border-white shadow-2xl shadow-black/10'
-            }`}
+          className={`mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 md:px-8 ${
+            transparent ? 'bg-transparent' : ''
+          }`}
         >
           <div className="flex items-center gap-3">
             <Button
-              className="lg:hidden visible p-2"
+              className="visible size-9 p-0 lg:hidden"
               variant="outline"
-              size="lg"
+              size="sm"
               onClick={() => setIsOpen(true)}
               aria-label={tCommon('openMenu')}
             >
-              <IconMenu className="size-4" />
+              <IconMenu2 className="size-4" stroke={1.8} />
             </Button>
-            <Link href='/' className="flex items-center gap-2">
-              <img src="/images/logo.svg" alt={brand.name} className="h-6 lg:h-8" />
-              <h1 className="text-base lg:text-lg font-bold text-slate-800">{brand.name}</h1>
+            <Link href='/' className="flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+              <img src="/images/logo.svg" alt="" className="h-7 w-auto" />
+              <span className="text-[17px] font-extrabold tracking-[-0.025em] text-brand-ink">{brand.name}</span>
             </Link>
           </div>
 
-          <MenuItems onClose={() => setIsOpen(false)} className="lg:flex gap-6 hidden" />
+          <MenuItems onClose={() => setIsOpen(false)} className="hidden items-center gap-1 lg:flex" />
 
           <div className='flex gap-2 items-center'>
             {!isAuthenticated && (
               <>
                 <Link className="block" href="/login">
-                  <Button variant="primary" size="md" className="flex gap-2 text-white shadow-md shadow-blue-500/20">
+                  <Button variant="primary" size="sm" className="flex gap-2">
                     {/* Guests here are agencies — travelers never need an account. */}
-                    <div className='text-sm hidden lg:block'>{t('agencyLogin')}</div>
-                    <IconUser size={18} />
+                    <div className='hidden text-[13px] lg:block'>{t('agencyLogin')}</div>
+                    <IconUser size={17} stroke={1.8} />
                   </Button>
                 </Link>
               </>
@@ -65,7 +64,7 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
             )}
           </div>
         </nav>
-      </div>
+      </header>
 
       <Transition show={isOpen} as={Fragment}>
         <Dialog onClose={() => setIsOpen(false)} className="relative z-50">
@@ -78,7 +77,7 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
             leaveFrom="opacity-100"
             leaveTo="opacity-0"
           >
-            <div className="fixed inset-0 backdrop-blur bg-black/30" />
+            <div className="fixed inset-0 bg-brand-ink/20 backdrop-blur-sm" />
           </TransitionChild>
 
           <TransitionChild
@@ -90,33 +89,33 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
             leaveFrom="translate-x-0 rtl:translate-x-0"
             leaveTo="translate-x-full rtl:-translate-x-full"
           >
-            <DialogPanel className="fixed inset-y-0 end-0 w-[80%] max-w-sm bg-white shadow-xl p-6">
-              <div className="flex justify-between items-center mb-8">
+            <DialogPanel className="fixed inset-y-0 end-0 w-[82%] max-w-sm border-s border-line bg-white p-5 shadow-lift">
+              <div className="mb-8 flex items-center justify-between border-b border-line pb-5">
                 <div className="flex items-center gap-2">
-                  <img src="/images/logo.svg" alt={brand.name} className="h-5" />
-                  <h1 className="text-xl font-bold text-slate-900">{brand.name}</h1>
+                  <img src="/images/logo.svg" alt="" className="h-7 w-auto" />
+                  <span className="text-lg font-extrabold tracking-[-0.025em] text-brand-ink">{brand.name}</span>
                 </div>
                 <Button
                   variant="outline"
                   size="sm"
-                  className='p-2'
+                  className='size-9 p-0'
                   onClick={() => setIsOpen(false)}
                   aria-label={tCommon('close')}
                 >
-                  <IconCancel className="size-4" />
+                  <IconX className="size-4" />
                 </Button>
               </div>
 
               <MenuItems
-                className="flex flex-col space-y-4"
-                itemClassName="text-slate-600 hover:text-slate-800 text-lg"
+                className="flex flex-col gap-1"
+                itemClassName="rounded-lg px-3 py-2.5 text-[15px] font-medium text-slate-600 transition-colors hover:bg-canvas hover:text-brand-ink"
                 onClose={() => setIsOpen(false)}
               />
 
-              <div className="absolute bottom-6 start-6 end-6">
+              <div className="absolute bottom-5 start-5 end-5 border-t border-line pt-5">
                 <a href={`mailto:${brand.contact.email}`} className="block" rel="noreferrer">
-                  <Button variant="outline" size="lg" className="w-full flex justify-center items-center gap-2 border-slate-300">
-                    <IconMail className="size-4 text-primary" />
+                  <Button variant="outline" size="md" className="flex w-full items-center justify-center gap-2">
+                    <IconMail className="size-4 text-primary-700" />
                     <span dir='ltr' className="text-sm text-slate-600">{brand.contact.email}</span>
                   </Button>
                 </a>

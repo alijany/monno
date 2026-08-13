@@ -77,25 +77,25 @@ export function TourCard({ tour }: { tour: PublicTour }) {
   return (
     <Link
       href={`/tours/${tour.id}`}
-      className="group block rounded-3xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+      className="group block rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
     >
       <article
         className={cn(
-          'flex h-full flex-col overflow-hidden rounded-3xl border bg-white transition-all duration-300',
+          'flex h-full flex-col overflow-hidden rounded-2xl border bg-white transition-[border-color,box-shadow] duration-200',
           isFilled
-            ? 'border-slate-200/70 shadow-sm'
-            : 'border-slate-200/70 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.45)] hover:-translate-y-1 hover:border-slate-300 hover:shadow-[0_28px_55px_-30px_rgba(15,23,42,0.5)]',
+            ? 'border-line'
+            : 'border-line hover:border-primary-300 hover:shadow-lift',
         )}
       >
         {/* ── Media: destination lives here, it's the strongest visual anchor ── */}
-        <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
+        <div className="relative aspect-[16/11] overflow-hidden bg-slate-100">
           <TourImage
             src={tour.images?.[0]}
             destination={destination}
             toneKey={tourDestinationToneKey(tour)}
             alt={t('imageAlt', { destination: destination ?? t('tour') })}
             className={cn(
-              'transition-transform duration-700 group-hover:scale-105',
+              'transition-transform duration-500 group-hover:scale-[1.025]',
               isFilled && 'opacity-60 grayscale',
             )}
           />
@@ -111,14 +111,14 @@ export function TourCard({ tour }: { tour: PublicTour }) {
           </span>
 
           {nights && (
-            <span className="absolute top-3 end-3 flex items-center gap-1 rounded-full bg-slate-950/45 px-2.5 py-1 text-[11px] text-white backdrop-blur">
+            <span className="absolute top-3 end-3 flex items-center gap-1 rounded-lg border border-white/15 bg-slate-950/50 px-2.5 py-1 text-[11px] text-white backdrop-blur-sm">
               <IconMoon size={13} stroke={1.75} />
               {nights}
             </span>
           )}
 
           <div className="absolute bottom-0 start-0 end-0 p-4">
-            <h3 className="text-lg font-extrabold leading-tight text-white drop-shadow-sm">
+            <h3 className="text-[17px] font-extrabold leading-tight text-white">
               {destination ?? tour.title ?? t('tour')}
             </h3>
             {tour.origin && (
@@ -172,7 +172,7 @@ export function TourCard({ tour }: { tour: PublicTour }) {
           </dl>
 
           {/* ── Footer: price (loud) and who's selling (quiet) ── */}
-          <div className="mt-auto flex items-end justify-between gap-3 border-t border-dashed border-slate-200 pt-3">
+          <div className="mt-auto flex items-end justify-between gap-3 border-t border-line pt-3">
             <div className="min-w-0">
               {price.known ? (
                 <>
@@ -227,20 +227,20 @@ export function TourCard({ tour }: { tour: PublicTour }) {
           </div>
         </div>
 
-        {/* Affordance: a quiet "view" row that wakes up on hover. */}
+        {/* Affordance remains explicit, but stays quiet until the card is engaged. */}
         <div
           className={cn(
-            'flex items-center justify-between px-4 py-2.5 text-[11px] font-medium transition-colors',
+            'flex items-center justify-between border-t border-line px-4 py-2.5 text-[11px] font-semibold transition-colors duration-200',
             isFilled
-              ? 'bg-slate-50 text-slate-400'
-              : 'bg-slate-50 text-slate-500 group-hover:bg-primary group-hover:text-white',
+              ? 'bg-canvas text-slate-400'
+              : 'bg-canvas text-slate-500 group-hover:bg-primary-50 group-hover:text-primary-800',
           )}
         >
           <span>{isFilled ? t('viewDetails') : t('viewAndContact')}</span>
           <IconArrowLeft
             size={15}
             stroke={2}
-            className="transition-transform group-hover:-translate-x-0.5"
+            className="transition-transform group-hover:-translate-x-0.5 ltr:rotate-180 ltr:group-hover:translate-x-0.5"
           />
         </div>
       </article>
@@ -271,7 +271,7 @@ function formatConfirmedAt(
 /** Grid-shaped skeleton — keeps the page from jumping while SWR loads. */
 export function TourCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-3xl border border-slate-200/70 bg-white">
+    <div className="overflow-hidden rounded-2xl border border-line bg-white">
       <div className="aspect-[4/3] animate-pulse bg-slate-200/70" />
       <div className="space-y-3 p-4">
         <div className="h-3 w-3/4 animate-pulse rounded bg-slate-200/70" />

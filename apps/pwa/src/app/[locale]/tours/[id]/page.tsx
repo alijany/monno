@@ -13,6 +13,7 @@ import { TourDetail } from '../tours.component.detail';
 
 export default function PublicTourDetailPage() {
   const t = useTranslations('tours.detail');
+  const tCommon = useTranslations('common');
   const params = useParams<{ id: string }>();
   const { data, error, isLoading, refresh } = usePublicTour(params?.id);
 
@@ -21,19 +22,23 @@ export default function PublicTourDetailPage() {
   if ((error as ApiError)?.status === 404) {
     return (
       <RootLayout>
-        <div className="container mx-auto flex max-w-xl flex-col items-center px-4 py-24 text-center">
-          <IconMapOff className="size-10 text-slate-300" stroke={1.5} />
-          <h1 className="mt-4 text-lg font-bold text-slate-800">
-            {t('unavailableTitle')}
-          </h1>
-          <p className="mt-2 text-[13px] leading-relaxed text-slate-500">
-            {t('unavailableDescription')}
-          </p>
-          <Link href="/" className="mt-6">
-            <Button variant="primary" size="lg" className="text-white">
-              {t('viewActiveTours')}
-            </Button>
-          </Link>
+        <div className="container mx-auto max-w-2xl px-4 py-16 sm:px-6 sm:py-20">
+          <div className="flex flex-col items-center rounded-2xl border border-line bg-white p-8 text-center sm:p-10">
+            <span className="flex size-12 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
+              <IconMapOff className="size-6" stroke={1.5} />
+            </span>
+            <h1 className="mt-4 text-lg font-bold text-brand-ink">
+              {t('unavailableTitle')}
+            </h1>
+            <p className="mt-2 text-[13px] leading-relaxed text-slate-500">
+              {t('unavailableDescription')}
+            </p>
+            <Link href="/" className="mt-6">
+              <Button variant="primary" size="lg">
+                {t('viewActiveTours')}
+              </Button>
+            </Link>
+          </div>
         </div>
       </RootLayout>
     );
@@ -46,9 +51,11 @@ export default function PublicTourDetailPage() {
         error={error}
         isLoading={isLoading}
         onRetry={refresh}
+        retryText={tCommon('retry')}
         errorTitle={t('loadErrorTitle')}
         errorMessage={t('loadErrorMessage')}
-        className="py-6"
+        variant="inline"
+        className="container mx-auto min-h-[50vh] max-w-6xl px-4 py-12 sm:px-6 md:px-8"
       >
         {data && <TourDetail tour={data} />}
       </DataView>

@@ -131,7 +131,7 @@ export function PrivacyContentEn() {
           You can request access to your information, correct it, or have it
           deleted, and you can disconnect Instagram access at any time.
           Step-by-step deletion instructions are on the{' '}
-          <Link href="/data-deletion" className="text-primary hover:underline">
+          <Link href="/data-deletion" className="text-primary-700 hover:underline">
             Data Deletion
           </Link>{' '}
           page.
@@ -140,7 +140,7 @@ export function PrivacyContentEn() {
           For any request along these lines, email{' '}
           <a
             href={`mailto:${brand.contact.privacyEmail}`}
-            className="text-primary hover:underline"
+            className="text-primary-700 hover:underline"
             dir="ltr"
           >
             {brand.contact.privacyEmail}

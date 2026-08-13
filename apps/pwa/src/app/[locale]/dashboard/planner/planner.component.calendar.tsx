@@ -195,7 +195,7 @@ function DayCell({
           className={cn(
             'flex size-6 items-center justify-center rounded-full text-xs',
             isToday
-              ? 'bg-primary font-bold text-white'
+              ? 'bg-primary font-bold text-primary-ink'
               : inMonth
                 ? 'text-slate-600'
                 : 'text-slate-300',

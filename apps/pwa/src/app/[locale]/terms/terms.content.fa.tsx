@@ -81,7 +81,7 @@ export function TermsContentFa() {
       <LegalSection title="۷. حریم خصوصی و تغییر شرایط">
         <p>
           نحوه‌ی برخورد با اطلاعات در{' '}
-          <Link href="/privacy" className="text-primary hover:underline">
+          <Link href="/privacy" className="text-primary-700 hover:underline">
             سیاست حریم خصوصی
           </Link>{' '}
           توضیح داده شده است. این شرایط ممکن است به‌روز شود؛ نسخه‌ی جاری همیشه در
@@ -91,7 +91,7 @@ export function TermsContentFa() {
           قانون حاکم، قوانین {brand.contact.jurisdiction} است. برای هر پرسشی به{' '}
           <a
             href={`mailto:${brand.contact.email}`}
-            className="text-primary hover:underline"
+            className="text-primary-700 hover:underline"
             dir="ltr"
           >
             {brand.contact.email}

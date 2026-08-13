@@ -50,7 +50,7 @@ export function TourFilters({
 
   return (
     <div>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
         {/* One control for "where": type to search the source text, or pick a
             suggestion to match the resolved place. See DestinationSearch. */}
         <div className="flex-1">
@@ -63,7 +63,7 @@ export function TourFilters({
         <div
           role="group"
           aria-label={t('departureAria')}
-          className="flex items-center gap-1 rounded-xl bg-slate-100/80 p-1"
+          className="flex items-center gap-1 rounded-xl border border-line bg-canvas p-1"
         >
           {departureWindows.map((option) => (
             <button
@@ -72,10 +72,10 @@ export function TourFilters({
               onClick={() => onWindowChange(option)}
               aria-pressed={window === option}
               className={cn(
-                'flex-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-[12px] font-medium transition',
+                'flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                 window === option
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700',
+                  ? 'bg-primary text-primary-ink'
+                  : 'text-slate-500 hover:bg-white hover:text-brand-ink',
               )}
             >
               {t(`departure.${option}`)}
@@ -85,7 +85,7 @@ export function TourFilters({
       </div>
 
       {resultCount != null && (
-        <p className="mt-3 border-t border-slate-100 pt-2.5 text-[11px] text-slate-400">
+        <p className="mt-2.5 border-t border-line px-1 pt-2.5 text-[11px] font-medium text-slate-400">
           {resultCount > 0
             ? t('resultCount', { count: resultCount })
             : t('noResults')}

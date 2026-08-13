@@ -135,7 +135,7 @@ function StepMarker({
       className={cn(
         'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ring-1',
         current
-          ? 'bg-primary text-white ring-primary'
+          ? 'bg-primary text-primary-ink ring-primary'
           : 'bg-white text-slate-400 ring-slate-200',
       )}
     >

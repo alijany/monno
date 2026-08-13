@@ -78,20 +78,16 @@ function Hero() {
   const t = useTranslations('agencyLanding');
 
   return (
-    <section className="relative overflow-hidden pb-14 pt-4 sm:pb-20 sm:pt-8">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(circle_at_82%_0%,rgba(1,107,255,0.09),transparent_55%),radial-gradient(circle_at_12%_20%,rgba(244,63,94,0.07),transparent_50%)]"
-      />
-      <div className="container relative mx-auto max-w-6xl px-4 sm:px-6 md:px-8">
-        <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white/90 px-5 pb-6 pt-8 shadow-[0_24px_70px_-45px_rgba(15,23,42,0.45)] backdrop-blur sm:rounded-[2rem] sm:px-10 sm:pb-8 sm:pt-10">
+    <section className="border-b border-line py-8 sm:py-10">
+      <div className="container mx-auto max-w-6xl px-4 sm:px-6 md:px-8">
+        <div className="rounded-2xl border border-line bg-white px-5 py-7 sm:px-8 sm:py-9">
           <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-[11px] font-medium text-rose-600 ring-1 ring-rose-600/10">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-primary-700">
               <IconBrandInstagram size={14} />
               {t('hero.eyebrow')}
             </span>
 
-            <h1 className="mt-4 text-3xl font-black leading-[1.25] text-slate-900 sm:text-4xl">
+            <h1 className="mt-3 text-[2rem] font-black leading-[1.2] tracking-[-0.035em] text-brand-ink sm:text-[2.5rem]">
               {t('hero.heading')}
             </h1>
 
@@ -99,23 +95,23 @@ function Hero() {
               {t('hero.body')}
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            <div className="mt-6 flex flex-wrap items-center gap-2.5">
               <a
                 href={`mailto:${brand.contact.email}`}
-                className="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2.5 font-medium text-white shadow-lg shadow-primary/20 transition-colors hover:bg-primary/90 lg:px-8 lg:py-3"
+                className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 font-semibold text-primary-ink transition-colors hover:bg-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               >
                 {t('hero.primaryCta')}
               </a>
               <Link
                 href="/login"
-                className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-2.5 font-medium text-slate-700 transition-colors hover:bg-slate-50 lg:px-8 lg:py-3"
+                className="inline-flex items-center justify-center rounded-lg border border-line bg-white px-5 py-2.5 font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               >
                 {t('hero.secondaryCta')}
               </Link>
             </div>
           </div>
 
-          <ul className="mt-8 grid gap-2 border-t border-slate-100 pt-5 sm:grid-cols-3">
+          <ul className="mt-7 grid gap-2 border-t border-line pt-5 sm:grid-cols-3">
             {badgeKeys.map((key) => (
               <li
                 key={key}
@@ -138,10 +134,10 @@ function Problem() {
   const t = useTranslations('agencyLanding');
 
   return (
-    <section className="bg-white py-14 sm:py-20">
+    <section className="bg-white py-12 sm:py-16">
       <div className="container mx-auto max-w-6xl px-4 sm:px-6 md:px-8">
         <div className="max-w-2xl">
-          <h2 className="text-xl font-black text-slate-900 sm:text-3xl">
+          <h2 className="text-xl font-black tracking-[-0.02em] text-brand-ink sm:text-[1.75rem]">
             {t('problem.heading')}
           </h2>
           <p className="mt-3 text-[13px] leading-relaxed text-slate-500 sm:text-[15px]">
@@ -149,13 +145,13 @@ function Problem() {
           </p>
         </div>
 
-        <div className="mt-8 grid gap-5 md:grid-cols-3">
+        <div className="mt-7 grid gap-4 md:grid-cols-3">
           {problemKeys.map((key) => (
             <div
               key={key}
-              className="rounded-3xl border border-slate-200/70 bg-slate-50/60 p-6"
+              className="rounded-2xl border border-line bg-canvas p-5"
             >
-              <span className="inline-flex size-10 items-center justify-center rounded-2xl bg-rose-50 text-rose-500">
+              <span className="inline-flex size-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
                 <IconAlertTriangle className="size-5" stroke={1.6} />
               </span>
               <h3 className="mt-4 text-[14px] font-bold text-slate-900">
@@ -176,10 +172,10 @@ function Features() {
   const t = useTranslations('agencyLanding');
 
   return (
-    <section className="bg-slate-50 py-14 sm:py-20">
+    <section className="bg-canvas py-12 sm:py-16">
       <div className="container mx-auto max-w-6xl px-4 sm:px-6 md:px-8">
         <div className="max-w-2xl">
-          <h2 className="text-xl font-black text-slate-900 sm:text-3xl">
+          <h2 className="text-xl font-black tracking-[-0.02em] text-brand-ink sm:text-[1.75rem]">
             {t('features.heading')}
           </h2>
           <p className="mt-2 text-[13px] leading-relaxed text-slate-500 sm:text-[15px]">
@@ -187,17 +183,17 @@ function Features() {
           </p>
         </div>
 
-        <div className="mt-8 grid gap-5 lg:grid-cols-3">
+        <div className="mt-7 grid gap-4 lg:grid-cols-3">
           {featureKeys.map((key) => {
             const isPlanned = key === 'agent';
 
             return (
               <article
                 key={key}
-                className="flex flex-col rounded-3xl border border-slate-200/70 bg-white p-6 shadow-[0_18px_45px_-35px_rgba(15,23,42,0.5)]"
+                className="flex flex-col rounded-2xl border border-line bg-white p-5"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                  <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
                     {featureIcons[key]}
                   </span>
                   <span
@@ -216,7 +212,7 @@ function Features() {
                 <p className="mt-2 text-[12px] leading-relaxed text-slate-500">
                   {t(`features.items.${key}.body`)}
                 </p>
-                <ul className="mt-4 space-y-2 border-t border-slate-100 pt-4">
+                <ul className="mt-4 space-y-2 border-t border-line pt-4">
                   {featurePointKeys.map((point) => (
                     <li
                       key={point}
@@ -243,16 +239,16 @@ function HowItWorks() {
   const t = useTranslations('agencyLanding');
 
   return (
-    <section className="bg-white py-14 sm:py-20">
+    <section className="bg-white py-12 sm:py-16">
       <div className="container mx-auto max-w-5xl px-4 sm:px-6 md:px-8">
-        <h2 className="text-xl font-black text-slate-900 sm:text-3xl">
+        <h2 className="text-xl font-black tracking-[-0.02em] text-brand-ink sm:text-[1.75rem]">
           {t('steps.heading')}
         </h2>
 
-        <ol className="mt-8 grid gap-6 md:grid-cols-3">
+        <ol className="mt-7 grid gap-5 md:grid-cols-3">
           {stepKeys.map((key, index) => (
-            <li key={key} className="flex gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-indigo-500 text-[13px] font-bold text-white">
+            <li key={key} className="flex gap-3 rounded-2xl border border-line p-4">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-[13px] font-bold text-primary-ink">
                 {t('steps.number', { number: index + 1 })}
               </span>
               <div>
@@ -275,35 +271,31 @@ function Safety() {
   const t = useTranslations('agencyLanding');
 
   return (
-    <section className="relative overflow-hidden bg-slate-950 py-14 sm:py-20">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_0%,rgba(16,185,129,0.16),transparent_55%)]"
-      />
-      <div className="container relative mx-auto max-w-5xl px-4 sm:px-6 md:px-8">
+    <section className="border-y border-primary-200 bg-primary-50 py-12 sm:py-16">
+      <div className="container mx-auto max-w-5xl px-4 sm:px-6 md:px-8">
         <div className="grid gap-8 lg:grid-cols-2">
           <div>
-            <h2 className="flex items-start gap-2.5 text-xl font-black text-white sm:text-3xl">
+            <h2 className="flex items-start gap-2.5 text-xl font-black tracking-[-0.02em] text-brand-ink sm:text-[1.75rem]">
               <IconShieldCheck
-                className="mt-1 size-7 shrink-0 text-emerald-400"
+                className="mt-0.5 size-7 shrink-0 text-primary-700"
                 stroke={1.6}
               />
               {t('safety.heading')}
             </h2>
-            <p className="mt-4 text-[13px] leading-relaxed text-white/65">
+            <p className="mt-3 text-[13px] leading-relaxed text-slate-600">
               {t('safety.body')}
             </p>
           </div>
 
-          <ul className="space-y-3 rounded-3xl border border-white/10 bg-white/[0.05] p-6 backdrop-blur-xl">
+          <ul className="space-y-3 rounded-2xl border border-line bg-white p-5">
             {safetyPointKeys.map((key) => (
               <li
                 key={key}
-                className="flex items-start gap-2.5 text-[12.5px] text-white/80"
+                className="flex items-start gap-2.5 text-[12.5px] text-slate-700"
               >
                 <IconCheck
                   size={15}
-                  className="mt-0.5 shrink-0 text-emerald-400"
+                  className="mt-0.5 shrink-0 text-primary-700"
                 />
                 {t(`safety.points.${key}`)}
               </li>
@@ -335,9 +327,9 @@ function FinalCta() {
   const t = useTranslations('agencyLanding');
 
   return (
-    <section className="bg-slate-50 py-14 sm:py-20">
+    <section className="bg-canvas py-12 sm:py-16">
       <div className="container mx-auto max-w-4xl px-4 text-center sm:px-6 md:px-8">
-        <h2 className="text-xl font-black text-slate-900 sm:text-3xl">
+        <h2 className="text-xl font-black tracking-[-0.02em] text-brand-ink sm:text-[1.75rem]">
           {t('cta.heading')}
         </h2>
         <p className="mx-auto mt-3 max-w-xl text-[13px] leading-relaxed text-slate-500">
@@ -347,13 +339,13 @@ function FinalCta() {
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
           <a
             href={`mailto:${brand.contact.email}`}
-            className="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2.5 font-medium text-white shadow-lg shadow-primary/25 transition-colors hover:bg-primary/90 lg:px-8 lg:py-3"
+            className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-2.5 font-semibold text-primary-ink transition-colors hover:bg-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             {t('cta.primaryCta')}
           </a>
           <Link
             href="/login"
-            className="group inline-flex items-center gap-1.5 text-[12px] font-semibold text-slate-600 transition hover:text-primary"
+            className="group inline-flex items-center gap-1.5 text-[12px] font-semibold text-slate-600 transition hover:text-primary-700"
           >
             {t('cta.secondaryCta')}
             <IconArrowLeft

@@ -27,10 +27,10 @@ export function FaqSection({
   const [open, setOpen] = useState<number | null>(0);
 
   return (
-    <section id="faq" className={cn('bg-white py-14 sm:py-20', className)}>
+    <section id="faq" className={cn('bg-white py-12 sm:py-16', className)}>
       <div className="container mx-auto max-w-4xl px-4 sm:px-6 md:px-8">
         <div className="text-center">
-          <h2 className="text-xl font-black text-slate-900 sm:text-3xl">
+          <h2 className="text-xl font-black tracking-[-0.02em] text-brand-ink sm:text-[1.75rem]">
             {heading}
           </h2>
           {subheading && (
@@ -38,17 +38,17 @@ export function FaqSection({
           )}
         </div>
 
-        <div className="mt-10 space-y-2">
+        <div className="mt-8 space-y-2">
           {items.map((item, index) => {
             const isOpen = open === index;
             return (
               <div
                 key={item.q}
                 className={cn(
-                  'rounded-2xl border transition',
+                  'rounded-xl border transition-colors duration-200',
                   isOpen
-                    ? 'border-slate-300 bg-slate-50/60'
-                    : 'border-slate-200 hover:border-slate-300',
+                    ? 'border-primary-200 bg-primary-50/70'
+                    : 'border-line bg-white hover:border-slate-300',
                 )}
               >
                 <button
@@ -56,7 +56,7 @@ export function FaqSection({
                   onClick={() => setOpen(isOpen ? null : index)}
                   aria-expanded={isOpen}
                   aria-controls={`faq-panel-${index}`}
-                  className="flex w-full items-start justify-between gap-4 p-4 text-start"
+                  className="flex w-full items-start justify-between gap-4 rounded-xl p-4 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
                 >
                   <span
                     className={cn(
@@ -77,7 +77,7 @@ export function FaqSection({
                 <div
                   id={`faq-panel-${index}`}
                   className={cn(
-                    'grid transition-all duration-300',
+                      'grid transition-all duration-200',
                     isOpen
                       ? 'grid-rows-[1fr] opacity-100'
                       : 'grid-rows-[0fr] opacity-0',

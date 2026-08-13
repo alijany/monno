@@ -11,6 +11,7 @@ interface ErrorProps extends HTMLAttributes<HTMLDivElement> {
     variant?: "card" | "inline";
     showBackButton?: boolean;
     onRetry?: () => void;
+    retryText?: string;
 }
 
 export function Error({
@@ -21,19 +22,22 @@ export function Error({
     variant = "card",
     showBackButton = false,
     onRetry,
+    retryText = "تلاش مجدد",
     ...props
 }: ErrorProps) {
     // const router = useRouter();
 
     const content = (
         <div className="flex flex-col items-center justify-center space-y-4 text-center">
-            <IconAlertTriangle className="text-destructive" size={36} />
+            <span className="flex size-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+                <IconAlertTriangle size={22} />
+            </span>
 
             <div className="space-y-2">
-                <h3 className="text-lg font-medium text-foreground">
+                <h3 className="text-lg font-bold text-brand-ink">
                     {title}
                 </h3>
-                <p className="text-muted-foreground">{message}</p>
+                <p className="text-[13px] leading-relaxed text-slate-500">{message}</p>
             </div>
 
             <div className="flex gap-2">
@@ -45,7 +49,7 @@ export function Error({
 
                 {onRetry && (
                     <Button size="sm" onClick={onRetry}>
-                        تلاش مجدد
+                        {retryText}
                     </Button>
                 )}
             </div>
@@ -66,7 +70,7 @@ export function Error({
     }
 
     return (
-        <Card className={cn("bg-white", className)} {...props}>
+        <Card className={cn("border border-line bg-white", className)} {...props}>
             <CardContent className="flex min-h-[200px] items-center justify-center p-6">
                 {content}
             </CardContent>

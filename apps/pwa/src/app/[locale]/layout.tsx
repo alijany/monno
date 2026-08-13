@@ -140,7 +140,7 @@ export default async function RootLayout({
         <meta name="color-scheme" content="light" />
       </head>
       <body
-        className={`${yekan.variable} ${inter.variable} ${fontClass} text-xs lg:text-base antialiased bg-slate-50`}
+        className={`${yekan.variable} ${inter.variable} ${fontClass} bg-canvas text-xs text-slate-900 antialiased lg:text-base`}
       >
         {/*
           Only the namespaces the shared chrome actually needs cross to the

@@ -86,7 +86,7 @@ export function TermsContentEn() {
       <LegalSection title="7. Privacy and changes to these terms">
         <p>
           How information is handled is described in the{' '}
-          <Link href="/privacy" className="text-primary hover:underline">
+          <Link href="/privacy" className="text-primary-700 hover:underline">
             Privacy Policy
           </Link>
           . These terms may be updated; the current version is always at this
@@ -97,7 +97,7 @@ export function TermsContentEn() {
           write to{' '}
           <a
             href={`mailto:${brand.contact.email}`}
-            className="text-primary hover:underline"
+            className="text-primary-700 hover:underline"
             dir="ltr"
           >
             {brand.contact.email}

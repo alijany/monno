@@ -123,7 +123,7 @@ export function PrivacyContentFa() {
           می‌توانید دسترسی به اطلاعات خود، اصلاح آن یا حذف آن را بخواهید و
           می‌توانید اتصال اینستاگرام را در هر زمان قطع کنید. راهنمای گام‌به‌گام
           حذف در صفحه‌ی{' '}
-          <Link href="/data-deletion" className="text-primary hover:underline">
+          <Link href="/data-deletion" className="text-primary-700 hover:underline">
             حذف اطلاعات
           </Link>{' '}
           آمده است.
@@ -132,7 +132,7 @@ export function PrivacyContentFa() {
           برای هر درخواستی در این زمینه به{' '}
           <a
             href={`mailto:${brand.contact.privacyEmail}`}
-            className="text-primary hover:underline"
+            className="text-primary-700 hover:underline"
             dir="ltr"
           >
             {brand.contact.privacyEmail}

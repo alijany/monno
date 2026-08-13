@@ -83,7 +83,7 @@ export function DestinationSearch({
         <IconSearch
           size={17}
           stroke={1.75}
-          className="pointer-events-none absolute inset-y-0 start-3 my-auto text-slate-400"
+          className="pointer-events-none absolute inset-y-0 start-3 my-auto text-primary-700"
         />
         <ComboboxInput
           // Fully controlled by `value.text`, which already holds whatever
@@ -95,10 +95,10 @@ export function DestinationSearch({
           placeholder={t('destinationPlaceholder')}
           aria-label={t('destinationAria')}
           className={cn(
-            'w-full rounded-xl border bg-white py-2.5 ps-9 pe-9 text-[13px] text-slate-800 outline-none transition placeholder:text-slate-400 focus:ring-1',
+            'w-full rounded-xl border bg-white py-2.5 ps-9 pe-9 text-[13px] font-medium text-slate-800 outline-none transition-colors placeholder:font-normal placeholder:text-slate-400 focus:ring-2',
             value.cityId
-              ? 'border-primary/50 focus:border-primary/60 focus:ring-primary/30'
-              : 'border-slate-200 focus:border-primary/60 focus:ring-primary/30',
+              ? 'border-primary focus:border-primary-600 focus:ring-primary/20'
+              : 'border-line focus:border-primary-600 focus:ring-primary/20',
           )}
         />
 
@@ -109,7 +109,7 @@ export function DestinationSearch({
               type="button"
               onClick={() => onChange(EMPTY_DESTINATION)}
               aria-label={t('clearDestination')}
-              className="flex size-6 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+              className="flex size-6 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-canvas hover:text-brand-ink"
             >
               <IconX size={14} />
             </button>
@@ -117,12 +117,12 @@ export function DestinationSearch({
         </div>
 
         {showSuggestions && (
-          <ComboboxOptions className="absolute z-20 mt-2 max-h-64 w-full overflow-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg focus:outline-none empty:hidden">
+          <ComboboxOptions className="absolute z-20 mt-2 max-h-64 w-full overflow-auto rounded-xl border border-line bg-white p-1 shadow-lift focus:outline-none empty:hidden">
             {cities?.map((city) => (
               <ComboboxOption
                 key={city.id}
                 value={city}
-                className="cursor-pointer px-4 py-2 text-[13px] text-slate-700 data-[focus]:bg-slate-100 data-[focus]:text-slate-900"
+                className="cursor-pointer rounded-lg px-3 py-2 text-[13px] text-slate-700 data-[focus]:bg-primary-50 data-[focus]:text-brand-ink"
               >
                 {displayName(city)}
               </ComboboxOption>

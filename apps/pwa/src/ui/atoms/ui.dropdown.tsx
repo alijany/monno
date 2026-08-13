@@ -58,7 +58,7 @@ export function Dropdown<T>({
                                 "inline-flex w-full text-slate-700 items-center justify-between rounded-xl font-medium transition-colors",
                                 {
                                     "bg-rose-500 text-white hover:bg-rose-500/90": variant === "primary",
-                                    "bg-slate-500 text-primary hover:bg-slate-500/90": variant === "secondary",
+                                    "bg-slate-500 text-primary-100 hover:bg-slate-500/90": variant === "secondary",
                                     "border border-input bg-transparent hover:bg-accent": variant === "outline",
                                     "border-rose-500 bg-rose-50": error,
                                     "px-3 py-1.5 lg:px-3.5 lg:py-1.5": size === "sm",

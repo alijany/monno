@@ -167,7 +167,7 @@ export default function ProfilePage() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <IconUserFilled className="size-16 text-primary/60" />
+                    <IconUserFilled className="size-16 text-primary-700/60" />
                   )}
                 </div>
                 <button
@@ -175,7 +175,7 @@ export default function ProfilePage() {
                   disabled={isUploadingImage}
                   className="absolute bottom-0 right-0 p-3 rounded-2xl bg-white shadow-lg border border-slate-200 hover:bg-slate-50 transition-all group-hover:scale-110"
                 >
-                  <IconCamera className="size-5 text-primary" />
+                  <IconCamera className="size-5 text-primary-700" />
                 </button>
                 <input
                   ref={fileInputRef}
@@ -214,13 +214,13 @@ export default function ProfilePage() {
                   <IconUser
                     className={cn(
                       'size-6',
-                      watch('userType') === UserType.INDIVIDUAL ? 'text-primary' : 'text-slate-400'
+                      watch('userType') === UserType.INDIVIDUAL ? 'text-primary-700' : 'text-slate-400'
                     )}
                   />
                   <span
                     className={cn(
                       'font-medium',
-                      watch('userType') === UserType.INDIVIDUAL ? 'text-primary' : 'text-slate-600'
+                      watch('userType') === UserType.INDIVIDUAL ? 'text-primary-700' : 'text-slate-600'
                     )}
                   >
                     حقیقی
@@ -238,13 +238,13 @@ export default function ProfilePage() {
                   <IconBuilding
                     className={cn(
                       'size-6',
-                      watch('userType') === UserType.LEGAL ? 'text-primary' : 'text-slate-400'
+                      watch('userType') === UserType.LEGAL ? 'text-primary-700' : 'text-slate-400'
                     )}
                   />
                   <span
                     className={cn(
                       'font-medium',
-                      watch('userType') === UserType.LEGAL ? 'text-primary' : 'text-slate-600'
+                      watch('userType') === UserType.LEGAL ? 'text-primary-700' : 'text-slate-600'
                     )}
                   >
                     حقوقی
@@ -372,4 +372,3 @@ export default function ProfilePage() {
     </ProtectedRoute>
   );
 }
-

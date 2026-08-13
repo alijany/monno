@@ -66,7 +66,7 @@ export default function AgenciesReviewPage() {
                   className={cn(
                     'rounded-xl px-3 py-1.5 text-[13px] font-medium transition-colors',
                     filter === item.id
-                      ? 'bg-primary text-white'
+                      ? 'bg-primary text-primary-ink'
                       : 'text-slate-500 hover:bg-slate-50',
                   )}
                 >

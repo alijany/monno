@@ -26,7 +26,7 @@ export const FilePicker: React.FC<FilePickerProps> = ({
         <>
             فیلم و یا تصویر آگهی خود را اینجا بکشید و رها کنید
             <br />
-            و یا برای انتخاب فایل <span className="text-primary cursor-pointer">اینجا کلیک کنید</span>
+            و یا برای انتخاب فایل <span className="cursor-pointer text-primary-700">اینجا کلیک کنید</span>
         </>
     ),
     icon,

@@ -15,7 +15,7 @@ export function Loading({
 }: LoadingProps) {
   const spinner = (
     <div
-      className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-current border-r-transparent text-primary"
+      className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-current border-r-transparent text-primary-700"
       role="status"
     >
       <span className="sr-only">Loading...</span>
@@ -38,7 +38,7 @@ export function Loading({
   }
 
   return (
-    <Card className={cn("bg-white", className)} {...props}>
+    <Card className={cn("border border-line bg-white", className)} {...props}>
       <CardContent className="flex min-h-[200px] items-center justify-center p-4">
         {content}
       </CardContent>

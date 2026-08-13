@@ -204,7 +204,7 @@ export function AgencyReviewModal({
                   target="_blank"
                   rel="noopener noreferrer nofollow"
                   dir="ltr"
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-primary-700 hover:underline"
                 >
                   <IconWorldWww className="size-4" />
                   {agency.website.url.replace(/^https?:\/\//, '')}

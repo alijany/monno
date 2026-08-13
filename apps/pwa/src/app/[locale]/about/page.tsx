@@ -68,24 +68,20 @@ export default async function AboutPage({ params }: LocalePageProps) {
 
   return (
     <RootLayout>
-      <section className="relative overflow-hidden pb-16 pt-14 sm:pb-20 sm:pt-20">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_78%_-5%,rgba(1,107,255,0.14),transparent_55%),radial-gradient(circle_at_12%_8%,rgba(244,63,94,0.08),transparent_50%)]"
-        />
-        <div className="container relative mx-auto max-w-4xl px-4 text-center sm:px-6 md:px-8">
-          <span className="inline-flex rounded-full border border-slate-200 bg-white/70 px-3 py-1 text-[11px] text-slate-600 backdrop-blur">
+      <section className="border-b border-line py-10 sm:py-14">
+        <div className="container mx-auto max-w-4xl px-4 text-center sm:px-6 md:px-8">
+          <span className="text-[11px] font-bold text-primary-700">
             {t('hero.eyebrow')}
           </span>
-          <h1 className="mx-auto mt-5 max-w-3xl text-3xl font-black leading-tight text-slate-900 sm:text-5xl">
+          <h1 className="mx-auto mt-3 max-w-3xl text-[2rem] font-black leading-[1.2] tracking-[-0.035em] text-brand-ink sm:text-[2.75rem]">
             {t('hero.heading')}
           </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-[13px] leading-relaxed text-slate-600 sm:text-base">
+          <p className="mx-auto mt-4 max-w-2xl text-[13px] leading-7 text-slate-600 sm:text-[15px]">
             {t('hero.body')}
           </p>
           <Link
             href="/"
-            className="mt-8 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-[13px] font-semibold text-white shadow-lg shadow-primary/25 transition hover:brightness-110"
+            className="mt-6 inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-[13px] font-semibold text-primary-ink transition-colors hover:bg-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             {t('hero.cta')}
             <IconArrowLeft className="size-4 ltr:rotate-180" />
@@ -93,24 +89,24 @@ export default async function AboutPage({ params }: LocalePageProps) {
         </div>
       </section>
 
-      <section className="bg-white py-14 sm:py-20">
+      <section className="bg-white py-12 sm:py-16">
         <div className="container mx-auto max-w-6xl px-4 sm:px-6 md:px-8">
           <div className="max-w-2xl">
-            <h2 className="text-xl font-black text-slate-900 sm:text-3xl">
+            <h2 className="text-xl font-black tracking-[-0.02em] text-brand-ink sm:text-[1.75rem]">
               {t('howItWorks.heading')}
             </h2>
             <p className="mt-2 text-[13px] leading-relaxed text-slate-500 sm:text-[15px]">
               {t('howItWorks.body')}
             </p>
           </div>
-          <ol className="mt-8 grid gap-5 md:grid-cols-3">
+          <ol className="mt-7 grid gap-4 md:grid-cols-3">
             {stepKeys.map((key, index) => (
               <li
                 key={key}
-                className="rounded-3xl border border-slate-200/70 bg-white p-6 shadow-[0_18px_45px_-35px_rgba(15,23,42,0.5)]"
+                className="rounded-2xl border border-line bg-white p-5"
               >
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                  <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
                     {stepIcons[key]}
                   </span>
                   <span className="text-[11px] font-semibold text-slate-300">
@@ -129,23 +125,23 @@ export default async function AboutPage({ params }: LocalePageProps) {
         </div>
       </section>
 
-      <section className="bg-slate-50 py-14 sm:py-20">
+      <section className="bg-canvas py-12 sm:py-16">
         <div className="container mx-auto max-w-6xl px-4 sm:px-6 md:px-8">
           <div className="max-w-2xl">
-            <h2 className="text-xl font-black text-slate-900 sm:text-3xl">
+            <h2 className="text-xl font-black tracking-[-0.02em] text-brand-ink sm:text-[1.75rem]">
               {t('principles.heading')}
             </h2>
             <p className="mt-2 text-[13px] leading-relaxed text-slate-500 sm:text-[15px]">
               {t('principles.body')}
             </p>
           </div>
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
+          <div className="mt-7 grid gap-4 md:grid-cols-3">
             {principleKeys.map((key) => (
               <article
                 key={key}
-                className="rounded-3xl border border-slate-200/70 bg-white p-6"
+                className="rounded-2xl border border-line bg-white p-5"
               >
-                <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
                   {principleIcons[key]}
                 </span>
                 <h3 className="mt-4 text-[15px] font-bold text-slate-900">
@@ -158,8 +154,8 @@ export default async function AboutPage({ params }: LocalePageProps) {
             ))}
           </div>
 
-          <div className="mt-8 rounded-3xl border border-primary/15 bg-primary/[0.05] p-5 sm:p-6">
-            <h3 className="text-[14px] font-bold text-slate-900">
+          <div className="mt-7 rounded-2xl border border-primary-200 bg-primary-50 p-5 sm:p-6">
+            <h3 className="text-[14px] font-bold text-brand-ink">
               {t('directoryRole.heading')}
             </h3>
             <p className="mt-2 max-w-4xl text-[12px] leading-relaxed text-slate-600">

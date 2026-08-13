@@ -320,7 +320,7 @@ function WebsiteSummary({ agency }: { agency: MyAgency }) {
           <span className="text-slate-500">ثبت نشده</span>
         )}
       </span>
-      <span className="shrink-0 text-xs font-medium text-primary">
+      <span className="shrink-0 text-xs font-medium text-primary-700">
         مدیریت وب‌سایت
       </span>
     </Link>

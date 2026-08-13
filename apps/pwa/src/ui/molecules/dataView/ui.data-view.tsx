@@ -10,6 +10,7 @@ interface DataViewProps<T> extends HTMLAttributes<HTMLDivElement> {
     isEmpty?: (data: T) => boolean;
     errorTitle?: string;
     errorMessage?: string;
+    retryText?: string;
     emptyMessage?: string;
     emptyIcon?: React.ReactNode;
     onRetry?: () => void;
@@ -23,6 +24,7 @@ export function DataView<T>({
     isEmpty,
     errorTitle = "اوه نه!",
     errorMessage = "مشکلی پیش آمد. لطفا دوباره تلاش کنید.",
+    retryText,
     emptyMessage = "نتیجه ای یافت نشد",
     emptyIcon,
     onRetry,
@@ -41,6 +43,7 @@ export function DataView<T>({
                 className={className}
                 title={errorTitle}
                 message={errorMessage}
+                retryText={retryText}
                 onRetry={onRetry}
                 variant={variant}
             />

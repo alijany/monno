@@ -142,7 +142,9 @@ retains stable detail URLs. Async states render through `DataView`.
 - **Contact addresses in `brand.config.ts` are placeholders** (`support@`, `privacy@` on
   veravoy.com). They are referenced from the legal pages and a reviewer will test them —
   they must resolve to a real mailbox.
-- **The logo is a placeholder mark.** Replace with real branding when it exists.
+- **The public brand system is defined.** The approved light, compact visual language,
+  primary `#84C82B`, contrast roles, and reusable composition rules live in
+  `docs/engine/public-design-language.md`.
 - **Data deletion is an instructions URL, not a callback.** Meta accepts either. The
   signed-request callback would have to delete conversation records that don't exist yet
   (E2-M1), so it is deliberately deferred rather than stubbed.

@@ -21,8 +21,8 @@ const items = [
   { href: '/for-agencies', label: 'forAgencies' },
 ] as const;
 
-const underline =
-  "relative w-fit block after:block after:content-[''] after:absolute after:h-[3px] after:bg-primary after:-translate-x-1/2 after:translate-y-1 after:left-1/2 after:w-5 after:scale-x-0 after:hover:scale-x-100 after:transition after:duration-300 after:origin-center";
+const navItem =
+  'block rounded-lg px-3 py-2 text-[13px] font-medium text-slate-600 transition-colors duration-200 hover:bg-white hover:text-brand-ink';
 
 export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps) {
   const t = useTranslations('nav');
@@ -34,7 +34,7 @@ export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps)
           key={item.href}
           onClick={onClose}
           href={item.href}
-          className={itemClassName ?? underline}
+          className={itemClassName ?? navItem}
         >
           {t(item.label)}
         </Link>

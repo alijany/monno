@@ -23,7 +23,7 @@ export function DataDeletionContentFa() {
           به{' '}
           <a
             href={`mailto:${brand.contact.privacyEmail}?subject=${encodeURIComponent('درخواست حذف اطلاعات')}`}
-            className="text-primary hover:underline"
+            className="text-primary-700 hover:underline"
             dir="ltr"
           >
             {brand.contact.privacyEmail}
@@ -87,7 +87,7 @@ export function DataDeletionContentFa() {
         </p>
         <p>
           جزئیات بیشتر درباره‌ی داده‌هایی که نگه می‌داریم در{' '}
-          <Link href="/privacy" className="text-primary hover:underline">
+          <Link href="/privacy" className="text-primary-700 hover:underline">
             سیاست حریم خصوصی
           </Link>{' '}
           آمده است.

@@ -61,15 +61,15 @@ export async function LegalDocument({
         <div className="mt-8 space-y-8">{children}</div>
 
         <nav className="mt-12 flex flex-wrap gap-x-5 gap-y-2 border-t border-slate-200 pt-6 text-[12px]">
-          <Link href="/privacy" className="text-slate-500 hover:text-primary">
+          <Link href="/privacy" className="text-slate-500 hover:text-primary-700">
             {t('privacy')}
           </Link>
-          <Link href="/terms" className="text-slate-500 hover:text-primary">
+          <Link href="/terms" className="text-slate-500 hover:text-primary-700">
             {t('terms')}
           </Link>
           <Link
             href="/data-deletion"
-            className="text-slate-500 hover:text-primary"
+            className="text-slate-500 hover:text-primary-700"
           >
             {t('dataDeletion')}
           </Link>

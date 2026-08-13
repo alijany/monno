@@ -66,7 +66,7 @@ export function EmptyState({
   }
 
   return (
-    <Card className={cn("bg-white", className)} {...props}>
+    <Card className={cn("border border-line bg-white", className)} {...props}>
       <CardContent className="flex min-h-[200px] flex-col items-center justify-center p-6">
         {content}
       </CardContent>

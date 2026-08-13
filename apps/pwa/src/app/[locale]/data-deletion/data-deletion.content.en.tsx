@@ -26,7 +26,7 @@ export function DataDeletionContentEn() {
           Email{' '}
           <a
             href={`mailto:${brand.contact.privacyEmail}?subject=${encodeURIComponent('Data deletion request')}`}
-            className="text-primary hover:underline"
+            className="text-primary-700 hover:underline"
             dir="ltr"
           >
             {brand.contact.privacyEmail}
@@ -91,7 +91,7 @@ export function DataDeletionContentEn() {
         </p>
         <p>
           More detail on the data we keep is in the{' '}
-          <Link href="/privacy" className="text-primary hover:underline">
+          <Link href="/privacy" className="text-primary-700 hover:underline">
             Privacy Policy
           </Link>
           .

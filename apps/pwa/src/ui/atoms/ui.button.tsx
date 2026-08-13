@@ -15,11 +15,11 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center rounded-xl font-medium transition-colors",
+        "inline-flex items-center justify-center rounded-lg font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
         {
-          "bg-primary text-slate-900 hover:bg-primary/90 text-white": variant === "primary",
+          "bg-primary text-primary-ink hover:bg-primary-400": variant === "primary",
           "bg-slate-200 text-slate-900 hover:bg-slate-300": variant === "secondary",
-          "border border-input bg-transparent hover:bg-accent": variant === "outline",
+          "border border-line bg-transparent text-slate-700 hover:border-slate-300 hover:bg-white": variant === "outline",
           "bg-white/20 text-slate-900 hover:bg-white/30": variant === "ghost",
           "bg-white border border-white text-slate-700 hover:bg-white/80": variant === "white",
           "px-3 py-1.5 lg:px-3.5 lg:py-1.5": size === "sm",

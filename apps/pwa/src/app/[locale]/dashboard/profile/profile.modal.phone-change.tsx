@@ -73,7 +73,7 @@ export function PhoneChangeModal({
         {/* Header */}
         <div className="flex flex-col items-center mb-8">
           <div className="p-4 rounded-2xl bg-primary/10 mb-4">
-            <IconPhone className="size-8 text-primary" />
+            <IconPhone className="size-8 text-primary-700" />
           </div>
           <h2 className="text-2xl font-bold text-slate-900">تغییر شماره تلفن</h2>
           <p className="text-slate-600 mt-2 text-center">
