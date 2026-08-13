@@ -68,7 +68,7 @@ function ToursBrowser() {
     <RootLayout>
       <section className="pb-14 pt-7 sm:pb-16 sm:pt-10">
         <div className="container mx-auto max-w-6xl px-4 sm:px-6 md:px-8">
-          <div className="border-b border-line pb-7 sm:pb-8">
+          <div className="pb-7 sm:pb-8">
             <header className="max-w-3xl">
               <h1 className="text-[2rem] font-black leading-[1.2] tracking-[-0.035em] text-brand-ink sm:text-[2.5rem]">
                 {t('heading')}{' '}

@@ -14,7 +14,7 @@
       "eyebrow": "Tour search",
       "heading": "Find a tour",
       "headingAccent": "that fits",
-      "body": "Choose a destination and departure window, review the tour details, and contact the organizing agency directly.",
+      "body": "Choose a destination, review the tour details, and contact the organizing agency directly.",
       "destinationPlaceholder": "Search a destination — for example, Istanbul",
       "destinationAria": "Search destinations",
       "clearDestination": "Clear destination",
@@ -71,7 +71,7 @@
       "flightFrom": "Flight from {origin}",
       "imageAria": "Image {number, number}",
       "servicesTitle": "Tour services",
-      "disclaimer": "Prices and availability are provided by the organizing agency and may change. Confirm the details directly with the agency before paying. We are not a sales intermediary and do not charge you a fee.",
+      "disclaimer": "Prices and availability are provided by the organizing agency and may change. contact that agency directly to confirm the details or make a booking.",
       "factsTitle": "Tour details",
       "destination": "Destination",
       "departureDate": "Departure date",
@@ -330,6 +330,45 @@
     "forAgencies": "For agencies",
     "agencyLogin": "Agency login",
     "dashboard": "Dashboard"
+  },
+  "login": {
+    "meta": {
+      "title": "Agency sign in | Veravoy",
+      "description": "Secure one-time-code sign in for Veravoy partner agencies."
+    },
+    "eyebrow": "Partner agency panel",
+    "title": "Sign in to {brand}",
+    "intro": "Enter your registered mobile number. We’ll text a one-time code to that number.",
+    "phone": {
+      "label": "Mobile number",
+      "placeholder": "09121234567",
+      "hint": "Enter the number starting with 09, without spaces.",
+      "submit": "Get sign-in code",
+      "submitting": "Sending code…",
+      "minError": "The mobile number must be 11 digits.",
+      "formatError": "Enter a mobile number in the 09xxxxxxxxx format.",
+      "requestError": "We couldn’t send the code. Check the number and try again."
+    },
+    "otp": {
+      "title": "Enter the code we texted you",
+      "description": "We sent a sign-in code to <phone>{phoneNumber}</phone>.",
+      "label": "One-time code",
+      "placeholder": "4-digit code",
+      "submit": "Sign in to the panel",
+      "submitting": "Checking code…",
+      "changePhone": "Change number",
+      "resend": "Send a new code",
+      "resending": "Sending…",
+      "resent": "A new code was sent.",
+      "minError": "The code must be at least 4 digits.",
+      "formatError": "The code can contain numbers only.",
+      "verifyError": "We couldn’t verify that code. Check it or request a new one.",
+      "resendError": "We couldn’t send a new code. Try again in a moment."
+    },
+    "termsPrefix": "Use of the panel is subject to the ",
+    "termsLink": "terms of use",
+    "termsSuffix": ".",
+    "imageAlt": "A mountain road in the morning light"
   },
   "footer": {
     "tagline": "Search agency tours",

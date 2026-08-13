@@ -2,266 +2,302 @@
 
 import { useAuth } from '@/components/auth/auth.context.provider';
 import { brand } from '@/config/brand.config';
-import { Button, Input, Modal } from '@/ui/atoms';
+import { Link, useRouter } from '@/i18n/i18n.navigation';
+import { Button, Input } from '@/ui/atoms';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { IconX } from '@tabler/icons-react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import {
+  IconAlertCircle,
+  IconCheck,
+  IconLock,
+  IconShieldCheck,
+} from '@tabler/icons-react';
+import { useTranslations } from 'next-intl';
+import Image from 'next/image';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
-// Form validation schema for phone number
-const phoneFormSchema = z.object({
-    phoneNumber: z
-        .string()
-        .min(11, { message: 'شماره تلفن باید حداقل ۱۱ رقم باشد' })
-        .regex(/^۰۹[۰-۹]{9}$|^09\d{9}$/, { message: 'فرمت شماره تلفن صحیح نیست' }),
-});
+type PhoneFormData = { phoneNumber: string };
+type OtpFormData = { otp: string };
+type PendingAction = 'send' | 'verify' | 'resend' | null;
 
-// Form validation schema for OTP
-const otpFormSchema = z.object({
-    otp: z
-        .string()
-        .min(4, { message: 'کد تایید باید حداقل ۴ رقم باشد' })
-        .regex(/^[۰-۹\d]+$/, { message: 'کد تایید باید عدد باشد' }),
-});
+function normalizeDigits(value: string) {
+  return value
+    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+    .replace(/\s/g, '');
+}
 
-type PhoneFormData = z.infer<typeof phoneFormSchema>;
-type OtpFormData = z.infer<typeof otpFormSchema>;
+/** The page-level, two-step OTP form. The filename is retained for stable imports. */
+export default function LoginPanel() {
+  const t = useTranslations('login');
+  const router = useRouter();
+  const {
+    sendOtp,
+    verifyOtpAndLogin,
+    isAuthenticated,
+  } = useAuth();
+  const [step, setStep] = useState<'phone' | 'otp'>('phone');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [notice, setNotice] = useState<string | null>(null);
+  const [requestError, setRequestError] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<PendingAction>(null);
 
-export default function LoginModal(props: { onClose?: () => void, onLoginSuccess?: () => void, isOpen?: boolean, hasBackdrop?: boolean }) {
-    const [step, setStep] = useState<'phone' | 'otp'>('phone');
-    const [phoneNumber, setPhoneNumber] = useState('');
-    const [error, setError] = useState<string | null>(null);
-    const [success, setSuccess] = useState<string | null>(null);
-    const router = useRouter();
-    const { sendOtp, verifyOtpAndLogin, isLoading: authLoading, isAuthenticated } = useAuth();
+  const phoneSchema = useMemo(
+    () =>
+      z.object({
+        phoneNumber: z
+          .string()
+          .min(11, { message: t('phone.minError') })
+          .regex(/^09\d{9}$/, { message: t('phone.formatError') }),
+      }),
+    [t],
+  );
+  const otpSchema = useMemo(
+    () =>
+      z.object({
+        otp: z
+          .string()
+          .min(4, { message: t('otp.minError') })
+          .regex(/^\d+$/, { message: t('otp.formatError') }),
+      }),
+    [t],
+  );
 
-    const {
-        register: registerPhone,
-        handleSubmit: handlePhoneSubmit,
-        formState: { errors: phoneErrors },
-    } = useForm<PhoneFormData>({
-        resolver: zodResolver(phoneFormSchema),
-    });
+  const {
+    register: registerPhone,
+    handleSubmit: handlePhoneSubmit,
+    formState: { errors: phoneErrors },
+  } = useForm<PhoneFormData>({ resolver: zodResolver(phoneSchema) });
+  const {
+    register: registerOtp,
+    handleSubmit: handleOtpSubmit,
+    formState: { errors: otpErrors },
+    reset: resetOtp,
+  } = useForm<OtpFormData>({ resolver: zodResolver(otpSchema) });
 
-    // Form handling for OTP
-    const {
-        register: registerOtp,
-        handleSubmit: handleOtpSubmit,
-        formState: { errors: otpErrors },
-    } = useForm<OtpFormData>({
-        resolver: zodResolver(otpFormSchema),
-    });
+  useEffect(() => {
+    if (!isAuthenticated) return;
 
-    // Handle successful verification
-    useEffect(() => {
-        if (isAuthenticated) {
-            if (props.onLoginSuccess) {
-                props.onLoginSuccess();
-            } else {
-                // Check URL for redirect parameter
-                const urlParams = new URLSearchParams(window.location.search);
-                const redirectPath = urlParams.get('redirect');
+    const redirectPath = new URLSearchParams(window.location.search).get('redirect');
+    const safeRedirect =
+      redirectPath?.startsWith('/') && !redirectPath.startsWith('//')
+        ? redirectPath
+        : '/dashboard';
+    router.push(safeRedirect);
+  }, [isAuthenticated, router]);
 
-                if (redirectPath) {
-                    // Decode and redirect to the saved route with all query params
-                    router.push(decodeURIComponent(redirectPath));
-                } else {
-                    router.push('/dashboard');
-                }
-            }
-        }
-    }, [isAuthenticated, props, router]);
+  const onPhoneSubmit = async (data: PhoneFormData) => {
+    const normalizedPhone = normalizeDigits(data.phoneNumber);
+    setPendingAction('send');
+    setRequestError(null);
+    setNotice(null);
 
-    // Handle phone form submission
-    const onPhoneSubmit = async (data: PhoneFormData) => {
-        setError(null);
-        setPhoneNumber(data.phoneNumber);
+    try {
+      await sendOtp(normalizedPhone);
+      setPhoneNumber(normalizedPhone);
+      setStep('otp');
+    } catch {
+      setRequestError(t('phone.requestError'));
+    } finally {
+      setPendingAction(null);
+    }
+  };
 
-        try {
-            const result = await sendOtp(data.phoneNumber);
-            setSuccess(result?.message || 'کد تایید با موفقیت ارسال شد');
-            setStep('otp');
-        } catch (error) {
-            console.error(error);
-            // Error is handled by the useEffect above
-        }
-    };
+  const onOtpSubmit = async (data: OtpFormData) => {
+    setPendingAction('verify');
+    setRequestError(null);
+    setNotice(null);
 
-    // Handle OTP form submission
-    const onOtpSubmit = async (data: OtpFormData) => {
-        setError(null);
+    try {
+      await verifyOtpAndLogin(phoneNumber, normalizeDigits(data.otp));
+    } catch {
+      setRequestError(t('otp.verifyError'));
+    } finally {
+      setPendingAction(null);
+    }
+  };
 
-        try {
-            await verifyOtpAndLogin(
-                phoneNumber,
-                data.otp,
-            );
-            // Result handling is done in the useEffect above
-        } catch {
-            // Error is handled by the useEffect above
-        }
-    };
+  const handleBackToPhone = () => {
+    setStep('phone');
+    setNotice(null);
+    setRequestError(null);
+    resetOtp();
+  };
 
-    const handleBackToPhone = () => {
-        setStep('phone');
-        setSuccess(null);
-        setError(null);
-    };
+  const handleResendOtp = async () => {
+    setPendingAction('resend');
+    setRequestError(null);
+    setNotice(null);
 
-    const handleResendOtp = async () => {
-        setError(null);
-        try {
-            const result = await sendOtp(phoneNumber);
-            setSuccess(result?.message || 'کد تایید مجدداً ارسال شد');
-        } catch {
-            // Error is handled by the useEffect above
-        }
-    };
+    try {
+      await sendOtp(phoneNumber);
+      setNotice(t('otp.resent'));
+    } catch {
+      setRequestError(t('otp.resendError'));
+    } finally {
+      setPendingAction(null);
+    }
+  };
 
-    return (
-        <>
-            <Modal
-                isOpen={props.isOpen ?? true}
-                hasBackdrop={props.hasBackdrop ?? false}
-                className='px-4 py-6 lg:px-6 bg-white lg:rounded-2xl flex flex-col gap-8 lg:min-w-[768px]'
-                onClose={() => { }}
-            >
-                <div className='flex justify-between items-center'>
-                    <div className='font-bold text-lg lg:text-xl text-slate-700'>
-                        ورود به حساب کاربری
-                    </div>
-                    <Button onClick={() => {
-                        if (props.onClose) {
-                            props.onClose();
-                        } else {
-                            router.push('/');
-                        }
-                    }} variant='outline' className='!px-2'>
-                        <IconX className='size-5' />
-                    </Button>
+  // The auth context also loads the existing profile on mount. That background
+  // check must not block a guest from requesting their first OTP.
+  const isBusy = pendingAction !== null;
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-lift">
+      <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(300px,0.9fr)]">
+        <div className="flex min-h-[34rem] flex-col justify-center px-5 py-8 sm:px-8 md:px-10 lg:px-12">
+          <div className="max-w-md">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-primary-700">
+              <IconShieldCheck className="size-4" stroke={1.8} />
+              {t('eyebrow')}
+            </div>
+
+            <h1 className="mt-3 text-2xl font-black tracking-[-0.025em] text-brand-ink sm:text-[2rem]">
+              {step === 'phone' ? t('title', { brand: brand.name }) : t('otp.title')}
+            </h1>
+            <p className="mt-3 text-[13px] leading-7 text-slate-500 sm:text-sm">
+              {step === 'phone'
+                ? t('intro')
+                : t.rich('otp.description', {
+                    phoneNumber,
+                    phone: (chunks) => (
+                      <bdi dir="ltr" className="font-medium text-slate-600">
+                        {chunks}
+                      </bdi>
+                    ),
+                  })}
+            </p>
+
+            {requestError && (
+              <div
+                className="mt-5 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-[12px] leading-5 text-rose-700"
+                role="alert"
+              >
+                <IconAlertCircle className="mt-0.5 size-4 shrink-0" />
+                <span>{requestError}</span>
+              </div>
+            )}
+            {notice && (
+              <div
+                className="mt-5 flex items-start gap-2 rounded-xl border border-primary-200 bg-primary-50 px-3.5 py-3 text-[12px] leading-5 text-primary-800"
+                role="status"
+              >
+                <IconCheck className="mt-0.5 size-4 shrink-0" />
+                <span>{notice}</span>
+              </div>
+            )}
+
+            {step === 'phone' ? (
+              <form
+                key="phone-step"
+                className="mt-6"
+                onSubmit={handlePhoneSubmit(onPhoneSubmit)}
+                noValidate
+              >
+                <Input
+                  packageId="login-phone"
+                  label={t('phone.label')}
+                  placeholder={t('phone.placeholder')}
+                  className="text-start tabular-nums"
+                  dir="ltr"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  aria-describedby="login-phone-hint"
+                  {...registerPhone('phoneNumber', { setValueAs: normalizeDigits })}
+                  error={phoneErrors.phoneNumber?.message}
+                  disabled={isBusy}
+                />
+                <p id="login-phone-hint" className="mt-2 text-[11px] text-slate-400">
+                  {t('phone.hint')}
+                </p>
+                <Button
+                  variant="primary"
+                  type="submit"
+                  size="lg"
+                  className="mt-5 w-full"
+                  disabled={isBusy}
+                >
+                  {pendingAction === 'send' ? t('phone.submitting') : t('phone.submit')}
+                </Button>
+              </form>
+            ) : (
+              <form
+                key="otp-step"
+                className="mt-6"
+                onSubmit={handleOtpSubmit(onOtpSubmit)}
+                noValidate
+              >
+                <Input
+                  packageId="login-otp"
+                  label={t('otp.label')}
+                  placeholder={t('otp.placeholder')}
+                  className="text-start tabular-nums tracking-[0.2em]"
+                  dir="ltr"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  autoFocus
+                  {...registerOtp('otp', { setValueAs: normalizeDigits })}
+                  error={otpErrors.otp?.message}
+                  disabled={isBusy}
+                />
+                <Button
+                  variant="primary"
+                  type="submit"
+                  size="lg"
+                  className="mt-5 w-full"
+                  disabled={isBusy}
+                >
+                  {pendingAction === 'verify' ? t('otp.submitting') : t('otp.submit')}
+                </Button>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    className="rounded-md px-1 py-1 text-[12px] font-semibold text-slate-600 transition-colors hover:text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                    onClick={handleBackToPhone}
+                    disabled={isBusy}
+                  >
+                    {t('otp.changePhone')}
+                  </button>
+                  <button
+                    type="button"
+                    className="rounded-md px-1 py-1 text-[12px] font-semibold text-primary-700 transition-colors hover:text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    onClick={handleResendOtp}
+                    disabled={isBusy}
+                  >
+                    {pendingAction === 'resend' ? t('otp.resending') : t('otp.resend')}
+                  </button>
                 </div>
+              </form>
+            )}
 
-                <div className='grid grid-cols-1 lg:grid-cols-2 gap-8'>
-                    {step === 'phone' ? (
-                        <div className='lg:p-6 rounded-2xl lg:bg-white space-y-4'>
-                            <div className='font-semibold text-lg text-slate-700'>شماره موبایل خود را وارد کنید</div>
-                            <div className='text-sm text-slate-500'>
-                                برای ورود به پنل {brand.name}، لطفاً شمارهٔ موبایل خود را وارد کنید. کد تأیید به این شماره پیامک خواهد شد.
-                            </div>
-                            <br />
-                            {error && (
-                                <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-                                    {error}
-                                </div>
-                            )}
-                            <Input
-                                placeholder='شماره موبایل'
-                                className='text-left'
-                                dir='ltr'
-                                {...registerPhone('phoneNumber')}
-                                error={phoneErrors.phoneNumber?.message}
-                                disabled={authLoading}
-                            />
-                            <div className='flex items-center gap-2.5'>
-                                <Button
-                                    variant='secondary'
-                                    onClick={() => {
-                                        if (props.onClose) {
-                                            props.onClose();
-                                        } else {
-                                            router.push('/')
-                                        }
-                                    }}
-                                >
-                                    بازگشت
-                                </Button>
-                                <Button
-                                    variant='primary'
-                                    type='button'
-                                    className='grow'
-                                    onClick={handlePhoneSubmit(onPhoneSubmit)}
-                                    disabled={authLoading}
-                                >
-                                    {authLoading ? 'در حال بررسی...' : 'ارسال کد تایید'}
-                                </Button>
-                            </div>
-                            <br />
-                            <div className='text-xs text-blue-600 flex justify-between'>
-                                <div className='opacity-20'>نیاز به راهنمایی دارید؟</div>
+            <div className="mt-7 flex items-start gap-2 border-t border-line pt-5 text-[11px] leading-5 text-slate-500">
+              <IconLock className="mt-0.5 size-3.5 shrink-0 text-primary-700" stroke={1.8} />
+              <p>
+                {t('termsPrefix')}
+                <Link
+                  href="/terms"
+                  className="font-semibold text-slate-700 underline decoration-line underline-offset-4 transition-colors hover:text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                >
+                  {t('termsLink')}
+                </Link>
+                {t('termsSuffix')}
+              </p>
+            </div>
+          </div>
+        </div>
 
-                                {/* Real document at /terms (E7-5), not a modal. */}
-                                <Link
-                                    href="/terms"
-                                    target="_blank"
-                                    className="cursor-pointer hover:underline"
-                                >
-                                    شرایط و قوانین استفاده
-                                </Link>
-                            </div>
-                        </div>
-                    ) : (
-                        <div className='lg:p-6 rounded-2xl lg:bg-white space-y-4'>
-                            <div className='font-semibold text-lg text-slate-700'>کد تأیید را وارد کنید</div>
-                            <div className='text-sm text-slate-500'>
-                                کد پیامک‌شده به شمارۀ «{phoneNumber}» را وارد کنید.
-                            </div>
-                            <br />
-                            {error && (
-                                <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-                                    {error}
-                                </div>
-                            )}
-                            {success && (
-                                <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
-                                    {success}
-                                </div>
-                            )}
-                            <Input
-                                placeholder='کد تایید 4 رقمی'
-                                className='text-left'
-                                dir='ltr'
-                                {...registerOtp('otp')}
-                                error={otpErrors.otp?.message}
-                                disabled={authLoading}
-                            />
-                            <div className='flex items-center gap-2.5'>
-                                <Button
-                                    variant='ghost'
-                                    onClick={handleBackToPhone}
-                                    disabled={authLoading}
-                                >
-                                    بازگشت
-                                </Button>
-                                <Button
-                                    variant='secondary'
-                                    className='grow'
-                                    onClick={handleOtpSubmit(onOtpSubmit)}
-                                    disabled={authLoading}
-                                >
-                                    {authLoading ? 'در حال بررسی...' : 'ورود'}
-                                </Button>
-                            </div>
-                            <br />
-                            <div className='text-xs text-blue-600 flex justify-between'>
-                                <div onClick={handleBackToPhone} className="cursor-pointer">ویرایش شماره</div>
-                                <div
-                                    onClick={handleResendOtp}
-                                    className={`cursor-pointer ${authLoading ? 'opacity-50' : ''}`}
-                                    style={{ pointerEvents: authLoading ? 'none' : 'auto' }}
-                                >
-                                    ارسال مجدد
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                    <div className='lg:flex items-center hidden'>
-                        <img src="/images/Login.png" className='w-full h-auto max-h-72 object-contain' alt="Login" />
-                    </div>
-                </div>
-            </Modal>
-        </>
-    );
+        <figure className="relative hidden min-h-[34rem] border-s border-line md:block">
+          <Image
+            src="/images/login-mountains.webp"
+            alt={t('imageAlt')}
+            fill
+            priority
+            sizes="(min-width: 1024px) 420px, 38vw"
+            className="object-cover"
+          />
+        </figure>
+      </div>
+    </div>
+  );
 }
