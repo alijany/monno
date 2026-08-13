@@ -57,6 +57,54 @@ build/runtime configuration or when explicitly requested.
 Do not run broad formatting or auto-fix commands across untouched files. Note
 that both app lint scripts can modify files; inspect the resulting diff.
 
+## Devcontainer runtime validation
+
+Run the applications in separate terminals from the repository root:
+
+```bash
+pnpm dev:back    # NestJS on :4000
+pnpm dev:front   # Next.js on :8000
+```
+
+The devcontainer forwards nginx on port 80 as the canonical browser entrypoint:
+
+- `http://127.0.0.1/` → frontend
+- `http://127.0.0.1/api/v1/` → backend
+- `http://127.0.0.1/rustfs/` → object storage
+
+Use direct ports to isolate an app and nginx URLs to validate the real routing.
+For a normal smoke check, request both the changed page and one relevant API
+endpoint; do not treat a successful frontend HTML response as proof that its
+data requests work.
+
+For rendered-page validation, use the Camofox sidecar already included in the
+devcontainer instead of installing a Playwright browser. Its REST API is at
+`http://camofox:9377`. Because the `app` container shares the database network
+namespace, a page opened *from Camofox* must use `http://db/` (for example,
+`http://db/en`), not `localhost`. A minimal validation flow is:
+
+1. `GET /health` on Camofox.
+2. `POST /tabs` with a unique `userId`, matching `sessionKey`, and the page URL.
+3. Use the returned `tabId` with
+   `GET /tabs/:id/snapshot?userId=...` and
+   `GET /tabs/:id/screenshot?userId=...`.
+4. Inspect the accessibility snapshot and PNG, then
+   `DELETE /tabs/:id?userId=...`.
+
+An HTTP 200 from `/health` proves only that the sidecar server is responding.
+Confirm `browserConnected: true` or successfully create a tab before claiming
+browser validation. See
+`docs/crawler/developer/browser-gateway-camofox.md` for the complete REST map.
+
+Dev Containers assigns the Compose project name dynamically; in this workspace
+it is commonly `web-boilerplate_devcontainer`. If plain `docker compose ... ps`
+shows no services, inspect `docker ps` for the actual prefix and pass it with
+`docker compose -p <project> ...`. Do not hardcode that project name in files.
+
+Some coding-agent command sandboxes use an isolated network namespace. If a
+localhost probe fails there, repeat the reachability check in the devcontainer's
+real network context before diagnosing nginx or changing bind addresses.
+
 ## Working agreements
 
 - Preserve unrelated working-tree changes. Never discard or overwrite work you

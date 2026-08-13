@@ -289,6 +289,26 @@ pnpm --filter pwa lint         # ESLint check
 pnpm --filter pwa type-check   # TypeScript check
 ```
 
+## Runtime and browser validation
+
+Follow the devcontainer workflow in the root `AGENTS.md`. For UI or journey
+changes, linting and HTTP status checks are necessary but not sufficient:
+
+1. Start `pnpm dev:back` when the page reads API data, then `pnpm dev:front`.
+2. Load the changed route through nginx on `http://127.0.0.1/` and verify its
+   relevant `/api/v1/` request independently.
+3. Open the route with Camofox using `http://db/` or `http://db/en`, inspect the
+   accessibility snapshot, and capture a screenshot for visual review.
+4. Exercise the changed interaction and important loading, empty, error, and
+   success states when they are part of the change.
+5. Check both `fa` (RTL) and `en` when layout or localized copy can differ, then
+   close the temporary Camofox tab.
+
+Use existing legitimate credentials for protected journeys; never add an auth
+bypass for validation. Do not install Playwright Chromium solely for manual UI
+inspection—the devcontainer Camofox sidecar is the default browser path. Use
+Playwright only when a task explicitly adds or runs Playwright tests.
+
 ## Troubleshooting
 
 - **Hydration errors**: ensure data passed from Server → Client Components is serializable

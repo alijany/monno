@@ -12,11 +12,16 @@ fingerprint on every browser context (`en-US`, `America/Los_Angeles`, San
 Francisco geolocation). On a non-US connection that contradicts the IP's real
 geolocation, and sites with bot detection block it on sight.
 
-`Dockerfile` builds on the stock image and patches two lines so **geoip is
-always on**. With geoip on and no proxy, Camoufox derives locale/timezone/
-geolocation from the host's own public IP, so the fingerprint matches the
-connection and the block goes away. See the comments in `Dockerfile` for the
-exact patch.
+`Dockerfile` builds on the stock image and patches the launch configuration so
+**geoip is always on**. With geoip on and no proxy, Camoufox derives
+locale/timezone/geolocation from the host's own public IP, so the fingerprint
+matches the connection and the block goes away.
+
+The image also excludes camoufox-js's optional default uBlock addon. If its
+runtime download fails, camoufox-js leaves an empty addon directory behind and
+then rejects every browser launch because `manifest.json` is missing. The
+browser remains fully usable without that optional addon. See the comments in
+`Dockerfile` for the exact patches.
 
 ## `main.py` (reference only)
 

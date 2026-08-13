@@ -39,8 +39,11 @@ CAMOFOX_API_KEY=...                      # required by some endpoints (cookies/s
 PROXY_HOST= PROXY_PORT= PROXY_USERNAME= PROXY_PASSWORD= PROXY_STRATEGY=backconnect
 ```
 
-A commented `camofox` service block is included in `docker-compose.yml` and
-`.devcontainer/docker-compose.yml` — uncomment to run it alongside the stack.
+The devcontainer runs the `camofox` service alongside the stack. Its REST API is
+available to the application container at `http://camofox:9377`. From a browser
+tab running inside Camofox, use `http://db/` to reach nginx/frontend because the
+`app` container shares the `db` service's network namespace; `localhost` inside
+that browser refers to the Camofox container itself.
 
 ### Custom image: GeoIP forced on
 
@@ -50,7 +53,8 @@ when a proxy is configured; with no proxy it hard-codes a US locale/timezone/geo
 every context, which is a glaring mismatch on a non-US IP and gets flagged by bot detection on
 sight. `comuafox/Dockerfile` patches the stock image so GeoIP is always on, deriving the
 fingerprint from the real exit IP instead. See `comuafox/README.md` for details and how to
-rebuild it.
+rebuild it. The patch also excludes camoufox-js's optional default uBlock addon because a
+failed runtime download leaves an empty directory that prevents later browser launches.
 
 ## The interface
 

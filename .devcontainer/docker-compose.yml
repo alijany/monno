@@ -69,7 +69,7 @@ services:
   # fingerprint matches the host's real exit IP instead of a hard-coded US
   # locale — see comuafox/README.md). Uncomment + set
   # CAMOFOX_BASE_URL=http://camofox:9377 to do real browser automation.
-  # See docs/developer/browser-gateway-camofox.md
+  # See docs/crawler/developer/browser-gateway-camofox.md
   camofox:
     build:
       context: ../comuafox
