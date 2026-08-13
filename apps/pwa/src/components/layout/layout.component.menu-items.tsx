@@ -9,17 +9,16 @@ interface MenuItemsProps {
 }
 
 /**
- * Public navigation — one entry per audience: the B2C listing, the B2B pitch,
- * and the shared FAQ (docs/engine/e7-public-site.md §1).
+ * Public navigation — the traveler task, its explanation, and the separate
+ * B2B pitch (docs/engine/e7-public-site.md §1).
  *
  * `label` is a message key rather than text: the route table is structure, the
  * wording is content, and they now live in different files.
  */
 const items = [
-  { href: '/', label: 'home' },
-  { href: '/tours', label: 'tours' },
+  { href: '/', label: 'searchTours' },
+  { href: '/about', label: 'about' },
   { href: '/for-agencies', label: 'forAgencies' },
-  { href: '/#faq', label: 'faq' },
 ] as const;
 
 const underline =

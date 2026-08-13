@@ -14,9 +14,10 @@ import React from 'react';
  */
 
 const siteLinks = [
-  { href: '/tours', label: 'activeTours' },
+  { href: '/', label: 'searchTours' },
+  { href: '/about', label: 'about' },
   { href: '/for-agencies', label: 'forAgencies' },
-  { href: '/#faq', label: 'faq' },
+  { href: '/about#faq', label: 'faq' },
   { href: '/login', label: 'login' },
 ] as const;
 
@@ -44,10 +45,10 @@ export const Footer: React.FC = () => {
             <span className="text-lg font-bold text-slate-800">
               {brand.name}
             </span>
-            <span className="text-[11px] text-slate-400">{brand.tagline}</span>
+            <span className="text-[11px] text-slate-400">{t('tagline')}</span>
           </div>
           <p className="max-w-md text-[12px] leading-relaxed text-slate-500">
-            {brand.description}
+            {t('brandDescription')}
           </p>
           <a
             href={`mailto:${brand.contact.email}`}
@@ -96,7 +97,7 @@ export const Footer: React.FC = () => {
       </div>
 
       <div className="border-t border-slate-100 px-4 py-6 text-center text-[11px] text-slate-400">
-        {brand.copyright}
+        {t('copyright')}
       </div>
     </footer>
   );

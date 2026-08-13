@@ -31,7 +31,8 @@ The fastest path to revenue *and* to unblocking all inbound work is the same art
      publish → permalink), shaped as the review screencast. Open: one real deployed
      publish, which is an operational proof rather than a build item.
    - ✅ **E7 public pages** on veravoy.com: privacy policy, data-deletion
-     instructions/callback, terms, B2C tour landing, and B2B agency landing.
+     instructions/callback, terms, B2C tour directory and about page, and B2B agency
+     landing.
    - 🔨 **UX and fa/en localization pass** before submission; this improves the built
      surfaces without expanding the feature scope (`engine/localization.md`).
 3. **Stage-1 App Review** (content-publish + basic scopes) → **app published** →
@@ -108,15 +109,17 @@ Implementation detail and deferrals belong in `engine/e4-agency-shell.md` §2.7.
 
 Architecture and decisions of record: `docs/engine/e7-public-site.md`.
 
-veravoy.com has two separate faces: `/` is the B2C read-only tour listing and
-`/for-agencies` is the B2B pitch plus panel login. Missing tour facts stay explicit; no
-search, comparison, or ranking expands this into the parked E8 index. Public display also
-requires an active agency and the recorded website/channel consent contract.
+veravoy.com has two separate faces: `/` is the B2C searchable, read-only tour directory
+and `/for-agencies` is the B2B pitch plus panel login. `/about` explains the directory to
+travelers without delaying search. Destination/departure filtering is in scope; missing
+tour facts stay explicit, while comparison and ranking remain in the parked E8 index.
+Public display also requires an active agency and the recorded website/channel consent
+contract.
 
 | # | Requirement | Priority |
 |---|---|---|
 | E7-5 | ✅ Privacy policy, data-deletion instructions/callback, and terms; legal review/contact replacement remain operational | P0 |
-| E7-1 | ✅ B2C landing and read-only public tour listing/detail from the public read API | P0 |
+| E7-1 | ✅ Searchable B2C directory at `/`, traveler `/about`, and read-only tour detail from the public API | P0 |
 | E7-2 | ✅ Agency landing `/for-agencies` → panel login | P0 |
 | E7-3/4 | Site-order landing, index placeholder shell | 🅿 — E7-1's listing supersedes the placeholder-shell idea |
 

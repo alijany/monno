@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Veravoy | Live tours with current prices and availability",
-    "description": "Travel agency tours with prices and availability kept current by the agencies themselves. No middleman, no commission. Instagram tooling for agencies."
+    "title": "Veravoy | Search tours from travel agencies",
+    "description": "Search tours from participating travel agencies by destination and departure window, review the listed details, and contact the agency directly."
   },
   "common": {
     "unknownError": "Something went wrong",
@@ -10,6 +10,53 @@
     "openMenu": "Open menu"
   },
   "tours": {
+    "browse": {
+      "eyebrow": "Tour search",
+      "heading": "Find a tour",
+      "headingAccent": "that fits",
+      "body": "Choose a destination and departure window, review the tour details, and contact the organizing agency directly.",
+      "destinationPlaceholder": "Search a destination — for example, Istanbul",
+      "destinationAria": "Search destinations",
+      "clearDestination": "Clear destination",
+      "departureAria": "Departure time",
+      "departure": {
+        "any": "Any time",
+        "month": "Next month",
+        "quarter": "Next three months"
+      },
+      "resultCount": "{count, plural, one {# tour listed} other {# tours listed}}",
+      "noResults": "No tours match these filters",
+      "errorTitle": "Tours could not be loaded",
+      "errorMessage": "We couldn't connect to the server. Try again.",
+      "emptyMessage": "No tours match these filters. Try another destination or departure window.",
+      "paginationAria": "Tour result pages",
+      "pageAria": "Page {page, number}"
+    },
+    "card": {
+      "tour": "Tour",
+      "imageAlt": "Tour in {destination}",
+      "flightFrom": "Flight from {origin}",
+      "dateRange": "{departure} to {returning}",
+      "unknownDate": "Date unknown",
+      "nights": "{count, plural, one {# night} other {# nights}}",
+      "hotelOptions": "{count, plural, one {# hotel option} other {# hotel options}}",
+      "startsFrom": "Starting from",
+      "unknownPrice": "Price unknown",
+      "contactForPrice": "Contact the agency for the price",
+      "confirmed": "Confirmed {relative}",
+      "viewDetails": "View tour details",
+      "viewAndContact": "View and contact agency",
+      "capacity": {
+        "available": "Available",
+        "filled": "Sold out",
+        "unknown": "Availability unknown"
+      },
+      "priceBasis": {
+        "perPerson": "Per person",
+        "perRoom": "Per room",
+        "total": "Total price"
+      }
+    },
     "detail": {
       "unavailableTitle": "This tour is no longer available",
       "unavailableDescription": "Its departure date may have passed, or the agency may have removed it. Explore other active tours.",
@@ -17,8 +64,7 @@
       "loadErrorTitle": "The tour could not be loaded",
       "loadErrorMessage": "We couldn't connect to the server. Please try again.",
       "breadcrumbAria": "Breadcrumb",
-      "home": "Home",
-      "tours": "Tours",
+      "browseTours": "Search tours",
       "tour": "Tour",
       "tourWithDestination": "{destination} tour",
       "confirmed": "Confirmed {relative}",
@@ -66,20 +112,235 @@
       }
     }
   },
+  "about": {
+    "meta": {
+      "title": "About Veravoy | A guide to searching tours",
+      "description": "Learn Veravoy's role in tour search, where listing information comes from, how direct agency contact works, and the directory's limits."
+    },
+    "hero": {
+      "eyebrow": "About Veravoy",
+      "heading": "Tour search without a sales intermediary",
+      "body": "Veravoy brings tours from participating agencies into one searchable directory so you can find and review offers more easily. Booking, payment, and tour delivery take place directly between you and the organizing agency.",
+      "cta": "Search tours"
+    },
+    "howItWorks": {
+      "heading": "How it works",
+      "body": "The path from search to contacting an agency is short and clear.",
+      "stepNumber": "Step {number, number}",
+      "steps": {
+        "search": {
+          "title": "Choose a destination and time",
+          "body": "Use the destination and departure window to narrow the listed tours."
+        },
+        "review": {
+          "title": "Review the listed details",
+          "body": "Check the price, dates, hotel, availability, and agency exactly as they appear in the tour data."
+        },
+        "contact": {
+          "title": "Contact the agency directly",
+          "body": "Use the agency's own contact channels to confirm final details and book."
+        }
+      }
+    },
+    "principles": {
+      "heading": "Why use Veravoy?",
+      "body": "Three rules define what we show and what remains the agency's responsibility.",
+      "items": {
+        "freshness": {
+          "title": "Confirmation appears only with a recorded time",
+          "body": "When an agency records an availability confirmation time, we show it on the tour. Without that data, we do not claim confirmation."
+        },
+        "unknowns": {
+          "title": "We do not guess missing information",
+          "body": "If a price, date, or availability is missing, we say so instead of inventing a number or status."
+        },
+        "direct": {
+          "title": "You book directly with the agency",
+          "body": "Veravoy does not charge travelers a fee or commission and is not a party to the tour purchase."
+        }
+      }
+    },
+    "directoryRole": {
+      "heading": "Veravoy is a tour directory only",
+      "body": "We do not sell tours or take part in booking or payment. Each listing is provided by the organizing agency and can change; contact that agency directly to confirm the details or make a booking."
+    },
+    "faq": {
+      "heading": "Frequently asked questions",
+      "body": "Common questions about searching tours and contacting agencies.",
+      "items": {
+        "reservation": {
+          "question": "Do I book through Veravoy?",
+          "answer": "No. Veravoy shows tour listings and contact options. Booking and any payment take place directly with the organizing agency."
+        },
+        "cost": {
+          "question": "Does Veravoy cost travelers anything?",
+          "answer": "No. Searching and viewing tour information is free for travelers, and Veravoy does not charge you a commission."
+        },
+        "freshness": {
+          "question": "How do I know whether a tour's information is current?",
+          "answer": "When an agency records an availability confirmation time, we show it on the tour. Information can still change, so confirm the price, availability, and terms directly with the agency before paying."
+        },
+        "unknownPrice": {
+          "question": "Why is the price unknown for some tours?",
+          "answer": "No price was provided in that tour's data. Instead of guessing, we label it as unknown; contact the agency for an exact price."
+        }
+      }
+    }
+  },
+  "agencyLanding": {
+    "meta": {
+      "title": "Tour management and publishing tools for agencies | Veravoy",
+      "description": "Manage agency tours, list them in Veravoy's public directory, schedule Instagram posts, and understand the planned path for messaging assistance."
+    },
+    "hero": {
+      "eyebrow": "For travel agencies",
+      "heading": "Manage your tours and publishing calendar in one place",
+      "body": "Add tours manually or let us import them from your website with your consent, schedule Instagram posts, and list tours in Veravoy's public directory. Suggested replies will follow after Meta messaging approval.",
+      "primaryCta": "Request a demo",
+      "secondaryCta": "Open agency panel",
+      "badges": {
+        "officialApi": "Official Meta API connection",
+        "noPassword": "No Instagram password sharing",
+        "neutralListing": "Free directory with no paid ranking"
+      }
+    },
+    "problem": {
+      "heading": "Scattered tour information creates repeated work",
+      "body": "The same tour details are repeated across a website, an internal panel, and Instagram content. Price or availability changes must be tracked in several places, while incoming questions need separate attention.",
+      "items": {
+        "publishing": {
+          "title": "Publishing takes time",
+          "body": "Preparing the image, caption, and publishing time for every post takes time from the agency team."
+        },
+        "tourData": {
+          "title": "Tour details are repeated",
+          "body": "Prices, dates, hotels, and availability need to stay aligned across the website and content channels."
+        },
+        "messages": {
+          "title": "Incoming questions need follow-up",
+          "body": "Repeated questions about price and availability still need an accurate answer based on that specific tour."
+        }
+      }
+    },
+    "features": {
+      "heading": "What can you use today?",
+      "body": "Available capabilities are separated from the next stage so you can see what is ready now.",
+      "items": {
+        "planner": {
+          "status": "Available",
+          "title": "Instagram publishing calendar",
+          "body": "Prepare a single-image post with a caption and publish it immediately or schedule it for the connected agency account.",
+          "points": {
+            "first": "Immediate or scheduled publishing",
+            "second": "Posts organized on a publishing calendar",
+            "third": "Publishing result and permalink recorded"
+          }
+        },
+        "listing": {
+          "status": "Available",
+          "title": "Tour management and listings",
+          "body": "Add tours manually or let us import them from your website with consent. Tours from active agencies appear in the public directory.",
+          "points": {
+            "first": "Edit tour details, hotels, and images",
+            "second": "Update tour and hotel-option availability",
+            "third": "Direct traveler contact with no sales commission"
+          }
+        },
+        "agent": {
+          "status": "After Meta approval",
+          "title": "Suggested replies for messages",
+          "body": "After Meta grants the messaging permissions, messages will appear in the panel and tour-grounded replies will be suggested for operator review.",
+          "points": {
+            "first": "Suggested replies, not automatic sending",
+            "second": "No guessing missing prices or availability",
+            "third": "Sensitive topics handed to an operator"
+          }
+        }
+      }
+    },
+    "steps": {
+      "heading": "How do you get started?",
+      "number": "{number, number}",
+      "items": {
+        "account": {
+          "title": "Create the agency account",
+          "body": "Add the agency profile so the panel and public tour listings can be activated after review."
+        },
+        "connect": {
+          "title": "Add tours and connect Instagram",
+          "body": "Enter tours manually or import them from the website, then connect a professional Instagram account through Meta's official flow."
+        },
+        "publish": {
+          "title": "Schedule the first post",
+          "body": "Choose an image, caption, and publishing time, then see the result in the same panel after publishing."
+        }
+      }
+    },
+    "safety": {
+      "heading": "You keep control of your Instagram account",
+      "body": "Veravoy uses Meta's official connection. We never receive your Instagram password, and you can revoke the granted access from your Meta settings.",
+      "points": {
+        "officialApi": "Connection and publishing use Meta's official API",
+        "noPassword": "Your account password is never collected or stored",
+        "accountBinding": "Each post stays bound to the account selected when it was scheduled",
+        "visibleResult": "A traceable publishing result or error appears in the panel"
+      }
+    },
+    "faq": {
+      "heading": "Agency questions",
+      "body": "Clear answers about current capabilities, Instagram connection, and tour listings.",
+      "items": {
+        "password": {
+          "question": "Do I need to share my Instagram password?",
+          "answer": "No. Connection happens on Meta's official page, and Veravoy never receives or sees your password. You can also revoke the granted access from your Meta settings."
+        },
+        "accountSafety": {
+          "question": "Is connecting my account risk-free?",
+          "answer": "Veravoy uses Meta's official API and does not use unofficial bots or login methods. Meta still makes the final decision about account restrictions, so no third-party tool can promise zero risk."
+        },
+        "availableNow": {
+          "question": "Which capabilities are available now?",
+          "answer": "Agency signup, official Instagram connection, tour management, public listings for active agencies, and immediate or scheduled single-image publishing are available now."
+        },
+        "messageAssistant": {
+          "question": "Are suggested DM and comment replies active?",
+          "answer": "Not yet. The inbox and suggested replies depend on Meta messaging permissions and the next product stage. In that stage, an operator will still review each reply before it is sent."
+        },
+        "listingCost": {
+          "question": "Does it cost anything to list tours?",
+          "answer": "No. Public directory placement is free and cannot be bought. Veravoy earns from agency services, not sales commissions or paid ranking."
+        },
+        "workflow": {
+          "question": "Do I need to change how I add tours?",
+          "answer": "No. You can add tours manually in the panel or separately consent to importing them from the agency's existing website. Availability can always be updated from the panel."
+        }
+      }
+    },
+    "cta": {
+      "heading": "Review it with your own tours and account",
+      "body": "In a short session, we can walk through adding a tour, listing it publicly, and scheduling a post using your agency's data.",
+      "primaryCta": "Request a demo",
+      "secondaryCta": "Open agency panel",
+      "footnote": "We are currently working with a limited number of agencies to review the available capabilities with real data."
+    }
+  },
   "nav": {
-    "home": "Home",
-    "tours": "Tours",
+    "searchTours": "Search tours",
+    "about": "About",
     "forAgencies": "For agencies",
-    "faq": "FAQ",
     "agencyLogin": "Agency login",
     "dashboard": "Dashboard"
   },
   "footer": {
+    "tagline": "Search agency tours",
+    "brandDescription": "Veravoy lists tours from participating travel agencies in a searchable directory and gives travelers a direct path to the organizer.",
+    "copyright": "© Veravoy — All rights reserved.",
     "sitemapHeading": "Site map",
     "sitemapAria": "Site map",
     "legalHeading": "Legal",
     "legalAria": "Legal and privacy",
-    "activeTours": "Live tours",
+    "searchTours": "Search tours",
+    "about": "About",
     "forAgencies": "For agencies",
     "faq": "FAQ",
     "login": "Sign in",

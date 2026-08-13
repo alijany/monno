@@ -1,14 +1,17 @@
 'use client';
 
-import { FaqItem } from '@/config/brand.config';
 import { cn } from '@/libs/style/style.util.helpers';
 import { IconChevronDown } from '@tabler/icons-react';
 import { useState } from 'react';
 
+export interface FaqItem {
+  q: string;
+  a: string;
+}
+
 /**
- * Accordion FAQ shared by the two landing pages (`/` and `/for-agencies`).
- * Each page passes its own audience's questions — the copy differs, the
- * behaviour shouldn't.
+ * Shared FAQ accordion. Each page passes its own audience's questions — the
+ * copy differs, the behaviour should not.
  */
 export function FaqSection({
   heading,

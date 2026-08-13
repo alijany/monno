@@ -298,10 +298,10 @@ will not tell you whether a leak exists. Only a network trace will.
 The scaffold is complete and the shared chrome is migrated. The remaining work
 is content migration, listed here so it is not mistaken for missing plumbing:
 
-- `src/config/brand.config.ts` — ~17 KB of Persian marketing copy for `/` and
-  `/for-agencies`. Split it: identity (name, contact, emails) stays, since it is
-  language-independent; the copy moves to a `landing` / `agencyLanding`
-  namespace in the catalogs. This one needs a real translator, not a developer.
+- Public marketing copy is migrated: `/`, `/about`, and `/for-agencies` use the fa/en
+  catalogs, while `src/config/brand.config.ts` retains only language-independent identity
+  and contact values. English marketing copy still needs native-language review before
+  launch.
 - the legal pages have English content (see "Legal pages" above), but it is
   AI-translated and **not legally reviewed** — get it in front of counsel
   before the `/en` site goes live, not just before launch generally.

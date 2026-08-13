@@ -36,7 +36,7 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
               <IconMenu className="size-4" />
             </Button>
             <Link href='/' className="flex items-center gap-2">
-              <img src="/images/logo.svg" alt="Logo" className="h-6 lg:h-8" />
+              <img src="/images/logo.svg" alt={brand.name} className="h-6 lg:h-8" />
               <h1 className="text-base lg:text-lg font-bold text-slate-800">{brand.name}</h1>
             </Link>
           </div>
@@ -93,7 +93,7 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
             <DialogPanel className="fixed inset-y-0 end-0 w-[80%] max-w-sm bg-white shadow-xl p-6">
               <div className="flex justify-between items-center mb-8">
                 <div className="flex items-center gap-2">
-                  <img src="/images/logo.svg" alt="Logo" className="h-5" />
+                  <img src="/images/logo.svg" alt={brand.name} className="h-5" />
                   <h1 className="text-xl font-bold text-slate-900">{brand.name}</h1>
                 </div>
                 <Button
@@ -128,4 +128,3 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
     </>
   );
 }
-

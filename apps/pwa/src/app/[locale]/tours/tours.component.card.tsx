@@ -1,14 +1,8 @@
 'use client';
 
 import {
-  capacityLabels,
   capacityTones,
-  formatAmount,
-  formatNights,
-  formatPriceBasis,
-  formatRelativeTime,
   formatStars,
-  formatTourDateRange,
   formatTourPrice,
 } from '@/libs/format/format.tour';
 import { useCurrencyFormatter } from '@/libs/format/format.util';
@@ -19,8 +13,8 @@ import {
   IconCalendarEvent,
   IconMoon,
 } from '@tabler/icons-react';
-import { useFormatter, useLocale } from 'next-intl';
-import Link from 'next/link';
+import { Link } from '@/i18n/i18n.navigation';
+import { useFormatter, useLocale, useNow, useTranslations } from 'next-intl';
 import { TourImage } from './tours.component.image';
 import {
   PublicTour,
@@ -41,8 +35,10 @@ import {
  * proves the data is live without wasting the traveler's attention.
  */
 export function TourCard({ tour }: { tour: PublicTour }) {
+  const t = useTranslations('tours.card');
   const locale = useLocale();
   const format = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
   const currencyName = useCurrencyFormatter();
   const destination = tourDestinationLabel(tour, locale);
   const price = formatTourPrice(tour, {
@@ -50,14 +46,33 @@ export function TourCard({ tour }: { tour: PublicTour }) {
     currency: currencyName,
   });
   const isFilled = tour.capacityStatus === 'filled';
-  const dates = formatTourDateRange(
-    { iso: tour.departureDate, raw: tour.departureDateRaw },
-    { iso: tour.returnDate, raw: tour.returnDateRaw },
+  const departure = formatCardDate(
+    tour.departureDate,
+    tour.departureDateRaw,
+    format,
   );
-  const nights = formatNights(tour.nights);
-  const confirmedAt = formatRelativeTime(tour.capacityConfirmedAt);
+  const returning = formatCardDate(
+    tour.returnDate,
+    tour.returnDateRaw,
+    format,
+  );
+  const dates =
+    departure && returning
+      ? t('dateRange', { departure, returning })
+      : departure ?? returning;
+  const nights =
+    tour.nights == null ? undefined : t('nights', { count: tour.nights });
+  const confirmedAt = formatConfirmedAt(tour.capacityConfirmedAt, format, now);
   const optionCount = tour.variants.length;
   const stars = formatStars(tour.hotelStars);
+  const priceBasis =
+    tour.priceBasis === 'per_person'
+      ? t('priceBasis.perPerson')
+      : tour.priceBasis === 'per_room'
+        ? t('priceBasis.perRoom')
+        : tour.priceBasis === 'total'
+          ? t('priceBasis.total')
+          : undefined;
 
   return (
     <Link
@@ -78,6 +93,7 @@ export function TourCard({ tour }: { tour: PublicTour }) {
             src={tour.images?.[0]}
             destination={destination}
             toneKey={tourDestinationToneKey(tour)}
+            alt={t('imageAlt', { destination: destination ?? t('tour') })}
             className={cn(
               'transition-transform duration-700 group-hover:scale-105',
               isFilled && 'opacity-60 grayscale',
@@ -91,7 +107,7 @@ export function TourCard({ tour }: { tour: PublicTour }) {
               capacityTones[tour.capacityStatus],
             )}
           >
-            {capacityLabels[tour.capacityStatus]}
+            {t(`capacity.${tour.capacityStatus}`)}
           </span>
 
           {nights && (
@@ -103,11 +119,11 @@ export function TourCard({ tour }: { tour: PublicTour }) {
 
           <div className="absolute bottom-0 start-0 end-0 p-4">
             <h3 className="text-lg font-extrabold leading-tight text-white drop-shadow-sm">
-              {destination ?? tour.title ?? 'تور'}
+              {destination ?? tour.title ?? t('tour')}
             </h3>
             {tour.origin && (
               <p className="mt-0.5 text-[11px] text-white/75">
-                پرواز از {tour.origin}
+                {t('flightFrom', { origin: tour.origin })}
               </p>
             )}
           </div>
@@ -129,7 +145,7 @@ export function TourCard({ tour }: { tour: PublicTour }) {
                   <span className="text-slate-700">{dates}</span>
                 ) : (
                   // Explicit unknown — a date is never inferred.
-                  <span className="text-slate-400">تاریخ نامشخص</span>
+                  <span className="text-slate-400">{t('unknownDate')}</span>
                 )}
               </dd>
             </div>
@@ -148,7 +164,7 @@ export function TourCard({ tour }: { tour: PublicTour }) {
                       {stars && <span className="text-amber-500"> {stars}</span>}
                     </>
                   ) : (
-                    `${formatAmount(optionCount)} گزینه هتل`
+                    t('hotelOptions', { count: optionCount })
                   )}
                 </dd>
               </div>
@@ -162,7 +178,7 @@ export function TourCard({ tour }: { tour: PublicTour }) {
                 <>
                   {price.upperAmount && (
                     <span className="block text-[10px] text-slate-400">
-                      شروع از
+                      {t('startsFrom')}
                     </span>
                   )}
                   <span
@@ -178,9 +194,9 @@ export function TourCard({ tour }: { tour: PublicTour }) {
                       {price.currency}
                     </span>
                   </span>
-                  {formatPriceBasis(tour.priceBasis) && (
+                  {priceBasis && (
                     <span className="block text-[10px] text-slate-400">
-                      {formatPriceBasis(tour.priceBasis)}
+                      {priceBasis}
                     </span>
                   )}
                 </>
@@ -188,10 +204,10 @@ export function TourCard({ tour }: { tour: PublicTour }) {
                 // A missing price is stated, never filled in with a number.
                 <>
                   <span className="block text-[13px] font-semibold text-slate-500">
-                    قیمت نامشخص
+                    {t('unknownPrice')}
                   </span>
                   <span className="block text-[10px] text-slate-400">
-                    برای اطلاع از قیمت تماس بگیرید
+                    {t('contactForPrice')}
                   </span>
                 </>
               )}
@@ -204,7 +220,7 @@ export function TourCard({ tour }: { tour: PublicTour }) {
               {confirmedAt && (
                 <span className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-emerald-600">
                   <span className="size-1.5 rounded-full bg-emerald-500" />
-                  تایید {confirmedAt}
+                  {t('confirmed', { relative: confirmedAt })}
                 </span>
               )}
             </div>
@@ -220,7 +236,7 @@ export function TourCard({ tour }: { tour: PublicTour }) {
               : 'bg-slate-50 text-slate-500 group-hover:bg-primary group-hover:text-white',
           )}
         >
-          <span>{isFilled ? 'مشاهده جزئیات تور' : 'مشاهده و تماس با آژانس'}</span>
+          <span>{isFilled ? t('viewDetails') : t('viewAndContact')}</span>
           <IconArrowLeft
             size={15}
             stroke={2}
@@ -230,6 +246,26 @@ export function TourCard({ tour }: { tour: PublicTour }) {
       </article>
     </Link>
   );
+}
+
+function formatCardDate(
+  iso: string | undefined,
+  raw: string | undefined,
+  format: ReturnType<typeof useFormatter>,
+): string | undefined {
+  if (!iso) return raw || undefined;
+  return format.dateTime(new Date(iso), { day: 'numeric', month: 'long' });
+}
+
+function formatConfirmedAt(
+  iso: string | undefined,
+  format: ReturnType<typeof useFormatter>,
+  now: Date,
+): string | undefined {
+  if (!iso) return undefined;
+  const confirmedAt = new Date(iso);
+  if (confirmedAt.getTime() > now.getTime()) return undefined;
+  return format.relativeTime(confirmedAt, now);
 }
 
 /** Grid-shaped skeleton — keeps the page from jumping while SWR loads. */

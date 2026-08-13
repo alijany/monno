@@ -170,11 +170,7 @@ function Breadcrumb({ destination }: { destination?: string }) {
       className="mb-4 flex items-center gap-1 text-[11px] text-slate-400"
     >
       <Link href="/" className="transition hover:text-slate-600">
-        {t('home')}
-      </Link>
-      <IconChevronLeft size={13} className="ltr:rotate-180" />
-      <Link href="/tours" className="transition hover:text-slate-600">
-        {t('tours')}
+        {t('browseTours')}
       </Link>
       {destination && (
         <>
@@ -202,6 +198,7 @@ function Gallery({ tour }: { tour: PublicTour }) {
           src={images[active]}
           destination={destination}
           toneKey={tourDestinationToneKey(tour)}
+          alt={t('imageAria', { number: active + 1 })}
           className={cn(isFilled && 'opacity-70 grayscale')}
           iconClassName="size-16"
         />

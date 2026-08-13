@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '@/libs/style/style.util.helpers';
+import { useTranslations } from 'next-intl';
 import {
   DestinationQuery,
   DestinationSearch,
@@ -16,14 +17,7 @@ import {
 
 export type DepartureWindow = 'any' | 'month' | 'quarter';
 
-export const departureWindows: {
-  value: DepartureWindow;
-  label: string;
-}[] = [
-  { value: 'any', label: 'هر زمان' },
-  { value: 'month', label: 'یک ماه آینده' },
-  { value: 'quarter', label: 'سه ماه آینده' },
-];
+export const departureWindows: DepartureWindow[] = ['any', 'month', 'quarter'];
 
 /**
  * Only an upper bound is applied: the endpoint already hides departed tours,
@@ -52,8 +46,10 @@ export function TourFilters({
   onWindowChange: (value: DepartureWindow) => void;
   resultCount?: number;
 }) {
+  const t = useTranslations('tours.browse');
+
   return (
-    <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-3 shadow-[0_10px_30px_-24px_rgba(15,23,42,0.5)] backdrop-blur-xl sm:p-4">
+    <div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         {/* One control for "where": type to search the source text, or pick a
             suggestion to match the resolved place. See DestinationSearch. */}
@@ -66,23 +62,23 @@ export function TourFilters({
 
         <div
           role="group"
-          aria-label="زمان حرکت"
+          aria-label={t('departureAria')}
           className="flex items-center gap-1 rounded-xl bg-slate-100/80 p-1"
         >
           {departureWindows.map((option) => (
             <button
-              key={option.value}
+              key={option}
               type="button"
-              onClick={() => onWindowChange(option.value)}
-              aria-pressed={window === option.value}
+              onClick={() => onWindowChange(option)}
+              aria-pressed={window === option}
               className={cn(
                 'flex-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-[12px] font-medium transition',
-                window === option.value
+                window === option
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-500 hover:text-slate-700',
               )}
             >
-              {option.label}
+              {t(`departure.${option}`)}
             </button>
           ))}
         </div>
@@ -91,8 +87,8 @@ export function TourFilters({
       {resultCount != null && (
         <p className="mt-3 border-t border-slate-100 pt-2.5 text-[11px] text-slate-400">
           {resultCount > 0
-            ? `${resultCount.toLocaleString('fa-IR')} تور فعال`
-            : 'توری با این فیلترها پیدا نشد'}
+            ? t('resultCount', { count: resultCount })
+            : t('noResults')}
         </p>
       )}
     </div>

@@ -29,7 +29,7 @@ export default function PublicTourDetailPage() {
           <p className="mt-2 text-[13px] leading-relaxed text-slate-500">
             {t('unavailableDescription')}
           </p>
-          <Link href="/tours" className="mt-6">
+          <Link href="/" className="mt-6">
             <Button variant="primary" size="lg" className="text-white">
               {t('viewActiveTours')}
             </Button>

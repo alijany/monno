@@ -49,8 +49,11 @@ publishing works while unpublished.
 - `apps/core-api/src/agency/` plus the dashboard agency domains — self-registration,
   profile, optional website channel with separate crawl consent, Instagram connection,
   admin review/activation, website crawl status, and own-tour management.
-- Public/compliance pages and the agency landing are complete. Legal copy and contact
-  addresses still require founder/counsel review; see `engine/e7-public-site.md`.
+- The public traveler entry is the searchable tour directory at `/`; `/about` holds its
+  trust model and FAQ, and `/for-agencies` remains the separate agency landing. These
+  public marketing surfaces are localized in fa/en, and the agency page distinguishes
+  built capabilities from messaging assistance gated on Meta approval. Legal copy and
+  contact addresses still require founder/counsel review; see `engine/e7-public-site.md`.
 
 The planner schedule lives in Postgres, not as delayed Bull jobs. The dispatcher atomically
 claims `scheduled → publishing` before enqueueing. Nothing past `media_publish` retries

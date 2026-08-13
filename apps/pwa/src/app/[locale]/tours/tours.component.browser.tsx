@@ -4,6 +4,7 @@ import { RootLayout } from '@/components/layout/layout.component.root';
 import { cn } from '@/libs/style/style.util.helpers';
 import { DataView } from '@/ui/molecules';
 import { IconMapSearch } from '@tabler/icons-react';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { TOURS_PAGE_SIZE, usePublicTours } from './tours.api';
@@ -16,14 +17,11 @@ import {
 } from './tours.component.filters';
 
 /**
- * The B2C face (E7-1): tours from onboarded agencies, browsable by anyone.
- *
- * This page is the argument the B2B pitch makes — an agency's tours, listed
- * and current, sending travelers to them. Which is why freshness and honest
- * unknowns are surfaced rather than smoothed over.
+ * Veravoy's traveler homepage: a searchable directory of agency tours.
+ * Search and browse are the entry experience rather than a second page behind
+ * marketing content. Booking remains a direct conversation with the agency.
  */
-export default function PublicToursPage() {
-  // `useSearchParams` needs a Suspense boundary above it in the App Router.
+export function ToursDirectoryPage() {
   return (
     <Suspense fallback={<ToursPageFallback />}>
       <ToursBrowser />
@@ -32,8 +30,8 @@ export default function PublicToursPage() {
 }
 
 function ToursBrowser() {
-  // The landing's hero search lands here as ?destination=… (free text) or
-  // ?destinationCityId=… once the hero has resolved the chip to a place.
+  const t = useTranslations('tours.browse');
+  const format = useFormatter();
   const searchParams = useSearchParams();
   const initialDestination = searchParams.get('destination') ?? '';
   const initialCityId = searchParams.get('destinationCityId');
@@ -46,23 +44,13 @@ function ToursBrowser() {
   const [window, setWindow] = useState<DepartureWindow>('any');
   const [page, setPage] = useState(0);
 
-  // Typing shouldn't fire a request per keystroke.
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedText(destination.text), 350);
     return () => clearTimeout(timer);
   }, [destination.text]);
 
-  // Any filter change invalidates the current page number.
-  useEffect(
-    () => setPage(0),
-    [debouncedText, destination.cityId, window],
-  );
-
   const filters = useMemo(
     () => ({
-      // A picked place wins: it matches on the resolved city, so it also finds
-      // tours whose agency spelled the destination differently. Plain text
-      // stays the fallback, which is what keeps unresolved tours findable.
       ...(destination.cityId
         ? { destinationCityId: destination.cityId }
         : { destination: debouncedText.trim() || undefined }),
@@ -74,42 +62,48 @@ function ToursBrowser() {
   );
 
   const { data, error, isLoading, refresh } = usePublicTours(filters);
-
   const pageCount = data ? Math.ceil(data.total / TOURS_PAGE_SIZE) : 0;
 
   return (
     <RootLayout>
-      <section className="relative overflow-hidden pb-16 pt-6 sm:pt-10">
+      <section className="relative overflow-hidden pb-16 pt-4 sm:pt-8">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(circle_at_75%_0%,rgba(1,107,255,0.10),transparent_60%),radial-gradient(circle_at_15%_10%,rgba(244,63,94,0.08),transparent_55%)]"
+          className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(circle_at_82%_0%,rgba(1,107,255,0.09),transparent_55%),radial-gradient(circle_at_12%_10%,rgba(244,63,94,0.06),transparent_50%)]"
         />
 
         <div className="container relative mx-auto max-w-6xl px-4 sm:px-6 md:px-8">
-          <header className="max-w-2xl py-8 sm:py-12">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/70 px-3 py-1 text-[11px] text-slate-500 backdrop-blur">
-              <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
-              اطلاعات مستقیم از آژانس‌های همکار
-            </span>
-            <h1 className="mt-4 text-2xl font-black leading-snug text-slate-900 sm:text-4xl">
-              تورهای فعال، با قیمت و ظرفیت{' '}
-              <span className="bg-gradient-to-l from-primary to-indigo-500 bg-clip-text text-transparent">
-                به‌روز
+          <div className="overflow-visible rounded-3xl border border-slate-200/80 bg-white/90 shadow-[0_24px_70px_-45px_rgba(15,23,42,0.45)] backdrop-blur sm:rounded-[2rem]">
+            <header className="max-w-3xl px-5 pb-7 pt-8 sm:px-8 sm:pb-8 sm:pt-10">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/[0.08] px-3 py-1 text-[11px] font-medium text-primary ring-1 ring-primary/15">
+                <span className="size-1.5 rounded-full bg-primary" />
+                {t('eyebrow')}
               </span>
-            </h1>
-            <p className="mt-3 text-[13px] leading-relaxed text-slate-500 sm:text-base">
-              هر تور را آژانس برگزارکننده ثبت و تایید می‌کند. برای رزرو مستقیم با
-              خود آژانس تماس می‌گیرید — ما واسطه‌ی فروش نیستیم.
-            </p>
-          </header>
+              <h1 className="mt-4 text-3xl font-black leading-[1.25] text-slate-900 sm:text-4xl">
+                {t('heading')}{' '}
+                <span className="text-primary">{t('headingAccent')}</span>
+              </h1>
+              <p className="mt-3 max-w-2xl text-[13px] leading-7 text-slate-500 sm:text-[15px]">
+                {t('body')}
+              </p>
+            </header>
 
-          <TourFilters
-            destination={destination}
-            onDestinationChange={setDestination}
-            window={window}
-            onWindowChange={setWindow}
-            resultCount={data?.total}
-          />
+            <div className="border-t border-slate-100 bg-slate-50/70 p-3 sm:p-4">
+              <TourFilters
+                destination={destination}
+                onDestinationChange={(value) => {
+                  setDestination(value);
+                  setPage(0);
+                }}
+                window={window}
+                onWindowChange={(value) => {
+                  setWindow(value);
+                  setPage(0);
+                }}
+                resultCount={data?.total}
+              />
+            </div>
+          </div>
 
           <div className="mt-6">
             {isLoading ? (
@@ -125,9 +119,9 @@ function ToursBrowser() {
                 isLoading={false}
                 isEmpty={(value) => !value.items.length}
                 onRetry={refresh}
-                errorTitle="تورها بارگذاری نشد"
-                errorMessage="ارتباط با سرور برقرار نشد. لطفاً دوباره تلاش کنید."
-                emptyMessage="با این فیلترها توری پیدا نشد. مقصد دیگری را امتحان کنید."
+                errorTitle={t('errorTitle')}
+                errorMessage={t('errorMessage')}
+                emptyMessage={t('emptyMessage')}
                 emptyIcon={<IconMapSearch className="size-8 text-slate-300" />}
               >
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -141,7 +135,7 @@ function ToursBrowser() {
 
           {pageCount > 1 && (
             <nav
-              aria-label="صفحه‌بندی تورها"
+              aria-label={t('paginationAria')}
               className="mt-10 flex flex-wrap items-center justify-center gap-2"
             >
               {Array.from({ length: pageCount }).map((_, index) => (
@@ -153,6 +147,7 @@ function ToursBrowser() {
                     globalThis.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                   aria-current={page === index ? 'page' : undefined}
+                  aria-label={t('pageAria', { page: index + 1 })}
                   className={cn(
                     'size-9 rounded-xl text-[12px] font-medium transition',
                     page === index
@@ -160,7 +155,7 @@ function ToursBrowser() {
                       : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900',
                   )}
                 >
-                  {(index + 1).toLocaleString('fa-IR')}
+                  {format.number(index + 1, 'integer')}
                 </button>
               ))}
             </nav>
@@ -176,7 +171,7 @@ function ToursPageFallback() {
     <RootLayout>
       <div className="container mx-auto max-w-6xl px-4 py-24 sm:px-6 md:px-8">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 3 }).map((_, index) => (
+          {Array.from({ length: 6 }).map((_, index) => (
             <TourCardSkeleton key={index} />
           ))}
         </div>

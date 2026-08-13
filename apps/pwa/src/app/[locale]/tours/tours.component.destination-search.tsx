@@ -12,7 +12,7 @@ import {
   ComboboxOptions,
 } from '@headlessui/react';
 import { IconSearch, IconX } from '@tabler/icons-react';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 /**
@@ -43,13 +43,12 @@ export const EMPTY_DESTINATION: DestinationQuery = { text: '' };
 export function DestinationSearch({
   value,
   onChange,
-  placeholder = 'مقصد را جستجو کنید — مثلاً استانبول',
 }: {
   value: DestinationQuery;
   onChange: (value: DestinationQuery) => void;
-  placeholder?: string;
 }) {
   const locale = useLocale();
+  const t = useTranslations('tours.browse');
   const [suggestQuery, setSuggestQuery] = useState('');
 
   // Suggestions get their own debounce; the caller debounces the text filter.
@@ -93,8 +92,8 @@ export function DestinationSearch({
           // same text, and the two can disagree mid-edit.
           value={value.text}
           onChange={(event) => type(event.target.value)}
-          placeholder={placeholder}
-          aria-label="جستجوی مقصد"
+          placeholder={t('destinationPlaceholder')}
+          aria-label={t('destinationAria')}
           className={cn(
             'w-full rounded-xl border bg-white py-2.5 ps-9 pe-9 text-[13px] text-slate-800 outline-none transition placeholder:text-slate-400 focus:ring-1',
             value.cityId
@@ -109,7 +108,7 @@ export function DestinationSearch({
             <button
               type="button"
               onClick={() => onChange(EMPTY_DESTINATION)}
-              aria-label="پاک کردن جستجو"
+              aria-label={t('clearDestination')}
               className="flex size-6 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
             >
               <IconX size={14} />

@@ -1,39 +1,40 @@
 # E7 Public Site — Architecture & Decisions of Record
 
-Scope: backlog items E7-1 (public landing + B2C tour listing), E7-2 (agency section →
+Scope: backlog items E7-1 (B2C tour directory + traveler explanation), E7-2 (agency section →
 panel login), E7-5 (privacy / data-deletion / terms). Companion to `docs/product/mvp.md`
 §3 (E7 backlog) and `docs/README.md` (phase-0a ordering). Status lives in
 `docs/e2-state.md` — E7 is thread 1 of the minimum reviewable product.
 
-## 1. Product shape: one site, two faces — **on two separate landing pages**
+## 1. Product shape: one site, two faces — **on separate entry surfaces**
 
 veravoy.com serves three audiences. **Founder decision 2026-08-04: the two faces get
 their own pages, not two halves of one page.** A traveler doesn't care about post
 scheduling and an agency evaluating the suite shouldn't scroll past tour cards to reach
-the pitch — one page doing both weakened each. `/` links across to `/for-agencies` once,
-and that is the only B2B element on the traveler page.
+the pitch — one page doing both weakened each. Shared navigation lets either audience
+reach its own surface without mixing the two pitches in page content.
 
-- **B2C face (`/`) — traveler landing + read-only tour listing.** Live tours from the
-  tour engine, each attributed to its agency, CTA into that agency's own contact
-  channels. Turns the public face from a brochure into a working product, and
-  demonstrates on the public side exactly what the B2B side sells ("your tours, listed
-  and current, sending demand to you").
-- **B2B face (`/for-agencies`) — the agency pitch.** Opens on the pain (unanswered
-  DMs/comments — the recurring signal in `docs/product/overview.md` §2), then the three
-  features, how onboarding works, why the agency's Instagram account is safe, agency
-  FAQ, demo-request CTA and panel login.
+- **B2C face (`/`) — searchable, read-only tour directory.** Search and live results are
+  the homepage rather than a marketing preface. Each tour is attributed to its agency
+  and leads into that agency's own contact channels. `/about` carries the traveler-only
+  explanation, trust rules, limitations, and FAQ without delaying the browse task.
+- **B2B face (`/for-agencies`) — the agency pitch.** Opens on the repeated work caused by
+  scattered tour data, then separates capabilities available today (tour management,
+  public listing, scheduled single-image publishing) from messaging assistance gated on
+  Meta approval. It also explains onboarding, Instagram account control, the agency FAQ,
+  demo-request CTA and panel login.
 - **Compliance layer.** Privacy policy, working data-deletion path, terms — hard Meta App
   Review prerequisites, at stable URLs registered in the Meta app settings.
 
-**Not in scope:** search, compare, ranking, traveler accounts, reviews, booking or
-payments. The listing is E8's (B2C index) seed, not E8 itself — E8 stays parked.
+**Not in scope:** cross-agency comparison, ranking, traveler accounts, reviews, booking
+or payments. Destination and departure-window search are part of the directory; the
+full comparison index remains E8 and stays parked.
 
 ## 2. Decisions of record (founder, 2026-08-04)
 
 - **Sold-out tours stay visible, marked `تکمیل`, sorted last. Departed tours are
-  hidden.** Showing filled tours proves the data is live and demonstrates the
-  capacity-flip agencies get; showing departed ones would undercut the "always current"
-  claim. A tour with an *unknown* departure date is **not** hidden — unknown is not
+  hidden.** Showing filled tours demonstrates the capacity-flip agencies get; showing
+  departed ones would make the directory less relevant. A tour with an *unknown*
+  departure date is **not** hidden — unknown is not
   "past" (Invariant 4: explicit unknown, never inferred).
 - **Contact CTA is phone-first; the tour's own agency-site page and Instagram follow when
   recorded.** The website action belongs to the tour (`sourceUrl`), not to the agency's
@@ -65,10 +66,10 @@ payments. The listing is E8's (B2C index) seed, not E8 itself — E8 stays parke
 
 | Route | Job | Content |
 |---|---|---|
-| `/tours` | The shop window | Tour cards: destination, dates, nights, price range, agency, availability badge. Filters: destination, month. Pagination / load-more. |
+| `/` | The shop window and traveler entry point | Tour cards: destination, dates, nights, price range, agency, availability badge. Filters: destination and departure window. Pagination. |
 | `/tours/[id]` | The decision page | Full tour data, hotel-option (variant) table with stars / room basis / per-option price and availability, services, freshness stamp, agency card + phone-first contact actions, followed by the tour's own agency-site page and Instagram when recorded. |
-| `/` | Traveler landing | Hero with destination search into `/tours`, latest-tours strip off the public API, traveler trust pillars, traveler FAQ, and one cross-link to `/for-agencies`. |
-| `/for-agencies` | Agency landing (B2B) | Dark hero + CTAs, the problem, three features, onboarding steps, account-safety band, agency FAQ, closing CTA. Server component so it carries its own metadata. |
+| `/about` | Traveler explanation | How the directory works, evidence-bounded trust principles, limits before payment, traveler FAQ, and a return to search. |
+| `/for-agencies` | Agency landing (B2B) | Contained hero + CTAs, the problem, state-labelled capabilities, onboarding steps, account-safety band, agency FAQ, closing CTA. Server component with localized metadata. |
 | `/privacy`, `/terms`, `/data-deletion` | Compliance | Stable URLs registered in the Meta app settings; shared shell in `src/components/legal/`. |
 
 **Rendering invariant (same rule as the DM agent, third home):** a null price or capacity
@@ -103,9 +104,10 @@ New public read surface in `src/tour/`, alongside (never replacing) the admin on
 
 ## 5. Frontend build surface
 
-New public domain `apps/pwa/src/app/[locale]/tours/`, standard conventions (`tours.types.ts`,
-`tours.api.ts` with SWR helpers, `tours.component.*.tsx`), wrapped in `RootLayout`,
-async states through `DataView`.
+The public tour domain lives in `apps/pwa/src/app/[locale]/tours/`, using standard
+conventions (`tours.types.ts`, `tours.api.ts` with SWR helpers,
+`tours.component.*.tsx`). Its browser component is rendered by `/`; `/tours/[id]`
+retains stable detail URLs. Async states render through `DataView`.
 
 - Hotlinked agency images can be missing or blocked — every card needs a placeholder
   fallback (`next.config.ts` already allows all image domains).
@@ -119,14 +121,14 @@ async states through `DataView`.
    `tour.public.service.ts`, `dtos/public-tour.dto.ts`. Verified against seeded rows:
    departed / removed / non-ACTIVE-agency tours are absent from the list *and* 404 by
    id; sold-out tours sort last; no internal field appears in the payload.
-2. ✅ **`/tours` listing and `/tours/[id]` detail.** `apps/pwa/src/app/[locale]/tours/`; shared
+2. ✅ **`/` listing and `/tours/[id]` detail.** `apps/pwa/src/app/[locale]/tours/`; shared
    rendering rules extracted to `src/libs/format/format.tour.ts`. Reachable from the
    public navbar.
-3. ✅ **Landings rebuilt for this product** (the boilerplate page was replaced, not
-   edited — it sold an unrelated product), then **split into two pages** on the founder's
-   call: `/` for travelers, `/for-agencies` for agencies (§1). Nav, footer and logo
-   replaced. Copy lives in `apps/pwa/src/config/brand.config.ts` under `landing` (B2C)
-   and `agencyLanding` (B2B); the FAQ accordion is shared via
+3. ✅ **Public entry points match each audience's job.** `/` is the searchable traveler
+   directory, `/about` explains its trust model to travelers, and `/for-agencies` is the
+   B2B pitch (§1). Public, tour, About, and agency-landing copy and metadata are localized
+   in `fa.json` and `en.json`; `brand.config.ts` retains only language-independent identity
+   and contact values. The FAQ accordion is shared via
    `src/components/marketing/marketing.component.faq.tsx`.
 4. ✅ **E7-5 compliance pages** at stable URLs: `/privacy`, `/terms`, `/data-deletion`,
    shared shell in `src/components/legal/`, linked from the footer and from each other.
@@ -144,8 +146,9 @@ async states through `DataView`.
 - **Data deletion is an instructions URL, not a callback.** Meta accepts either. The
   signed-request callback would have to delete conversation records that don't exist yet
   (E2-M1), so it is deliberately deferred rather than stubbed.
-- **`brand.config.ts` is the single copy source** — the landing, nav, footer, metadata and
-  legal pages all read from it. Rebrand there, not in components.
+- **Copy ownership is split deliberately.** Shared chrome and all public marketing UI copy
+  live in the fa/en message catalogs. `brand.config.ts` retains identity and contact
+  placeholders; legal pages also read its contact values.
 - ⚠️ **Reviewer test credentials are a founder-owned, non-dev item.** Panel auth is
   SMS-OTP, so submitting working credentials to Meta needs an operational answer (how the
   reviewer receives a code). Like Business Verification, this runs outside the build —
@@ -153,6 +156,13 @@ async states through `DataView`.
 
 ### Design notes worth keeping (from building step 2)
 
+- **Search is the homepage, not a marketing hand-off.** The visitor can filter live
+  inventory immediately; explanatory material belongs on `/about`. The unreleased
+  `/tours` listing route was removed rather than redirected.
+- **Claims follow recorded evidence.** “Confirmed” appears only when
+  `capacityConfirmedAt` exists. The UI does not call static destination choices popular,
+  label departure-ordered rows latest, or guarantee that agency-provided prices are
+  current.
 - **Sold-out is a visual state, not a filter.** Filled tours greyscale their photo, mute
   their price, swap the CTA to "مشاهده جزئیات تور", and sort last — visible proof the
   data is live without spending the traveler's attention.
