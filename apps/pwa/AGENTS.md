@@ -31,6 +31,19 @@ src/
 
 Domain-local code stays inside `src/app/[locale]/<domain>/`. Only move code to `src/libs/` or `src/components/` when it is used by two or more domains.
 
+## Visual design
+
+Read [`DESIGN_LANGUAGE.md`](DESIGN_LANGUAGE.md) before designing, implementing, or
+reviewing traveler-facing public pages or the shared public navbar, footer, and auth
+surfaces. It defines the approved visual principles, tokens, component state contracts,
+RTL rules, and design-QA checks.
+
+Its current scope is public UI, not the dashboard. For dashboard work, preserve nearby
+patterns unless an approved task explicitly adopts or extends the public foundations.
+When an approved visual decision or token changes, update `DESIGN_LANGUAGE.md` together
+with `tailwind.config.ts`, `src/app/globals.css`, or the affected shared primitives so the
+written and implemented systems do not drift.
+
 ## File Naming Convention
 
 Pattern: `domain.type.purpose.ext`
