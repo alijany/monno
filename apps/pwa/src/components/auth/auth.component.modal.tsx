@@ -289,7 +289,7 @@ export default function LoginPanel() {
 
         <figure className="relative hidden min-h-[34rem] border-s border-line md:block">
           <Image
-            src="/images/login-mountains.webp"
+            src="/images/veravoy.png"
             alt={t('imageAlt')}
             fill
             priority
