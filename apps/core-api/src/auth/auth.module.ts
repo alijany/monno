@@ -3,6 +3,7 @@ import { CacheModule } from '@nestjs/cache-manager'; // Import CacheModule
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config'; // Import ConfigModule
 import { JwtModule } from '@nestjs/jwt';
+import { AgencyModule } from 'src/agency/agency.module';
 import { NormalizeNumbersPipe } from 'src/libs/utils/pipe.normalizeNumbers';
 import { SmsModule } from 'src/sms/sms.module';
 import { RolesModule } from '../roles/roles.module';
@@ -41,6 +42,10 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     UserModule,
     SmsModule,
     RolesModule,
+    // For claiming agency invitations at OTP verification. One-way: nothing
+    // under agency/ imports this module — its guards reference JwtAuthGuard as
+    // a class, which Nest instantiates in the consuming module's context.
+    AgencyModule,
   ],
   providers: [
     AuthService,

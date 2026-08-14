@@ -11,6 +11,7 @@ import {
 } from 'class-validator';
 import { InstagramAccountEntity } from 'src/instagram/instagram-account.entity';
 import { InstagramAccountStatus } from 'src/instagram/instagram.constants';
+import { UserEntity } from 'src/user/user.entity';
 import { AgencyChannelEntity } from '../agency-channel.entity';
 import {
   AgencyChannelType,
@@ -121,6 +122,8 @@ export interface AgencyReviewItem {
   licenseNumber?: string;
   notes?: string;
   hasOwner: boolean;
+  /** Name-or-phone of the account that owns it, when one does. */
+  owner?: string;
   createdAt: Date;
   statusReason?: string;
   statusChangedAt?: Date;
@@ -133,6 +136,7 @@ export function toAgencyReviewItem(
   agency: AgencyEntity,
   channels: AgencyChannelEntity[],
   account: InstagramAccountEntity | null,
+  owner: UserEntity | null,
 ): AgencyReviewItem {
   const website = channels.find(
     (channel) => channel.type === AgencyChannelType.WEBSITE,
@@ -146,8 +150,12 @@ export function toAgencyReviewItem(
     licenseNumber: agency.licenseNumber,
     notes: agency.notes,
     // E1 created agencies admin-side before self-signup; those have no account
-    // behind them, and reviewing one means something different.
-    hasOwner: !!agency.owner,
+    // behind them, and reviewing one means something different. Read from the
+    // owning membership row now — the `owner` FK is gone.
+    hasOwner: !!owner,
+    // Same fallback as `statusChangedBy` below: `name` is a getter that yields
+    // undefined for a user with no first/last name.
+    owner: owner ? owner.name ?? owner.phone : undefined,
     createdAt: agency.created_at,
     statusReason: agency.statusReason,
     statusChangedAt: agency.statusChangedAt,

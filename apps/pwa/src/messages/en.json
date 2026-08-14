@@ -634,7 +634,8 @@
       "aria": "Agency sections",
       "profile": "Profile",
       "instagram": "Instagram",
-      "website": "Website"
+      "website": "Website",
+      "members": "Members"
     },
     "instagram": {
       "title": "Instagram account",
@@ -745,6 +746,41 @@
         "agencyFirstBody": "The website is recorded against your agency, so we need to know who your agency is first.",
         "agencyFirstAction": "Add agency profile",
         "invalidUrl": "Enter the full address—for example example.com"
+      }
+    },
+    "members": {
+      "title": "Agency members",
+      "intro": "Invite colleagues to your agency panel so they can help with tours and the publishing calendar.",
+      "loadError": "Could not load the member list.",
+      "agencyFirst": "Register your agency details first, then you can invite colleagues.",
+      "memberNotice": "Only the agency owner can add or remove members. Ask them to make changes to the team.",
+      "invite": {
+        "title": "Invite a colleague",
+        "hint": "Enter their mobile number. They sign in with that number and join your agency.",
+        "phoneLabel": "Colleague's mobile number",
+        "phonePlaceholder": "09123456789",
+        "invalidPhone": "The mobile number must start with 09 and be 11 digits.",
+        "submit": "Send invitation",
+        "sending": "Sending…",
+        "sent": "Invitation sent.",
+        "failed": "Could not send the invitation."
+      },
+      "list": {
+        "empty": "No members yet.",
+        "you": "You",
+        "pending": "Awaiting sign-in",
+        "roleOwner": "Agency owner",
+        "roleMember": "Agency member",
+        "makeOwner": "Transfer ownership",
+        "remove": "Remove member",
+        "cancelInvite": "Cancel invitation",
+        "confirmRemove": "Remove {name}'s access to this agency panel?",
+        "confirmCancel": "Cancel the invitation for {name}?",
+        "confirmTransfer": "Transfer ownership of the agency to {name}? You will become an ordinary member.",
+        "removed": "Member removed.",
+        "inviteCancelled": "Invitation cancelled.",
+        "ownerTransferred": "Ownership transferred.",
+        "actionError": "That action could not be completed."
       }
     }
   },

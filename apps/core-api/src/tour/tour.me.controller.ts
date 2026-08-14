@@ -10,19 +10,20 @@ import {
   Post,
   Query,
   UploadedFile,
-  UseGuards,
   UseInterceptors,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AgencyStatus } from 'src/agency/agency.constants';
+import { CurrentAgency } from 'src/agency/decorators/current-agency.decorator';
+import {
+  AgencyScoped,
+  RequireAgencyPermission,
+} from 'src/agency/decorators/require-agency-permission.decorator';
 import { AgencyEntity } from 'src/agency/agency.entity';
-import { AgencyService } from 'src/agency/agency.service';
-import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
-import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { AgencyPermission } from 'src/agency/agency.permissions';
 import { NormalizeNumbersPipe } from 'src/libs/utils/pipe.normalizeNumbers';
-import { UserEntity } from 'src/user/user.entity';
 import {
   CreateMyTourDto,
   MyTour,
@@ -43,19 +44,19 @@ import { TourService } from './tour.service';
  *
  * Agency-scoped like `/agencies/me` and `/publishing/posts`, and for the same
  * reason: an endpoint that *cannot* address another agency's row is a stronger
- * guarantee than one that checks. The caller's agency is resolved from the
- * session on every handler and never read from the request.
+ * guarantee than one that checks. The caller's agency comes from their
+ * membership, never from the request — and writing a tour is a member's job,
+ * so it needs `TOUR_WRITE` rather than ownership.
  *
  * Registered ahead of the admin {@link TourController} in the module so
  * `/tours/me` matches before `/tours/:id`.
  */
 @Controller('tours/me')
-@UseGuards(JwtAuthGuard)
+@AgencyScoped(AgencyPermission.TOUR_WRITE)
 @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class TourMeController {
   constructor(
     private readonly tourService: TourService,
-    private readonly agencyService: AgencyService,
     private readonly assets: TourAssetService,
   ) {}
 
@@ -65,11 +66,11 @@ export class TourMeController {
    * planner board both use).
    */
   @Get()
+  @RequireAgencyPermission()
   async list(
-    @CurrentUser() user: UserEntity,
+    @CurrentAgency({ optional: true }) agency: AgencyEntity | null,
     @Query() query: MyToursQueryDto,
   ): Promise<MyToursResponse> {
-    const agency = await this.agencyService.findByOwner(user.id);
     if (!agency) {
       return { agencyStatus: null, items: [], total: 0 };
     }
@@ -89,10 +90,9 @@ export class TourMeController {
 
   @Post()
   async create(
-    @CurrentUser() user: UserEntity,
+    @CurrentAgency() agency: AgencyEntity,
     @Body(NormalizeNumbersPipe) dto: CreateMyTourDto,
   ): Promise<{ tour: MyTour }> {
-    const agency = await this.agencyService.getByOwnerOrThrow(user.id);
     const tour = await this.tourService.createOwnManual(agency.id, dto);
 
     return this.present(agency, tour.id);
@@ -101,11 +101,10 @@ export class TourMeController {
   /** Hand-entered tours only — a crawled row is refused with 409. */
   @Patch(':id')
   async update(
-    @CurrentUser() user: UserEntity,
+    @CurrentAgency() agency: AgencyEntity,
     @Param('id', ParseIntPipe) id: number,
     @Body(NormalizeNumbersPipe) dto: UpdateMyTourDto,
   ): Promise<{ tour: MyTour }> {
-    const agency = await this.agencyService.getByOwnerOrThrow(user.id);
     const tour = await this.tourService.updateOwnManual(agency.id, id, dto);
 
     return this.present(agency, tour.id);
@@ -118,11 +117,10 @@ export class TourMeController {
    */
   @Post(':id/capacity')
   async setCapacity(
-    @CurrentUser() user: UserEntity,
+    @CurrentAgency() agency: AgencyEntity,
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: SetMyTourCapacityDto,
   ): Promise<{ tour: MyTour }> {
-    const agency = await this.agencyService.getByOwnerOrThrow(user.id);
     const tour = await this.tourService.setOwnCapacity(
       agency.id,
       id,
@@ -139,12 +137,11 @@ export class TourMeController {
    */
   @Post(':id/variants/:variantId/capacity')
   async setVariantCapacity(
-    @CurrentUser() user: UserEntity,
+    @CurrentAgency() agency: AgencyEntity,
     @Param('id', ParseIntPipe) id: number,
     @Param('variantId', ParseIntPipe) variantId: number,
     @Body() dto: SetMyTourCapacityDto,
   ): Promise<{ tour: MyTour }> {
-    const agency = await this.agencyService.getByOwnerOrThrow(user.id);
     await this.tourService.setOwnVariantCapacity(
       agency.id,
       id,
@@ -173,11 +170,10 @@ export class TourMeController {
     FileInterceptor('file', { limits: { fileSize: TOUR_IMAGE_MAX_BYTES } }),
   )
   async addImage(
-    @CurrentUser() user: UserEntity,
+    @CurrentAgency() agency: AgencyEntity,
     @Param('id', ParseIntPipe) id: number,
     @UploadedFile() file: Express.Multer.File,
   ): Promise<{ tour: MyTour }> {
-    const agency = await this.agencyService.getByOwnerOrThrow(user.id);
     // Ownership and the crawled-row refusal both resolve before anything is
     // uploaded, so a rejected request never leaves an orphaned object.
     const tour = await this.tourService.getOwnEditableOrThrow(agency.id, id);
@@ -201,11 +197,10 @@ export class TourMeController {
    */
   @Delete(':id/images')
   async removeImage(
-    @CurrentUser() user: UserEntity,
+    @CurrentAgency() agency: AgencyEntity,
     @Param('id', ParseIntPipe) id: number,
     @Query() query: RemoveTourImageDto,
   ): Promise<{ tour: MyTour }> {
-    const agency = await this.agencyService.getByOwnerOrThrow(user.id);
     const tour = await this.tourService.getOwnEditableOrThrow(agency.id, id);
 
     const { removed } = await this.tourService.removeImage(tour, query.url);

@@ -1,29 +1,34 @@
+/**
+ * Every role in the system, in one enum, distinguished by scope rather than by
+ * table: a row in `RolesEntity` is a *platform* role when its `agency` is null
+ * and an *agency membership* when it is set.
+ *
+ * Agency roles are prefixed on purpose. In a table that holds both kinds, a
+ * bare `owner` is a value whose meaning depends on another column, and every
+ * later reader has to go and check which one.
+ */
 export enum Role {
+  // Platform-wide — `agency` must be null.
   ADMIN = 'admin',
-  OWNER = 'owner',
-  MANAGER = 'manager',
-  MEMBER = 'member',
   USER = 'user',
-  GUEST = 'guest',
+  // Agency-scoped — `agency` is required.
+  AGENCY_OWNER = 'agency_owner',
+  AGENCY_MEMBER = 'agency_member',
 }
+
+/** The roles that require an agency. The single source for that distinction. */
+export const AGENCY_ROLES = [Role.AGENCY_OWNER, Role.AGENCY_MEMBER] as const;
+
+export type AgencyRole = (typeof AGENCY_ROLES)[number];
+
+export const isAgencyRole = (role: Role): role is AgencyRole =>
+  (AGENCY_ROLES as readonly Role[]).includes(role);
 
 export const RoleLabels: Record<Role, string> = {
   [Role.ADMIN]: 'ادمین',
-  [Role.OWNER]: 'سازمان',
-  [Role.MANAGER]: 'مدیر',
-  [Role.MEMBER]: 'عضو',
   [Role.USER]: 'کاربر',
-  [Role.GUEST]: 'مهمان',
-};
-
-// Role hierarchy for permission checks
-export const RoleHierarchy: Record<Role, number> = {
-  [Role.ADMIN]: 5,
-  [Role.OWNER]: 4,
-  [Role.MANAGER]: 3,
-  [Role.MEMBER]: 2,
-  [Role.USER]: 1,
-  [Role.GUEST]: 0,
+  [Role.AGENCY_OWNER]: 'مالک آژانس',
+  [Role.AGENCY_MEMBER]: 'عضو آژانس',
 };
 
 export const Roles = Object.values(Role);

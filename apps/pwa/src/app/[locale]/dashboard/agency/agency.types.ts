@@ -1,3 +1,5 @@
+import { AgencyRole } from './members/members.types';
+
 export type AgencyStatus = 'pending' | 'active' | 'suspended';
 
 /** The agency's website channel (E4-8). Optional, and stays optional. */
@@ -37,9 +39,38 @@ export interface MyAgency {
   createdAt: string;
 }
 
+/**
+ * What the caller is inside this agency, and what that lets them do.
+ *
+ * The panel hides controls by **permission string**, never by comparing roles:
+ * the API decides what a role can do, and a second copy of those rules here is
+ * a second place for them to be wrong.
+ */
+export interface MyMembership {
+  role: AgencyRole;
+  permissions: AgencyPermission[];
+}
+
+export type AgencyPermission =
+  | 'agency:read'
+  | 'agency:update'
+  | 'channel:manage'
+  | 'instagram:connect'
+  | 'tour:write'
+  | 'post:write'
+  | 'member:read'
+  | 'member:manage';
+
 export interface MyAgencyResponse {
   agency: MyAgency | null;
+  /** Null before the account belongs to any agency. */
+  membership: MyMembership | null;
 }
+
+export const can = (
+  membership: MyMembership | null | undefined,
+  permission: AgencyPermission,
+) => !!membership?.permissions.includes(permission);
 
 export interface UpsertAgencyPayload {
   name: string;

@@ -4,7 +4,7 @@ import { ApiError } from '@/libs/api/api.types.error';
 import { useRouter } from '@/i18n/i18n.navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AuthResponse, useProfile, useRequestOtpMutation, useVerifyOtpMutation } from './auth.api.client';
-import { InvitationStatus, Role, RoleType } from './auth.constants.roles';
+import { InvitationStatus, isPlatformRole, Role, RoleType } from './auth.constants.roles';
 import { logout as logoutUtil, storeAuthTokens } from './auth.utils.tokens';
 
 interface AuthContextType {
@@ -16,8 +16,8 @@ interface AuthContextType {
     logout: () => void;
     error: string | null;
     refreshProfile: () => void;
-    hasRole: (role: Role, organizationId?: number) => boolean;
-    hasAnyRole: (roles: Role[], organizationId?: number) => boolean;
+    hasRole: (role: Role) => boolean;
+    hasAnyRole: (roles: Role[]) => boolean;
     getRoleByInvitationStatus: (status: InvitationStatus) => RoleType | null;
     selectedRole: RoleType | null;
     setSelectedRole: (role: RoleType | null) => void;
@@ -41,11 +41,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Set the default selected role when user data is loaded, checking local storage first.
     useEffect(() => {
         if (!profileData && !profileError) return;
-        if (profileData?.roles && profileData.roles.length > 0) {
-            let defaultRole = profileData.roles[0];
+        const platformRoles = profileData?.roles?.filter(isPlatformRole) ?? [];
+        if (platformRoles.length > 0) {
+            let defaultRole = platformRoles[0];
             const storedRole = localStorage.getItem('selected-role');
             if (storedRole) {
-                const matchingRole = profileData.roles.find((role) => role.id === +storedRole);
+                const matchingRole = platformRoles.find((role) => role.id === +storedRole);
                 if (matchingRole) {
                     defaultRole = matchingRole;
                 }
@@ -67,32 +68,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
     }, [selectedRole]);
 
-    const hasRole = useCallback((role: Role, organizationId?: number): boolean => {
+    /**
+     * Platform roles only, both here and in {@link hasAnyRole}. Agency
+     * memberships live in the same list but answer a different question — what
+     * someone may do *inside one agency* — and letting them gate navigation
+     * would hand the owner of any agency whatever a platform role unlocks.
+     * Agency-scoped UI reads the permission list on `/agencies/me` instead.
+     */
+    const hasRole = useCallback((role: Role): boolean => {
         if (!profileData || !profileData.roles) return false;
 
-        if (organizationId !== undefined) {
-            // Check for role in specific organization
-            return profileData.roles.some(
-                (userRole) => userRole.role === role && userRole.organization === organizationId
-            );
-        }
-
-        // Check for role in any context (global or any organization)
-        return profileData.roles.some((userRole) => userRole.role === role);
+        return profileData.roles.some(
+            (userRole) => isPlatformRole(userRole) && userRole.role === role
+        );
     }, [profileData]);
 
-    const hasAnyRole = useCallback((roles: Role[], organizationId?: number): boolean => {
+    const hasAnyRole = useCallback((roles: Role[]): boolean => {
         if (!profileData || !profileData.roles) return false;
 
-        if (organizationId !== undefined) {
-            // Check for any role in specific organization
-            return profileData.roles.some(
-                (userRole) => roles.includes(userRole.role) && userRole.organization === organizationId
-            );
-        }
-
-        // Check for any role in any context
-        return profileData.roles.some((userRole) => roles.includes(userRole.role));
+        return profileData.roles.some(
+            (userRole) => isPlatformRole(userRole) && roles.includes(userRole.role)
+        );
     }, [profileData]);
 
     // get role by specific invitation status

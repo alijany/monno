@@ -5,17 +5,26 @@ import {
   Get,
   Post,
   Put,
-  UseGuards,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
-import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { NormalizeNumbersPipe } from 'src/libs/utils/pipe.normalizeNumbers';
 import { UserEntity } from 'src/user/user.entity';
+import { AgencyContext } from './agency.context';
 import { AgencyChannelType } from './agency.constants';
 import { AgencyEntity } from './agency.entity';
+import { AgencyPermission } from './agency.permissions';
 import { AgencyService } from './agency.service';
+import {
+  CurrentAgency,
+  CurrentAgencyContext,
+} from './decorators/current-agency.decorator';
+import {
+  AgencyScoped,
+  RequireAgencyPermission,
+} from './decorators/require-agency-permission.decorator';
+import { MyMembershipResponse } from './dtos/agency-member.dto';
 import {
   CreateMyAgencyDto,
   MyAgencyResponse,
@@ -33,11 +42,14 @@ import {
  * fields, and that is easier to guarantee with a different door than with
  * conditional guards on the same one.
  *
+ * Which agency, and what the caller may do in it, is resolved by
+ * `@AgencyScoped()` — the caller's membership row, never a request parameter.
+ *
  * Registered ahead of the admin controller in the module so `/agencies/me`
  * is matched before `/agencies/:id`.
  */
 @Controller('agencies/me')
-@UseGuards(JwtAuthGuard)
+@AgencyScoped(AgencyPermission.AGENCY_READ)
 @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class AgencyMeController {
   constructor(private readonly agencyService: AgencyService) {}
@@ -46,17 +58,34 @@ export class AgencyMeController {
    * `{ agency: null }` (not 404) before signup: "no agency yet" is a normal
    * state of the setup flow, and an envelope keeps the response shape stable
    * whether or not one exists.
+   *
+   * Carries the caller's own membership, so the panel can hide what they cannot
+   * do from the permission list rather than re-deriving the rules client-side.
    */
   @Get()
+  @RequireAgencyPermission()
   async get(
-    @CurrentUser() user: UserEntity,
-  ): Promise<{ agency: MyAgencyResponse | null }> {
-    const agency = await this.agencyService.findByOwner(user.id);
-
-    return { agency: agency ? await this.present(agency) : null };
+    @CurrentAgency({ optional: true }) agency: AgencyEntity | null,
+    @CurrentAgencyContext() context: AgencyContext | null,
+  ): Promise<{
+    agency: MyAgencyResponse | null;
+    membership: MyMembershipResponse | null;
+  }> {
+    return {
+      agency: agency ? await this.present(agency) : null,
+      membership: context
+        ? { role: context.role, permissions: [...context.permissions] }
+        : null,
+    };
   }
 
+  /**
+   * Signup. The one route here that runs before any membership exists, so it
+   * requires none — the empty `@RequireAgencyPermission()` overrides the
+   * class-level default, and the ownership row is created with the agency.
+   */
   @Post()
+  @RequireAgencyPermission()
   async create(
     @CurrentUser() user: UserEntity,
     @Body(NormalizeNumbersPipe) dto: CreateMyAgencyDto,
@@ -71,20 +100,21 @@ export class AgencyMeController {
    * crawl consent with it. {@link setWebsite} is that act's own door.
    */
   @Put()
+  @RequireAgencyPermission(AgencyPermission.AGENCY_UPDATE)
   async update(
-    @CurrentUser() user: UserEntity,
+    @CurrentAgency() agency: AgencyEntity,
     @Body(NormalizeNumbersPipe) dto: UpsertMyAgencyDto,
   ): Promise<{ agency: MyAgencyResponse }> {
-    const agency = await this.agencyService.updateForOwner(user.id, dto);
+    await this.agencyService.updateIdentity(agency, dto);
     return { agency: await this.present(agency) };
   }
 
   @Put('website')
+  @RequireAgencyPermission(AgencyPermission.CHANNEL_MANAGE)
   async setWebsite(
-    @CurrentUser() user: UserEntity,
+    @CurrentAgency() agency: AgencyEntity,
     @Body(NormalizeNumbersPipe) dto: SetMyWebsiteDto,
   ): Promise<{ agency: MyAgencyResponse }> {
-    const agency = await this.agencyService.getByOwnerOrThrow(user.id);
     await this.agencyService.setWebsiteChannel(
       agency,
       dto.url,
@@ -95,10 +125,10 @@ export class AgencyMeController {
   }
 
   @Delete('website')
+  @RequireAgencyPermission(AgencyPermission.CHANNEL_MANAGE)
   async removeWebsite(
-    @CurrentUser() user: UserEntity,
+    @CurrentAgency() agency: AgencyEntity,
   ): Promise<{ agency: MyAgencyResponse }> {
-    const agency = await this.agencyService.getByOwnerOrThrow(user.id);
     await this.agencyService.clearWebsiteChannel(agency);
 
     return { agency: await this.present(agency) };
@@ -111,11 +141,11 @@ export class AgencyMeController {
    * phone-number correction silently re-answer it.
    */
   @Put('website/declined')
+  @RequireAgencyPermission(AgencyPermission.CHANNEL_MANAGE)
   async setWebsiteDeclined(
-    @CurrentUser() user: UserEntity,
+    @CurrentAgency() agency: AgencyEntity,
     @Body() dto: SetWebsiteDeclinedDto,
   ): Promise<{ agency: MyAgencyResponse }> {
-    const agency = await this.agencyService.getByOwnerOrThrow(user.id);
     await this.agencyService.setWebsiteDeclined(agency, dto.declined);
 
     return { agency: await this.present(agency) };

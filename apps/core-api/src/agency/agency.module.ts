@@ -1,34 +1,57 @@
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
 import { InstagramAccountEntity } from 'src/instagram/instagram-account.entity';
+import { NotificationModule } from 'src/notification/notification.module';
+import { RolesEntity } from 'src/roles/roles.entity';
 import { TourEntity } from 'src/tour/tour.entity';
+import { UserEntity } from 'src/user/user.entity';
 import { AgencyChannelEntity } from './agency-channel.entity';
 import { AgencyController } from './agency.controller';
 import { AgencyEntity } from './agency.entity';
 import { AgencyMeController } from './agency.me.controller';
+import { AgencyMemberService } from './agency.member.service';
+import { AgencyMembersController } from './agency.members.controller';
 import { AgencyService } from './agency.service';
+import { AgencyContextGuard } from './guards/agency-context.guard';
+import { AgencyPermissionsGuard } from './guards/agency-permissions.guard';
 
 /**
- * Travel agencies and their content channels (website/telegram/...), with
- * explicit opt-in consent per channel. Minimal for Phase 1 M1; the B2B
- * panel epics (E4) grow it later.
+ * Travel agencies, their content channels (website/telegram/...) with explicit
+ * opt-in consent per channel, and who may act for them.
+ *
+ * Membership is `RolesEntity` rows scoped to an agency rather than a table of
+ * its own, so the guards that enforce it live here — beside the service that
+ * writes those rows — and are exported for the modules that already import
+ * this one (tours, publishing, Instagram).
  */
 @Module({
-  // InstagramAccountEntity and TourEntity are registered (not their modules
-  // imported) so the review queue can read connection state and the website card
-  // its tour count — InstagramModule already depends on this one, and entity
-  // registration provides a repository without creating a module edge.
+  // InstagramAccountEntity, TourEntity, RolesEntity and UserEntity are
+  // registered (not their modules imported) so the review queue can read
+  // connection state, the website card its tour count, and membership its rows
+  // — InstagramModule already depends on this one, and entity registration
+  // provides a repository without creating a module edge.
   imports: [
     MikroOrmModule.forFeature([
       AgencyEntity,
       AgencyChannelEntity,
       InstagramAccountEntity,
       TourEntity,
+      RolesEntity,
+      UserEntity,
     ]),
+    // For the invitation SMS. One-way: nothing under notification/ knows about
+    // agencies.
+    NotificationModule,
   ],
-  providers: [AgencyService],
-  // AgencyMeController first: `/agencies/me` must match before `/agencies/:id`.
-  controllers: [AgencyMeController, AgencyController],
-  exports: [AgencyService],
+  providers: [
+    AgencyService,
+    AgencyMemberService,
+    AgencyContextGuard,
+    AgencyPermissionsGuard,
+  ],
+  // AgencyMeController and the members controller first: `/agencies/me` and
+  // `/agencies/me/members` must match before `/agencies/:id`.
+  controllers: [AgencyMeController, AgencyMembersController, AgencyController],
+  exports: [AgencyService, AgencyMemberService],
 })
 export class AgencyModule {}

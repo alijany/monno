@@ -1,8 +1,11 @@
-import { Controller, Delete, Get, UseGuards } from '@nestjs/common';
-import { AgencyService } from 'src/agency/agency.service';
-import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
-import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
-import { UserEntity } from 'src/user/user.entity';
+import { Controller, Delete, Get } from '@nestjs/common';
+import { AgencyEntity } from 'src/agency/agency.entity';
+import { AgencyPermission } from 'src/agency/agency.permissions';
+import { CurrentAgency } from 'src/agency/decorators/current-agency.decorator';
+import {
+  AgencyScoped,
+  RequireAgencyPermission,
+} from 'src/agency/decorators/require-agency-permission.decorator';
 import {
   InstagramConnectionResponse,
   toInstagramConnectionResponse,
@@ -12,24 +15,24 @@ import { InstagramAccountService } from './instagram.account.service';
 /**
  * The agency's view of its own Instagram connection (E4-1). Scoped to the
  * caller's agency; the token is never part of any response.
+ *
+ * Connecting and disconnecting change what the agency *is* to Meta, so they sit
+ * on the owner's side of the line — reading the state does not.
  */
 @Controller('instagram/account')
-@UseGuards(JwtAuthGuard)
+@AgencyScoped(AgencyPermission.INSTAGRAM_CONNECT)
 export class InstagramAccountController {
-  constructor(
-    private readonly accountService: InstagramAccountService,
-    private readonly agencyService: AgencyService,
-  ) {}
+  constructor(private readonly accountService: InstagramAccountService) {}
 
   /**
    * Always 200. "No agency yet" and "agency without a connection" are ordinary
    * states of the setup flow, not errors — the panel renders both as steps.
    */
   @Get()
+  @RequireAgencyPermission()
   async get(
-    @CurrentUser() user: UserEntity,
+    @CurrentAgency({ optional: true }) agency: AgencyEntity | null,
   ): Promise<InstagramConnectionResponse> {
-    const agency = await this.agencyService.findByOwner(user.id);
     if (!agency) {
       return toInstagramConnectionResponse(null);
     }
@@ -40,8 +43,7 @@ export class InstagramAccountController {
   }
 
   @Delete()
-  async disconnect(@CurrentUser() user: UserEntity) {
-    const agency = await this.agencyService.getByOwnerOrThrow(user.id);
+  async disconnect(@CurrentAgency() agency: AgencyEntity) {
     await this.accountService.disconnect(agency.id);
     return { disconnected: true };
   }

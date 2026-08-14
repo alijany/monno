@@ -58,7 +58,9 @@ The system uses a passwordless authentication approach with SMS-based OTP verifi
    - Validates phone number and OTP
    - Creates user account if doesn't exist
    - Assigns default USER role to new users
-   - Accepts pending role invitations automatically
+   - Accepts the caller's pending **agency** invitations (`AgencyMemberService`),
+     so an invited colleague lands inside the agency on their first login.
+     Platform-role invitations still require an explicit accept/reject call.
    - Returns JWT access token, refresh token and user profile
    - Supports optional device fingerprinting
 
@@ -89,11 +91,16 @@ interface RefreshJwtPayload {
 
 ### 3. Role-Based Access Control
 
-The module integrates with the roles system to provide:
-- **User Role**: Default role for regular users
-- **Admin Role**: Administrative privileges
-- **Role Guards**: Protect endpoints based on user roles
-- **Invitation System**: Handle pending role invitations
+Roles come in two scopes, in one table (`RolesEntity`): **platform** roles carry no
+agency, **agency** roles carry one.
+
+- **User / Admin**: platform roles. `RolesGuard` + `@Roles(Role.ADMIN)` answer only
+  these — it ignores agency-scoped rows and throws if an agency role is passed to it,
+  because it has no idea *which* agency a request is about.
+- **Agency owner / member**: agency-scoped. Enforced by `@AgencyScoped()` and
+  `@RequireAgencyPermission()` from `src/agency/` — see
+  `docs/engine/e4-agency-shell.md` §2.8.
+- **Invitation System**: a pending row grants nothing until it is accepted.
 
 ### 4. Security Features
 

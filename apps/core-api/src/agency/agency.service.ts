@@ -20,6 +20,7 @@ import {
   WebsiteReviewStatus,
 } from './agency.constants';
 import { AgencyEntity } from './agency.entity';
+import { AgencyMemberService } from './agency.member.service';
 import { normalizeWebsiteUrl } from './agency.website-url';
 import { CreateMyAgencyDto, UpsertMyAgencyDto } from './dtos/agency-me.dto';
 import {
@@ -51,6 +52,8 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
     /** Read-only, for the website card's tour count. Registered, not imported. */
     @InjectRepository(TourEntity)
     private readonly tourRepository: EntityRepository<TourEntity>,
+    /** Who may act for an agency — the answer that used to be an `owner` FK. */
+    private readonly members: AgencyMemberService,
   ) {
     super(repository);
   }
@@ -88,6 +91,7 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
       agency: AgencyEntity;
       channels: AgencyChannelEntity[];
       account: InstagramAccountEntity | null;
+      owner: UserEntity | null;
     }[]
   > {
     // A website filter is a question about channels, so it is answered there
@@ -131,6 +135,9 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
       { agency: { $in: ids }, status: { $ne: InstagramAccountStatus.REVOKED } },
       { orderBy: { created_at: 'DESC' } },
     );
+    // A fourth query rather than the `owner` FK this column used to read. Still
+    // one query for the whole page, which is the property that mattered.
+    const owners = await this.members.findOwners(ids);
 
     return agencies.map((agency) => ({
       agency,
@@ -138,6 +145,7 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
       // First match wins on a DESC ordering — the most recent live connection.
       account:
         accounts.find((account) => account.agency.id === agency.id) ?? null,
+      owner: owners.get(agency.id) ?? null,
     }));
   }
 
@@ -231,21 +239,28 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
 
   // --- self-service (E4-1: the agency's own panel account) ---
 
-  /** The agency owned by this panel account, or null before they create one. */
-  findByOwner(userId: number): Promise<AgencyEntity | null> {
-    return this.findOne({ owner: userId });
-  }
-
-  async getByOwnerOrThrow(userId: number): Promise<AgencyEntity> {
-    const agency = await this.findByOwner(userId);
-    if (!agency) {
-      throw new NotFoundException('برای این حساب کاربری آژانسی ثبت نشده است.');
-    }
-    return agency;
+  /**
+   * Every agency this user may act for, resolved through their membership rows.
+   * Usually one; the panel offers a switcher only when it is more than that.
+   */
+  async findForUser(userId: number): Promise<AgencyEntity[]> {
+    const memberships = await this.members.activeMemberships(userId);
+    return memberships.map((membership) => membership.agency);
   }
 
   /**
-   * Signup step: an account claims one agency. New agencies start
+   * The single agency this user belongs to, or null before they register one.
+   * Multiple memberships are ambiguous here on purpose — the guard resolves
+   * that case from the request, and a service helper silently picking the first
+   * one would hide it.
+   */
+  async findForUserSingle(userId: number): Promise<AgencyEntity | null> {
+    const agencies = await this.findForUser(userId);
+    return agencies.length === 1 ? agencies[0] : null;
+  }
+
+  /**
+   * Signup step: an account claims one agency and owns it. New agencies start
    * {@link AgencyStatus.PENDING} — activation is a deliberate onboarding
    * decision (it gates public listing, docs/engine/e7-public-site.md §2), so it
    * is never self-served here.
@@ -254,19 +269,22 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
     userId: number,
     dto: CreateMyAgencyDto,
   ): Promise<AgencyEntity> {
-    const existing = await this.findByOwner(userId);
-    if (existing) {
+    const existing = await this.findForUser(userId);
+    if (existing.length) {
       throw new ConflictException(
         'برای این حساب کاربری قبلاً یک آژانس ثبت شده است.',
       );
     }
 
-    const agency = await this.create({
+    // The agency and the ownership row are one act: an agency nobody can reach
+    // is not a half-finished signup, it is an orphan.
+    const agency = this.repository.create({
       name: dto.name,
       phone: dto.phone,
       licenseNumber: dto.licenseNumber,
-      owner: this.em.getReference(UserEntity, userId),
     });
+    this.members.createOwnership(agency, userId);
+    await this.em.persistAndFlush(agency);
 
     // Onboarding is the cheapest moment to capture the site (E4-8), and it is
     // optional here on purpose: the Instagram half of the product works with no
@@ -286,12 +304,11 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
     return agency;
   }
 
-  async updateForOwner(
-    userId: number,
+  /** Identity only — the website has its own door, and so does membership. */
+  async updateIdentity(
+    agency: AgencyEntity,
     dto: UpsertMyAgencyDto,
   ): Promise<AgencyEntity> {
-    const agency = await this.getByOwnerOrThrow(userId);
-
     agency.name = dto.name;
     agency.phone = dto.phone;
     agency.licenseNumber = dto.licenseNumber;

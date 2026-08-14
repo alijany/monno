@@ -2,6 +2,7 @@ import { CreateRequestContext, MikroORM } from '@mikro-orm/core';
 import { Process, Processor } from '@nestjs/bull';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bull';
+import { AgencyMemberService } from 'src/agency/agency.member.service';
 import { InstagramAccountStatus } from 'src/instagram/instagram.constants';
 import { InstagramAccountService } from 'src/instagram/instagram.account.service';
 import {
@@ -47,6 +48,8 @@ export class PublishingProcessor {
     private readonly accounts: InstagramAccountService,
     private readonly publisher: InstagramPublishService,
     private readonly notifications: NotificationService,
+    /** For the agency's owner, which is a membership row rather than a column. */
+    private readonly members: AgencyMemberService,
   ) {}
 
   @Process()
@@ -173,13 +176,17 @@ export class PublishingProcessor {
   ): Promise<void> {
     const post = await this.posts.findOne(
       { id: postId },
-      { populate: ['agency', 'agency.owner'] as never },
+      { populate: ['agency'] as never },
     );
     if (!post) return;
 
     await this.posts.markFailed(post, reason, detail);
 
-    const ownerId = post.agency.owner?.id;
+    // The owner is a membership row now, not a column on the agency. Still the
+    // owner alone: a member can see the failure on the calendar, and posts do
+    // not record who scheduled them, so there is nobody more specific to tell.
+    const owner = await this.members.findOwner(post.agency.id);
+    const ownerId = owner?.id;
     if (!ownerId) return;
 
     try {

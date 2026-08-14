@@ -9,7 +9,7 @@ import {
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import parsePhoneNumberFromString from 'libphonenumber-js';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
-import { Role } from 'src/roles/roles.constants';
+import { isAgencyRole, Role } from 'src/roles/roles.constants';
 import { InvitationStatus, RolesEntity } from 'src/roles/roles.entity';
 import { RolesService } from 'src/roles/roles.service';
 import { InviteUserDto } from './dtos/invitation.dto';
@@ -69,15 +69,22 @@ export class UserService extends BaseRepositoryService<UserEntity> {
 
     const finalRole = dto.role ?? Role.USER;
 
-    // If user exists and organizationId is provided, check if already member
+    // This door grants platform roles only. Agency membership is invited from
+    // `/agencies/me/members`, which knows which agency the row belongs to — and
+    // a scoped role with no agency is refused by the database anyway.
+    if (isAgencyRole(finalRole)) {
+      throw new BadRequestException(
+        'عضویت آژانس از بخش «اعضای آژانس» انجام می‌شود.',
+      );
+    }
+
+    // A platform role the user already holds is not something to grant twice.
     if (user) {
       const existingRole = user.roles
         .getItems()
-        .find((role) => role.role === finalRole);
+        .find((role) => !role.agency && role.role === finalRole);
       if (existingRole) {
-        throw new ConflictException(
-          `کاربر با این نقش در این سازمان قبلا ایجاد شده`,
-        );
+        throw new ConflictException(`کاربر با این نقش قبلا ایجاد شده`);
       }
     }
 

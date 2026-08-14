@@ -27,9 +27,11 @@ activated, and on what evidence.
 
 ### 2.1 Agency ownership & activation
 
-- `AgencyEntity.owner` is a nullable `UserEntity` link — nullable because E1 created
-  agencies admin-side, before self-signup existed. One owner per agency at 3–5 founding
-  agencies; team membership is post-MVP (§4).
+- **Membership, not an owner column.** Who may act for an agency is a `RolesEntity` row
+  scoped to that agency (`roles_entity.agency_id`), one of which carries `AGENCY_OWNER` —
+  see §2.8. `AgencyEntity.owner` is gone: a second answer to "who owns this agency" would
+  need an invariant defended on signup and on every ownership transfer. Agencies with no
+  members at all remain normal — E1 created them admin-side, before self-signup existed.
 - `agency.me.controller.ts` (`/agencies/me`) is scoped to the caller and never addressable
   by id; `AgencyController` stays admin-only — same reasoning as the public tour
   controller, a different door rather than conditional guards on one door. Registered
@@ -374,6 +376,55 @@ sink's, at either level. Two consequences that are now structural rather than in
   and the tour-level price/hotel inputs are **disabled rather than hidden**, so the agency
   sees why they stopped being editable. The form never sends a price it no longer owns.
 
+### 2.8 Team membership (2026-08-14)
+
+The deferral in §6 ("one owner is right at 3–5 founding agencies") ended when the first
+agency needed a colleague in the panel. What landed is membership *and* the authorization
+seam the shell had been living without — every agency-facing route used to resolve its
+agency through `findByOwner(user.id)`, in 24 places.
+
+- **A membership is a role row, not a new table.** `RolesEntity` gained a nullable
+  `agency`; the row is a platform role when it is null and an agency membership when it is
+  set. `Role` was trimmed to `admin`, `user`, `agency_owner`, `agency_member` — the unused
+  `owner`/`manager`/`member`/`guest` values are gone, along with `RoleHierarchy`. Prefixed
+  names on purpose: in a table holding both kinds, a bare `owner` is a value whose meaning
+  depends on another column.
+- **A pending invitation is that same row**, `invitationStatus = PENDING`, and only
+  accepted rows grant anything. Inviting by phone creates the account if it doesn't exist
+  (as `UserService.inviteUserByRole` already did) and the row is claimed at the invitee's
+  next OTP verification — `AuthService.verifyOtp` now calls
+  `AgencyMemberService.acceptPendingInvitations`, which the auth README had claimed
+  happened since long before it did. No link to lose, no second signup, no separate table.
+- **Routes name capabilities, roles map to them in code.** `agency.permissions.ts` holds
+  `AgencyPermission` and `AGENCY_ROLE_PERMISSIONS`; adding a role is one enum value plus
+  one map entry. A numeric hierarchy was rejected: it answers "senior enough?" when the
+  route asked "may they publish?", and it cannot express a role that is more trusted in one
+  dimension and less in another. The line drawn today is the one E4 already drew with its
+  separate doors — identity, website consent, the Instagram connection and who else has
+  access are the owner's; tours and the calendar are the member's.
+- **Two guards, one composed decorator.** `@AgencyScoped(...)` applies
+  `JwtAuthGuard → AgencyContextGuard → AgencyPermissionsGuard` together so it cannot be
+  half-applied, and handlers take `@CurrentAgency()`. The agency is resolved from the
+  caller's membership rows — which `jwt.strategy` has already loaded — never from a body
+  field or path parameter: §2.1's "different door" guarantee only holds if a route that
+  forgets a guard fails closed. `X-Agency-Id` disambiguates a user who belongs to more
+  than one agency; with one membership nothing changes.
+- **`RolesGuard` answers platform questions only.** It now ignores scoped rows (`!agency`)
+  and throws if a route passes an agency role to `@Roles()`. Without that, a route written
+  `@Roles(Role.AGENCY_OWNER)` would admit the owner of *any* agency — a cross-tenant hole
+  that type-checks and reads fine in review. It also stopped accepting `PENDING` rows,
+  which it always had.
+- **A row must be coherent with its scope.** A check constraint refuses `agency_owner`
+  with no agency and `admin` with one; `isAgencyRole()` is the same rule in code.
+- **Ownership transfer is its own route**, swapping the role on two rows in one
+  transaction. There is no role-change endpoint: with two roles and ownership moved by
+  transfer, a `PATCH` could only set the role a member already has. Add it with the third
+  role. The owner cannot be removed and cannot leave — they transfer first.
+- **The panel hides by permission string, never by role.** `/agencies/me` returns
+  `membership: { role, permissions[] }`; the client's `hasPermission(RoleHierarchy)` helper
+  is gone and `hasAnyRole` now filters to platform rows, so an agency membership can never
+  light up an admin route or appear in the sidebar's role switcher.
+
 ## 3. Surfaces
 
 | Route | Job |
@@ -518,7 +569,7 @@ render only their own content.
 |---|---|---|
 | Token refresh job | Panel surfaces expiry honestly; reconnect works | Before connected agencies rely on unattended schedules beyond token expiry |
 | Deauthorize + data-deletion callbacks | No conversation records exist yet to delete | E2-M1, alongside the conversation store |
-| Team members / invites | One owner is right at 3–5 founding agencies | Phase 1, when an agency asks |
+| ~~Team members / invites~~ | — | **Done 2026-08-14 (§2.8)** |
 | E4-5 leads report | Separate backlog item; no leads exist until E2-M4 | With the lead seam |
 | **Deleting a hand-entered tour** | `ScheduledPost.tour` FKs to it, so deletion needs a rule (refuse? unlink?) rather than a button | When an agency has actually mis-entered one |
 | **Editing crawled rows (a per-field override layer)** | Needs per-field provenance so a crawl knows what not to touch. §2.7's read-only rule is honest without it | First agency whose site we read wrongly and can't fix by recipe |
@@ -563,9 +614,16 @@ way the linked-website delete guard already is.
 
 ## 8. Open questions
 
-- **Does the agency owner need a distinct role?** Everything is scoped by `owner`, and the
-  new routes are role-free — avoided a role-switching UX problem entirely. Revisit with
-  team membership (§6).
+- ~~**Does the agency owner need a distinct role?**~~ Answered by §2.8: a distinct
+  *agency-scoped* role (`agency_owner`), not a platform one. The role-switching problem is
+  still avoided — agency roles never appear in the platform role switcher.
+- **Is a user in more than one agency real?** The role table supports it and the guard
+  reads `X-Agency-Id`, but no panel switcher was built and no dev account has two
+  memberships. Build the switcher when someone actually holds two, or refuse the case.
+- **Who gets a publish failure notice now?** Still the owner alone
+  (`publishing.processor.ts` → `findOwner`). "Whoever scheduled it" would be better, but
+  `ScheduledPostEntity` records no author — cheap to add while the table is small,
+  impossible to reconstruct later.
 - **Does an agency ever need more than one website channel?** `findChannel(agencyId,
   type)` assumes one per type, as Instagram does. Fine at 3–5 agencies; revisit if a
   founding agency arrives with two brands.

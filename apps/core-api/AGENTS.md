@@ -109,6 +109,33 @@ export class ItemNotFoundException extends HttpException {
 - Use `@Public()` on endpoints that skip JWT auth
 - Use `@CurrentUser()` to access the authenticated user in controllers
 
+### Agency-scoped routes
+
+Anything an agency does for *itself* goes through the agency authorization chain, never
+through `RolesGuard`:
+
+```typescript
+@Controller('tours/me')
+@AgencyScoped(AgencyPermission.TOUR_WRITE)   // JwtAuthGuard + context + permissions
+export class TourMeController {
+  @Post()
+  create(@CurrentAgency() agency: AgencyEntity, @Body() dto: CreateMyTourDto) { … }
+
+  @Get()
+  @RequireAgencyPermission()                 // overrides the class default
+  list(@CurrentAgency({ optional: true }) agency: AgencyEntity | null) { … }
+}
+```
+
+- The agency is resolved from the caller's membership rows, **never** from a path
+  parameter or request body — that is what makes a forgotten guard fail closed.
+- `@Roles()` is for platform roles only (`admin`, `user`). Passing an agency role to it
+  throws: it cannot know which agency the request is about.
+- Add a capability in `src/agency/agency.permissions.ts` and grant it per role there;
+  do not compare roles inline.
+- Membership is a `RolesEntity` row with `agency` set — see
+  `docs/engine/e4-agency-shell.md` §2.8.
+
 ## Commands
 
 ```bash

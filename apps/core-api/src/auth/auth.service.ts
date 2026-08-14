@@ -10,6 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import crypto from 'crypto';
 import parsePhoneNumberFromString from 'libphonenumber-js';
+import { AgencyMemberService } from 'src/agency/agency.member.service';
 import { Role } from 'src/roles/roles.constants';
 import { InvitationStatus } from 'src/roles/roles.entity';
 import { SmsService } from 'src/sms/sms.service';
@@ -25,6 +26,8 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly smsService: SmsService,
     private readonly configService: ConfigService,
+    /** Pending agency invitations are claimed at login — see {@link verifyOtp}. */
+    private readonly members: AgencyMemberService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
   ) {}
 
@@ -319,6 +322,17 @@ export class AuthService {
           'پردازش حساب کاربری ناموفق بود.',
         );
       }
+    }
+
+    // Logging in with the invited number *is* the acceptance — the same trust
+    // model the login itself runs on, and the reason an agency invitation needs
+    // no link, no second signup and no separate table. Never fatal: a failure
+    // here must not cost someone their login, and the next verification retries
+    // it anyway.
+    try {
+      await this.members.acceptPendingInvitations(user.id);
+    } catch (error) {
+      console.error('Could not accept pending agency invitations:', error);
     }
 
     // Generate JWT tokens

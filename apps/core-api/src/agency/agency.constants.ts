@@ -1,3 +1,12 @@
+/**
+ * How many people one agency may attach to its panel, invitations included.
+ *
+ * Not a product rule anyone asked for — cheap insurance against an agency
+ * handing the panel to a whole call centre before we have decided that is
+ * fine. Raise it the first time a real agency hits it.
+ */
+export const AGENCY_MEMBER_LIMIT = 10;
+
 export enum AgencyStatus {
   /** Registered but not yet verified (license check pending — E4-1). */
   PENDING = 'pending',

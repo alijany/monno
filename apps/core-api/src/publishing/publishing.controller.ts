@@ -10,18 +10,20 @@ import {
   Post,
   Query,
   UploadedFile,
-  UseGuards,
   UseInterceptors,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { AgencyService } from 'src/agency/agency.service';
-import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
-import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { AgencyEntity } from 'src/agency/agency.entity';
+import { AgencyPermission } from 'src/agency/agency.permissions';
+import { CurrentAgency } from 'src/agency/decorators/current-agency.decorator';
+import {
+  AgencyScoped,
+  RequireAgencyPermission,
+} from 'src/agency/decorators/require-agency-permission.decorator';
 import { InstagramAccountService } from 'src/instagram/instagram.account.service';
 import { NormalizeNumbersPipe } from 'src/libs/utils/pipe.normalizeNumbers';
-import { UserEntity } from 'src/user/user.entity';
 import {
   CreateScheduledPostDto,
   ListScheduledPostsDto,
@@ -42,18 +44,18 @@ import { PublishingService } from './publishing.service';
  *
  * Agency-scoped like `/agencies/me` and for the same reason: an endpoint that
  * *cannot* address another agency's row is a stronger guarantee than one that
- * checks. Every handler resolves the caller's agency first and every query is
+ * checks. The agency comes from the caller's membership and every query is
  * filtered by it — a post id from another agency reads as "not found", which is
- * also the honest answer.
+ * also the honest answer. Running the calendar is a member's job, so these
+ * routes ask for `POST_WRITE` rather than for ownership.
  */
 @Controller('publishing/posts')
-@UseGuards(JwtAuthGuard)
+@AgencyScoped(AgencyPermission.POST_WRITE)
 @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class PublishingController {
   constructor(
     private readonly posts: PublishingService,
     private readonly dispatcher: PublishingDispatcher,
-    private readonly agencyService: AgencyService,
     private readonly accounts: InstagramAccountService,
     private readonly autoReplies: CommentAutoReplyService,
   ) {}
@@ -67,11 +69,11 @@ export class PublishingController {
    * Always 200 — "no agency" and "no connection" are ordinary setup states.
    */
   @Get()
+  @RequireAgencyPermission()
   async list(
-    @CurrentUser() user: UserEntity,
+    @CurrentAgency({ optional: true }) agency: AgencyEntity | null,
     @Query() query: ListScheduledPostsDto,
   ): Promise<PlannerBoardResponse> {
-    const agency = await this.agencyService.findByOwner(user.id);
     if (!agency) {
       return {
         account: toPlannerAccountResponse(null),
@@ -113,11 +115,10 @@ export class PublishingController {
     FileInterceptor('file', { limits: { fileSize: PUBLISH_ASSET_MAX_BYTES } }),
   )
   async create(
-    @CurrentUser() user: UserEntity,
+    @CurrentAgency() agency: AgencyEntity,
     @Body(NormalizeNumbersPipe) dto: CreateScheduledPostDto,
     @UploadedFile() file: Express.Multer.File,
   ): Promise<{ post: ScheduledPostResponse }> {
-    const agency = await this.agencyService.getByOwnerOrThrow(user.id);
     const account = await this.accounts.findForAgency(agency.id);
 
     if (!account) {
@@ -140,11 +141,10 @@ export class PublishingController {
 
   @Patch(':id')
   async update(
-    @CurrentUser() user: UserEntity,
+    @CurrentAgency() agency: AgencyEntity,
     @Param('id', ParseIntPipe) id: number,
     @Body(NormalizeNumbersPipe) dto: UpdateScheduledPostDto,
   ): Promise<{ post: ScheduledPostResponse }> {
-    const agency = await this.agencyService.getByOwnerOrThrow(user.id);
     const post = await this.posts.updateForAgency(agency.id, id, dto);
     const counts = await this.autoReplies.sentCountsByPost([post.id]);
 
@@ -158,10 +158,9 @@ export class PublishingController {
    */
   @Post(':id/retry')
   async retry(
-    @CurrentUser() user: UserEntity,
+    @CurrentAgency() agency: AgencyEntity,
     @Param('id', ParseIntPipe) id: number,
   ): Promise<{ post: ScheduledPostResponse }> {
-    const agency = await this.agencyService.getByOwnerOrThrow(user.id);
     const post = await this.posts.retryForAgency(agency.id, id);
 
     await this.dispatcher.claimAndEnqueue(post.id);
@@ -171,10 +170,9 @@ export class PublishingController {
 
   @Delete(':id')
   async remove(
-    @CurrentUser() user: UserEntity,
+    @CurrentAgency() agency: AgencyEntity,
     @Param('id', ParseIntPipe) id: number,
   ): Promise<{ removed: boolean }> {
-    const agency = await this.agencyService.getByOwnerOrThrow(user.id);
     await this.posts.removeForAgency(agency.id, id);
 
     return { removed: true };

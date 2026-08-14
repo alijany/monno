@@ -5,7 +5,7 @@ import { IconLogout, IconPhone, IconReplace, IconUserFilled } from "@tabler/icon
 import { Link, usePathname } from "@/i18n/i18n.navigation";
 import { useTranslations } from "next-intl";
 import React from "react";
-import { getRoleName } from "../auth/auth.constants.roles";
+import { getRoleName, isPlatformRole } from "../auth/auth.constants.roles";
 import { useAuth } from "../auth/auth.context.provider";
 import { routeGroups } from "./dashboard.constants.route-groups";
 
@@ -22,8 +22,10 @@ export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps)
   const t = useTranslations('dashboard.routes');
   const { logout, hasAnyRole, user, selectedRole, setSelectedRole } = useAuth();
 
-  // Get user roles for dropdown
-  const userRoles = user?.roles?.map(r => ({
+  // Platform roles only: the switcher is about who you are on the platform,
+  // and an agency membership is not one of those hats — the agency panel is
+  // where that identity shows up.
+  const userRoles = user?.roles?.filter(isPlatformRole).map(r => ({
     label: getRoleName(r.role),
     value: r
   })) || [];

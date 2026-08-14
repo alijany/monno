@@ -20,6 +20,7 @@ import { RolesGuard } from 'src/auth/guards/roles.guard';
 import { Role } from 'src/roles/roles.constants';
 import { UserEntity } from 'src/user/user.entity';
 import { AgencyStatus, WebsiteReviewStatus } from './agency.constants';
+import { AgencyMemberService } from './agency.member.service';
 import { AgencyService } from './agency.service';
 import {
   ChangeAgencyStatusDto,
@@ -37,7 +38,11 @@ import {
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.ADMIN)
 export class AgencyController {
-  constructor(private readonly agencyService: AgencyService) {}
+  constructor(
+    private readonly agencyService: AgencyService,
+    /** For the queue's owner column, which used to be an FK on the agency. */
+    private readonly members: AgencyMemberService,
+  ) {}
 
   @Post()
   create(@Body() dto: CreateAgencyDto) {
@@ -76,8 +81,8 @@ export class AgencyController {
       status,
       websiteReview,
     });
-    const items = rows.map(({ agency, channels, account }) =>
-      toAgencyReviewItem(agency, channels, account),
+    const items = rows.map(({ agency, channels, account, owner }) =>
+      toAgencyReviewItem(agency, channels, account, owner),
     );
 
     return { items, total: items.length };
@@ -103,6 +108,7 @@ export class AgencyController {
         agency,
         await this.agencyService.listChannels(id),
         await this.agencyService.findInstagramAccount(id),
+        await this.members.findOwner(id),
       ),
     };
   }
@@ -168,6 +174,7 @@ export class AgencyController {
         await this.agencyService.getByIdOrThrow(agencyId),
         await this.agencyService.listChannels(agencyId),
         await this.agencyService.findInstagramAccount(agencyId),
+        await this.members.findOwner(agencyId),
       ),
     };
   }

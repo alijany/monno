@@ -1,12 +1,18 @@
-import { User } from "@/app/[locale]/dashboard/users/users.types";
-
+/**
+ * Every role the API can return. A role row is *platform-wide* when it carries
+ * no agency, and an *agency membership* when it does — the two live in one
+ * table on the server, distinguished by scope rather than by name.
+ *
+ * Agency roles must never be used to gate navigation here: they say what
+ * someone may do inside one agency, not what they are on the platform. What an
+ * agency member is allowed to do comes from the permission list on
+ * `/agencies/me` (see `dashboard/agency/agency.types.ts`).
+ */
 export enum Role {
   ADMIN = 'admin',
-  OWNER = 'owner',
-  MANAGER = 'manager',
-  MEMBER = 'member',
   USER = 'user',
-  GUEST = 'guest',
+  AGENCY_OWNER = 'agency_owner',
+  AGENCY_MEMBER = 'agency_member',
 }
 
 export enum InvitationStatus {
@@ -14,17 +20,6 @@ export enum InvitationStatus {
   AWAITING_PROFILE_COMPLETION = 'awaiting_profile_completion',
   ACCEPTED = 'accepted',
 }
-
-export type Organization = {
-  id: number;
-  name: string;
-  description?: string;
-  owner: User;
-  members: RoleType[];
-  settings?: Record<string, unknown>;
-  created_at: string;
-  updated_at: string;
-};
 
 export type UserSummary = {
   id: number;
@@ -40,33 +35,22 @@ export type RoleType = {
   role: Role;
   invitationStatus: InvitationStatus;
   user?: UserSummary; // Optional populated user summary
-  organization?: number;
+  /** Set on agency memberships, absent on platform roles. */
+  agency?: number;
   description?: string;
 };
 
 export function getRoleName(role: Role): string {
   const roleNames: Record<Role, string> = {
     [Role.ADMIN]: 'ادمین',
-    [Role.OWNER]: 'مالک',
-    [Role.MANAGER]: 'مدیر',
-    [Role.MEMBER]: 'عضو',
     [Role.USER]: 'کاربر',
-    [Role.GUEST]: 'مهمان',
+    [Role.AGENCY_OWNER]: 'مالک آژانس',
+    [Role.AGENCY_MEMBER]: 'عضو آژانس',
   };
   return roleNames[role] || role;
 }
 
-export const RoleHierarchy: Record<Role, number> = {
-  [Role.ADMIN]: 5,
-  [Role.OWNER]: 4,
-  [Role.MANAGER]: 3,
-  [Role.MEMBER]: 2,
-  [Role.USER]: 1,
-  [Role.GUEST]: 0,
-};
-
-export function hasPermission(userRole: Role, requiredRole: Role): boolean {
-  return RoleHierarchy[userRole] >= RoleHierarchy[requiredRole];
-}
+/** Platform roles only — the rows that decide what the sidebar may offer. */
+export const isPlatformRole = (role: RoleType) => !role.agency;
 
 export const Roles = Object.values(Role);

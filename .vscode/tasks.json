@@ -14,6 +14,45 @@
         "clear": true
       },
       "problemMatcher": []
+    },
+    {
+      "label": "Kill port 4000",
+      "type": "shell",
+      "command": "lsof -ti:4000 | xargs kill -9 2>/dev/null || true",
+      "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": false,
+        "panel": "shared",
+        "showReuseMessage": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Kill port 8000",
+      "type": "shell",
+      "command": "bash -c 'lsof -ti:8000 | xargs kill -9 2>/dev/null || pkill -f next-server || true'",
+      "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": false,
+        "panel": "shared",
+        "showReuseMessage": false
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Kill ports 4000 & 8000",
+      "type": "shell",
+      "command": "bash -c 'lsof -ti:4000 | xargs kill -9 2>/dev/null || true; lsof -ti:8000 | xargs kill -9 2>/dev/null || pkill -f next-server || true'",
+      "presentation": {
+        "echo": true,
+        "reveal": "always",
+        "focus": false,
+        "panel": "shared",
+        "showReuseMessage": false
+      },
+      "problemMatcher": []
     }
   ]
 }

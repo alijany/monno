@@ -28,8 +28,25 @@
   }
 }
 
+@layer utilities {
+  /* Referenced by the tab strips since before it existed. A horizontal strip
+     that scrolls a short distance reads better with an edge fade than with a
+     bar under it; the bar is also what the pointer-less platforms hide anyway. */
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 ::-webkit-scrollbar {
   width: 8px;
+  /* Without this the horizontal bar keeps the browser default (~15px) and
+     reads as a slab under any `overflow-x-auto` container. */
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {

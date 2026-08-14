@@ -48,7 +48,8 @@ publishing works while unpublished.
   planner and compose flow.
 - `apps/core-api/src/agency/` plus the dashboard agency domains — self-registration,
   profile, optional website channel with separate crawl consent, Instagram connection,
-  admin review/activation, website crawl status, and own-tour management.
+  admin review/activation, website crawl status, own-tour management, and team
+  membership (owner + members, phone invitations claimed at OTP login).
 - The public traveler entry is the searchable tour directory at `/`; `/about` holds its
   trust model and FAQ, and `/for-agencies` remains the separate agency landing. These
   public marketing surfaces are localized in fa/en, and the agency page distinguishes
@@ -94,6 +95,11 @@ authentication bypass or product workaround for them.
 - Visa, refund, negotiation, and anger trigger mandatory handoff.
 - Free-form posts remain first-class. Linking a tour is optional and supplies the media and
   attribution relationship.
+- Agency authorization is capability-based and agency-scoped: routes declare
+  `@AgencyScoped()` / `@RequireAgencyPermission()`, the agency is resolved from the
+  caller's membership rather than the request, and `@Roles()` stays platform-only. New
+  agency-facing routes follow that chain rather than checking a role inline
+  (`engine/e4-agency-shell.md` §2.8).
 
 ## Gotchas worth carrying
 

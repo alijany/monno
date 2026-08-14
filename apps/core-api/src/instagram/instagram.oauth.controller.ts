@@ -2,18 +2,23 @@ import {
   Controller,
   Get,
   Logger,
-  NotFoundException,
   Post,
   Query,
   Res,
   ServiceUnavailableException,
-  UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Response } from 'express';
+import { AgencyEntity } from 'src/agency/agency.entity';
+import { AgencyMemberService } from 'src/agency/agency.member.service';
+import {
+  AgencyPermission,
+  permissionsForRole,
+} from 'src/agency/agency.permissions';
 import { AgencyService } from 'src/agency/agency.service';
+import { CurrentAgency } from 'src/agency/decorators/current-agency.decorator';
+import { AgencyScoped } from 'src/agency/decorators/require-agency-permission.decorator';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
-import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { TokenCipherService } from 'src/libs/crypto/crypto.service.token-cipher';
 import { UserEntity } from 'src/user/user.entity';
 import { InstagramAccountService } from './instagram.account.service';
@@ -47,24 +52,21 @@ export class InstagramOAuthController {
     private readonly oauthService: InstagramOAuthService,
     private readonly accountService: InstagramAccountService,
     private readonly agencyService: AgencyService,
+    private readonly members: AgencyMemberService,
     private readonly tokenCipher: TokenCipherService,
   ) {}
 
   @Post('authorize-url')
-  @UseGuards(JwtAuthGuard)
-  async authorizeUrl(@CurrentUser() user: UserEntity) {
+  @AgencyScoped(AgencyPermission.INSTAGRAM_CONNECT)
+  async authorizeUrl(
+    @CurrentAgency() agency: AgencyEntity,
+    @CurrentUser() user: UserEntity,
+  ) {
     // Refuse before sending anyone to Meta: coming back with a token we cannot
     // store would burn the grant and strand the agency mid-flow.
     if (!this.tokenCipher.isConfigured) {
       throw new ServiceUnavailableException(
         'اتصال اینستاگرام در حال حاضر در دسترس نیست. با پشتیبانی تماس بگیرید.',
-      );
-    }
-
-    const agency = await this.agencyService.findByOwner(user.id);
-    if (!agency) {
-      throw new NotFoundException(
-        'ابتدا مشخصات آژانس خود را ثبت کنید، سپس حساب اینستاگرام را متصل کنید.',
       );
     }
 
@@ -102,6 +104,24 @@ export class InstagramOAuthController {
 
     try {
       const agency = await this.agencyService.getByIdOrThrow(resolved.agencyId);
+
+      // The state is minted before the round trip to Meta, so permission is
+      // re-checked on the way back: a grant started by someone who has since
+      // been removed from the agency must not land a token on it.
+      const role = await this.members.getUserRole(
+        resolved.userId,
+        resolved.agencyId,
+      );
+      if (
+        !role ||
+        !permissionsForRole(role).includes(AgencyPermission.INSTAGRAM_CONNECT)
+      ) {
+        this.logger.warn(
+          `Instagram OAuth callback for agency ${resolved.agencyId}: user ${resolved.userId} may no longer connect it.`,
+        );
+        return this.back(res, 'invalid_state');
+      }
+
       const profile = await this.oauthService.exchangeCode(code);
       await this.accountService.connect(agency, profile);
 
