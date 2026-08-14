@@ -1,10 +1,11 @@
 'use client';
 
 import { cn } from '@/libs/style/style.util.helpers';
+import { Link } from '@/i18n/i18n.navigation';
 import { Button } from '@/ui/atoms';
-import { IconCircleCheckFilled } from '@tabler/icons-react';
-import Link from 'next/link';
-import { ReactNode } from 'react';
+import { IconChevronDown, IconCircleCheckFilled } from '@tabler/icons-react';
+import { useFormatter, useTranslations } from 'next-intl';
+import { ReactNode, useState } from 'react';
 
 export interface SetupStep {
   id: string;
@@ -30,47 +31,88 @@ export interface SetupStep {
  * Every step here must be completable. A permanently unfinishable checklist
  * reads as a broken promise — work that isn't built yet belongs in the
  * "what's next" card below it, not as a step that can never be ticked.
+ *
+ * **And a completed one gets out of the way** (E4-11). Setup is scaffolding for
+ * the first visit; on the fiftieth it was still the largest block on the screen,
+ * holding two ticks that will never change above the work the agency actually
+ * came to do. Done collapses it to one line, expandable for anyone who wants to
+ * go back and edit — the same move Stripe and Shopify make.
  */
 export function SetupChecklist({ steps }: { steps: SetupStep[] }) {
+  const t = useTranslations('dashboard.setup');
+  const format = useFormatter();
   const doneCount = steps.filter((step) => step.done).length;
   const currentIndex = steps.findIndex((step) => !step.done);
   const allDone = currentIndex === -1;
+  const [expanded, setExpanded] = useState(false);
+  const showSteps = !allDone || expanded;
 
   return (
-    <section className="rounded-3xl border border-slate-200/70 bg-white p-5 shadow-sm lg:p-6">
+    <section
+      className={cn(
+        'rounded-3xl border border-slate-200/70 bg-white shadow-sm',
+        allDone ? 'px-5 py-4 lg:px-6' : 'p-5 lg:p-6',
+      )}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-bold text-slate-900">
-          {allDone ? 'حساب شما آمادهٔ کار است' : 'راه‌اندازی حساب'}
-        </h2>
-        <span
+        <h2
           className={cn(
-            'rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1',
-            allDone
-              ? 'bg-emerald-50 text-emerald-600 ring-emerald-100'
-              : 'bg-slate-50 text-slate-500 ring-slate-100',
+            'flex items-center gap-2 font-bold',
+            allDone ? 'text-sm text-slate-600' : 'text-slate-900',
           )}
         >
-          {allDone
-            ? 'تکمیل شد'
-            : `${doneCount.toLocaleString('fa-IR')} از ${steps.length.toLocaleString('fa-IR')} گام`}
-        </span>
+          {allDone && (
+            <IconCircleCheckFilled className="size-5 shrink-0 text-emerald-500" />
+          )}
+          {allDone ? t('readyTitle') : t('progressTitle')}
+        </h2>
+
+        {allDone ? (
+          // The way back in. A button rather than a link: nothing navigates,
+          // and the steps it reveals carry their own destinations.
+          <button
+            type="button"
+            onClick={() => setExpanded((value) => !value)}
+            aria-expanded={expanded}
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-700"
+          >
+            {expanded ? t('hideSteps') : t('showSteps')}
+            <IconChevronDown
+              className={cn(
+                'size-4 transition-transform',
+                expanded && 'rotate-180',
+              )}
+            />
+          </button>
+        ) : (
+          <span className="rounded-full bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-500 ring-1 ring-slate-100">
+            {t('progress', { done: doneCount, total: steps.length })}
+          </span>
+        )}
       </div>
 
-      <ol className="mt-5 space-y-3">
+      <ol className={cn('space-y-3', showSteps ? 'mt-5' : 'hidden')}>
         {steps.map((step, index) => {
           const isCurrent = index === currentIndex;
 
           return (
             <li
               key={step.id}
+              // Deliberately not `flex-wrap`: wrapping put the marker, the text
+              // and the button on three separate lines at 390px, turning a
+              // two-step checklist into most of a phone screen.
               className={cn(
-                'flex flex-wrap items-start gap-3 rounded-2xl border p-4 transition-colors sm:flex-nowrap',
+                'flex items-start gap-3 rounded-2xl border p-4 transition-colors',
                 isCurrent
                   ? 'border-primary/30 bg-primary/[0.03]'
                   : 'border-slate-100',
               )}
             >
-              <StepMarker index={index} done={step.done} current={isCurrent} />
+              <StepMarker
+                index={format.number(index + 1)}
+                done={step.done}
+                current={isCurrent}
+              />
 
               <div className="min-w-0 grow">
                 <p
@@ -102,7 +144,7 @@ export function SetupChecklist({ steps }: { steps: SetupStep[] }) {
                           'border-slate-200 text-slate-600 hover:bg-slate-50',
                       )}
                     >
-                      {step.actionLabel ?? (step.done ? 'ویرایش' : 'شروع')}
+                      {step.actionLabel ?? (step.done ? t('edit') : t('start'))}
                     </Button>
                   </Link>
                 ) : null}
@@ -120,7 +162,7 @@ function StepMarker({
   done,
   current,
 }: {
-  index: number;
+  index: string;
   done: boolean;
   current: boolean;
 }) {
@@ -139,7 +181,7 @@ function StepMarker({
           : 'bg-white text-slate-400 ring-slate-200',
       )}
     >
-      {(index + 1).toLocaleString('fa-IR')}
+      {index}
     </span>
   );
 }

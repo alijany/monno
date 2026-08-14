@@ -271,12 +271,16 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
     // Onboarding is the cheapest moment to capture the site (E4-8), and it is
     // optional here on purpose: the Instagram half of the product works with no
     // website at all, and tours can be entered by hand (E1-6).
+    //
+    // Naming a site grants reading it (E4-11). Reading is the whole reason the
+    // field is offered, so an address supplied with reading switched off would
+    // sit inert until someone found a toggle they were never sent to. The terms
+    // (§5) carry the disclosure, the signup form states it in place, and the
+    // website surface is the off switch — which stops ingest outright, since
+    // `tour.sink.ts` gates on `optIn`. `consentAt` is stamped here, so what the
+    // audit trail records is the moment they accepted the terms.
     if (dto.website) {
-      await this.setWebsiteChannel(
-        agency,
-        dto.website,
-        dto.websiteCrawlConsent ?? false,
-      );
+      await this.setWebsiteChannel(agency, dto.website, true);
     }
 
     return agency;
@@ -352,6 +356,11 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
       throw new BadRequestException('آدرس وب‌سایت معتبر نیست.');
     }
 
+    // Naming a site is how an agency takes back "we have no website" (E4-11).
+    // Here rather than in the controller so signup and the website surface —
+    // the two doors that record an address — cannot disagree about it.
+    agency.websiteDeclinedAt = undefined;
+
     const existing = await this.findChannel(
       agency.id,
       AgencyChannelType.WEBSITE,
@@ -419,6 +428,36 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
     }
 
     await this.em.removeAndFlush(channel);
+  }
+
+  /**
+   * Records "we have no website" (E4-11), so the home screen can stop asking.
+   *
+   * Refuses while a channel exists rather than silently clearing it: an agency
+   * that has given us an address has already answered the question, and a flag
+   * that can contradict a real channel is two sources of truth for one fact.
+   * The other direction is handled where a website is set — recording one is
+   * how an agency changes its mind.
+   */
+  async setWebsiteDeclined(
+    agency: AgencyEntity,
+    declined: boolean,
+  ): Promise<AgencyEntity> {
+    if (declined) {
+      const channel = await this.findChannel(
+        agency.id,
+        AgencyChannelType.WEBSITE,
+      );
+      if (channel) {
+        throw new ConflictException(
+          'برای این آژانس وب‌سایتی ثبت شده است. ابتدا آن را حذف کنید.',
+        );
+      }
+    }
+
+    agency.websiteDeclinedAt = declined ? new Date() : undefined;
+    await this.em.persistAndFlush(agency);
+    return agency;
   }
 
   listChannels(agencyId: number) {

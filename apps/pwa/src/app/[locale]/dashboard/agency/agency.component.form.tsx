@@ -1,7 +1,8 @@
 'use client';
 
 import { cn } from '@/libs/style/style.util.helpers';
-import { Button, Input, ToggleSwitch } from '@/ui/atoms';
+import { Link, useRouter } from '@/i18n/i18n.navigation';
+import { Button, Input } from '@/ui/atoms';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   IconBrandInstagram,
@@ -9,43 +10,25 @@ import {
   IconInfoCircle,
   IconWorldWww,
 } from '@tabler/icons-react';
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { useEffect, useMemo } from 'react';
 import { useForm, UseFormRegister } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { z } from 'zod';
 import {
-  INVALID_URL_HINT,
   looksLikeUrl,
   websiteState,
-  websiteStateMeta,
-} from '../website/website.types';
+  websiteStateTone,
+} from './website/website.types';
 import { useCreateMyAgency, useUpdateMyAgency } from './agency.api';
 import { agencyStatusMeta, MyAgency } from './agency.types';
 
-// Mirrors UpsertMyAgencyDto on the server — both sides must reject the same input.
-const agencySchema = z.object({
-  name: z
-    .string()
-    .min(2, 'نام آژانس را وارد کنید')
-    .max(120, 'نام آژانس طولانی‌تر از حد مجاز است'),
-  phone: z
-    .string()
-    .regex(/^0\d{9,10}$/, 'شماره تماس با ۰ شروع می‌شود و ۱۰ یا ۱۱ رقم است')
-    .or(z.literal('')),
-  licenseNumber: z.string().max(60, 'شمارهٔ مجوز طولانی است').or(z.literal('')),
-  /**
-   * Signup only. Optional, and a malformed value must not block signing up
-   * with a useful error, so it's caught inline here rather than by a toast
-   * after the whole request is rejected.
-   */
-  website: z
-    .string()
-    .max(255, 'آدرس وب‌سایت طولانی است')
-    .refine((value) => !value.trim() || looksLikeUrl(value), INVALID_URL_HINT),
-});
-
-type AgencyFormData = z.infer<typeof agencySchema>;
+interface AgencyFormData {
+  name: string;
+  phone: string;
+  licenseNumber: string;
+  website: string;
+}
 
 /**
  * Agency identity (E4-1). Create and edit are one form: the fields are
@@ -59,16 +42,42 @@ export function AgencyForm({
   agency: MyAgency | null;
   onSaved: () => void;
 }) {
+  const t = useTranslations('dashboard.agencyForm');
+  const tStatus = useTranslations('dashboard.agencyStatus');
+  const router = useRouter();
   const { submit: create, isLoading: isCreating } = useCreateMyAgency();
   const { submit: update, isLoading: isUpdating } = useUpdateMyAgency();
   const isSaving = isCreating || isUpdating;
-  const [websiteConsent, setWebsiteConsent] = useState(true);
+  const agencySchema = useMemo(
+    () =>
+      z.object({
+        name: z
+          .string()
+          .min(2, t('validation.nameRequired'))
+          .max(120, t('validation.nameTooLong')),
+        phone: z
+          .string()
+          .regex(/^0\d{9,10}$/, t('validation.phone'))
+          .or(z.literal('')),
+        licenseNumber: z
+          .string()
+          .max(60, t('validation.licenseTooLong'))
+          .or(z.literal('')),
+        website: z
+          .string()
+          .max(255, t('validation.websiteTooLong'))
+          .refine(
+            (value) => !value.trim() || looksLikeUrl(value),
+            t('validation.website'),
+          ),
+      }),
+    [t],
+  );
 
   const {
     register,
     handleSubmit,
     reset,
-    watch,
     formState: { errors, isDirty },
   } = useForm<AgencyFormData>({
     resolver: zodResolver(agencySchema),
@@ -91,21 +100,19 @@ export function AgencyForm({
         // Identity only. The website has its own endpoint so that editing a
         // phone number can never carry a change of crawl consent with it.
         await update(payload);
-        toast.success('اطلاعات آژانس به‌روزرسانی شد');
+        toast.success(t('updated'));
       } else {
-        const website = data.website.trim();
-        await create({
-          ...payload,
-          website: website || undefined,
-          websiteCrawlConsent: website ? websiteConsent : undefined,
-        });
-        toast.success('آژانس شما ثبت شد');
+        // Address only — the channel is created un-consented and the grant is
+        // its own act on the website surface (E4-11).
+        await create({ ...payload, website: data.website.trim() || undefined });
+        toast.success(t('created'));
       }
       reset(data);
       onSaved();
+      if (!agency) router.replace('/dashboard');
     } catch (error) {
       toast.error(
-        (error as { message?: string })?.message ?? 'ذخیرهٔ اطلاعات انجام نشد',
+        (error as { message?: string })?.message ?? t('saveError'),
       );
     }
   };
@@ -120,41 +127,45 @@ export function AgencyForm({
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900 lg:text-2xl">
-            مشخصات آژانس
+            {t('title')}
           </h1>
           <p className="mt-1 text-sm text-slate-600">
             {agency
-              ? 'این اطلاعات، هویت آژانس شما در ورَوی است.'
-              : 'برای شروع، آژانس خود را ثبت کنید.'}
+              ? t('editIntro')
+              : t('createIntro')}
           </p>
         </div>
         <Button type="submit" size="sm" disabled={!isDirty || isSaving} className="gap-1.5">
           <IconCheck className="size-4" />
-          {isSaving ? 'در حال ذخیره...' : agency ? 'ذخیره' : 'ثبت آژانس'}
+          {isSaving
+            ? t('saving')
+            : agency
+              ? t('saveAction')
+              : t('createAction')}
         </Button>
       </div>
 
       {status && (
         <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-slate-50 px-4 py-3">
-          <span className="text-sm text-slate-500">وضعیت:</span>
+          <span className="text-sm text-slate-500">{t('status')}</span>
           <span
             className={cn(
               'rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1',
               status.tone,
             )}
           >
-            {status.label}
+            {tStatus(`${agency!.status}.label`)}
           </span>
           <span className="text-xs leading-5 text-slate-500">
-            {status.hint}
+            {tStatus(`${agency!.status}.hint`)}
           </span>
         </div>
       )}
 
       <div className="space-y-5">
         <Input
-          label="نام آژانس"
-          placeholder="مثلاً آژانس مسافرتی آسمان آبی"
+          label={t('nameLabel')}
+          placeholder={t('namePlaceholder')}
           {...register('name')}
           error={errors.name?.message}
           disabled={isSaving}
@@ -162,17 +173,17 @@ export function AgencyForm({
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <Input
-            label="شماره تماس آژانس"
-            placeholder="۰۲۱۱۲۳۴۵۶۷۸"
+            label={t('phoneLabel')}
+            placeholder={t('phonePlaceholder')}
             dir="ltr"
-            className="text-left"
+            className="text-start"
             {...register('phone')}
             error={errors.phone?.message}
             disabled={isSaving}
           />
           <Input
-            label="شمارهٔ مجوز (اختیاری)"
-            placeholder="شمارهٔ مجوز بند ب"
+            label={t('licenseLabel')}
+            placeholder={t('licensePlaceholder')}
             {...register('licenseNumber')}
             error={errors.licenseNumber?.message}
             disabled={isSaving}
@@ -181,15 +192,14 @@ export function AgencyForm({
 
         <p className="flex items-start gap-2 text-xs leading-5 text-slate-500">
           <IconInfoCircle className="mt-0.5 size-4 shrink-0" />
-          شمارهٔ تماس، راه ارتباطی مسافر با شماست و روی تورهای عمومی شما نمایش
-          داده می‌شود.
+          {t('phoneHint')}
         </p>
 
         {/*
           Asked at signup because that is the cheapest moment to capture it
-          (E4-8) — but only here. Once the agency exists the website moves to its
-          own surface, so that saving a corrected phone number can never
-          re-affirm or withdraw crawl consent as a side effect.
+          (E4-8) — but only here, and only the address. Once the agency exists
+          the website moves to its own surface, so that saving a corrected phone
+          number can never re-affirm or withdraw crawl consent as a side effect.
         */}
         {agency ? (
           <WebsiteSummary agency={agency} />
@@ -197,9 +207,6 @@ export function AgencyForm({
           <WebsiteFields
             register={register}
             error={errors.website?.message}
-            hasUrl={!!watch('website')?.trim()}
-            consent={websiteConsent}
-            onConsentChange={setWebsiteConsent}
             disabled={isSaving}
           />
         )}
@@ -207,7 +214,7 @@ export function AgencyForm({
         {agency?.instagramHandle && (
           <div className="flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
             <IconBrandInstagram className="size-4 shrink-0 text-slate-400" />
-            <span>حساب اینستاگرام ثبت‌شده:</span>
+            <span>{t('instagramLabel')}</span>
             <span dir="ltr" className="font-medium text-slate-800">
               @{agency.instagramHandle}
             </span>
@@ -219,84 +226,79 @@ export function AgencyForm({
 }
 
 /**
- * Signup's website block. The consent switch appears only once an address is
- * typed — asking permission to read a site nobody named is noise on the very
- * first screen an agency sees.
+ * Signup's website block — the address, and nothing else (E4-11).
+ *
+ * There used to be a consent switch here. It is gone, not because the answer
+ * changed but because it was never a question worth asking at this moment:
+ * reading the site is the entire point of the field, and a switch defaulting to
+ * "yes" next to an explanation the agency has not read yet is a decision
+ * dressed as a choice. Supplying an address grants reading it, the terms carry
+ * the disclosure, and the note below states it in place with the link — so the
+ * agency is told here, and can turn it off on the website surface whenever.
  */
 function WebsiteFields({
   register,
   error,
-  hasUrl,
-  consent,
-  onConsentChange,
   disabled,
 }: {
   register: UseFormRegister<AgencyFormData>;
   error?: string;
-  hasUrl: boolean;
-  consent: boolean;
-  onConsentChange: (value: boolean) => void;
   disabled: boolean;
 }) {
+  const t = useTranslations('dashboard.agencyForm.website');
+
   return (
     <div className="space-y-3 rounded-2xl border border-slate-100 p-4">
       <div>
         <p className="flex items-center gap-2 font-medium text-slate-800">
           <IconWorldWww className="size-4 text-slate-400" />
-          وب‌سایت آژانس (اختیاری)
+          {t('title')}
         </p>
         <p className="mt-1 text-xs leading-5 text-slate-500">
-          اگر تورهای شما روی وب‌سایتتان منتشر می‌شود، می‌توانیم آن‌ها را از
-          همان‌جا بخوانیم. اگر وب‌سایت ندارید، این بخش را خالی بگذارید — بقیهٔ
-          پنل بدون آن هم کار می‌کند.
+          {t('body')}
         </p>
       </div>
 
       <Input
-        placeholder="example.com"
+        placeholder={t('placeholder')}
         dir="ltr"
-        className="text-left"
+        className="text-start"
         {...register('website')}
         error={error}
         disabled={disabled}
       />
 
-      {hasUrl && (
-        <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl bg-slate-50 px-3.5 py-3">
-          <div className="min-w-0 grow">
-            <p className="text-sm font-semibold text-slate-800">
-              اجازه می‌دهم تورهای این سایت خوانده شود
-            </p>
-            <p className="mt-0.5 text-xs leading-5 text-slate-500">
-              بدون این اجازه آدرس ثبت می‌شود، اما چیزی از سایت شما خوانده
-              نمی‌شود.
-            </p>
-          </div>
-          <ToggleSwitch
-            checked={consent}
-            onChange={onConsentChange}
-            disabled={disabled}
-            onColor="bg-emerald-500"
-            aria-label="اجازهٔ خواندن تورها از وب‌سایت"
-          />
-        </div>
-      )}
+      <p className="flex items-start gap-2 text-xs leading-5 text-slate-500">
+        <IconInfoCircle className="mt-0.5 size-4 shrink-0" />
+        <span>
+          {t('consentPrefix')}
+          <Link
+            href="/terms"
+            className="font-semibold text-slate-700 underline decoration-slate-300 underline-offset-4 transition-colors hover:text-slate-900"
+          >
+            {t('consentLink')}
+          </Link>
+          {t('consentSuffix')}
+        </span>
+      </p>
     </div>
   );
 }
 
 /** After signup the website is read-only here, with its own surface one tap away. */
 function WebsiteSummary({ agency }: { agency: MyAgency }) {
+  const t = useTranslations('dashboard.agencyForm.website');
+  const tState = useTranslations('dashboard.websiteStates');
   const state = agency.website ? websiteState(agency.website) : null;
 
   return (
     <Link
-      href="/dashboard/website"
+      href="/dashboard/agency/website"
       className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600 transition hover:bg-slate-100"
     >
       <span className="flex min-w-0 items-center gap-2">
         <IconWorldWww className="size-4 shrink-0 text-slate-400" />
-        <span className="shrink-0">وب‌سایت:</span>
+        <span className="shrink-0">{t('summaryLabel')}</span>
         {agency.website ? (
           <>
             <span
@@ -309,19 +311,19 @@ function WebsiteSummary({ agency }: { agency: MyAgency }) {
               <span
                 className={cn(
                   'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1',
-                  websiteStateMeta[state].tone,
+                  websiteStateTone[state],
                 )}
               >
-                {websiteStateMeta[state].label}
+                {tState(`${state}.label`)}
               </span>
             )}
           </>
         ) : (
-          <span className="text-slate-500">ثبت نشده</span>
+          <span className="text-slate-500">{t('notAdded')}</span>
         )}
       </span>
       <span className="shrink-0 text-xs font-medium text-primary-700">
-        مدیریت وب‌سایت
+        {t('manage')}
       </span>
     </Link>
   );

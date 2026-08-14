@@ -59,11 +59,14 @@ export class SetMyWebsiteDto {
 }
 
 /**
- * Signup only. The website rides along here because onboarding is the cheapest
- * moment to capture it (E4-8), and creating an agency is one deliberate act, so
- * consent isn't riding on an unrelated save. Editing later goes through
- * {@link SetMyWebsiteDto} instead — otherwise every "fix my phone number" would
- * re-affirm or withdraw crawl consent as a side effect.
+ * Signup only, and the **address only** (E4-11) — there is no consent field
+ * here, because there is no consent question here.
+ *
+ * Supplying an address grants reading it: that is what the field is for, and the
+ * terms (§5) carry the disclosure rather than a toggle asking permission before
+ * the agency has been told what reading means. The channel is created with
+ * `optIn: true` and a stamped `consentAt`. Withdrawal is a real switch on the
+ * website surface, via {@link SetMyWebsiteDto}, and takes effect immediately.
  */
 export class CreateMyAgencyDto extends UpsertMyAgencyDto {
   @IsOptional()
@@ -72,10 +75,12 @@ export class CreateMyAgencyDto extends UpsertMyAgencyDto {
     message: 'آدرس وب‌سایت معتبر نیست. نمونهٔ درست: example.com',
   })
   website?: string;
+}
 
-  @IsOptional()
+/** The agency's answer to "do you have a website?" (E4-11). */
+export class SetWebsiteDeclinedDto {
   @IsBoolean()
-  websiteCrawlConsent?: boolean;
+  declined: boolean;
 }
 
 /** The agency's website channel, as the owning agency sees it. */
@@ -121,6 +126,12 @@ export interface MyAgencyResponse {
   /** Instagram handle recorded on connect, shown on the agency's public tour cards. */
   instagramHandle?: string;
   website?: MyAgencyWebsite;
+  /**
+   * The agency said it has no website (E4-11). Distinct from `website` being
+   * undefined, which only means unanswered — the panel needs the two apart to
+   * know whether it may stop asking.
+   */
+  websiteDeclined: boolean;
   createdAt: Date;
 }
 
@@ -153,6 +164,9 @@ export function toMyAgencyResponse(
           tourCount: websiteTourCount,
         }
       : undefined,
+    // A recorded site outranks the flag: `setWebsiteChannel` clears it, so the
+    // two can only disagree if a channel was written by some other path.
+    websiteDeclined: !website && !!agency.websiteDeclinedAt,
     createdAt: agency.created_at,
   };
 }

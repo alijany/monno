@@ -190,41 +190,26 @@
   "agencyLanding": {
     "meta": {
       "title": "Tour management and publishing tools for agencies | Veravoy",
-      "description": "Manage agency tours, list them in Veravoy's public directory, schedule Instagram posts, and understand the planned path for messaging assistance."
+      "description": "Manage agency tours, list them in Veravoy's public directory, and schedule Instagram posts from the same panel."
     },
     "hero": {
       "eyebrow": "For travel agencies",
-      "heading": "Manage your tours and publishing calendar in one place",
-      "body": "Add tours manually or let us import them from your website with your consent, schedule Instagram posts, and list tours in Veravoy's public directory. Suggested replies will follow after Meta messaging approval.",
-      "primaryCta": "Request a demo",
-      "secondaryCta": "Open agency panel",
+      "heading": "Manage tours and Instagram publishing in one place",
+      "body": "Manage tour details once, list them in Veravoy's public directory, and schedule single-image Instagram posts. We only import tours from your website with your permission.",
+      "primaryCta": "Set up your agency",
+      "primaryHint": "After verifying your mobile number, you’ll add the agency profile.",
+      "secondaryCta": "Request a demo",
+      "returningPrompt": "Already have an account?",
+      "returningCta": "Sign in",
       "badges": {
         "officialApi": "Official Meta API connection",
         "noPassword": "No Instagram password sharing",
         "neutralListing": "Free directory with no paid ranking"
       }
     },
-    "problem": {
-      "heading": "Scattered tour information creates repeated work",
-      "body": "The same tour details are repeated across a website, an internal panel, and Instagram content. Price or availability changes must be tracked in several places, while incoming questions need separate attention.",
-      "items": {
-        "publishing": {
-          "title": "Publishing takes time",
-          "body": "Preparing the image, caption, and publishing time for every post takes time from the agency team."
-        },
-        "tourData": {
-          "title": "Tour details are repeated",
-          "body": "Prices, dates, hotels, and availability need to stay aligned across the website and content channels."
-        },
-        "messages": {
-          "title": "Incoming questions need follow-up",
-          "body": "Repeated questions about price and availability still need an accurate answer based on that specific tour."
-        }
-      }
-    },
     "features": {
-      "heading": "What can you use today?",
-      "body": "Available capabilities are separated from the next stage so you can see what is ready now.",
+      "heading": "What can you do with Veravoy today?",
+      "body": "Tour management and post publishing are available now. The capability that depends on Meta messaging approval is clearly separated.",
       "items": {
         "planner": {
           "status": "Available",
@@ -288,7 +273,7 @@
     },
     "faq": {
       "heading": "Agency questions",
-      "body": "Clear answers about current capabilities, Instagram connection, and tour listings.",
+      "body": "Clear answers about Instagram connection, tour listings, and getting started.",
       "items": {
         "password": {
           "question": "Do I need to share my Instagram password?",
@@ -297,14 +282,6 @@
         "accountSafety": {
           "question": "Is connecting my account risk-free?",
           "answer": "Veravoy uses Meta's official API and does not use unofficial bots or login methods. Meta still makes the final decision about account restrictions, so no third-party tool can promise zero risk."
-        },
-        "availableNow": {
-          "question": "Which capabilities are available now?",
-          "answer": "Agency signup, official Instagram connection, tour management, public listings for active agencies, and immediate or scheduled single-image publishing are available now."
-        },
-        "messageAssistant": {
-          "question": "Are suggested DM and comment replies active?",
-          "answer": "Not yet. The inbox and suggested replies depend on Meta messaging permissions and the next product stage. In that stage, an operator will still review each reply before it is sent."
         },
         "listingCost": {
           "question": "Does it cost anything to list tours?",
@@ -316,12 +293,50 @@
         }
       }
     },
-    "cta": {
-      "heading": "Review it with your own tours and account",
-      "body": "In a short session, we can walk through adding a tour, listing it publicly, and scheduling a post using your agency's data.",
-      "primaryCta": "Request a demo",
-      "secondaryCta": "Open agency panel",
-      "footnote": "We are currently working with a limited number of agencies to review the available capabilities with real data."
+    "inquiry": {
+      "eyebrow": "Talk with the Veravoy team",
+      "heading": "Want a demo or have a question?",
+      "body": "Send the short form. Our team will review the request and contact you at the mobile number provided.",
+      "kindLabel": "What do you need?",
+      "kinds": {
+        "demo": {
+          "label": "Request a demo",
+          "body": "I want to see the product and setup journey."
+        },
+        "contact": {
+          "label": "Question or partnership",
+          "body": "I have another question before getting started."
+        }
+      },
+      "agencyNameLabel": "Agency name",
+      "agencyNamePlaceholder": "For example, Blue Sky Travel Agency",
+      "contactNameLabel": "Full name",
+      "contactNamePlaceholder": "The person we should contact",
+      "phoneLabel": "Mobile number",
+      "phonePlaceholder": "09121234567",
+      "phoneHint": "Enter a number where you can receive our response.",
+      "messageLabel": "Additional details (optional)",
+      "messagePlaceholder": "A question or topic that would help us prepare",
+      "contactNotice": "By sending this form, you allow us to contact this number about this request.",
+      "submit": "Send request",
+      "submitting": "Sending…",
+      "requestError": "We couldn’t save the request. Your entries are still here; try again.",
+      "validation": {
+        "kind": "Choose the request type.",
+        "agencyNameRequired": "Enter the agency name.",
+        "agencyNameTooLong": "The agency name is too long.",
+        "contactNameRequired": "Enter the contact person’s name.",
+        "contactNameTooLong": "The contact person’s name is too long.",
+        "phone": "Enter an Iranian mobile number in the 09xxxxxxxxx format.",
+        "messageTooShort": "Enter at least 3 characters or leave the details blank.",
+        "messageTooLong": "The details are too long."
+      },
+      "success": {
+        "title": "Your request was sent",
+        "body": "We saved the request and can contact you at <phone>{phone}</phone>.",
+        "setupAction": "Start setting up my agency",
+        "anotherAction": "Send another request"
+      }
     }
   },
   "nav": {
@@ -333,17 +348,31 @@
   },
   "login": {
     "meta": {
-      "title": "Agency sign in | Veravoy",
-      "description": "Secure one-time-code sign in for Veravoy partner agencies."
+      "title": "Agency sign in or setup | Veravoy",
+      "description": "Securely sign in or start setting up an agency account in Veravoy with a one-time code."
     },
-    "eyebrow": "Partner agency panel",
-    "title": "Sign in to {brand}",
-    "intro": "Enter your registered mobile number. We’ll text a one-time code to that number.",
+    "modes": {
+      "shared": {
+        "eyebrow": "Agency panel",
+        "title": "Sign in or create an account in {brand}",
+        "intro": "Enter your mobile number. If no account exists for this number, you can add your agency profile after verifying the code."
+      },
+      "signup": {
+        "eyebrow": "Agency setup",
+        "title": "Create an agency account in {brand}",
+        "intro": "Enter the agency manager’s mobile number. After verifying the code, you’ll add the agency profile."
+      },
+      "login": {
+        "eyebrow": "Agency panel",
+        "title": "Sign in to {brand}",
+        "intro": "Enter the mobile number you previously used to create the account. We’ll text a one-time code to that number."
+      }
+    },
     "phone": {
       "label": "Mobile number",
       "placeholder": "09121234567",
       "hint": "Enter the number starting with 09, without spaces.",
-      "submit": "Get sign-in code",
+      "submit": "Get verification code",
       "submitting": "Sending code…",
       "minError": "The mobile number must be 11 digits.",
       "formatError": "Enter a mobile number in the 09xxxxxxxxx format.",
@@ -351,10 +380,10 @@
     },
     "otp": {
       "title": "Enter the code we texted you",
-      "description": "We sent a sign-in code to <phone>{phoneNumber}</phone>.",
+      "description": "We sent a verification code to <phone>{phoneNumber}</phone>.",
       "label": "One-time code",
       "placeholder": "4-digit code",
-      "submit": "Sign in to the panel",
+      "submit": "Verify and continue",
       "submitting": "Checking code…",
       "changePhone": "Change number",
       "resend": "Send a new code",
@@ -364,6 +393,12 @@
       "formatError": "The code can contain numbers only.",
       "verifyError": "We couldn’t verify that code. Check it or request a new one.",
       "resendError": "We couldn’t send a new code. Try again in a moment."
+    },
+    "switch": {
+      "toLoginPrompt": "Already have an account?",
+      "toLoginAction": "Sign in",
+      "toSignupPrompt": "New to Veravoy?",
+      "toSignupAction": "Set up an agency account"
     },
     "termsPrefix": "Use of the panel is subject to the ",
     "termsLink": "terms of use",
@@ -395,12 +430,11 @@
     },
     "routes": {
       "dashboard": "Overview",
-      "agency": "Agency profile",
-      "instagram": "Instagram account",
+      "agency": "My agency",
       "myTours": "My tours",
       "planner": "Publishing calendar",
-      "website": "Agency website",
       "agencies": "Agency review",
+      "inquiries": "Agency inquiries",
       "tours": "Tours",
       "crawler": "Crawlers",
       "users": "Users",
@@ -408,6 +442,310 @@
       "aiTasks": "AI tasks",
       "profile": "Profile",
       "notifications": "Notifications"
+    },
+    "setup": {
+      "readyTitle": "Your account is ready",
+      "progressTitle": "Account setup",
+      "progress": "{done} of {total} steps",
+      "edit": "Edit",
+      "start": "Start",
+      "showSteps": "View steps",
+      "hideSteps": "Hide"
+    },
+    "agencyStatus": {
+      "pending": {
+        "label": "Awaiting approval",
+        "hint": "Your tours will not appear in the public directory until approval. The rest of the panel remains available."
+      },
+      "active": {
+        "label": "Approved",
+        "hint": "Your tours can appear in Veravoy’s public directory."
+      },
+      "suspended": {
+        "label": "Suspended",
+        "hint": "Your agency account is temporarily suspended. Contact support for help."
+      }
+    },
+    "websiteStates": {
+      "awaiting-consent": {
+        "label": "Permission required",
+        "body": "Your site address is on file, but you have not allowed us to read tours from it. While this is off, nothing is read from your site."
+      },
+      "in-review": {
+        "label": "Under review",
+        "body": "Your website has been queued for review. Our team will open it and look it over. Until then, tours are not read automatically."
+      },
+      "approved": {
+        "label": "Approved",
+        "body": "Your website was reviewed and approved. The next step is setting up automatic tour reading, which is our work and is in the queue. Until then tours are not read automatically and you can add them by hand."
+      },
+      "needs-coordination": {
+        "label": "Needs coordination",
+        "body": "Setting up automatic tour reading from this site needs a conversation with you, and our team will be in touch. This does not block you — adding tours by hand and publishing to Instagram work as before."
+      },
+      "linked": {
+        "label": "Connected",
+        "body": "Your website is connected to the Veravoy tour engine."
+      },
+      "paused": {
+        "label": "Paused",
+        "body": "Reading tours from this website is stopped, because you turned the permission off. You can turn it back on whenever you like."
+      }
+    },
+    "home": {
+      "loadError": "We couldn’t load the overview.",
+      "welcome": "Welcome",
+      "welcomeNamed": "Welcome, {name}",
+      "agencySummary": "A summary of your agency account",
+      "setupIntro": "Two short steps remain before you can get started.",
+      "steps": {
+        "agency": {
+          "title": "Add the agency profile",
+          "description": "Your agency name and contact details—the information travelers will see.",
+          "createAction": "Add agency",
+          "editAction": "Edit"
+        },
+        "instagram": {
+          "title": "Connect Instagram",
+          "description": "Connect the agency’s professional account to publish posts.",
+          "connectAction": "Connect",
+          "manageAction": "Manage connection",
+          "expired": "The connection has expired",
+          "reconnect": "Reconnect required"
+        }
+      },
+      "website": {
+        "title": "Agency website",
+        "empty": "If your tours are published on your website, add it so we can read tours from that source.",
+        "manage": "Manage",
+        "add": "Add website",
+        "declined": "You said you do not have a website.",
+        "undoDeclined": "I have one",
+        "noWebsite": "I have no website",
+        "answerError": "Could not save your answer."
+      },
+      "next": {
+        "title": "Next step",
+        "readyBody": "Your account is ready—you can schedule your first post.",
+        "notReadyBody": "These tools become available as you complete the steps above.",
+        "plannerTitle": "Schedule and publish posts",
+        "plannerBody": "Plan content, prepare a post, and publish it at the selected time.",
+        "createPost": "Create the first post",
+        "viewCalendar": "View calendar",
+        "comingSoon": "Coming soon",
+        "inboxTitle": "Reply to DMs and comments",
+        "inboxBody": "A unified inbox with suggested drafts, after final Meta approval."
+      }
+    },
+    "agencyForm": {
+      "loadError": "We couldn’t load the agency profile.",
+      "title": "Agency profile",
+      "createIntro": "This is the first setup step and the information travelers will see.",
+      "editIntro": "This information identifies your agency in Veravoy.",
+      "saving": "Saving…",
+      "createAction": "Add agency",
+      "saveAction": "Save",
+      "status": "Status:",
+      "nameLabel": "Agency name",
+      "namePlaceholder": "For example, Blue Sky Travel Agency",
+      "phoneLabel": "Agency contact number",
+      "phonePlaceholder": "02112345678",
+      "licenseLabel": "License number (optional)",
+      "licensePlaceholder": "Tourism license number",
+      "phoneHint": "Travelers use this number to contact you, and it appears with your public tours.",
+      "created": "Your agency was added",
+      "updated": "The agency profile was updated",
+      "saveError": "We couldn’t save the agency profile",
+      "validation": {
+        "nameRequired": "Enter the agency name",
+        "nameTooLong": "The agency name is too long",
+        "phone": "Enter a 10- or 11-digit number starting with 0",
+        "licenseTooLong": "The license number is too long",
+        "websiteTooLong": "The website address is too long",
+        "website": "Enter the full address, such as example.com"
+      },
+      "website": {
+        "title": "Agency website (optional)",
+        "body": "If tours are published on your website, we can read them from there. Leave this blank if you do not have a website—the rest of the panel still works.",
+        "placeholder": "example.com",
+        "summaryLabel": "Website:",
+        "notAdded": "Not added",
+        "manage": "Manage website",
+        "consentPrefix": "By adding this address you allow the public pages of your site to be read for tours, as described in the ",
+        "consentLink": "terms of use",
+        "consentSuffix": ". You can turn this off at any time on the agency website page."
+      },
+      "instagramLabel": "Connected Instagram account:"
+    },
+    "inquiries": {
+      "title": "Demo and partnership requests",
+      "intro": "Review requests from the agency landing page oldest first, and record each follow-up outcome.",
+      "refresh": "Refresh",
+      "loadError": "We couldn’t load the inquiries.",
+      "retry": "Try again",
+      "filters": {
+        "new": "New",
+        "contacted": "Contacted",
+        "closed": "Closed",
+        "all": "All"
+      },
+      "empty": {
+        "new": "There are no new requests to follow up.",
+        "contacted": "There are no contacted requests.",
+        "closed": "There are no closed requests.",
+        "all": "No requests have been submitted yet."
+      },
+      "kinds": {
+        "demo": "Demo",
+        "contact": "Question or partnership"
+      },
+      "statuses": {
+        "new": "New",
+        "contacted": "Contacted",
+        "closed": "Closed"
+      },
+      "locales": {
+        "fa": "Persian form",
+        "en": "English form"
+      },
+      "submittedAt": "Submitted {date} at {time}",
+      "contactName": "Contact person",
+      "phone": "Contact number",
+      "message": "Request details",
+      "noMessage": "No additional details were provided.",
+      "note": {
+        "summary": "Internal note",
+        "label": "Internal note (optional)",
+        "placeholder": "Call outcome or context for the next follow-up",
+        "save": "Save note"
+      },
+      "actions": {
+        "contacted": "Mark as contacted",
+        "close": "Close request",
+        "reopen": "Return to new",
+        "saving": "Saving…"
+      },
+      "updated": "The request status was updated.",
+      "noteSaved": "The note was saved.",
+      "updateError": "We couldn’t save the changes. Try again.",
+      "audit": "Last changed {date} by {name}"
+    },
+    "agencyTabs": {
+      "aria": "Agency sections",
+      "profile": "Profile",
+      "instagram": "Instagram",
+      "website": "Website"
+    },
+    "instagram": {
+      "title": "Instagram account",
+      "intro": "Your agency's Instagram connection—publishing and replies both run from here.",
+      "loadError": "Could not load the Instagram connection status.",
+      "results": {
+        "connected": "Instagram account connected.",
+        "denied": "Access was not approved on Instagram. To connect, you need to accept all the requested permissions.",
+        "invalid_state": "This connection request has expired. Please try again.",
+        "account_taken": "This Instagram account is already connected to another agency. Please contact support.",
+        "exchange_failed": "The connection did not complete. Please try again in a moment.",
+        "unknown": "The connection failed."
+      },
+      "safety": {
+        "title": "Your account security",
+        "password": "Connecting happens through Instagram's official login; your password is never given to Veravoy.",
+        "approval": "Nothing is published without your approval, and no message is sent without review.",
+        "revoke": "Disconnecting stops Veravoy's access immediately. You can also revoke access from your Instagram settings."
+      },
+      "card": {
+        "connectTitle": "Connect your agency's Instagram account",
+        "connectBody": "To publish and reply from the panel you need an Instagram business account. Connecting happens through Instagram's official login.",
+        "capabilityPublish": "Publish and schedule posts from the panel",
+        "capabilityReply": "Reply to DMs and comments (after Meta approval)",
+        "capabilityInsights": "Post performance reporting",
+        "connectAction": "Connect Instagram account",
+        "connectRedirecting": "Redirecting to Instagram...",
+        "connectError": "Could not start the connection. Please try again.",
+        "passwordNote": "We never receive your password and use only Meta's official API. You can disconnect whenever you like.",
+        "businessAccount": "Business account",
+        "connectedAccount": "Connected account",
+        "accountTypeNamed": "{type} account",
+        "reconnect": "Reconnect",
+        "redirecting": "Redirecting...",
+        "disconnect": "Disconnect",
+        "disconnected": "Instagram disconnected.",
+        "disconnectError": "Could not disconnect.",
+        "disconnectTitle": "Disconnect Instagram",
+        "disconnectPending": "Disconnecting...",
+        "disconnectMessage": "Disconnecting stops publishing and scheduling for @{username}. Posts already published stay on Instagram.",
+        "statusExpired": "Reconnection needed",
+        "statusExpiringSoon": "Expiring soon",
+        "statusConnected": "Connected",
+        "expiredTitle": "The connection has expired",
+        "expiredBody": "Until you reconnect, publishing is not possible.",
+        "expiringTitle": "The connection expires {when}",
+        "expiringBody": "Refresh the connection now to keep posts from stalling.",
+        "expirySoon": "soon",
+        "expiryToday": "today",
+        "expiryInDays": "in {days} days",
+        "healthy": "Connection is healthy",
+        "validForDays": "Valid for {days} more days",
+        "activeScopes": "{count} active permissions",
+        "missingScopesTitle": "This connection is missing some required permissions",
+        "missingScopesBody": "Reconnecting also enables the new permissions.",
+        "agencyFirstTitle": "Add your agency profile first",
+        "agencyFirstBody": "The Instagram account connects to your agency, so we need to know who your agency is first.",
+        "agencyFirstAction": "Add agency profile"
+      }
+    },
+    "website": {
+      "title": "Agency website",
+      "intro": "If your tours are published on your website, we can read them automatically and show them on the public Veravoy pages.",
+      "loadError": "Could not load the website information.",
+      "howItWorks": {
+        "title": "How this information is used",
+        "publicOnly": "Only the public pages of your site are read—the same thing any visitor sees. No login or admin access is needed.",
+        "notImmediate": "Automatic tour reading does not start immediately; our team first reviews the structure of the site and coordinates the setup with you.",
+        "stoppable": "Turning the permission off stops this immediately.",
+        "activationRequired": "Your tours appear on the public Veravoy pages only after your agency is approved."
+      },
+      "card": {
+        "formTitle": "Add your agency website",
+        "formEditTitle": "Edit website address",
+        "formBody": "If your tours are published on your website, we can read them from there so you do not have to enter them twice.",
+        "urlLabel": "Website address",
+        "urlRequired": "Enter your website address",
+        "consentFormTitle": "I allow tours on this site to be read",
+        "consentFormBody": "Without this permission the address is saved, but nothing is read from your site.",
+        "consentAria": "Permission to read tours from the website",
+        "readdressWarning": "Changing the address records the reading permission again for the new address.",
+        "save": "Save",
+        "saving": "Saving...",
+        "submit": "Add website",
+        "submitError": "Could not save the website",
+        "cancel": "Cancel",
+        "noWebsiteNote": "If you do not have a website, that is fine. The rest of the panel—including publishing and replying on Instagram—works without one, and your tours can be added by hand.",
+        "created": "Your website was saved",
+        "updated": "Website address updated",
+        "consentGranted": "Permission to read tours recorded",
+        "consentWithdrawn": "Reading tours from the website stopped",
+        "consentError": "Could not change the status",
+        "consentTitle": "Permission to read tours from this website",
+        "consentBody": "Without this permission, nothing is read from your site. You can turn it off at any time.",
+        "consentAt": "Permission recorded: {date}",
+        "editAddress": "Edit address",
+        "remove": "Remove",
+        "removed": "Website removed",
+        "removeError": "Could not remove",
+        "removeTitle": "Remove website",
+        "removePending": "Removing...",
+        "removeMessage": "The address {url} and its reading permission will be removed. You can add it again whenever you like.",
+        "removeConfirm": "Remove website",
+        "neverCrawled": "Your site has not been read yet. The first read will happen soon and the result will show here.",
+        "lastCrawled": "Last read: {date}",
+        "tourCount": "{count} tours recorded from this site",
+        "agencyFirstTitle": "Add your agency profile first",
+        "agencyFirstBody": "The website is recorded against your agency, so we need to know who your agency is first.",
+        "agencyFirstAction": "Add agency profile",
+        "invalidUrl": "Enter the full address—for example example.com"
+      }
     }
   },
   "format": {

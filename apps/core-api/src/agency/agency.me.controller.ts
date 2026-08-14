@@ -20,6 +20,7 @@ import {
   CreateMyAgencyDto,
   MyAgencyResponse,
   SetMyWebsiteDto,
+  SetWebsiteDeclinedDto,
   toMyAgencyResponse,
   UpsertMyAgencyDto,
 } from './dtos/agency-me.dto';
@@ -99,6 +100,23 @@ export class AgencyMeController {
   ): Promise<{ agency: MyAgencyResponse }> {
     const agency = await this.agencyService.getByOwnerOrThrow(user.id);
     await this.agencyService.clearWebsiteChannel(agency);
+
+    return { agency: await this.present(agency) };
+  }
+
+  /**
+   * "We have no website", and its undo (E4-11). Its own door rather than a
+   * field on {@link update} for the same reason the address is: it answers a
+   * different question from the agency's identity, and bundling it would let a
+   * phone-number correction silently re-answer it.
+   */
+  @Put('website/declined')
+  async setWebsiteDeclined(
+    @CurrentUser() user: UserEntity,
+    @Body() dto: SetWebsiteDeclinedDto,
+  ): Promise<{ agency: MyAgencyResponse }> {
+    const agency = await this.agencyService.getByOwnerOrThrow(user.id);
+    await this.agencyService.setWebsiteDeclined(agency, dto.declined);
 
     return { agency: await this.present(agency) };
   }

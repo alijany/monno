@@ -28,6 +28,12 @@ export interface MyAgency {
   /** Recorded when the Instagram account is connected, not typed by hand. */
   instagramHandle?: string;
   website?: AgencyWebsite;
+  /**
+   * The agency answered "we have no website" (E4-11). Distinct from `website`
+   * being absent, which only means unanswered — the home screen needs the two
+   * apart to know whether it may stop offering.
+   */
+  websiteDeclined: boolean;
   createdAt: string;
 }
 
@@ -42,13 +48,14 @@ export interface UpsertAgencyPayload {
 }
 
 /**
- * Signup carries the website too — onboarding is the cheapest moment to ask.
- * Afterwards it moves to its own endpoint so that editing identity can never
- * change crawl consent as a side effect.
+ * Signup carries the website address too — onboarding is the cheapest moment to
+ * ask. The *address only* (E4-11): consent to read it is granted separately, on
+ * the website surface where the agency has been told what reading means. And
+ * afterwards the address itself moves to its own endpoint, so that editing
+ * identity can never change either as a side effect.
  */
 export interface CreateAgencyPayload extends UpsertAgencyPayload {
   website?: string;
-  websiteCrawlConsent?: boolean;
 }
 
 /**

@@ -78,12 +78,29 @@ activated, and on what evidence.
 
 ### 2.3 Setup checklist
 
+Authentication is one passwordless OTP mechanism for both first-time and returning
+agencies, but it no longer presents both states as “sign in with your registered number.”
+`/for-agencies` sends setup and returning intents to the same `/login` route, which changes
+only the orientation copy; the default navbar entry opens neutral copy that explains both
+outcomes. OTP verification
+remains the source of truth: an unknown phone creates a user and returns `isNewUser`, and
+the client sends that user directly to `/dashboard/agency`. Saving the first agency profile
+returns them to the dashboard checklist. Existing users and protected-route redirects keep
+their requested destination. This avoids separate credentials or a duplicate signup form
+while making the first commitment and next step predictable.
+
 Home screen is an activation checklist (Stripe/Shopify pattern). Exactly one step is
 *current* (the first unfinished one) and wears the only primary button. **Every step must
 be completable** — work not built yet (planner, inbox) lives in a "به‌زودی" card below the
 checklist, never as an unfinishable step. This is why the website channel (§2.4) is a card
 beside the checklist, not a step in it: it's optional and stays optional, so a step for it
 could never be ticked by an agency without a site.
+
+**A completed checklist collapses (E4-11).** Setup is scaffolding for the first visit; it
+was still the largest block on the screen on the fiftieth, holding two ticks that will
+never change above the work the agency came to do. Done collapses it to one line with a
+`View steps` toggle, and the order flips: mid-setup the checklist leads, complete the
+"what's next" card takes the top. Same move Stripe and Shopify make.
 
 ### 2.4 Website channel (E4-8)
 
@@ -93,12 +110,38 @@ agency as **its own act**; (3) we actually crawl it — Tier-0 pass + hand-writt
 schedule, ours, later, maybe never. Unlike Instagram, typing an address is not a consent
 ceremony, so (2) is never bundled into (1).
 
-- **Asked at signup, managed on its own surface after.** The agency-creation form carries
-  an optional site URL + consent — one deliberate act. After that it moves to
-  `/dashboard/website` with its own endpoints (`PUT`/`DELETE /agencies/me/website`), so a
-  later "fix my phone number" save can never re-affirm or withdraw consent as a side
-  effect. `whitelist: true` on `PUT /agencies/me` strips website fields — enforced, not
-  conventional.
+- **The address is asked at signup; consent is disclosed, not asked (revised E4-11).** The
+  agency-creation form carries an optional site URL and no toggle. Supplying an address
+  grants reading it: `createForOwner` writes `optIn: true` with a stamped `consentAt`.
+
+  The switch that used to sit there defaulted to *on* while the explanation of what reading
+  means — public pages only, no login, stoppable any time — lived on a website surface a
+  signing-up agency had never seen. That is a decision dressed as a choice, and the fix is
+  either to make it a real informed question or to stop pretending it is one. **We chose the
+  second**: reading is the entire reason the field is offered, and an address supplied with
+  reading switched off would sit inert until the agency found a toggle nothing had sent them
+  to. The disclosure moved to where disclosures belong — terms §5 (`/terms`, both locales) —
+  and the signup note states it in place, with the link.
+
+  What this costs, stated plainly: `consentAt` now records *when they accepted the terms*,
+  not a deliberate per-site act. Two things keep that honest — withdrawal is a real switch
+  on `/dashboard/agency/website` that stops ingest outright (`tour.sink.ts` gates on
+  `optIn`), and a Tier-0 review still stands between consent and any crawl actually running
+  (§2.6). Revisit if an agency is ever surprised to find its site had been read.
+- **Managed on its own surface after.** The address moves to `/dashboard/agency/website`
+  with its own endpoints (`PUT`/`DELETE /agencies/me/website`), so a later "fix my phone
+  number" save can never re-affirm or withdraw consent as a side effect. `whitelist: true`
+  on `PUT /agencies/me` strips website fields — enforced, not conventional.
+- **"We have no website" is an answer the system stores (E4-11).**
+  `AgencyEntity.websiteDeclinedAt`, set through `PUT /agencies/me/website/declined`. Without
+  it the home card asked for a site on every visit with no way to ever answer — a permanent
+  primary button an agency without a site could never satisfy, which is the same broken
+  promise §2.3 refuses to put in the checklist, just moved outside it. A timestamp rather
+  than a boolean, for the reason `consentAt` is one: absence means *unasked*, not *said no*.
+  `setWebsiteChannel` clears it (naming a site is how they change their mind) and the
+  endpoint 409s while a channel exists, so the two can't contradict each other. The card now
+  has three positions — offer, recorded "no" (a muted line with an undo), site state — and
+  its button is never primary: the checklist owns the only primary on that screen.
 - **No new entity.** Reuses `AgencyChannelEntity` (type `website`) — the shape
   `seed-pilot.ts` and the crawler wizard already write, which is what makes E1 linkage a
   plain `PATCH /agencies/channels/:id {crawlTargetId}`.
@@ -336,20 +379,36 @@ sink's, at either level. Two consequences that are now structural rather than in
 | Route | Job |
 |---|---|
 | `/dashboard` | Front door — agency name + status, setup checklist, website status card, "what's next" |
-| `/dashboard/agency` | Identity: name, phone, licence. One form for create + edit; website field on create only |
-| `/dashboard/instagram` | Connect / reconnect / disconnect, health, expiry, scopes; handles `?result=` |
-| `/dashboard/website` | Website channel: add/edit address, toggle crawl consent, review state |
+| `/dashboard/agency` | Identity: name, phone, licence. One form for create + edit; website **address** field on create only (§2.4) |
+| `/dashboard/agency/instagram` | Connect / reconnect / disconnect, health, expiry, scopes; handles `?result=` |
+| `/dashboard/agency/website` | Website channel: add/edit address, toggle crawl consent, review state |
 | `/dashboard/my-tours` | «تورهای من» — crawled + hand-entered tours, capacity flip, add/edit (E4-4) |
 | `/dashboard/agencies` (admin) | Two queues — agencies awaiting activation, and websites awaiting review. Each row carries both decisions; each decision has its own footer |
+| `/dashboard/inquiries` (admin) | Demo/contact requests from `/for-agencies`, with reversible follow-up status and one internal note (E7-6) |
 
-Sidebar: **آژانس شما** (dashboard, agency, instagram, my-tours, planner, website) / **مدیریت** (admin-only:
-agencies review, tours, crawler, users, AI chat/tasks) / **حساب** (profile, notifications).
+**One destination, three tabs (E4-11).** Identity, Instagram and the website channel are a
+single sidebar entry («آژانس من») with a tab strip, because between them they answer one
+question: who is my agency, and what is it connected to. They were three rows sitting at the
+same level as the screens an agency works in daily — with the website one separated from its
+siblings by «تورهای من» and «تقویم انتشار».
+
+Nested routes, not tab state: the OAuth callback returns to a URL and must land on its own
+tab, and the checklist links straight to a step. Each tab keeps its own form and its own
+endpoint, so §2.4's rule is untouched — the danger was ever *one* form whose save carried
+both an identity edit and a change of crawl consent, and three routes with three submits
+cannot do that. `/dashboard/instagram` and `/dashboard/website` remain as redirects
+(forwarding `?result=`) so bookmarks and any grant in flight across the deploy still land;
+`instagram.oauth.controller.ts#back` now points at the new path directly.
+
+Sidebar: **آژانس شما** (dashboard, agency, my-tours, planner) / **مدیریت** (admin-only:
+agencies review, inquiries, tours, crawler, users, AI chat/tasks) / **حساب** (profile, notifications).
 
 ## 4. Backend build surface
 
 - `src/libs/crypto/` — `TokenCipherService` + global `CryptoModule`.
 - `src/agency/` —
-  - `agency.entity.ts`: `owner`, `status`, `statusReason`/`statusChangedAt`/`statusChangedBy`.
+  - `agency.entity.ts`: `owner`, `status`, `statusReason`/`statusChangedAt`/`statusChangedBy`,
+    `websiteDeclinedAt` (E4-11).
   - `agency-channel.entity.ts`: `optIn`/`consentAt`/`crawlTarget`, `review` (JSON, Tier-0),
     `reviewStatus` (indexed enum) + `reviewedAt`/`reviewedBy`/`reviewNote`.
   - `agency.website-url.ts` — `normalizeWebsiteUrl` + `IsWebsiteUrl` validator.
@@ -360,7 +419,8 @@ agencies review, tours, crawler, users, AI chat/tasks) / **حساب** (profile, 
     agency query), `findInstagramAccount`, `changeStatus`, `reviewWebsiteChannel`.
     `resetWebsiteReview` is private and is the single place the "a review belongs to an
     address" invariant lives. `listChannels` populates `crawlTarget` and `reviewedBy`.
-  - `agency.me.controller.ts` — `/agencies/me` (+ `/website`), agency-scoped.
+  - `agency.me.controller.ts` — `/agencies/me` (+ `/website`, `/website/declined`),
+    agency-scoped.
   - `agency.controller.ts` — `/agencies` admin CRUD + channels + `GET ?status=` +
     `GET ?websiteReview=` + `PATCH :id/status` + `PATCH channels/:id/review`.
   - `dtos/agency-me.dto.ts` (whitelist projection incl. website), `dtos/agency-review.dto.ts`
@@ -403,19 +463,25 @@ token, not by reading the decorator.
 
 ## 5. Frontend build surface
 
-Domains under `src/app/[locale]/dashboard/`: `agency/`, `instagram/`, `website/`, `my-tours/`,
-`agencies/` (admin) — standard conventions (`*.types.ts`, `*.api.ts` with SWR helpers,
-`*.component.*.tsx`, `DataView`), plus `dashboard.component.setup-checklist.tsx` in the
-shared shell.
+Domains under `src/app/[locale]/dashboard/`: `agency/` (with `agency/instagram/` and
+`agency/website/` nested inside it since E4-11), `my-tours/`, `agencies/` (admin) — standard
+conventions (`*.types.ts`, `*.api.ts` with SWR helpers, `*.component.*.tsx`, `DataView`),
+plus `dashboard.component.setup-checklist.tsx` in the shared shell. `agency/layout.tsx`
+holds `ProtectedRoute` + `DashboardLayout` + the tab strip for all three, so the pages below
+render only their own content.
 
 - `/agencies/me` and `/instagram/account` return **envelopes**
   (`{agency: … | null}`, `{connected, account}`), so "not set up yet" is an ordinary
   rendered state, not a `DataView` empty branch.
 - Codes on the server, localized wording in the message catalogs — the split used by the
   Instagram `?result=` callback, the website's `websiteState()`, and Tier-0 labels.
-- `website/website.types.ts` derives `none` / `awaiting-consent` / `in-review` / `approved`
-  / `needs-coordination` / `linked` / `paused` from the server's
-  `{crawlConsent, reviewStatus, linked}` facts (§2.6).
+- `agency/website/website.types.ts` derives `none` / `awaiting-consent` / `in-review` /
+  `approved` / `needs-coordination` / `linked` / `paused` from the server's
+  `{crawlConsent, reviewStatus, linked}` facts (§2.6). It exports **tone only**
+  (`websiteStateTone`); the words live in `dashboard.websiteStates` in the catalogs. Until
+  E4-11 it hardcoded Persian `label`/`body` *while* the catalog carried its own copy of the
+  same labels — two sources for one state, and `/en/dashboard/website` rendered Persian
+  throughout. The Instagram surface had the same gap and was converted with it.
 - `agencies/` review modal orders the way the question is actually answered: who are they
   → what did they give us → what did we decide last time → what now. Opens on the pending
   filter by default. The website decision and the activation decision are separate blocks
@@ -469,7 +535,7 @@ shared shell.
 | Crawl *health* on the website card (failures, staleness) | Last-crawl time + tour count answer the agency's actual question; a failing crawl is an operator problem, and `lastError` is our internal detail | If agencies start asking why a count stopped moving |
 | Auto-creating a `CrawlTarget` on submit | Recipe authoring stays a dev task; a recipeless target is noise | Probably never — revisit only if M4 lands |
 | Editing `notes` from the review modal | Read-only there; generic `PATCH /agencies/:id` already edits it | If the queue becomes where notes get written |
-| Separate signup screen | OTP login + the checklist already *is* onboarding | Probably never — only with real drop-off data |
+| Separate authentication/signup mechanism | Contextual OTP entry + first-profile redirect + the checklist are onboarding | Probably never — only with real drop-off data showing the shared mechanism still blocks completion |
 | Pagination on the review queue | Five agencies | Well past phase 1 |
 
 ## 7. Verification status

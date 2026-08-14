@@ -13,6 +13,7 @@ import {
 } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
 import Image from 'next/image';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -20,6 +21,7 @@ import { z } from 'zod';
 type PhoneFormData = { phoneNumber: string };
 type OtpFormData = { otp: string };
 type PendingAction = 'send' | 'verify' | 'resend' | null;
+type LoginIntent = 'shared' | 'signup' | 'login';
 
 function normalizeDigits(value: string) {
   return value
@@ -31,6 +33,7 @@ function normalizeDigits(value: string) {
 export default function LoginPanel() {
   const t = useTranslations('login');
   const router = useRouter();
+  const searchParams = useSearchParams();
   const {
     sendOtp,
     verifyOtpAndLogin,
@@ -41,6 +44,31 @@ export default function LoginPanel() {
   const [notice, setNotice] = useState<string | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
+  const [postLoginDestination, setPostLoginDestination] = useState<string | null>(null);
+
+  const requestedIntent = searchParams.get('intent');
+  const intent: LoginIntent =
+    requestedIntent === 'signup' || requestedIntent === 'login'
+      ? requestedIntent
+      : 'shared';
+  const modeCopy =
+    intent === 'signup'
+      ? {
+          eyebrow: t('modes.signup.eyebrow'),
+          title: t('modes.signup.title', { brand: brand.name }),
+          intro: t('modes.signup.intro'),
+        }
+      : intent === 'login'
+        ? {
+            eyebrow: t('modes.login.eyebrow'),
+            title: t('modes.login.title', { brand: brand.name }),
+            intro: t('modes.login.intro'),
+          }
+        : {
+            eyebrow: t('modes.shared.eyebrow'),
+            title: t('modes.shared.title', { brand: brand.name }),
+            intro: t('modes.shared.intro'),
+          };
 
   const phoneSchema = useMemo(
     () =>
@@ -78,13 +106,10 @@ export default function LoginPanel() {
   useEffect(() => {
     if (!isAuthenticated) return;
 
-    const redirectPath = new URLSearchParams(window.location.search).get('redirect');
-    const safeRedirect =
-      redirectPath?.startsWith('/') && !redirectPath.startsWith('//')
-        ? redirectPath
-        : '/dashboard';
-    router.push(safeRedirect);
-  }, [isAuthenticated, router]);
+    router.replace(
+      postLoginDestination ?? safeRedirectPath(searchParams.get('redirect')) ?? '/dashboard',
+    );
+  }, [isAuthenticated, postLoginDestination, router, searchParams]);
 
   const onPhoneSubmit = async (data: PhoneFormData) => {
     const normalizedPhone = normalizeDigits(data.phoneNumber);
@@ -109,7 +134,11 @@ export default function LoginPanel() {
     setNotice(null);
 
     try {
-      await verifyOtpAndLogin(phoneNumber, normalizeDigits(data.otp));
+      const result = await verifyOtpAndLogin(phoneNumber, normalizeDigits(data.otp));
+      setPostLoginDestination(
+        safeRedirectPath(searchParams.get('redirect')) ??
+          (result.isNewUser ? '/dashboard/agency' : '/dashboard'),
+      );
     } catch {
       setRequestError(t('otp.verifyError'));
     } finally {
@@ -150,15 +179,15 @@ export default function LoginPanel() {
           <div className="max-w-md">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-primary-700">
               <IconShieldCheck className="size-4" stroke={1.8} />
-              {t('eyebrow')}
+              {modeCopy.eyebrow}
             </div>
 
             <h1 className="mt-3 text-2xl font-black tracking-[-0.025em] text-brand-ink sm:text-[2rem]">
-              {step === 'phone' ? t('title', { brand: brand.name }) : t('otp.title')}
+              {step === 'phone' ? modeCopy.title : t('otp.title')}
             </h1>
             <p className="mt-3 text-[13px] leading-7 text-slate-500 sm:text-sm">
               {step === 'phone'
-                ? t('intro')
+                ? modeCopy.intro
                 : t.rich('otp.description', {
                     phoneNumber,
                     phone: (chunks) => (
@@ -271,6 +300,22 @@ export default function LoginPanel() {
               </form>
             )}
 
+            {step === 'phone' && intent !== 'shared' && (
+              <p className="mt-5 text-[12px] text-slate-500">
+                {intent === 'signup'
+                  ? t('switch.toLoginPrompt')
+                  : t('switch.toSignupPrompt')}{' '}
+                <Link
+                  href={intent === 'signup' ? '/login?intent=login' : '/login?intent=signup'}
+                  className="font-semibold text-primary-700 underline decoration-primary-200 underline-offset-4 transition-colors hover:text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                >
+                  {intent === 'signup'
+                    ? t('switch.toLoginAction')
+                    : t('switch.toSignupAction')}
+                </Link>
+              </p>
+            )}
+
             <div className="mt-7 flex items-start gap-2 border-t border-line pt-5 text-[11px] leading-5 text-slate-500">
               <IconLock className="mt-0.5 size-3.5 shrink-0 text-primary-700" stroke={1.8} />
               <p>
@@ -300,4 +345,8 @@ export default function LoginPanel() {
       </div>
     </div>
   );
+}
+
+function safeRedirectPath(value: string | null) {
+  return value?.startsWith('/') && !value.startsWith('//') ? value : null;
 }

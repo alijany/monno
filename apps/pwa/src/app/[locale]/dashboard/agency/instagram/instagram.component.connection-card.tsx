@@ -13,24 +13,22 @@ import {
   IconPlugConnectedX,
   IconShieldLock,
 } from '@tabler/icons-react';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useDisconnectInstagram, useInstagramAuthorizeUrl } from './instagram.api';
 import { InstagramAccount } from './instagram.types';
-
-/** Persian digits everywhere numbers are read aloud — matches the tour listing. */
-const fa = (value: number) => value.toLocaleString('fa-IR');
 
 /**
  * What the agency actually gets, in their words rather than Meta's scope names.
  * Shown *before* connecting: the authorize screen asks for five permissions and
  * an agency handing over its most valuable asset deserves to know why.
  */
-const CAPABILITIES = [
-  'انتشار و زمان‌بندی پست از پنل',
-  'پاسخ به دایرکت و کامنت (پس از تأیید متا)',
-  'گزارش عملکرد پست‌ها',
-];
+const CAPABILITY_KEYS = [
+  'capabilityPublish',
+  'capabilityReply',
+  'capabilityInsights',
+] as const;
 
 export function InstagramConnectionCard({
   account,
@@ -41,6 +39,8 @@ export function InstagramConnectionCard({
   hasAgency: boolean;
   onChanged: () => void;
 }) {
+  const t = useTranslations('dashboard.instagram.card');
+  const format = useFormatter();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const { submit: requestUrl, isLoading: isRedirecting } =
     useInstagramAuthorizeUrl();
@@ -55,7 +55,7 @@ export function InstagramConnectionCard({
     } catch (error) {
       toast.error(
         (error as { message?: string })?.message ??
-          'شروع فرایند اتصال ممکن نشد. دوباره تلاش کنید.',
+          t('connectError'),
       );
     }
   };
@@ -65,10 +65,10 @@ export function InstagramConnectionCard({
       await disconnect();
       setConfirmOpen(false);
       onChanged();
-      toast.success('اتصال اینستاگرام قطع شد.');
+      toast.success(t('disconnected'));
     } catch (error) {
       toast.error(
-        (error as { message?: string })?.message ?? 'قطع اتصال انجام نشد.',
+        (error as { message?: string })?.message ?? t('disconnectError'),
       );
     }
   };
@@ -111,8 +111,10 @@ export function InstagramConnectionCard({
               </div>
               <p className="mt-0.5 text-sm text-slate-500">
                 {account.accountType
-                  ? `حساب ${account.accountType.toLowerCase() === 'business' ? 'بیزنس' : account.accountType}`
-                  : 'حساب متصل'}
+                  ? account.accountType.toLowerCase() === 'business'
+                    ? t('businessAccount')
+                    : t('accountTypeNamed', { type: account.accountType })
+                  : t('connectedAccount')}
               </p>
             </div>
           </div>
@@ -126,7 +128,7 @@ export function InstagramConnectionCard({
                 className="gap-1.5"
               >
                 <IconPlugConnected className="size-4" />
-                {isRedirecting ? 'در حال انتقال...' : 'اتصال مجدد'}
+                {isRedirecting ? t('redirecting') : t('reconnect')}
               </Button>
             )}
             <Button
@@ -136,7 +138,7 @@ export function InstagramConnectionCard({
               className="gap-1.5 border-slate-200 text-slate-600 hover:bg-slate-50"
             >
               <IconPlugConnectedX className="size-4" />
-              قطع اتصال
+              {t('disconnect')}
             </Button>
           </div>
         </div>
@@ -151,26 +153,36 @@ export function InstagramConnectionCard({
             <Notice
               tone="danger"
               icon={<IconAlertTriangle className="size-5 shrink-0" />}
-              title="اعتبار اتصال تمام شده است"
-              body="تا زمانی که دوباره متصل نشوید، امکان انتشار پست وجود ندارد."
+              title={t('expiredTitle')}
+              body={t('expiredBody')}
             />
           ) : account.expiringSoon ? (
             <Notice
               tone="warning"
               icon={<IconClockExclamation className="size-5 shrink-0" />}
-              title={`اعتبار اتصال ${expiryPhrase(account.expiresInDays)} تمام می‌شود`}
-              body="برای جلوگیری از توقف انتشار پست‌ها، همین حالا اتصال را تازه کنید."
+              title={t('expiringTitle', {
+                when: expiryPhrase(t, format, account.expiresInDays),
+              })}
+              body={t('expiringBody')}
             />
           ) : (
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate-500">
               <span className="inline-flex items-center gap-1.5">
                 <IconCircleCheckFilled className="size-4 text-emerald-500" />
-                اتصال سالم است
+                {t('healthy')}
               </span>
               {account.expiresInDays !== null && (
-                <span>اعتبار تا {fa(account.expiresInDays)} روز دیگر</span>
+                <span>
+                  {t('validForDays', {
+                    days: format.number(account.expiresInDays),
+                  })}
+                </span>
               )}
-              <span>{fa(account.scopes.length)} دسترسی فعال</span>
+              <span>
+                {t('activeScopes', {
+                  count: format.number(account.scopes.length),
+                })}
+              </span>
             </div>
           )}
 
@@ -179,8 +191,8 @@ export function InstagramConnectionCard({
               className="mt-3"
               tone="warning"
               icon={<IconAlertTriangle className="size-5 shrink-0" />}
-              title="این اتصال همهٔ دسترسی‌های لازم را ندارد"
-              body="اتصال مجدد، دسترسی‌های جدید را هم فعال می‌کند."
+              title={t('missingScopesTitle')}
+              body={t('missingScopesBody')}
             />
           )}
         </div>
@@ -190,13 +202,13 @@ export function InstagramConnectionCard({
         isOpen={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         onConfirm={handleDisconnect}
-        title="قطع اتصال اینستاگرام"
+        title={t('disconnectTitle')}
         message={
           isDisconnecting
-            ? 'در حال قطع اتصال...'
-            : `با قطع اتصال، انتشار و زمان‌بندی پست برای @${account.username} متوقف می‌شود. پست‌های منتشرشده در اینستاگرام باقی می‌مانند.`
+            ? t('disconnectPending')
+            : t('disconnectMessage', { username: account.username })
         }
-        confirmButtonText="قطع اتصال"
+        confirmButtonText={t('disconnect')}
       />
     </>
   );
@@ -209,6 +221,8 @@ function DisconnectedCard({
   onConnect: () => void;
   isLoading: boolean;
 }) {
+  const t = useTranslations('dashboard.instagram.card');
+
   return (
     <section className="rounded-3xl border border-slate-200/70 bg-white p-5 lg:p-6 shadow-sm">
       <div className="flex items-start gap-4">
@@ -216,22 +230,19 @@ function DisconnectedCard({
           <IconBrandInstagram className="size-7" />
         </span>
         <div className="grow">
-          <h2 className="font-bold text-slate-900">
-            حساب اینستاگرام آژانس را متصل کنید
-          </h2>
+          <h2 className="font-bold text-slate-900">{t('connectTitle')}</h2>
           <p className="mt-1 text-sm leading-6 text-slate-600">
-            برای انتشار پست و پاسخ‌گویی از پنل، به یک حساب بیزنس اینستاگرام نیاز
-            دارید. اتصال از طریق ورود رسمی اینستاگرام انجام می‌شود.
+            {t('connectBody')}
           </p>
 
           <ul className="mt-4 space-y-2">
-            {CAPABILITIES.map((item) => (
+            {CAPABILITY_KEYS.map((key) => (
               <li
-                key={item}
+                key={key}
                 className="flex items-center gap-2 text-sm text-slate-600"
               >
                 <IconCircleCheckFilled className="size-4 shrink-0 text-emerald-500" />
-                {item}
+                {t(key)}
               </li>
             ))}
           </ul>
@@ -242,14 +253,13 @@ function DisconnectedCard({
             className="mt-5 gap-2"
           >
             <IconBrandInstagram className="size-5" />
-            {isLoading ? 'در حال انتقال به اینستاگرام...' : 'اتصال حساب اینستاگرام'}
+            {isLoading ? t('connectRedirecting') : t('connectAction')}
           </Button>
 
           {/* Account safety is the first objection every agency raises. */}
           <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-slate-500">
             <IconShieldLock className="mt-0.5 size-4 shrink-0" />
-            رمز عبور شما را دریافت نمی‌کنیم و تنها از API رسمی متا استفاده
-            می‌شود. هر زمان بخواهید می‌توانید اتصال را قطع کنید.
+            {t('passwordNote')}
           </p>
         </div>
       </div>
@@ -258,26 +268,28 @@ function DisconnectedCard({
 }
 
 function AgencyFirstNotice() {
+  const t = useTranslations('dashboard.instagram.card');
+
   return (
     <section className="rounded-3xl border border-dashed border-slate-300 bg-white p-6 text-center">
       <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
         <IconBrandInstagram className="size-7" />
       </span>
       <h2 className="mt-4 font-bold text-slate-900">
-        ابتدا مشخصات آژانس را ثبت کنید
+        {t('agencyFirstTitle')}
       </h2>
       <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-slate-600">
-        حساب اینستاگرام به آژانس شما متصل می‌شود، پس اول باید بدانیم آژانس شما
-        کیست.
+        {t('agencyFirstBody')}
       </p>
       <Link href="/dashboard/agency" className="mt-4 inline-block">
-        <Button size="sm">ثبت مشخصات آژانس</Button>
+        <Button size="sm">{t('agencyFirstAction')}</Button>
       </Link>
     </section>
   );
 }
 
 function StatusPill({ account }: { account: InstagramAccount }) {
+  const t = useTranslations('dashboard.instagram.card');
   const tone =
     account.status === 'expired'
       ? 'bg-red-50 text-red-600 ring-red-100'
@@ -287,10 +299,10 @@ function StatusPill({ account }: { account: InstagramAccount }) {
 
   const label =
     account.status === 'expired'
-      ? 'نیازمند اتصال مجدد'
+      ? t('statusExpired')
       : account.expiringSoon
-        ? 'رو به انقضا'
-        : 'متصل';
+        ? t('statusExpiringSoon')
+        : t('statusConnected');
 
   return (
     <span
@@ -336,9 +348,17 @@ function Notice({
   );
 }
 
-/** "امروز" reads better than "۰ روز دیگر" on the last day of a token's life. */
-function expiryPhrase(days: number | null): string {
-  if (days === null) return 'به‌زودی';
-  if (days <= 0) return 'امروز';
-  return `${fa(days)} روز دیگر`;
+/**
+ * "today" reads better than "in 0 days" on the last day of a token's life.
+ * Takes the translator and formatter rather than reaching for a locale itself,
+ * so the digits follow the reader's language like every other number here.
+ */
+function expiryPhrase(
+  t: ReturnType<typeof useTranslations<'dashboard.instagram.card'>>,
+  format: ReturnType<typeof useFormatter>,
+  days: number | null,
+): string {
+  if (days === null) return t('expirySoon');
+  if (days <= 0) return t('expiryToday');
+  return t('expiryInDays', { days: format.number(days) });
 }

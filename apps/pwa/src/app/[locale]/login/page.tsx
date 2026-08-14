@@ -7,6 +7,7 @@ import {
 } from '@/i18n/i18n.config';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { Suspense } from 'react';
 
 export async function generateMetadata({
   params,
@@ -34,9 +35,20 @@ export default function LoginPage() {
     <RootLayout>
       <section className="border-b border-line py-8 sm:py-10 lg:py-12">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 md:px-8">
-          <LoginPanel />
+          <Suspense fallback={<LoginPanelFallback />}>
+            <LoginPanel />
+          </Suspense>
         </div>
       </section>
     </RootLayout>
+  );
+}
+
+function LoginPanelFallback() {
+  return (
+    <div
+      className="min-h-[34rem] animate-pulse rounded-2xl border border-line bg-white shadow-lift motion-reduce:animate-none"
+      aria-hidden
+    />
   );
 }

@@ -1,7 +1,8 @@
 # E7 Public Site — Architecture & Decisions of Record
 
 Scope: backlog items E7-1 (B2C tour directory + traveler explanation), E7-2 (agency section →
-panel login), E7-5 (privacy / data-deletion / terms). Companion to `docs/product/mvp.md`
+panel login), E7-5 (privacy / data-deletion / terms), and E7-6 (agency inquiries).
+Companion to `docs/product/mvp.md`
 §3 (E7 backlog) and `docs/README.md` (phase-0a ordering). Status lives in
 `docs/e2-state.md` — E7 is thread 1 of the minimum reviewable product.
 
@@ -21,7 +22,9 @@ reach its own surface without mixing the two pitches in page content.
   scattered tour data, then separates capabilities available today (tour management,
   public listing, scheduled single-image publishing) from messaging assistance gated on
   Meta approval. It also explains onboarding, Instagram account control, the agency FAQ,
-  demo-request CTA and panel login.
+  self-service agency setup, demo request, and returning-agency login. Self-service is the
+  primary action; demo and contact requests now persist through the landing form into an
+  admin follow-up queue.
 - **Compliance layer.** Privacy policy, working data-deletion path, terms — hard Meta App
   Review prerequisites, at stable URLs registered in the Meta app settings.
 
@@ -61,6 +64,12 @@ full comparison index remains E8 and stays parked.
   agency sees.** Real tours (crawled from a consented site, or entered manually through
   the panel) must replace the seed before the stage-1 screencast and before the site is
   linked from the Meta app settings.
+- **Demo and contact share one small inquiry model.** The public form asks only for the
+  request kind, agency name, contact name, Iranian mobile, locale, and an optional
+  message. It states that the number will be used to answer that request. Operators work
+  an oldest-first, admin-only inbox with reversible `new → contacted → closed` states and
+  one internal note. There is no deletion, assignment, notification automation, response
+  time promise, or CRM abstraction at founding-agency scale.
 
 ## 3. Surfaces
 
@@ -69,7 +78,8 @@ full comparison index remains E8 and stays parked.
 | `/` | The shop window and traveler entry point | Tour cards: destination, dates, nights, price range, agency, availability badge. Filters: destination and departure window. Pagination. |
 | `/tours/[id]` | The decision page | Full tour data, hotel-option (variant) table with stars / room basis / per-option price and availability, services, freshness stamp, agency card + phone-first contact actions, followed by the tour's own agency-site page and Instagram when recorded. |
 | `/about` | Traveler explanation | How the directory works, evidence-bounded trust principles, limits before payment, traveler FAQ, and a return to search. |
-| `/for-agencies` | Agency landing (B2B) | Contained hero + CTAs, the problem, state-labelled capabilities, onboarding steps, account-safety band, agency FAQ, closing CTA. Server component with localized metadata. |
+| `/for-agencies` | Agency landing (B2B) | Open, compact hero + self-service setup as the primary CTA, state-labelled current capabilities, onboarding steps, account-safety band, focused agency FAQ, persisted demo/contact form, and returning-agency login. Server component with localized metadata and a route-scoped client catalog for the form. |
+| `/dashboard/inquiries` | Admin follow-up inbox | Filter by new/contacted/closed/all, call the submitted number, read the request, keep one internal note, and move the request through reversible follow-up states. |
 | `/privacy`, `/terms`, `/data-deletion` | Compliance | Stable URLs registered in the Meta app settings; shared shell in `src/components/legal/`. |
 
 **Rendering invariant (same rule as the DM agent, third home):** a null price or capacity
@@ -102,6 +112,16 @@ New public read surface in `src/tour/`, alongside (never replacing) the admin on
   unauthenticated endpoint is the first place that matters, so the public controller
   applies `ThrottlerGuard` explicitly (60 req/min, set for human browsing).
 
+Agency inquiry capture lives in `src/agency-inquiry/` rather than relaxing an existing
+admin controller:
+
+- unauthenticated, explicitly throttled `POST /agency-inquiries` validates and persists
+  the minimal public fields, normalizing Persian/Arabic digits before checking the mobile;
+- admin-only `GET /agency-inquiries?status=` and `PATCH /agency-inquiries/:id` expose the
+  queue and record the latest status, internal note, operator, and change time;
+- the public response returns only id, initial status, and creation time. Internal notes
+  and operator identity never cross that boundary.
+
 ## 5. Frontend build surface
 
 The public tour domain lives in `apps/pwa/src/app/[locale]/tours/`, using standard
@@ -113,6 +133,10 @@ retains stable detail URLs. Async states render through `DataView`.
   fallback (`next.config.ts` already allows all image domains).
 - The public domain's types mirror the **public DTO**, not the admin `Tour` type — they
   are deliberately different shapes and must not be shared.
+- The agency inquiry form is local to `/for-agencies`; its nested layout adds only the
+  `agencyLanding` catalog to the root client namespaces. The admin inbox lives under
+  `/dashboard/inquiries`, consumes the dashboard catalog, and follows the shared SWR +
+  `DataView` async-state contract.
 
 ## 6. Build order
 
@@ -130,9 +154,11 @@ retains stable detail URLs. Async states render through `DataView`.
    in `fa.json` and `en.json`; `brand.config.ts` retains only language-independent identity
    and contact values. The FAQ accordion is shared via
    `src/components/marketing/marketing.component.faq.tsx`.
-4. ✅ **E7-5 compliance pages** at stable URLs: `/privacy`, `/terms`, `/data-deletion`,
+4. ✅ **Agency inquiry capture.** Demo/contact CTAs lead to one persisted form; the
+   admin-only queue records follow-up without introducing a CRM.
+5. ✅ **E7-5 compliance pages** at stable URLs: `/privacy`, `/terms`, `/data-deletion`,
    shared shell in `src/components/legal/`, linked from the footer and from each other.
-5. Replace throwaway dev rows with real tours (launch gate, §2).
+6. Replace throwaway dev rows with real tours (launch gate, §2).
 
 ### Before this goes in front of a Meta reviewer
 

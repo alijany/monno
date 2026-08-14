@@ -13,7 +13,7 @@ import { getFormatter, getTranslations } from 'next-intl/server';
  * (۱۳ مرداد ۱۴۰۵), Gregorian under `en` (August 4, 2026). One instant, no
  * duplicated date arithmetic between languages.
  */
-export const LEGAL_UPDATED_AT = new Date('2026-08-04T00:00:00Z');
+export const LEGAL_UPDATED_AT = new Date('2026-08-14T00:00:00Z');
 
 /**
  * Shared shell for the legal documents (E7-5): privacy policy, terms and data

@@ -77,24 +77,56 @@ For a normal smoke check, request both the changed page and one relevant API
 endpoint; do not treat a successful frontend HTML response as proof that its
 data requests work.
 
-For rendered-page validation, use the Camofox sidecar already included in the
-devcontainer instead of installing a Playwright browser. Its REST API is at
-`http://camofox:9377`. Because the `app` container shares the database network
-namespace, a page opened *from Camofox* must use `http://db/` (for example,
-`http://db/en`), not `localhost`. A minimal validation flow is:
+For rendered-page validation, use the Playwright MCP server registered in the
+repository-root `.mcp.json` (the `mcp__playwright__*` tools: `browser_navigate`,
+`browser_snapshot`, `browser_take_screenshot`, `browser_click`, `browser_type`,
+`browser_close`, …). It is baked into the devcontainer image
+(`.devcontainer/Dockerfile`), so no install step is needed. Its browser runs as
+a child process inside the `app` container itself — not a separate sidecar
+with its own network namespace — so reach pages the same way `curl` would:
+`http://127.0.0.1/` (nginx) or a direct app port; no hostname rewriting is
+required. A minimal validation flow is:
 
-1. `GET /health` on Camofox.
-2. `POST /tabs` with a unique `userId`, matching `sessionKey`, and the page URL.
-3. Use the returned `tabId` with
-   `GET /tabs/:id/snapshot?userId=...` and
-   `GET /tabs/:id/screenshot?userId=...`.
-4. Inspect the accessibility snapshot and PNG, then
-   `DELETE /tabs/:id?userId=...`.
+1. `browser_navigate` to the changed route, e.g. `http://127.0.0.1/en`.
+2. `browser_snapshot` for an accessibility-tree read of the page, and
+   `browser_take_screenshot` for a visual capture.
+3. `browser_click` / `browser_type` to exercise the changed interaction, then
+   re-snapshot.
+4. `browser_close` when done.
 
-An HTTP 200 from `/health` proves only that the sidecar server is responding.
-Confirm `browserConnected: true` or successfully create a tab before claiming
-browser validation. See
-`docs/crawler/developer/browser-gateway-camofox.md` for the complete REST map.
+This is unrelated to the Camoufox sidecar, which remains `core-api`'s crawler
+browser gateway (real browser automation against third-party sites) — see
+`docs/crawler/developer/browser-gateway-camofox.md`.
+
+### Logging in and reaching admin-only routes
+
+Login is phone + OTP. The API loads `apps/core-api/.env` (the root `.env` is for
+Compose), where `NODE_ENV=development` makes it print the code instead of
+sending an SMS — so capture the backend log and read it from there:
+
+```bash
+pnpm dev:back > /tmp/back.log 2>&1   # then, after requesting a code:
+grep 'OTP for' /tmp/back.log | tail -1
+```
+
+`ADMIN_PHONE` in that same file is the admin identity: every boot ensures that
+user exists with the `admin` role, so sign in with that number to reach
+admin-only routes (`/dashboard/users`, `/dashboard/agencies`,
+`/dashboard/crawler`, `/dashboard/inquiries`). Never add an auth bypass or relax
+a route's `roles` to make validation easier.
+
+In the browser: `browser_navigate` to `/en/login`, fill "Mobile number", submit,
+read the code from the log, fill "One-time code", submit — the app lands on
+`/dashboard`.
+
+To skip the OTP round trip on later runs, reuse the tokens the real endpoints
+return (`POST /api/v1/auth/otp/send`, then `/verify` with the logged code) and
+`browser_evaluate` them into `localStorage` as `auth_token` / `refresh_token`
+before navigating. Access tokens last 15 minutes.
+
+`otp/send` is throttled to 5 requests per minute, and verifying an unknown
+number creates a real user row — reuse an existing dev number rather than
+inventing one, and delete the row if you do create one.
 
 Dev Containers assigns the Compose project name dynamically; in this workspace
 it is commonly `web-boilerplate_devcontainer`. If plain `docker compose ... ps`

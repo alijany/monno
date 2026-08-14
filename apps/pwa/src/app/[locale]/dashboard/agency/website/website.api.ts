@@ -3,9 +3,9 @@
 import { useSwrMutationHelper } from '@/libs/api/api.hook.use-swr-helper';
 import { deleteFetcher, putFetcher } from '@/libs/api/api.util.fetcher';
 import useSWRMutation from 'swr/mutation';
-import { MY_AGENCY_KEY } from '../agency/agency.api';
-import { MyAgencyResponse } from '../agency/agency.types';
-import { SetWebsitePayload } from './website.types';
+import { MY_AGENCY_KEY } from '../agency.api';
+import { MyAgencyResponse } from '../agency.types';
+import { SetWebsiteDeclinedPayload, SetWebsitePayload } from './website.types';
 
 const WEBSITE_URL = `${MY_AGENCY_KEY}/website`;
 
@@ -28,6 +28,24 @@ export function useRemoveWebsite() {
   return useSwrMutationHelper(
     useSWRMutation(MY_AGENCY_KEY, () =>
       deleteFetcher<MyAgencyResponse>(WEBSITE_URL),
+    ),
+  );
+}
+
+/**
+ * Records "we have no website", and takes it back (E4-11). Same key as the
+ * others: the answer is read off the agency envelope, so the home screen's card
+ * and this surface can never disagree about it.
+ */
+export function useSetWebsiteDeclined() {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      MY_AGENCY_KEY,
+      (_key: string, options: { arg: SetWebsiteDeclinedPayload }) =>
+        putFetcher<SetWebsiteDeclinedPayload, MyAgencyResponse>(
+          `${WEBSITE_URL}/declined`,
+          options,
+        ),
     ),
   );
 }

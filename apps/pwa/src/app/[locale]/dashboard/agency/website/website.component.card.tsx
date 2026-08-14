@@ -15,16 +15,12 @@ import {
   IconTrash,
   IconWorldWww,
 } from '@tabler/icons-react';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'react-toastify';
-import { AgencyWebsite } from '../agency/agency.types';
+import { AgencyWebsite } from '../agency.types';
 import { useRemoveWebsite, useSetWebsite } from './website.api';
-import {
-  INVALID_URL_HINT,
-  looksLikeUrl,
-  websiteState,
-  websiteStateMeta,
-} from './website.types';
+import { looksLikeUrl, websiteState, websiteStateTone } from './website.types';
 
 /** Reads back an address without the scheme — how an agency says it out loud. */
 const displayUrl = (url: string) => url.replace(/^https?:\/\//, '');
@@ -38,6 +34,9 @@ export function WebsiteCard({
   hasAgency: boolean;
   onChanged: () => void;
 }) {
+  const t = useTranslations('dashboard.website.card');
+  const tState = useTranslations('dashboard.websiteStates');
+  const format = useFormatter();
   const [isEditing, setEditing] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const { submit: save, isLoading: isSaving } = useSetWebsite();
@@ -59,28 +58,21 @@ export function WebsiteCard({
         onSubmit={async (url, crawlConsent) => {
           await persist(url, crawlConsent);
           setEditing(false);
-          toast.success(
-            website ? 'آدرس وب‌سایت به‌روزرسانی شد' : 'وب‌سایت شما ثبت شد',
-          );
+          toast.success(website ? t('updated') : t('created'));
         }}
       />
     );
   }
 
   const state = websiteState(website);
-  const meta = websiteStateMeta[state];
 
   const handleConsent = async (next: boolean) => {
     try {
       await persist(website.url, next);
-      toast.success(
-        next
-          ? 'اجازهٔ خواندن تورها ثبت شد'
-          : 'خواندن تورها از وب‌سایت متوقف شد',
-      );
+      toast.success(next ? t('consentGranted') : t('consentWithdrawn'));
     } catch (error) {
       toast.error(
-        (error as { message?: string })?.message ?? 'تغییر وضعیت انجام نشد',
+        (error as { message?: string })?.message ?? t('consentError'),
       );
     }
   };
@@ -90,10 +82,10 @@ export function WebsiteCard({
       await remove();
       setConfirmOpen(false);
       onChanged();
-      toast.success('وب‌سایت حذف شد');
+      toast.success(t('removed'));
     } catch (error) {
       setConfirmOpen(false);
-      toast.error((error as { message?: string })?.message ?? 'حذف انجام نشد');
+      toast.error((error as { message?: string })?.message ?? t('removeError'));
     }
   };
 
@@ -126,15 +118,15 @@ export function WebsiteCard({
                 <span
                   className={cn(
                     'rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1',
-                    meta.tone,
+                    websiteStateTone[state],
                   )}
                 >
-                  {meta.label}
+                  {tState(`${state}.label`)}
                 </span>
               </div>
               {website.consentAt && (
                 <p className="mt-0.5 text-sm text-slate-500">
-                  ثبت اجازه: {formatDate(website.consentAt)}
+                  {t('consentAt', { date: formatDate(format, website.consentAt) })}
                 </p>
               )}
             </div>
@@ -148,7 +140,7 @@ export function WebsiteCard({
               className="gap-1.5 border-slate-200 text-slate-600 hover:bg-slate-50"
             >
               <IconPencil className="size-4" />
-              ویرایش آدرس
+              {t('editAddress')}
             </Button>
             {/* Removal is refused server-side once a crawl is linked — don't offer it. */}
             {!website.linked && (
@@ -159,14 +151,14 @@ export function WebsiteCard({
                 className="gap-1.5 border-slate-200 text-slate-600 hover:bg-slate-50"
               >
                 <IconTrash className="size-4" />
-                حذف
+                {t('remove')}
               </Button>
             )}
           </div>
         </div>
 
         <p className="mt-5 border-t border-slate-100 pt-4 text-sm leading-6 text-slate-600">
-          {meta.body}
+          {tState(`${state}.body`)}
         </p>
 
         {website.linked && <CrawlState website={website} />}
@@ -175,11 +167,10 @@ export function WebsiteCard({
         <div className="mt-4 flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3.5">
           <div className="min-w-0 grow">
             <p className="text-sm font-semibold text-slate-800">
-              اجازهٔ خواندن تورها از این وب‌سایت
+              {t('consentTitle')}
             </p>
             <p className="mt-0.5 text-xs leading-5 text-slate-500">
-              بدون این اجازه، هیچ اطلاعاتی از سایت شما خوانده نمی‌شود. هر زمان
-              می‌توانید آن را خاموش کنید.
+              {t('consentBody')}
             </p>
           </div>
           <ToggleSwitch
@@ -187,7 +178,7 @@ export function WebsiteCard({
             onChange={handleConsent}
             disabled={isSaving}
             onColor="bg-emerald-500"
-            aria-label="اجازهٔ خواندن تورها از وب‌سایت"
+            aria-label={t('consentAria')}
           />
         </div>
       </section>
@@ -196,13 +187,13 @@ export function WebsiteCard({
         isOpen={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         onConfirm={handleRemove}
-        title="حذف وب‌سایت"
+        title={t('removeTitle')}
         message={
           isRemoving
-            ? 'در حال حذف...'
-            : `آدرس ${displayUrl(website.url)} و اجازهٔ خواندن آن حذف می‌شود. هر زمان بخواهید می‌توانید دوباره ثبتش کنید.`
+            ? t('removePending')
+            : t('removeMessage', { url: displayUrl(website.url) })
         }
-        confirmButtonText="حذف وب‌سایت"
+        confirmButtonText={t('removeConfirm')}
       />
     </>
   );
@@ -215,14 +206,14 @@ export function WebsiteCard({
  * agency discovers as a bug days later.
  */
 function CrawlState({ website }: { website: AgencyWebsite }) {
+  const t = useTranslations('dashboard.website.card');
+  const format = useFormatter();
+
   if (!website.lastCrawledAt) {
     return (
       <div className="mt-3 flex items-start gap-3 rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
         <IconClockPlay className="mt-0.5 size-4 shrink-0 text-slate-400" />
-        <span className="leading-6">
-          هنوز خوانشی از سایت شما انجام نشده است. اولین خوانش به‌زودی انجام
-          می‌شود و نتیجه‌اش همین‌جا نمایش داده خواهد شد.
-        </span>
+        <span className="leading-6">{t('neverCrawled')}</span>
       </div>
     );
   }
@@ -231,7 +222,7 @@ function CrawlState({ website }: { website: AgencyWebsite }) {
     <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl bg-emerald-50/60 px-4 py-3 text-sm text-slate-600">
       <span className="inline-flex items-center gap-1.5">
         <IconRefresh className="size-4 text-emerald-500" />
-        آخرین خوانش: {formatDate(website.lastCrawledAt)}
+        {t('lastCrawled', { date: formatDate(format, website.lastCrawledAt) })}
       </span>
       {/* The count is the agency's cue to go look — leaving it as a bare number
           was the whole gap E4-4 closed. */}
@@ -241,7 +232,7 @@ function CrawlState({ website }: { website: AgencyWebsite }) {
       >
         <IconPlaneDeparture className="size-4 text-emerald-500" />
         <span className="underline decoration-emerald-200 underline-offset-4">
-          {formatAmount(website.tourCount)} تور از این سایت ثبت شده
+          {t('tourCount', { count: formatAmount(website.tourCount) })}
         </span>
       </Link>
     </div>
@@ -264,6 +255,7 @@ function WebsiteForm({
   onSubmit: (url: string, crawlConsent: boolean) => Promise<void>;
   onCancel?: () => void;
 }) {
+  const t = useTranslations('dashboard.website.card');
   const [url, setUrl] = useState(website ? displayUrl(website.url) : '');
   const [consent, setConsent] = useState(website?.crawlConsent ?? true);
   const [error, setError] = useState<string | undefined>();
@@ -272,11 +264,11 @@ function WebsiteForm({
     event.preventDefault();
 
     if (!url.trim()) {
-      setError('آدرس وب‌سایت را وارد کنید');
+      setError(t('urlRequired'));
       return;
     }
     if (!looksLikeUrl(url)) {
-      setError(INVALID_URL_HINT);
+      setError(t('invalidUrl'));
       return;
     }
 
@@ -286,8 +278,7 @@ function WebsiteForm({
     } catch (submitError) {
       // The server owns URL validity; surface its wording rather than guessing.
       setError(
-        (submitError as { message?: string })?.message ??
-          'ثبت وب‌سایت انجام نشد',
+        (submitError as { message?: string })?.message ?? t('submitError'),
       );
     }
   };
@@ -303,18 +294,17 @@ function WebsiteForm({
         </span>
         <div className="grow">
           <h2 className="font-bold text-slate-900">
-            {website ? 'ویرایش آدرس وب‌سایت' : 'وب‌سایت آژانس خود را معرفی کنید'}
+            {website ? t('formEditTitle') : t('formTitle')}
           </h2>
           <p className="mt-1 text-sm leading-6 text-slate-600">
-            اگر تورهای شما روی وب‌سایتتان منتشر می‌شود، می‌توانیم آن‌ها را از
-            همان‌جا بخوانیم تا لازم نباشد دوباره واردشان کنید.
+            {t('formBody')}
           </p>
         </div>
       </div>
 
       <div className="mt-5 space-y-4">
         <Input
-          label="آدرس وب‌سایت"
+          label={t('urlLabel')}
           placeholder="example.com"
           dir="ltr"
           className="text-left"
@@ -327,11 +317,10 @@ function WebsiteForm({
         <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3.5">
           <div className="min-w-0 grow">
             <p className="text-sm font-semibold text-slate-800">
-              اجازه می‌دهم تورهای این سایت خوانده شود
+              {t('consentFormTitle')}
             </p>
             <p className="mt-0.5 text-xs leading-5 text-slate-500">
-              بدون این اجازه آدرس ثبت می‌شود، اما چیزی از سایت شما خوانده
-              نمی‌شود.
+              {t('consentFormBody')}
             </p>
           </div>
           <ToggleSwitch
@@ -339,20 +328,20 @@ function WebsiteForm({
             onChange={setConsent}
             disabled={isSaving}
             onColor="bg-emerald-500"
-            aria-label="اجازهٔ خواندن تورها از وب‌سایت"
+            aria-label={t('consentAria')}
           />
         </div>
 
         {website?.crawlConsent && (
           <p className="flex items-start gap-2 text-xs leading-5 text-amber-700">
             <IconAlertTriangle className="mt-0.5 size-4 shrink-0" />
-            با تغییر آدرس، اجازهٔ خواندن برای آدرس جدید دوباره ثبت می‌شود.
+            {t('readdressWarning')}
           </p>
         )}
 
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" disabled={isSaving} className="gap-1.5">
-            {isSaving ? 'در حال ذخیره...' : website ? 'ذخیره' : 'ثبت وب‌سایت'}
+            {isSaving ? t('saving') : website ? t('save') : t('submit')}
           </Button>
           {onCancel && (
             <Button
@@ -362,7 +351,7 @@ function WebsiteForm({
               disabled={isSaving}
               className="border-slate-200 text-slate-600 hover:bg-slate-50"
             >
-              انصراف
+              {t('cancel')}
             </Button>
           )}
         </div>
@@ -371,9 +360,7 @@ function WebsiteForm({
         {!website && (
           <p className="flex items-start gap-2 border-t border-slate-100 pt-4 text-xs leading-5 text-slate-500">
             <IconInfoCircle className="mt-0.5 size-4 shrink-0" />
-            اگر وب‌سایت ندارید، مشکلی نیست. بقیهٔ پنل — از جمله انتشار پست و
-            پاسخ‌گویی در اینستاگرام — بدون وب‌سایت هم کار می‌کند و تورهای شما را
-            می‌توان دستی ثبت کرد.
+            {t('noWebsiteNote')}
           </p>
         )}
       </div>
@@ -382,28 +369,35 @@ function WebsiteForm({
 }
 
 function AgencyFirstNotice() {
+  const t = useTranslations('dashboard.website.card');
+
   return (
     <section className="rounded-3xl border border-dashed border-slate-300 bg-white p-6 text-center">
       <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
         <IconWorldWww className="size-7" />
       </span>
       <h2 className="mt-4 font-bold text-slate-900">
-        ابتدا مشخصات آژانس را ثبت کنید
+        {t('agencyFirstTitle')}
       </h2>
       <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-slate-600">
-        وب‌سایت به آژانس شما ثبت می‌شود، پس اول باید بدانیم آژانس شما کیست.
+        {t('agencyFirstBody')}
       </p>
       <Link href="/dashboard/agency" className="mt-4 inline-block">
-        <Button size="sm">ثبت مشخصات آژانس</Button>
+        <Button size="sm">{t('agencyFirstAction')}</Button>
       </Link>
     </section>
   );
 }
 
-function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString('fa-IR', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+/**
+ * Through the shared formatter, not `toLocaleDateString('fa-IR')`: that hard
+ * -coded locale printed Jalali dates to an English reader. `next-intl` resolves
+ * the calendar from the request locale, as every other date in the app does.
+ */
+function formatDate(
+  format: ReturnType<typeof useFormatter>,
+  value: string,
+): string {
+  // `full` is day/month/year — `long` would add a weekday nobody asked for.
+  return format.dateTime(new Date(value), 'full');
 }

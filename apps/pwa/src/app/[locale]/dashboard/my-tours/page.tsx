@@ -213,7 +213,7 @@ function EmptyState({
           <IconPlus className="size-4" />
           ثبت تور
         </Button>
-        <Link href="/dashboard/website">
+        <Link href="/dashboard/agency/website">
           <Button
             size="sm"
             variant="outline"

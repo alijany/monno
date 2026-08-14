@@ -45,4 +45,20 @@ export class AgencyEntity extends BaseEntity {
 
   @Property({ type: 'text', nullable: true })
   notes?: string;
+
+  /**
+   * When the agency answered "we have no website" (E4-11).
+   *
+   * A website is optional and stays optional (§2.4), which used to mean the
+   * home screen asked for one on every visit with no way to ever answer — an
+   * unfinishable call to action, the same broken promise §2.3 refuses to put
+   * in the checklist. This records the *answer*, so the ask can end.
+   *
+   * A timestamp rather than a boolean for the reason `consentAt` is one: it
+   * says when they told us, and absence means "not asked yet" rather than
+   * "said no". Recording a website clears it — adding a site is how an agency
+   * changes its mind.
+   */
+  @Property({ type: 'timestamp', nullable: true })
+  websiteDeclinedAt?: Date;
 }

@@ -46,19 +46,28 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
             {!isAuthenticated && (
               <>
                 <Link className="block" href="/login">
-                  <Button variant="primary" size="sm" className="flex gap-2">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    className="flex gap-2"
+                    aria-label={t('agencyLogin')}
+                  >
                     {/* Guests here are agencies — travelers never need an account. */}
                     <div className='hidden text-[13px] lg:block'>{t('agencyLogin')}</div>
-                    <IconUser size={17} stroke={1.8} />
+                    <IconUser size={17} stroke={1.8} aria-hidden />
                   </Button>
                 </Link>
               </>
             )}
             {isAuthenticated && (
               <Link className="block" href="/dashboard">
-                <Button variant="secondary" className="flex gap-3">
+                <Button
+                  variant="secondary"
+                  className="flex gap-3"
+                  aria-label={t('dashboard')}
+                >
                   <div className='text-sm hidden lg:block'>{t('dashboard')}</div>
-                  <IconUser size={20} />
+                  <IconUser size={20} aria-hidden />
                 </Button>
               </Link>
             )}

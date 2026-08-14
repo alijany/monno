@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
+import { usePathname, useRouter } from '@/i18n/i18n.navigation';
 import { useAuth } from '@/components/auth/auth.context.provider';
 import { Spinner } from '@/ui/atoms/ui.atoms.spinner';
 

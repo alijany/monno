@@ -32,7 +32,7 @@ The fastest path to revenue *and* to unblocking all inbound work is the same art
      publish, which is an operational proof rather than a build item.
    - ✅ **E7 public pages** on veravoy.com: privacy policy, data-deletion
      instructions/callback, terms, B2C tour directory and about page, and B2B agency
-     landing.
+     landing with persisted demo/contact inquiry capture.
    - 🔨 **UX and fa/en localization pass** before submission; this improves the built
      surfaces without expanding the feature scope (`engine/localization.md`).
 3. **Stage-1 App Review** (content-publish + basic scopes) → **app published** →
@@ -121,6 +121,7 @@ contract.
 | E7-5 | ✅ Privacy policy, data-deletion instructions/callback, and terms; legal review/contact replacement remain operational | P0 |
 | E7-1 | ✅ Searchable B2C directory at `/`, traveler `/about`, and read-only tour detail from the public API | P0 |
 | E7-2 | ✅ Agency landing `/for-agencies` → panel login | P0 |
+| E7-6 | ✅ Agency demo/contact form → persisted admin inquiry queue with reversible follow-up states | P0 |
 | E7-3/4 | Site-order landing, index placeholder shell | 🅿 — E7-1's listing supersedes the placeholder-shell idea |
 
 ## 4. Phases and gates
@@ -177,6 +178,7 @@ app. Requests outside this list go to the parking lot, not the sprint.
 
 Existing from E1: `Agency`, `AgencyChannel` (opt-in/consent), `CrawlTarget`,
 `ExtractionRecipe`, `SiteSample`, `Tour`, `TourVariant`, `AiUsage`.
+Public acquisition: `AgencyInquiry` ✅ (demo/contact request + admin follow-up state).
 New for E2/E3: `InstagramAccount` ✅ (encrypted token), `ScheduledPost` ✅,
 `PublishedMedia` ✅ (all three built), `Conversation`, `Message`, `AgentDraft`, `Lead`
 (+ usage-meter rows).

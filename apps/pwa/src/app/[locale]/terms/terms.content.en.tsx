@@ -67,6 +67,8 @@ export function TermsContentEn() {
           items={[
             'You confirm that you are authorized to provide travel services, and that the tour data you submit is accurate and current.',
             "Connecting your Instagram account happens through Meta's own official login; our use of that account is limited to the permissions you grant, and you can revoke them at any time.",
+            'Adding your website address in the panel is optional, and adding it means you allow us to read the public pages of that site in order to find and keep your tours up to date—the same pages any visitor sees. We never ask for a login or admin access, and we do not touch non-public parts of the site.',
+            'You can turn this permission off at any time in the panel, on your agency website page; reading stops immediately. Automatic reading also does not begin on its own: our team first reviews the structure of the site and coordinates the setup with you.',
             "Use of the service must comply with Meta's platform rules. Sending unsolicited promotional messages, impersonation, or content that violates those rules is not permitted.",
             'In the current version, generated replies must be approved by an operator before they are sent. Content published or sent under the agency\'s name remains the agency\'s ultimate responsibility.',
             'Access may be limited or terminated if these terms or platform rules are violated.',

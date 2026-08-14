@@ -1,7 +1,7 @@
 'use client';
 
 import { ApiError } from '@/libs/api/api.types.error';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from '@/i18n/i18n.navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AuthResponse, useProfile, useRequestOtpMutation, useVerifyOtpMutation } from './auth.api.client';
 import { InvitationStatus, Role, RoleType } from './auth.constants.roles';
@@ -12,7 +12,7 @@ interface AuthContextType {
     isLoading: boolean;
     isAuthenticated: boolean;
     sendOtp: (phoneNumber: string) => Promise<{ message: string }>;
-    verifyOtpAndLogin: (phoneNumber: string, otp: string) => Promise<void>;
+    verifyOtpAndLogin: (phoneNumber: string, otp: string) => Promise<{ isNewUser: boolean }>;
     logout: () => void;
     error: string | null;
     refreshProfile: () => void;
@@ -27,7 +27,6 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const router = useRouter();
-    const pathname = usePathname();
     const [error, setError] = useState<string | null>(null);
     const [profileChecked, setProfileChecked] = useState(false);
     const [selectedRole, setSelectedRole] = useState<RoleType | null>(null);
@@ -117,10 +116,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         try {
             setError(null);
             const response = await verifyOtpMutation({ phoneNumber, otp });
-            if (response) {
-                storeAuthTokens(response);
-                mutate();
-            }
+            if (!response) throw new Error('Empty authentication response');
+
+            storeAuthTokens(response);
+            mutate();
+            return { isNewUser: response.isNewUser === true };
         } catch (error: unknown) {
             setError((error as ApiError).message || 'Invalid OTP');
             throw error;
@@ -134,17 +134,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         logoutUtil();
         reset();
     }
-
-    useEffect(() => {
-        if (isAuthenticated) {
-            const currentPath = pathname.split('/')[1];
-
-            // Skip redirect if the user is already authenticated and on a different path
-            if (!['dashboard'].includes(currentPath)) {
-                return;
-            }
-        }
-    }, [isAuthenticated, router, pathname, getRoleByInvitationStatus]);
 
     const contextValue = useMemo(() => ({
         user: profileData || null,

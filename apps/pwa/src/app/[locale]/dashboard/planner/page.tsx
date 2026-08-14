@@ -213,7 +213,7 @@ function ConnectFirstNotice() {
         انتشار خودکار از طریق API رسمی اینستاگرام انجام می‌شود، پس ابتدا باید
         حساب بیزنس آژانس به پنل متصل باشد.
       </p>
-      <Link href="/dashboard/instagram" className="mt-5 inline-block">
+      <Link href="/dashboard/agency/instagram" className="mt-5 inline-block">
         <Button className="gap-2">
           <IconBrandInstagram className="size-5" />
           اتصال حساب اینستاگرام

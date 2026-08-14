@@ -132,8 +132,11 @@ export class InstagramOAuthController {
       'http://localhost:8000',
     );
 
+    // The connection tab moved under `/dashboard/agency` (E4-11). The old path
+    // still redirects here and forwards `?result=`, so a grant in flight across
+    // the deploy is not stranded.
     return res.redirect(
-      `${base.replace(/\/$/, '')}/dashboard/instagram?result=${outcome}`,
+      `${base.replace(/\/$/, '')}/dashboard/agency/instagram?result=${outcome}`,
     );
   }
 }

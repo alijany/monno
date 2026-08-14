@@ -310,17 +310,23 @@ changes, linting and HTTP status checks are necessary but not sufficient:
 1. Start `pnpm dev:back` when the page reads API data, then `pnpm dev:front`.
 2. Load the changed route through nginx on `http://127.0.0.1/` and verify its
    relevant `/api/v1/` request independently.
-3. Open the route with Camofox using `http://db/` or `http://db/en`, inspect the
-   accessibility snapshot, and capture a screenshot for visual review.
+3. Open the route with the Playwright MCP server (`browser_navigate` to
+   `http://127.0.0.1/` or `http://127.0.0.1/en`), inspect the accessibility
+   snapshot (`browser_snapshot`), and capture a screenshot
+   (`browser_take_screenshot`) for visual review.
 4. Exercise the changed interaction and important loading, empty, error, and
-   success states when they are part of the change.
+   success states when they are part of the change (`browser_click`,
+   `browser_type`, then re-snapshot).
 5. Check both `fa` (RTL) and `en` when layout or localized copy can differ, then
-   close the temporary Camofox tab.
+   close the tab (`browser_close`).
 
-Use existing legitimate credentials for protected journeys; never add an auth
-bypass for validation. Do not install Playwright Chromium solely for manual UI
-inspection—the devcontainer Camofox sidecar is the default browser path. Use
-Playwright only when a task explicitly adds or runs Playwright tests.
+For dashboard or admin-only routes, sign in with the OTP flow described under
+"Logging in and reaching admin-only routes" in the root `AGENTS.md`; never add
+an auth bypass for validation. Playwright is the default browser path for frontend QA
+here, via the server registered in the repository-root `.mcp.json` — it is
+baked into the devcontainer image, so no install step is needed. This is
+unrelated to the Camoufox sidecar, which remains `core-api`'s crawler browser
+gateway.
 
 ## Troubleshooting
 
@@ -331,3 +337,13 @@ Playwright only when a task explicitly adds or runs Playwright tests.
 - **SWR cache stale**: call `refresh()` from `useSwrHelper` after mutations; pass `onSuccess={refresh}` to forms
 - **Type errors**: import types only from the owning domain — avoid cross-domain type imports
 - **Auth token issues**: clear localStorage and re-login; check JWT expiration settings
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

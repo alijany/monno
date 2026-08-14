@@ -135,3 +135,6 @@ dist
 /out/
 
 apps/core-api/src/locations/tools/.geonames-tmp/
+
+# Playwright MCP session artifacts (snapshots, console logs, screenshots)
+.playwright-mcp/

@@ -1,6 +1,6 @@
 'use client';
 
-import { IconBrandInstagram, IconBuildingCommunity, IconBuildingStore, IconCalendarPlus, IconDashboard, IconMessageDots, IconNotification, IconPlaneDeparture, IconRobot, IconSpider, IconUser, IconUsers, IconWorldWww } from "@tabler/icons-react";
+import { IconBuildingCommunity, IconBuildingStore, IconCalendarPlus, IconDashboard, IconInbox, IconMessageDots, IconNotification, IconPlaneDeparture, IconRobot, IconSpider, IconUser, IconUsers } from "@tabler/icons-react";
 import { Role } from "../auth/auth.constants.roles";
 
 /**
@@ -50,23 +50,18 @@ export const RouteItems = {
     roles: false as const,
     icon: <IconDashboard className="size-5" />
   },
+  /**
+   * One entry for the agency's three setup surfaces (E4-11) — identity,
+   * Instagram, website. They were three sidebar rows sitting at the same level
+   * as the screens an agency works in daily, with the website one separated
+   * from its siblings by two unrelated items. The tab strip inside
+   * `/dashboard/agency` carries the split now.
+   */
   agency: {
     href: "/dashboard/agency",
     labelKey: "agency",
     roles: false as const,
     icon: <IconBuildingStore className="size-5" />
-  },
-  instagram: {
-    href: "/dashboard/instagram",
-    labelKey: "instagram",
-    roles: false as const,
-    icon: <IconBrandInstagram className="size-5" />
-  },
-  website: {
-    href: "/dashboard/website",
-    labelKey: "website",
-    roles: false as const,
-    icon: <IconWorldWww className="size-5" />
   },
   myTours: {
     href: "/dashboard/my-tours",
@@ -85,6 +80,12 @@ export const RouteItems = {
     labelKey: "agencies",
     roles: [Role.ADMIN],
     icon: <IconBuildingCommunity className="size-5" />
+  },
+  inquiries: {
+    href: "/dashboard/inquiries",
+    labelKey: "inquiries",
+    roles: [Role.ADMIN],
+    icon: <IconInbox className="size-5" />
   },
   crawler: {
     href: "/dashboard/crawler",
@@ -125,16 +126,15 @@ export const routeGroups: RouteGroup[] = [
     routes: [
       RouteItems.dashboard,
       RouteItems.agency,
-      RouteItems.instagram,
       RouteItems.myTours,
       RouteItems.planner,
-      RouteItems.website,
     ]
   },
   {
     labelKey: "administration",
     routes: [
       RouteItems.agencies,
+      RouteItems.inquiries,
       RouteItems.tours,
       RouteItems.crawler,
       RouteItems.users,
