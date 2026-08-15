@@ -1,4 +1,4 @@
-import { EntityRepository } from '@mikro-orm/core';
+import { EntityRepository, QueryOrder, raw } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
 import {
   ConflictException,
@@ -16,7 +16,9 @@ import {
 import {
   CreateMyTourDto,
   isAgencyOwned,
+  MyToursSort,
   MyToursQueryDto,
+  MyToursView,
   UpdateMyTourDto,
 } from './dtos/my-tour.dto';
 import {
@@ -29,6 +31,7 @@ import {
   TourCapacityStatus,
   TourLocationResolution,
   TourPriceBasis,
+  TourSourceStatus,
 } from './tour.constants';
 import { TourEntity } from './tour.entity';
 import { TourVariantEntity } from './tour-variant.entity';
@@ -37,6 +40,7 @@ import {
   computeVariantFingerprint,
 } from './tour.fingerprint';
 import { applyTourPricing, computeVariantKey } from './tour.variant.helper';
+import { startOfToday } from './tour.visibility';
 
 const DEFAULT_PAGE_SIZE = 50;
 
@@ -121,20 +125,93 @@ export class TourService extends BaseRepositoryService<TourEntity> {
    * a crawled tour and a hand-entered one are the same product to the agency,
    * and splitting them into two lists would only make them ask which is which.
    *
-   * Newest first rather than the admin list's `updated_at`, which reshuffles on
-   * every crawl and makes the agency's own tour move around under their finger.
+   * The operational default is active tours by nearest departure. Unknown
+   * dates stay visible after dated departures rather than being inferred into
+   * the past; the id tie-breaker keeps rows stable between refreshes.
    */
   async listForAgency(
     agencyId: number,
     query: MyToursQueryDto,
   ): Promise<{ items: TourEntity[]; total: number }> {
     const where: Record<string, unknown> = { agency: agencyId };
+    const and: Record<string, unknown>[] = [];
+
+    const q = query.q?.trim();
+    if (q) {
+      const contains = { $ilike: `%${q}%` };
+      and.push({
+        $or: [
+          { title: contains },
+          { destination: contains },
+          { origin: contains },
+          { hotelName: contains },
+          { variants: { hotelName: contains } },
+        ],
+      });
+    }
+
     if (query.capacityStatus) where.capacityStatus = query.capacityStatus;
     if (query.channel) where.channel = query.channel;
 
+    const activeWindow = {
+      sourceStatus: TourSourceStatus.ACTIVE,
+      $or: [
+        { departureDate: null },
+        { departureDate: { $gte: startOfToday() } },
+      ],
+    };
+
+    switch (query.view) {
+      case MyToursView.ATTENTION:
+        and.push(activeWindow, {
+          $or: [
+            { departureDate: null, departureDateRaw: null },
+            { priceAmount: null },
+            {
+              [raw(
+                (alias) => `coalesce(jsonb_array_length(${alias}.images), 0)`,
+              )]: 0,
+            },
+          ],
+        });
+        break;
+      case MyToursView.AVAILABLE:
+        and.push(activeWindow);
+        where.capacityStatus = TourCapacityStatus.AVAILABLE;
+        break;
+      case MyToursView.FILLED:
+        and.push(activeWindow);
+        where.capacityStatus = TourCapacityStatus.FILLED;
+        break;
+      case MyToursView.CLOSED:
+        and.push({
+          $or: [
+            { sourceStatus: { $ne: TourSourceStatus.ACTIVE } },
+            { departureDate: { $lt: startOfToday() } },
+          ],
+        });
+        break;
+      case MyToursView.ACTIVE:
+        and.push(activeWindow);
+        break;
+    }
+
+    if (and.length) where.$and = and;
+
+    const orderBy =
+      query.sort === MyToursSort.NEWEST
+        ? { created_at: QueryOrder.DESC, id: QueryOrder.DESC }
+        : query.sort === MyToursSort.UPDATED
+        ? { updated_at: QueryOrder.DESC, id: QueryOrder.DESC }
+        : {
+            departureDate: QueryOrder.ASC_NULLS_LAST,
+            created_at: QueryOrder.DESC,
+            id: QueryOrder.DESC,
+          };
+
     const [items, total] = await this.repository.findAndCount(where, {
       populate: ['variants', 'destinationCity', 'destinationCountry'],
-      orderBy: { created_at: 'DESC', id: 'DESC' },
+      orderBy,
       limit: query.limit ?? DEFAULT_PAGE_SIZE,
       offset: query.offset ?? 0,
     });
@@ -275,7 +352,17 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     const tour = await this.getByIdOrThrow(id);
     const mapped = this.mapDtoFields(fields);
     // Same tour-from-variants pricing rule as manual create / the crawl sink.
-    if (variants !== undefined) applyTourPricing(mapped, variants);
+    if (variants !== undefined) {
+      // The agency form now has one accommodation model. Switching between no
+      // hotel, one hotel and multiple options must clear values derived by the
+      // previous model before the new set is applied; otherwise a removed hotel
+      // or stale upper price survives invisibly on the parent row.
+      tour.hotelName = undefined;
+      tour.hotelStars = undefined;
+      tour.priceAmount = undefined;
+      tour.priceToAmount = undefined;
+      applyTourPricing(mapped, variants);
+    }
     await this.applyDestination(mapped, fields);
     this.em.assign(tour, mapped);
     this.applyFingerprint(tour);

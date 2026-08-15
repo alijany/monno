@@ -91,7 +91,7 @@ Two pillars, one connector; architecture and milestones in
 | E4-1 | ✅ Agency signup/login, profile, persisted Instagram connection (OAuth), dashboard shell | P0 |
 | E4-8 | ✅ Website channel in onboarding: optional site URL + explicit crawl consent, recorded as the agency's `website` channel (done 2026-08-06) | P0 |
 | E4-9 | ✅ Admin agency review & activation: pending queue, Tier-0 evidence + note, activate/suspend with a recorded reason (done 2026-08-06) | P0 |
-| E4-4 | ✅ **"تورهای من" done 2026-08-10** — agency-scoped `/tours/me`: crawled + hand-entered tours in one list; capacity flip at tour and hotel-option level on both kinds; manual entry/edit incl. hotel options and photos (E1-6). **The channel decides who owns a tour's content; capacity is always the agency's** | P0 |
+| E4-4 | ✅ **"تورهای من" done 2026-08-10; operations UX expanded 2026-08-15** — agency-scoped `/tours/me`: searchable active/attention/capacity/closed views; crawled + hand-entered tours in one list; capacity flip at tour and hotel-option level on both kinds; manual entry/edit/duplicate incl. unified hotel options, flight fields, review and photos (E1-6). **The channel decides who owns a tour's content; capacity is always the agency's. Crawled content is corrected on the agency website, never overwritten here.** | P0 |
 | E4-5 | Simple report: leads received, source, status | P0 |
 | E4-2/3/6/7 | Service catalog, managed-service form, cross-sells, wallet | 🅿 — services are sold manually at MVP scale |
 

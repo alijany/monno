@@ -15,7 +15,9 @@ import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
 import {
   MyTour,
+  MyToursSort,
   MyToursResponse,
+  MyToursView,
   MyTourPayload,
   SetCapacityPayload,
 } from './my-tours.types';
@@ -23,6 +25,9 @@ import {
 const MY_TOURS_KEY = '/tours/me';
 
 export interface MyTourFilters {
+  q?: string;
+  view?: MyToursView;
+  sort?: MyToursSort;
   capacityStatus?: string;
   source?: string;
   /** Grows as the agency asks for more; the server pages from the top. */
@@ -31,6 +36,9 @@ export interface MyTourFilters {
 
 export function useMyTours(filters: MyTourFilters = {}) {
   const params = new URLSearchParams();
+  if (filters.q) params.set('q', filters.q);
+  if (filters.view) params.set('view', filters.view);
+  if (filters.sort) params.set('sort', filters.sort);
   if (filters.capacityStatus) {
     params.set('capacityStatus', filters.capacityStatus);
   }
@@ -57,10 +65,7 @@ export function useMyTours(filters: MyTourFilters = {}) {
 
 export function useCreateMyTour() {
   return useSwrMutationHelper(
-    useSWRMutation(
-      MY_TOURS_KEY,
-      postFetcher<MyTourPayload, { tour: MyTour }>,
-    ),
+    useSWRMutation(MY_TOURS_KEY, postFetcher<MyTourPayload, { tour: MyTour }>),
   );
 }
 

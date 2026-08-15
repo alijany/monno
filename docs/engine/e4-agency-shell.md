@@ -265,9 +265,11 @@ another one.
 
 - **One list, not two.** Crawled and hand-entered tours sit together, source as a chip on
   the row. To an agency a tour is a tour; splitting the screen by provenance would only
-  make them ask which half to look in. Ordered `created_at DESC` rather than the admin
-  list's `updated_at`, which reshuffles on every crawl and moves rows under the reader's
-  finger.
+  make them ask which half to look in. The operational default is active tours ordered by
+  nearest departure (unknown dates last, stable id tie-breaker); search covers title,
+  destination, origin and hotel. Capacity/attention/closed views answer daily inventory
+  questions, while provenance remains a secondary filter rather than the primary IA.
+
 #### Two owners, not two kinds of tour (corrected 2026-08-10)
 
 The first cut of this section said "crawled rows are read-only, capacity is the exception".
@@ -290,6 +292,13 @@ sink's, at either level. Two consequences that are now structural rather than in
 - The projection carries **`canEditContent`** (was `editable`) and deliberately has **no**
   companion flag for capacity — a second flag would only invite a caller to check the wrong
   one. If it is your tour, its capacity is yours.
+- **Crawled content is never edited in Veravoy.** The card explains that the next crawl
+  would replace any local content change and, when `sourceUrl` exists, links directly to
+  «اصلاح در وب‌سایت». The agency changes fields, hotel options and photos on its own site;
+  Veravoy reads the result on a later crawl. Capacity remains editable here because it is
+  agency-owned and protected from subsequent crawls. Notification of a later detected
+  content update is explicitly deferred; the current product promises neither alerts nor
+  a crawl-completion message.
 
 - **The bug that made the flip a lie, at both levels.** `tour.sink.ts` overwrote
   `capacityStatus` on every crawl — for the tour (found 2026-08-09) and for each variant
@@ -369,12 +378,18 @@ sink's, at either level. Two consequences that are now structural rather than in
   unchanged URLs are never conditionally revalidated, and budgeting awaits measurement
   on a real pilot rather than a guessed cap.
 
-- **Hotel options are edited in the same form, and priced by the same rule as a crawl.**
-  Optional and usually empty — most agencies sell one tour at one price, and a table they
-  had to empty first would make the common case the awkward one. Once a row carries a
-  price, `applyTourPricing` turns the tour's price into the min→max range over the options
-  and the tour-level price/hotel inputs are **disabled rather than hidden**, so the agency
-  sees why they stopped being editable. The form never sends a price it no longer owns.
+- **The form has one accommodation model, not duplicate hotel fields.** The agency first
+  chooses no hotel/unknown, one hotel, or several hotel options. A single hotel is the
+  first option row; switching to several preserves it and adds rows rather than asking for
+  the same hotel and price twice. When option rows carry prices, `applyTourPricing` turns
+  the parent price into their min→max range. Switching models clears stale denormalized
+  hotel/range fields before applying the new set.
+- **Create/edit is a three-stage review flow:** basics → accommodation and price → photos
+  and review. An active agency's final action says «ثبت و انتشار» rather than hiding the
+  public consequence in a note below a long modal. Duplicating a tour creates a new manual
+  row, keeps reusable package content, clears dates and source URL, does not alias photos,
+  and starts fresh capacity confirmation history. A crawled tour may be used as that manual
+  template without making the crawled row editable.
 
 ### 2.8 Team membership (2026-08-14)
 
@@ -433,7 +448,7 @@ agency through `findByOwner(user.id)`, in 24 places.
 | `/dashboard/agency` | Identity: name, phone, licence. One form for create + edit; website **address** field on create only (§2.4) |
 | `/dashboard/agency/instagram` | Connect / reconnect / disconnect, health, expiry, scopes; handles `?result=` |
 | `/dashboard/agency/website` | Website channel: add/edit address, toggle crawl consent, review state |
-| `/dashboard/my-tours` | «تورهای من» — crawled + hand-entered tours, capacity flip, add/edit (E4-4) |
+| `/dashboard/my-tours` | «تورهای من» — operational views over crawled + hand-entered tours; capacity, add/edit/duplicate, and website correction (E4-4) |
 | `/dashboard/agencies` (admin) | Two queues — agencies awaiting activation, and websites awaiting review. Each row carries both decisions; each decision has its own footer |
 | `/dashboard/inquiries` (admin) | Demo/contact requests from `/for-agencies`, with reversible follow-up status and one internal note (E7-6) |
 
@@ -559,6 +574,9 @@ render only their own content.
   `deleteTourImage`) rather than SWR mutation hooks, the same shape as `findCityByName`:
   they run from event handlers, sometimes in a loop, and a hook can't be given an id that
   didn't exist when the component rendered.
+  Cards now expose the whole operational loop: missing date/price/photo indicators,
+  single- or multi-option capacity, public-listing preview, last update time, duplication,
+  and either manual edit or the crawled row's «اصلاح در وب‌سایت» action.
 - `crawler/crawler.component.add-target-modal.tsx` — two-mode wizard (§2.4). `linkBlocker()`
   in `crawler.types.ts` is the single place that decides whether an agency can be attached
   to, so the picker's disabled state and the submit-time re-check can't disagree.
@@ -573,6 +591,7 @@ render only their own content.
 | E4-5 leads report | Separate backlog item; no leads exist until E2-M4 | With the lead seam |
 | **Deleting a hand-entered tour** | `ScheduledPost.tour` FKs to it, so deletion needs a rule (refuse? unlink?) rather than a button | When an agency has actually mis-entered one |
 | **Editing crawled rows (a per-field override layer)** | Needs per-field provenance so a crawl knows what not to touch. §2.7's read-only rule is honest without it | First agency whose site we read wrongly and can't fix by recipe |
+| **Notify an agency when a crawled tour changes** | Read-only ownership is already explicit; no reliable notification preference or actionable change summary exists yet | When agencies ask to monitor crawl changes rather than checking the list |
 | **Reordering photos / picking the cover** | The first upload is the cover; changing it is remove-and-re-add. Drag-to-reorder is a real interaction, not a flag | If an agency uploads enough photos to care about their order |
 | **Resizing / transcoding uploads (`sharp`)** | Same call as the planner made: no native dependency until something is actually refused. A 5MB cap keeps the page honest meanwhile | If agencies upload photos that make the listing slow |
 | **Agency-uploaded overrides on a crawled gallery** | The crawl owns mirrored gallery content; an upload needs the per-field override layer, not a special case | With the override layer |

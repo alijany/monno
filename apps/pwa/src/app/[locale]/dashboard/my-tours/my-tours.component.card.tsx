@@ -2,16 +2,19 @@
 
 import { capacityTones, formatStars } from '@/libs/format/format.tour';
 import { cn } from '@/libs/style/style.util.helpers';
+import { Link } from '@/i18n/i18n.navigation';
 import { Button } from '@/ui/atoms';
 import {
   IconAlertTriangle,
   IconBuildingSkyscraper,
   IconCalendarEvent,
   IconChevronDown,
+  IconCopy,
   IconExternalLink,
   IconEye,
   IconEyeOff,
   IconPencil,
+  IconPlaneDeparture,
 } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -37,12 +40,14 @@ export function MyTourCard({
   canWrite,
   onChanged,
   onEdit,
+  onDuplicate,
 }: {
   tour: MyTour;
   /** Whether this member may change tour *content*. Capacity never asks. */
   canWrite: boolean;
   onChanged: () => void;
   onEdit: (tour: MyTour) => void;
+  onDuplicate: (tour: MyTour) => void;
 }) {
   const t = useTranslations('dashboard.myTours.card');
   const fmt = useMyTourFormat();
@@ -57,12 +62,18 @@ export function MyTourCard({
   const nights = fmt.nights(tour.nights);
   const basis = fmt.priceBasisLabel(tour.priceBasis);
   const confirmedAgo = fmt.relativeTime(tour.capacityConfirmedAt);
+  const updatedAgo = fmt.relativeTime(tour.updatedAt);
   const headline = fmt.headline(tour);
   // The destination line only when it adds something: a tour with no title of
   // its own is already headlined by its destination, and "کیش · کیش" reads like
   // a bug. A destination we never learned still says so out loud (Invariant 4).
   const destination = tour.destination?.trim();
-  const subtitle = destination === headline ? undefined : destination || fmt.unknown;
+  const subtitle =
+    destination === headline ? undefined : destination || fmt.unknown;
+  const route =
+    tour.origin?.trim() && destination
+      ? t('route', { origin: tour.origin.trim(), destination })
+      : subtitle;
   const isFilled = tour.capacityStatus === 'filled';
   // Flown, or gone from the source: nobody can book it, so asking the agency to
   // keep its capacity honest is busywork. The card says so and steps back.
@@ -105,12 +116,12 @@ export function MyTourCard({
             <h3 className="font-bold text-slate-900">
               <bdi>{headline}</bdi>
             </h3>
-            {(subtitle || nights) && (
+            {(route || nights) && (
               <p className="mt-1 text-sm text-slate-600">
-                <bdi>{subtitle}</bdi>
+                <bdi>{route}</bdi>
                 {nights && (
                   <span className="text-slate-400">
-                    {subtitle ? ' · ' : ''}
+                    {route ? ' · ' : ''}
                     {nights}
                   </span>
                 )}
@@ -129,7 +140,7 @@ export function MyTourCard({
         </div>
       </div>
 
-      <dl className="mt-4 grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
+      <dl className="mt-4 grid gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
         <Fact icon={<IconCalendarEvent className="size-4" />} label={t('when')}>
           {dates ?? fmt.unknown}
         </Fact>
@@ -137,7 +148,7 @@ export function MyTourCard({
           icon={<IconBuildingSkyscraper className="size-4" />}
           label={t('hotel')}
         >
-          {tour.variants.length > 1 ? (
+          {tour.variants.length > 0 ? (
             <button
               type="button"
               onClick={() => setShowOptions((open) => !open)}
@@ -167,14 +178,31 @@ export function MyTourCard({
             </>
           )}
         </Fact>
+        <Fact
+          icon={<IconPlaneDeparture className="size-4" />}
+          label={t('transport')}
+        >
+          <bdi>
+            {tour.flightType?.trim() || tour.origin?.trim() || fmt.unknown}
+          </bdi>
+        </Fact>
       </dl>
 
-      {showOptions && tour.variants.length > 1 && (
+      {showOptions && tour.variants.length > 0 && (
         <VariantList
           tourId={tour.id}
           variants={tour.variants}
           isSettled={isSettled}
           onChanged={onChanged}
+        />
+      )}
+
+      {tour.qualityIssues.length > 0 && (
+        <QualityNotice
+          tour={tour}
+          onFix={
+            tour.canEditContent && canWrite ? () => onEdit(tour) : undefined
+          }
         />
       )}
 
@@ -210,17 +238,6 @@ export function MyTourCard({
           >
             {fmt.capacityLabel(tour.capacityStatus)}
           </span>
-          {tour.canEditContent && canWrite && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => onEdit(tour)}
-              className="gap-1.5 border-slate-200 text-slate-600 hover:bg-slate-50"
-            >
-              <IconPencil className="size-4" />
-              {t('edit')}
-            </Button>
-          )}
           {!isSettled && (
             <Button
               size="sm"
@@ -234,11 +251,76 @@ export function MyTourCard({
               {isFilled ? t('markAvailable') : t('markFilled')}
             </Button>
           )}
+          {tour.canEditContent && canWrite && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => onEdit(tour)}
+              className="gap-1.5 border-slate-200 text-slate-600 hover:bg-slate-50"
+            >
+              <IconPencil className="size-4" />
+              {t('edit')}
+            </Button>
+          )}
+          {!tour.canEditContent && tour.sourceUrl && (
+            <a
+              href={tour.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50"
+            >
+              <IconExternalLink className="size-4" />
+              {t('updateOnWebsite')}
+            </a>
+          )}
+          {canWrite && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => onDuplicate(tour)}
+              className="gap-1.5 border-slate-200 text-slate-600 hover:bg-slate-50"
+            >
+              <IconCopy className="size-4" />
+              {t('duplicate')}
+            </Button>
+          )}
         </div>
       </div>
 
-      <Footnotes tour={tour} confirmedAgo={confirmedAgo} isSettled={isSettled} />
+      <Footnotes
+        tour={tour}
+        confirmedAgo={confirmedAgo}
+        updatedAgo={updatedAgo}
+        isSettled={isSettled}
+      />
     </article>
+  );
+}
+
+function QualityNotice({ tour, onFix }: { tour: MyTour; onFix?: () => void }) {
+  const t = useTranslations('dashboard.myTours.card');
+  const content = (
+    <>
+      <IconAlertTriangle className="mt-0.5 size-4 shrink-0" />
+      <span>
+        <span className="font-semibold">
+          {t('needsAttention', { count: tour.qualityIssues.length })}
+        </span>{' '}
+        {tour.qualityIssues
+          .map((issue) => t(`quality.${issue}`))
+          .join(t('qualitySeparator'))}
+      </span>
+    </>
+  );
+  const className =
+    'mt-3 flex w-full items-start gap-2 rounded-2xl bg-amber-50 px-3 py-2.5 text-start text-xs leading-5 text-amber-800';
+
+  return onFix ? (
+    <button type="button" onClick={onFix} className={className}>
+      {content}
+    </button>
+  ) : (
+    <div className={className}>{content}</div>
   );
 }
 
@@ -251,10 +333,12 @@ export function MyTourCard({
 function Footnotes({
   tour,
   confirmedAgo,
+  updatedAgo,
   isSettled,
 }: {
   tour: MyTour;
   confirmedAgo?: string;
+  updatedAgo?: string;
   isSettled: boolean;
 }) {
   const t = useTranslations('dashboard.myTours.card');
@@ -279,11 +363,16 @@ function Footnotes({
         </p>
       )}
 
+      {updatedAgo && <p>{t('updated', { when: updatedAgo })}</p>}
+
       {tour.listedPublicly ? (
-        <p className="inline-flex items-center gap-1.5 text-emerald-600">
+        <Link
+          href={`/tours/${tour.id}`}
+          className="inline-flex items-center gap-1.5 text-emerald-600 hover:text-emerald-700"
+        >
           <IconEye className="size-3.5" />
-          {t('listed')}
-        </p>
+          {t('viewListing')}
+        </Link>
       ) : (
         blocker && (
           <p className="inline-flex items-start gap-1.5 text-amber-700">
@@ -296,7 +385,7 @@ function Footnotes({
         )
       )}
 
-      {tour.sourceUrl && (
+      {tour.sourceUrl && tour.canEditContent && (
         <a
           href={tour.sourceUrl}
           target="_blank"

@@ -10,38 +10,34 @@ import {
   IconInfoCircle,
   IconPlaneDeparture,
   IconPlus,
+  IconSearch,
   IconSearchOff,
   IconWorldWww,
 } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { can } from '../agency/agency.types';
 import { useMyAgency } from '../agency/agency.api';
 import { useMyTours } from './my-tours.api';
 import { MyTourCard, PendingAgencyNotice } from './my-tours.component.card';
 import { MyTourFormModal } from './my-tours.component.form-modal';
-import { MyTour } from './my-tours.types';
+import { MyTour, MyToursSort, MyToursView } from './my-tours.types';
 
 const PAGE_SIZE = 30;
 
-/**
- * Filter chips, in the order the agency's questions arrive. One chip row over
- * two query fields: they are alternatives to each other in practice, and two
- * rows of controls on a phone costs more than the combination is worth.
- */
+/** Operational views, ordered by the questions agencies ask most often. */
 interface TourFilterOption {
-  id: string;
+  id: MyToursView;
   /** Key under `dashboard.myTours.filters`. */
-  labelKey: 'all' | 'available' | 'filled' | 'manual' | 'website';
-  field?: 'capacityStatus' | 'source';
+  labelKey: 'active' | 'attention' | 'available' | 'filled' | 'closed';
 }
 
 const filters: TourFilterOption[] = [
-  { id: '', labelKey: 'all' },
-  { id: 'available', labelKey: 'available', field: 'capacityStatus' },
-  { id: 'filled', labelKey: 'filled', field: 'capacityStatus' },
-  { id: 'manual', labelKey: 'manual', field: 'source' },
-  { id: 'website', labelKey: 'website', field: 'source' },
+  { id: 'active', labelKey: 'active' },
+  { id: 'attention', labelKey: 'attention' },
+  { id: 'available', labelKey: 'available' },
+  { id: 'filled', labelKey: 'filled' },
+  { id: 'closed', labelKey: 'closed' },
 ];
 
 /**
@@ -55,15 +51,26 @@ const filters: TourFilterOption[] = [
  */
 export default function MyToursPage() {
   const t = useTranslations('dashboard.myTours');
-  const [filter, setFilter] = useState<string>('');
+  const [view, setView] = useState<MyToursView>('active');
+  const [source, setSource] = useState('');
+  const [sort, setSort] = useState<MyToursSort>('departure');
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<MyTour | undefined>();
+  const [template, setTemplate] = useState<MyTour | undefined>();
 
-  const active = filters.find((option) => option.id === filter);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const { data, error, isLoading, isValidating, refresh } = useMyTours({
-    capacityStatus: active?.field === 'capacityStatus' ? filter : undefined,
-    source: active?.field === 'source' ? filter : undefined,
+    q: debouncedSearch || undefined,
+    view,
+    source: source || undefined,
+    sort,
     limit,
   });
 
@@ -75,20 +82,33 @@ export default function MyToursPage() {
 
   const hasAgency = data ? data.agencyStatus !== null : true;
   const shown = data?.items.length ?? 0;
-  const isFiltered = filter !== '';
+  const isFiltered =
+    !!debouncedSearch || view !== 'active' || !!source || sort !== 'departure';
 
   const openCreate = () => {
     setEditing(undefined);
+    setTemplate(undefined);
     setFormOpen(true);
   };
 
   const openEdit = (tour: MyTour) => {
+    setTemplate(undefined);
     setEditing(tour);
     setFormOpen(true);
   };
 
+  const openDuplicate = (tour: MyTour) => {
+    setEditing(undefined);
+    setTemplate(tour);
+    setFormOpen(true);
+  };
+
   const showAll = () => {
-    setFilter('');
+    setView('active');
+    setSource('');
+    setSort('departure');
+    setSearch('');
+    setDebouncedSearch('');
     setLimit(PAGE_SIZE);
   };
 
@@ -114,26 +134,82 @@ export default function MyToursPage() {
             </div>
 
             {hasAgency && (
-              <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
-                {filters.map((option) => (
-                  <button
-                    key={option.id || 'all'}
-                    type="button"
-                    aria-pressed={filter === option.id}
-                    onClick={() => {
-                      setFilter(option.id);
-                      setLimit(PAGE_SIZE);
-                    }}
-                    className={cn(
-                      'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
-                      filter === option.id
-                        ? 'border-slate-800 bg-slate-800 text-white'
-                        : 'border-slate-200 text-slate-600 hover:border-slate-300',
-                    )}
-                  >
-                    {t(`filters.${option.labelKey}`)}
-                  </button>
-                ))}
+              <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+                <div className="grid gap-2 lg:grid-cols-[minmax(240px,1fr)_180px_180px]">
+                  <label className="relative block">
+                    <span className="sr-only">{t('searchLabel')}</span>
+                    <IconSearch className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="search"
+                      value={search}
+                      onChange={(event) => {
+                        setSearch(event.target.value);
+                        setLimit(PAGE_SIZE);
+                      }}
+                      placeholder={t('searchPlaceholder')}
+                      className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pe-3 ps-10 text-sm text-slate-700 outline-none transition focus:border-slate-500 focus:ring-1 focus:ring-slate-500"
+                    />
+                  </label>
+
+                  <label>
+                    <span className="sr-only">{t('sourceFilterLabel')}</span>
+                    <select
+                      value={source}
+                      onChange={(event) => {
+                        setSource(event.target.value);
+                        setLimit(PAGE_SIZE);
+                      }}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-500"
+                    >
+                      <option value="">{t('sources.all')}</option>
+                      <option value="manual">{t('sources.manual')}</option>
+                      <option value="website">{t('sources.website')}</option>
+                    </select>
+                  </label>
+
+                  <label>
+                    <span className="sr-only">{t('sortLabel')}</span>
+                    <select
+                      value={sort}
+                      onChange={(event) => {
+                        setSort(event.target.value as MyToursSort);
+                        setLimit(PAGE_SIZE);
+                      }}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-slate-500 focus:ring-1 focus:ring-slate-500"
+                    >
+                      <option value="departure">{t('sort.departure')}</option>
+                      <option value="newest">{t('sort.newest')}</option>
+                      <option value="updated">{t('sort.updated')}</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {filters.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      aria-pressed={view === option.id}
+                      onClick={() => {
+                        setView(option.id);
+                        setLimit(PAGE_SIZE);
+                      }}
+                      className={cn(
+                        'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
+                        view === option.id
+                          ? 'border-slate-800 bg-slate-800 text-white'
+                          : 'border-slate-200 text-slate-600 hover:border-slate-300',
+                      )}
+                    >
+                      {t(`filters.${option.labelKey}`)}
+                    </button>
+                  ))}
+                  {data && (
+                    <span className="ms-auto text-xs text-slate-400">
+                      {t('results', { count: data.total })}
+                    </span>
+                  )}
+                </div>
               </div>
             )}
           </header>
@@ -175,7 +251,11 @@ export default function MyToursPage() {
             {shown === 0 &&
               (isFiltered ? (
                 <NoMatches
-                  filterLabel={t(`filters.${active?.labelKey ?? 'all'}`)}
+                  filterLabel={
+                    debouncedSearch
+                      ? t('searchResult', { query: debouncedSearch })
+                      : t(`filters.${view}`)
+                  }
                   onShowAll={showAll}
                 />
               ) : (
@@ -193,6 +273,7 @@ export default function MyToursPage() {
                 canWrite={canWrite}
                 onChanged={refresh}
                 onEdit={openEdit}
+                onDuplicate={openDuplicate}
               />
             ))}
 
@@ -216,6 +297,8 @@ export default function MyToursPage() {
         <MyTourFormModal
           isOpen={formOpen}
           tour={editing}
+          template={template}
+          publishesImmediately={data?.agencyStatus === 'active'}
           onClose={() => setFormOpen(false)}
           onSaved={refresh}
         />

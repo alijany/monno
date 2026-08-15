@@ -23,6 +23,25 @@ import { TourEntity } from '../tour.entity';
 import { TourVariantEntity } from '../tour-variant.entity';
 import { TourListingBlocker, tourListingBlocker } from '../tour.visibility';
 
+export enum MyToursView {
+  ACTIVE = 'active',
+  ATTENTION = 'attention',
+  AVAILABLE = 'available',
+  FILLED = 'filled',
+  CLOSED = 'closed',
+}
+
+export enum MyToursSort {
+  DEPARTURE = 'departure',
+  NEWEST = 'newest',
+  UPDATED = 'updated',
+}
+
+export type MyTourQualityIssue =
+  | 'missing-date'
+  | 'missing-price'
+  | 'missing-image';
+
 /**
  * The agency's own tour surface (E4-4, "تورهای من").
  *
@@ -176,6 +195,19 @@ export class RemoveTourImageDto {
 }
 
 export class MyToursQueryDto {
+  @IsString()
+  @MaxLength(120)
+  @IsOptional()
+  q?: string;
+
+  @IsEnum(MyToursView)
+  @IsOptional()
+  view?: MyToursView;
+
+  @IsEnum(MyToursSort)
+  @IsOptional()
+  sort?: MyToursSort;
+
   @IsEnum(TourCapacityStatus)
   @IsOptional()
   capacityStatus?: TourCapacityStatus;
@@ -279,6 +311,9 @@ export interface MyTour {
   listedPublicly: boolean;
   listingBlocker?: TourListingBlocker;
 
+  /** Concrete gaps the agency can fix before a traveler encounters them. */
+  qualityIssues: MyTourQualityIssue[];
+
   updatedAt: string;
 }
 
@@ -291,6 +326,12 @@ export interface MyToursResponse {
 
 export function toMyTour(tour: TourEntity, agencyActive: boolean): MyTour {
   const blocker = tourListingBlocker(tour);
+  const qualityIssues: MyTourQualityIssue[] = [];
+  if (!tour.departureDate && !tour.departureDateRaw) {
+    qualityIssues.push('missing-date');
+  }
+  if (tour.priceAmount == null) qualityIssues.push('missing-price');
+  if (!(tour.images?.length ?? 0)) qualityIssues.push('missing-image');
 
   return {
     id: tour.id,
@@ -328,6 +369,7 @@ export function toMyTour(tour: TourEntity, agencyActive: boolean): MyTour {
     canEditContent: isAgencyOwned(tour),
     listedPublicly: agencyActive && blocker === null,
     listingBlocker: blocker ?? undefined,
+    qualityIssues,
 
     updatedAt: tour.updated_at.toISOString(),
   };

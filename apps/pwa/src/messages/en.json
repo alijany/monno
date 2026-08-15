@@ -795,14 +795,30 @@
       "readOnly": "You do not have permission to add or edit tours in this agency. You can still update capacity as before.",
       "showMore": "Show more ({shown, number} of {total, number})",
       "loadingMore": "Loading…",
+      "searchLabel": "Search tours",
+      "searchPlaceholder": "Search title, destination, origin or hotel",
+      "sourceFilterLabel": "Tour source",
+      "sortLabel": "Sort tours",
+      "results": "{count, plural, one {# tour} other {# tours}}",
+      "searchResult": "search for “{query}”",
+      "sources": {
+        "all": "All sources",
+        "manual": "Added by you",
+        "website": "From your website"
+      },
+      "sort": {
+        "departure": "Nearest departure",
+        "newest": "Newest added",
+        "updated": "Recently updated"
+      },
       "agencyPending": "Your agency has not been approved yet, so your tours are not shown in the public Veravoy listing. You can add tours now — they appear once the agency is approved.",
       "agencySuspended": "Your agency account is currently inactive, so your tours are not shown in the public Veravoy listing. Adding and editing tours works as before.",
       "filters": {
-        "all": "All",
+        "active": "Active tours",
+        "attention": "Needs attention",
         "available": "Seats available",
         "filled": "Sold out",
-        "manual": "Added by you",
-        "website": "From your website"
+        "closed": "Closed"
       },
       "empty": {
         "noAgencyBody": "To add a tour, first complete your agency details.",
@@ -841,6 +857,8 @@
       "card": {
         "when": "Dates",
         "hotel": "Hotel",
+        "transport": "Travel",
+        "route": "{origin} to {destination}",
         "dateRange": "{from} to {to}",
         "nights": "{count, plural, one {# night} other {# nights}}",
         "images": "{count, plural, one {# photo} other {# photos}}",
@@ -849,6 +867,17 @@
         "priceRange": "From {from} to {to} {currency}",
         "priceUnknown": "Price not stated",
         "edit": "Edit",
+        "duplicate": "Duplicate",
+        "updateOnWebsite": "Update on your website",
+        "viewListing": "View public listing",
+        "updated": "Last updated {when}",
+        "needsAttention": "{count, plural, one {# detail needs attention:} other {# details need attention:}}",
+        "qualitySeparator": ", ",
+        "quality": {
+          "missing-date": "departure date",
+          "missing-price": "price",
+          "missing-image": "photo"
+        },
         "markFilled": "Mark sold out",
         "markAvailable": "Reopen capacity",
         "variantMarkFilled": "Sold out",
@@ -868,17 +897,34 @@
       "form": {
         "createTitle": "Add a tour",
         "editTitle": "Edit tour",
+        "duplicateTitle": "Duplicate tour",
+        "stepCount": "Step {current, number} of {total, number}",
+        "stepsLabel": "Tour setup steps",
+        "steps": {
+          "basics": "Basics",
+          "package": "Stay and price",
+          "review": "Photos and review"
+        },
         "close": "Close",
         "cancel": "Cancel",
+        "back": "Back",
+        "continue": "Continue",
         "create": "Add tour",
+        "saveAndPublish": "Add and publish",
         "save": "Save changes",
         "saving": "Saving…",
+        "basicsTitle": "Tour basics",
         "requiredHint": "Give at least a destination or a title; every other field is optional.",
         "destination": "Destination",
         "destinationPlaceholder": "Search a city — Kish, for example",
         "currentDestination": "Current destination: {name} — pick a new city to change it.",
         "titleLabel": "Tour title",
         "titlePlaceholder": "Kish, 3 nights and 4 days",
+        "origin": "Origin",
+        "originPlaceholder": "Tehran, for example",
+        "flightType": "Flight or travel type",
+        "flightTypePlaceholder": "Return flight, for example",
+        "moreDetails": "More details",
         "sourceUrl": "Link to this tour on your website (optional)",
         "departureDate": "Departure date",
         "returnDate": "Return date",
@@ -893,9 +939,17 @@
         "priceFromOptions": "Price (calculated from the hotel options)",
         "priceDerived": "This tour's price becomes: {value}",
         "priceBasisQuestion": "What is this price for?",
+        "packageTitle": "Stay and price",
+        "packageHint": "Choose the accommodation model once; the tour price is then built from those options.",
+        "accommodation": {
+          "question": "What accommodation does this tour offer?",
+          "none": "No hotel or not known yet",
+          "single": "One hotel",
+          "multiple": "Several hotel options"
+        },
         "variants": {
-          "title": "Hotel options (optional)",
-          "hint": "If this tour has several hotels, enter each one separately — the tour price is built from them as a “from … to …” range.",
+          "title": "Accommodation details",
+          "hint": "Enter the hotel, room type and price for each option here.",
           "add": "Add hotel",
           "rowTitle": "Option {index, number}",
           "hotelName": "Hotel name",
@@ -904,6 +958,17 @@
           "roomBasisPlaceholder": "Double",
           "price": "Price (Toman)",
           "remove": "Remove this option"
+        },
+        "reviewTitle": "Photos and review",
+        "reviewHint": "Review the tour's main information before saving.",
+        "duplicatePhotoNote": "The previous tour's details were copied. Choose dates and photos for this departure separately.",
+        "review": {
+          "destination": "Destination",
+          "departure": "Departure",
+          "accommodation": "Accommodation",
+          "price": "Price",
+          "hotelCount": "{count, plural, one {# hotel option} other {# hotel options}}",
+          "notStated": "Not stated"
         },
         "images": {
           "label": "Tour photos",
@@ -923,6 +988,7 @@
           "pendingFailed": "Photo “{name}” was not saved: {reason}"
         },
         "publishNote": "Leave any field you are unsure about empty — it shows as “not stated”, and no number is ever guessed. Once your agency is approved, the tours you add are shown to travellers in the public Veravoy listing.",
+        "publishNowNote": "Choosing “Add and publish” makes this tour visible in the public Veravoy listing. Review the information above before publishing.",
         "created": "Tour added",
         "updated": "Tour updated",
         "errors": {

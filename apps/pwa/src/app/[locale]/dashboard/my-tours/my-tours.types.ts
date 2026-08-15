@@ -15,6 +15,20 @@ export type MyTourSource = 'website' | 'manual' | 'other';
 /** Why a tour of the agency's own isn't on veravoy.com (tour-level reasons). */
 export type TourListingBlocker = 'departed' | 'source-removed';
 
+export type MyTourQualityIssue =
+  | 'missing-date'
+  | 'missing-price'
+  | 'missing-image';
+
+export type MyToursView =
+  | 'active'
+  | 'attention'
+  | 'available'
+  | 'filled'
+  | 'closed';
+
+export type MyToursSort = 'departure' | 'newest' | 'updated';
+
 export type TourPriceBasis = 'per_person' | 'per_room' | 'total' | 'unknown';
 
 export interface MyTourVariant {
@@ -78,6 +92,7 @@ export interface MyTour {
   canEditContent: boolean;
   listedPublicly: boolean;
   listingBlocker?: TourListingBlocker;
+  qualityIssues: MyTourQualityIssue[];
 
   updatedAt: string;
 }
@@ -97,6 +112,7 @@ export interface MyTourPayload {
   destination?: string;
   destinationCityId?: number;
   origin?: string;
+  flightType?: string;
   hotelName?: string;
   hotelStars?: number;
   nights?: number;

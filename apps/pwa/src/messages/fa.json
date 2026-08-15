@@ -795,14 +795,30 @@
       "readOnly": "شما به ثبت و ویرایش تور در این آژانس دسترسی ندارید. ظرفیت تورها را می‌توانید مثل قبل به‌روز کنید.",
       "showMore": "نمایش بیشتر ({shown, number} از {total, number})",
       "loadingMore": "در حال بارگذاری…",
+      "searchLabel": "جستجوی تورها",
+      "searchPlaceholder": "جستجو با عنوان، مقصد، مبدأ یا هتل",
+      "sourceFilterLabel": "منبع تور",
+      "sortLabel": "ترتیب نمایش",
+      "results": "{count, plural, other {# تور}}",
+      "searchResult": "نتیجهٔ جستجوی «{query}»",
+      "sources": {
+        "all": "همهٔ منابع",
+        "manual": "ثبت دستی",
+        "website": "از وب‌سایت"
+      },
+      "sort": {
+        "departure": "نزدیک‌ترین حرکت",
+        "newest": "تازه‌ترین ثبت",
+        "updated": "آخرین به‌روزرسانی"
+      },
       "agencyPending": "آژانس شما هنوز تأیید نشده است، بنابراین تورهای شما در فهرست عمومی ورَوی نمایش داده نمی‌شود. ثبت تورها از همین حالا ممکن است و پس از تأیید، نمایش داده می‌شوند.",
       "agencySuspended": "حساب آژانس شما فعلاً غیرفعال است، بنابراین تورهای شما در فهرست عمومی ورَوی نمایش داده نمی‌شود. ثبت و ویرایش تورها مثل قبل کار می‌کند.",
       "filters": {
-        "all": "همه",
+        "active": "تورهای فعال",
+        "attention": "نیازمند تکمیل",
         "available": "ظرفیت موجود",
         "filled": "تکمیل‌شده",
-        "manual": "ثبت دستی",
-        "website": "از وب‌سایت"
+        "closed": "پایان‌یافته"
       },
       "empty": {
         "noAgencyBody": "برای ثبت تور، ابتدا مشخصات آژانس خود را کامل کنید.",
@@ -841,6 +857,8 @@
       "card": {
         "when": "زمان",
         "hotel": "هتل",
+        "transport": "پرواز و مبدأ",
+        "route": "{origin} به {destination}",
         "dateRange": "{from} تا {to}",
         "nights": "{count, plural, other {# شب}}",
         "images": "{count, plural, other {# تصویر}}",
@@ -849,6 +867,17 @@
         "priceRange": "از {from} تا {to} {currency}",
         "priceUnknown": "قیمت نامشخص",
         "edit": "ویرایش",
+        "duplicate": "ثبت مشابه",
+        "updateOnWebsite": "اصلاح در وب‌سایت",
+        "viewListing": "مشاهده در فهرست عمومی",
+        "updated": "آخرین به‌روزرسانی: {when}",
+        "needsAttention": "{count, plural, other {# مورد نیازمند تکمیل:}}",
+        "qualitySeparator": "، ",
+        "quality": {
+          "missing-date": "تاریخ حرکت",
+          "missing-price": "قیمت",
+          "missing-image": "تصویر"
+        },
         "markFilled": "پر شد",
         "markAvailable": "ظرفیت باز شد",
         "variantMarkFilled": "پر شد",
@@ -868,17 +897,34 @@
       "form": {
         "createTitle": "ثبت تور جدید",
         "editTitle": "ویرایش تور",
+        "duplicateTitle": "ثبت تور مشابه",
+        "stepCount": "مرحلهٔ {current, number} از {total, number}",
+        "stepsLabel": "مراحل ثبت تور",
+        "steps": {
+          "basics": "مشخصات",
+          "package": "اقامت و قیمت",
+          "review": "تصویر و بازبینی"
+        },
         "close": "بستن",
         "cancel": "انصراف",
+        "back": "قبلی",
+        "continue": "ادامه",
         "create": "ثبت تور",
+        "saveAndPublish": "ثبت و انتشار",
         "save": "ذخیرهٔ تغییرات",
         "saving": "در حال ثبت…",
+        "basicsTitle": "مشخصات اصلی تور",
         "requiredHint": "دست‌کم «مقصد» یا «عنوان تور» را وارد کنید؛ بقیهٔ فیلدها اختیاری‌اند.",
         "destination": "مقصد",
         "destinationPlaceholder": "جستجوی شهر — مثلاً کیش",
         "currentDestination": "مقصد فعلی: {name} — برای تغییر، شهر تازه را انتخاب کنید.",
         "titleLabel": "عنوان تور",
         "titlePlaceholder": "تور کیش ۳ شب و ۴ روز",
+        "origin": "مبدأ",
+        "originPlaceholder": "مثلاً تهران",
+        "flightType": "نوع پرواز یا وسیلهٔ سفر",
+        "flightTypePlaceholder": "مثلاً پرواز رفت‌وبرگشت",
+        "moreDetails": "جزئیات بیشتر",
         "sourceUrl": "لینک این تور در وب‌سایت آژانس (اختیاری)",
         "departureDate": "تاریخ رفت",
         "returnDate": "تاریخ برگشت",
@@ -893,9 +939,17 @@
         "priceFromOptions": "قیمت (از گزینه‌های هتل محاسبه می‌شود)",
         "priceDerived": "قیمت این تور می‌شود: {value}",
         "priceBasisQuestion": "این قیمت برای چیست؟",
+        "packageTitle": "اقامت و قیمت",
+        "packageHint": "نوع اقامت را یک‌بار انتخاب کنید؛ قیمت تور از همان گزینه‌ها ساخته می‌شود.",
+        "accommodation": {
+          "question": "این تور چه نوع اقامتی دارد؟",
+          "none": "بدون هتل یا هنوز نامشخص",
+          "single": "یک هتل",
+          "multiple": "چند گزینهٔ هتل"
+        },
         "variants": {
-          "title": "گزینه‌های هتل (اختیاری)",
-          "hint": "اگر این تور چند هتل دارد، هرکدام را جدا وارد کنید — قیمت تور به‌صورت «از … تا …» از روی همین‌ها ساخته می‌شود.",
+          "title": "جزئیات اقامت",
+          "hint": "هتل، نوع اتاق و قیمت هر گزینه را همین‌جا وارد کنید.",
           "add": "افزودن هتل",
           "rowTitle": "گزینهٔ {index, number}",
           "hotelName": "نام هتل",
@@ -904,6 +958,17 @@
           "roomBasisPlaceholder": "دو تخته",
           "price": "قیمت (تومان)",
           "remove": "حذف این گزینه"
+        },
+        "reviewTitle": "تصویر و بازبینی",
+        "reviewHint": "پیش از ذخیره، اطلاعات اصلی تور را مرور کنید.",
+        "duplicatePhotoNote": "اطلاعات تور قبلی کپی شده است؛ تاریخ‌ها و تصویرهای این حرکت را جداگانه انتخاب کنید.",
+        "review": {
+          "destination": "مقصد",
+          "departure": "تاریخ حرکت",
+          "accommodation": "اقامت",
+          "price": "قیمت",
+          "hotelCount": "{count, plural, other {# گزینهٔ هتل}}",
+          "notStated": "نامشخص"
         },
         "images": {
           "label": "تصویرهای تور",
@@ -923,6 +988,7 @@
           "pendingFailed": "تصویر «{name}» ثبت نشد: {reason}"
         },
         "publishNote": "هر فیلدی را که مطمئن نیستید خالی بگذارید — «نامشخص» نمایش داده می‌شود و هیچ عددی حدس زده نمی‌شود. تورهای ثبت‌شده پس از فعال‌شدن آژانس، در فهرست عمومی ورَوی به مسافران نشان داده می‌شوند.",
+        "publishNowNote": "با «ثبت و انتشار»، این تور در فهرست عمومی ورَوی نمایش داده می‌شود. اطلاعات بالا را پیش از انتشار مرور کنید.",
         "created": "تور ثبت شد",
         "updated": "تور به‌روزرسانی شد",
         "errors": {
