@@ -104,8 +104,10 @@ Login is phone + OTP. The API loads `apps/core-api/.env` (the root `.env` is for
 Compose), where `NODE_ENV=development` makes it print the code instead of
 sending an SMS — so capture the backend log and read it from there:
 
+`pnpm dev:back` mirrors backend output to `/tmp/back.log`, so after requesting
+a code read it from there:
+
 ```bash
-pnpm dev:back > /tmp/back.log 2>&1   # then, after requesting a code:
 grep 'OTP for' /tmp/back.log | tail -1
 ```
 

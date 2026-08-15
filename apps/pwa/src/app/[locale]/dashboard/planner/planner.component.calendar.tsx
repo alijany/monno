@@ -13,8 +13,9 @@ import {
   formatMonthHeading,
   weekdayLabels,
 } from '@/i18n/i18n.util.calendar';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useMemo } from 'react';
+import { usePlannerText } from './planner.format';
 import {
   dayKey,
   formatTehranTime,
@@ -22,7 +23,6 @@ import {
   postStatusMeta,
   ScheduledPost,
   formatTehranDate,
-  localeNum,
   PLANNER_TZ,
   shiftMonth,
   tehran,
@@ -57,6 +57,10 @@ export function PlannerCalendar({
   onOpenPost: (post: ScheduledPost) => void;
   canCompose: boolean;
 }) {
+  const t = useTranslations('dashboard.planner');
+  // The month arrows say the same thing as every other calendar in the app, so
+  // they read from the shared namespace rather than a planner-only copy.
+  const tCalendar = useTranslations('calendar');
   const locale = useLocale();
   const { startOfDay, isSameDay, isSameMonth } = calendarFns(locale);
   const days = useMemo(() => monthGrid(viewMonth, locale), [viewMonth, locale]);
@@ -88,7 +92,7 @@ export function PlannerCalendar({
           <Button
             variant="ghost"
             size="sm"
-            aria-label="ماه قبل"
+            aria-label={tCalendar('prevMonth')}
             onClick={() => onChangeMonth(shiftMonth(viewMonth, -1, locale))}
           >
             {/* "Previous" points toward the start of the line, which flips with
@@ -102,7 +106,7 @@ export function PlannerCalendar({
           <Button
             variant="ghost"
             size="sm"
-            aria-label="ماه بعد"
+            aria-label={tCalendar('nextMonth')}
             onClick={() => onChangeMonth(shiftMonth(viewMonth, 1, locale))}
           >
             <IconChevronLeft className="size-5 ltr:hidden" />
@@ -116,7 +120,7 @@ export function PlannerCalendar({
           className="border-slate-200 text-slate-600 hover:bg-slate-50"
           onClick={() => onChangeMonth(tehranNow())}
         >
-          این ماه
+          {t('calendar.thisMonth')}
         </Button>
       </header>
 
@@ -174,6 +178,7 @@ function DayCell({
   onPickDay: (day: Date) => void;
   onOpenPost: (post: ScheduledPost) => void;
 }) {
+  const t = useTranslations('dashboard.planner');
   const locale = useLocale();
   const dayNumber = new Intl.DateTimeFormat(locale, {
     day: 'numeric',
@@ -217,7 +222,9 @@ function DayCell({
           <button
             type="button"
             onClick={() => onPickDay(day)}
-            aria-label={`افزودن پست در ${formatTehranDate(day, locale)}`}
+            aria-label={t('calendar.addPostOn', {
+              date: formatTehranDate(day, locale),
+            })}
             className="flex size-6 items-center justify-center rounded-full text-slate-300 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
           >
             <IconPlus className="size-4" />
@@ -232,7 +239,7 @@ function DayCell({
 
         {hidden > 0 && (
           <p className="px-1 text-[10px] text-slate-400">
-            {localeNum(hidden, locale)} پست دیگر
+            {t('calendar.morePosts', { count: hidden })}
           </p>
         )}
       </div>
@@ -247,6 +254,8 @@ function PostChip({
   post: ScheduledPost;
   onOpen: (post: ScheduledPost) => void;
 }) {
+  const t = useTranslations('dashboard.planner');
+  const { statusLabel } = usePlannerText();
   const locale = useLocale();
   const meta = postStatusMeta[post.status];
 
@@ -254,9 +263,9 @@ function PostChip({
     <button
       type="button"
       onClick={() => onOpen(post)}
-      title={post.caption || meta.label}
+      title={post.caption || statusLabel(post.status)}
       className={cn(
-        'flex w-full items-center gap-1 rounded-lg px-1.5 py-1 text-right text-[10px] leading-4 transition hover:brightness-95 lg:text-[11px]',
+        'flex w-full items-center gap-1 rounded-lg px-1.5 py-1 text-start text-[10px] leading-4 transition hover:brightness-95 lg:text-[11px]',
         meta.chip,
       )}
     >
@@ -264,7 +273,7 @@ function PostChip({
         {formatTehranTime(post.scheduledAt, locale)}
       </span>
       <span className="truncate opacity-90">
-        {post.caption?.trim() || 'بدون متن'}
+        {post.caption?.trim() || t('noCaption')}
       </span>
 
       {/*
@@ -274,7 +283,7 @@ function PostChip({
       {post.autoReplyEnabled && (
         <IconMessage2Share
           className="size-3 shrink-0 opacity-70"
-          aria-label="پاسخ خودکار به کامنت‌ها"
+          aria-label={t('autoReply.title')}
         />
       )}
     </button>

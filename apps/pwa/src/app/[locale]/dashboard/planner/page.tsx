@@ -11,15 +11,14 @@ import {
   IconPlus,
 } from '@tabler/icons-react';
 import { calendarFns } from '@/i18n/i18n.util.calendar';
-import { useLocale } from 'next-intl';
-import Link from 'next/link';
+import { Link } from '@/i18n/i18n.navigation';
+import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { plannerKey, usePlannerBoard } from './planner.api';
 import { PlannerCalendar } from './planner.component.calendar';
 import { ComposeModal } from './planner.component.compose-modal';
 import { PostModal } from './planner.component.post-modal';
 import {
-  localeNum,
   formatTehranDate,
   monthGrid,
   ScheduledPost,
@@ -35,6 +34,7 @@ import {
  * being filled (`docs/engine/e2-engagement-agent.md` §8).
  */
 export default function PlannerPage() {
+  const t = useTranslations('dashboard.planner');
   const locale = useLocale();
   const [viewMonth, setViewMonth] = useState<Date>(() => tehranNow());
   const [composeDay, setComposeDay] = useState<Date | null>(null);
@@ -74,12 +74,9 @@ export default function PlannerPage() {
           <header className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h1 className="text-xl font-bold text-slate-900 lg:text-2xl">
-                تقویم انتشار
+                {t('title')}
               </h1>
-              <p className="mt-1 text-sm text-slate-600">
-                پست‌ها را از قبل بنویسید و زمان انتشارشان را مشخص کنید؛ در همان
-                ساعت روی اینستاگرام آژانس منتشر می‌شوند.
-              </p>
+              <p className="mt-1 text-sm text-slate-600">{t('intro')}</p>
             </div>
 
             {data && account?.connected && (
@@ -87,7 +84,7 @@ export default function PlannerPage() {
                 <QuotaChip used={data.quota.used} cap={data.quota.cap} />
                 <Button onClick={() => startCompose(null)} className="gap-1.5">
                   <IconPlus className="size-4" />
-                  پست جدید
+                  {t('newPost')}
                 </Button>
               </div>
             )}
@@ -98,7 +95,7 @@ export default function PlannerPage() {
             error={error}
             isLoading={isLoading}
             onRetry={refresh}
-            errorMessage="تقویم انتشار بارگذاری نشد."
+            errorMessage={t('loadError')}
             className="space-y-4"
           >
             {account && !account.connected ? (
@@ -123,8 +120,7 @@ export default function PlannerPage() {
 
                 {posts.length === 0 && (
                   <p className="text-center text-sm text-slate-500">
-                    برای این ماه پستی برنامه‌ریزی نشده است. روی یک روز کلیک کنید
-                    تا اولین پست را بسازید.
+                    {t('emptyMonth')}
                   </p>
                 )}
               </>
@@ -160,12 +156,12 @@ export default function PlannerPage() {
  * but discovering the cap at the moment a post fails is worse.
  */
 function QuotaChip({ used, cap }: { used: number; cap: number }) {
-  const locale = useLocale();
+  const t = useTranslations('dashboard.planner');
   if (used < cap * 0.8) return null;
 
   return (
     <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700 ring-1 ring-amber-100">
-      {localeNum(used, locale)} از {localeNum(cap, locale)} پست امروز
+      {t('quota', { used, cap })}
     </span>
   );
 }
@@ -177,12 +173,14 @@ function FailedBanner({
   posts: ScheduledPost[];
   onOpen: (post: ScheduledPost) => void;
 }) {
+  const t = useTranslations('dashboard.planner');
   const locale = useLocale();
+
   return (
     <section className="rounded-2xl bg-red-50 p-4">
       <p className="flex items-center gap-2 text-sm font-semibold text-red-800">
         <IconAlertTriangle className="size-4" />
-        {localeNum(posts.length, locale)} پست منتشر نشد
+        {t('failed.title', { count: posts.length })}
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
         {posts.map((post) => (
@@ -192,7 +190,9 @@ function FailedBanner({
             onClick={() => onOpen(post)}
             className="rounded-full bg-white/70 px-3 py-1 text-xs text-red-800 transition hover:bg-white"
           >
-            {formatTehranDate(post.scheduledAt, locale)} — دیدن دلیل
+            {t('failed.item', {
+              date: formatTehranDate(post.scheduledAt, locale),
+            })}
           </button>
         ))}
       </div>
@@ -201,22 +201,21 @@ function FailedBanner({
 }
 
 function ConnectFirstNotice() {
+  const t = useTranslations('dashboard.planner');
+
   return (
     <section className="rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center">
       <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500 to-orange-400 text-white">
         <IconCalendarPlus className="size-7" />
       </span>
-      <h2 className="mt-4 font-bold text-slate-900">
-        برای زمان‌بندی پست، حساب اینستاگرام را متصل کنید
-      </h2>
+      <h2 className="mt-4 font-bold text-slate-900">{t('connect.title')}</h2>
       <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-slate-600">
-        انتشار خودکار از طریق API رسمی اینستاگرام انجام می‌شود، پس ابتدا باید
-        حساب بیزنس آژانس به پنل متصل باشد.
+        {t('connect.body')}
       </p>
       <Link href="/dashboard/agency/instagram" className="mt-5 inline-block">
         <Button className="gap-2">
           <IconBrandInstagram className="size-5" />
-          اتصال حساب اینستاگرام
+          {t('connect.action')}
         </Button>
       </Link>
     </section>

@@ -1,22 +1,15 @@
 'use client';
 
 import { cn } from '@/libs/style/style.util.helpers';
-import { useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { Input, ToggleSwitch } from '@/ui/atoms';
 import { IconAlertTriangle, IconMessage2Share } from '@tabler/icons-react';
+import { usePlannerText } from './planner.format';
 import {
   AUTO_REPLY_KEYWORD_MAX,
   AUTO_REPLY_MESSAGE_MAX,
   AutoReplyDraft,
-  autoReplyProblem,
-  localeNum,
 } from './planner.types';
-
-/** What an agency will almost always want to write, offered rather than imposed. */
-const KEYWORD_PLACEHOLDER = 'اطلاعات';
-
-const MESSAGE_PLACEHOLDER =
-  'سلام! ممنون که پیام دادید 🌿\nجزئیات این تور، تاریخ‌های حرکت و شرایط رزرو را همین‌جا برایتان می‌فرستم...';
 
 /**
  * The rule that turns a comment into a DM: a word to wait for, and the message
@@ -39,8 +32,9 @@ export function AutoReplyFields({
   isLive?: boolean;
   sentCount?: number;
 }) {
-  const locale = useLocale();
-  const problem = autoReplyProblem(value);
+  const t = useTranslations('dashboard.planner.autoReply');
+  const { autoReplyIssue } = usePlannerText();
+  const problem = autoReplyIssue(value);
 
   const set = (patch: Partial<AutoReplyDraft>) =>
     onChange({ ...value, ...patch });
@@ -51,16 +45,13 @@ export function AutoReplyFields({
         <div>
           <span className="flex items-center gap-2 text-sm font-medium text-slate-700">
             <IconMessage2Share className="size-5 text-slate-400" />
-            پاسخ خودکار به کامنت‌ها
+            {t('title')}
           </span>
-          <p className="mt-1 text-xs leading-6 text-slate-500">
-            هر کسی زیر این پست کلیدواژه را کامنت کند، پیام شما برایش دایرکت
-            می‌شود.
-          </p>
+          <p className="mt-1 text-xs leading-6 text-slate-500">{t('body')}</p>
         </div>
 
         <ToggleSwitch
-          label={value.autoReplyEnabled ? 'روشن' : 'خاموش'}
+          label={value.autoReplyEnabled ? t('on') : t('off')}
           labelClass="text-sm text-slate-600"
           checked={value.autoReplyEnabled}
           onChange={(next) => set({ autoReplyEnabled: next })}
@@ -72,10 +63,11 @@ export function AutoReplyFields({
         <div className="mt-4 space-y-4">
           <div className="grid gap-4 lg:grid-cols-[14rem_1fr] lg:items-start">
             <Input
-              label="کلیدواژه"
+              label={t('keywordLabel')}
               value={value.autoReplyKeyword}
               maxLength={AUTO_REPLY_KEYWORD_MAX}
-              placeholder={KEYWORD_PLACEHOLDER}
+              // What an agency will almost always write, offered not imposed.
+              placeholder={t('keywordPlaceholder')}
               onChange={(event) =>
                 set({ autoReplyKeyword: event.target.value })
               }
@@ -87,9 +79,7 @@ export function AutoReplyFields({
               and they do not need to teach anyone exact spelling.
             */}
             <p className="rounded-xl bg-slate-50 p-3 text-xs leading-6 text-slate-500">
-              کافی است کلیدواژه جایی در متن کامنت باشد؛ کوچک و بزرگ بودن حروف و
-              نیم‌فاصله اهمیتی ندارد. این کلیدواژه را در متن پست هم بنویسید تا
-              مخاطب بداند چه کامنتی بگذارد.
+              {t('keywordHint')}
             </p>
           </div>
 
@@ -99,7 +89,7 @@ export function AutoReplyFields({
                 htmlFor="auto-reply-message"
                 className="text-sm font-medium text-slate-700"
               >
-                پیامی که فرستاده می‌شود
+                {t('messageLabel')}
               </label>
               <span
                 className={cn(
@@ -109,8 +99,10 @@ export function AutoReplyFields({
                     : 'text-slate-400',
                 )}
               >
-                {localeNum(value.autoReplyMessage.length, locale)} /{' '}
-                {localeNum(AUTO_REPLY_MESSAGE_MAX, locale)}
+                {t('messageCounter', {
+                  count: value.autoReplyMessage.length,
+                  max: AUTO_REPLY_MESSAGE_MAX,
+                })}
               </span>
             </div>
 
@@ -122,7 +114,7 @@ export function AutoReplyFields({
                 set({ autoReplyMessage: event.target.value })
               }
               rows={6}
-              placeholder={MESSAGE_PLACEHOLDER}
+              placeholder={t('messagePlaceholder')}
               className="w-full resize-none rounded-2xl border border-slate-200 bg-white p-3 text-sm leading-7 outline-none transition focus:border-slate-400"
             />
 
@@ -133,18 +125,14 @@ export function AutoReplyFields({
               automated message must say that it is automated.
             */}
             <p className="mt-2 text-xs leading-6 text-slate-500">
-              اینستاگرام برای هر کامنت فقط یک دایرکت خودکار اجازه می‌دهد، پس هر
-              چه لازم است در همین یک پیام بنویسید. یک خط کوتاه هم به انتهای پیام
-              اضافه می‌شود که می‌گوید پاسخ خودکار است — این را اینستاگرام لازم
-              دارد.
+              {t('messageHint')}
             </p>
           </div>
 
           {isLive && (
             <p className="text-xs leading-6 text-slate-500">
-              این پست منتشر شده است؛ تغییر این بخش روی کامنت‌های تازه اثر
-              می‌گذارد و کسانی که تا الان پاسخ گرفته‌اند دوباره پیام نمی‌گیرند.
-              {sentCount > 0 && ` تا این لحظه ${localeNum(sentCount, locale)} نفر پاسخ گرفته‌اند.`}
+              {t('liveNote')}
+              {sentCount > 0 && ` ${t('liveSent', { count: sentCount })}`}
             </p>
           )}
 

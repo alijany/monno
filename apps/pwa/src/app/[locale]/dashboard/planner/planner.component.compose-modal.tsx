@@ -11,17 +11,16 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { calendarFns } from '@/i18n/i18n.util.calendar';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useCreateScheduledPost } from './planner.api';
 import { AutoReplyFields } from './planner.component.auto-reply-fields';
+import { usePlannerText } from './planner.format';
 import {
   AutoReplyDraft,
-  autoReplyProblem,
   composeInstant,
   emptyAutoReplyDraft,
-  localeNum,
   formatTehranDate,
   PlannerAccount,
   tehranNow,
@@ -29,7 +28,8 @@ import {
 } from './planner.types';
 
 const CAPTION_MAX = 2200;
-const MAX_BYTES = 8 * 1024 * 1024;
+const MAX_MEGABYTES = 8;
+const MAX_BYTES = MAX_MEGABYTES * 1024 * 1024;
 const ACCEPTED = ['image/jpeg', 'image/png'];
 
 /** A sensible hour to plan for rather than "right now, but tomorrow". */
@@ -59,6 +59,9 @@ export function ComposeModal({
   account: PlannerAccount;
   onCreated: () => void;
 }) {
+  const t = useTranslations('dashboard.planner');
+  const tCommon = useTranslations('common');
+  const { autoReplyIssue } = usePlannerText();
   const locale = useLocale();
   const { startOfDay } = calendarFns(locale);
   const [file, setFile] = useState<File | null>(null);
@@ -114,19 +117,19 @@ export function ComposeModal({
     !!account.tokenExpiresAt &&
     scheduledAt.getTime() > new Date(account.tokenExpiresAt).getTime();
 
-  const autoReplyIssue = autoReplyProblem(autoReply);
+  const issue = autoReplyIssue(autoReply);
 
   const pickFile = (files: FileList | null) => {
     const picked = files?.[0];
     if (!picked) return;
 
     if (!ACCEPTED.includes(picked.type)) {
-      toast.error('فقط تصویر JPG یا PNG قابل انتشار در اینستاگرام است.');
+      toast.error(t('compose.errors.badType'));
       return;
     }
 
     if (picked.size > MAX_BYTES) {
-      toast.error('حجم تصویر باید کمتر از ۸ مگابایت باشد.');
+      toast.error(t('compose.errors.tooLarge', { size: MAX_MEGABYTES }));
       return;
     }
 
@@ -135,17 +138,17 @@ export function ComposeModal({
 
   const handleSubmit = async () => {
     if (!file) {
-      toast.error('برای پست یک تصویر انتخاب کنید.');
+      toast.error(t('compose.errors.noImage'));
       return;
     }
 
     if (isPastSlot) {
-      toast.error('زمان انتشار باید در آینده باشد.');
+      toast.error(t('futureSlot'));
       return;
     }
 
-    if (autoReplyIssue) {
-      toast.error(autoReplyIssue);
+    if (issue) {
+      toast.error(issue);
       return;
     }
 
@@ -160,14 +163,17 @@ export function ComposeModal({
 
       toast.success(
         publishNow
-          ? 'پست برای انتشار فرستاده شد.'
-          : `پست برای ${formatTehranDate(scheduledAt, locale)} زمان‌بندی شد.`,
+          ? t('compose.publishedNow')
+          : t('compose.scheduled', {
+              date: formatTehranDate(scheduledAt, locale),
+            }),
       );
       onCreated();
       onClose();
     } catch (error) {
       toast.error(
-        (error as { message?: string })?.message ?? 'ثبت پست انجام نشد.',
+        (error as { message?: string })?.message ??
+          t('compose.errors.saveFailed'),
       );
     }
   };
@@ -177,18 +183,26 @@ export function ComposeModal({
       <div className="flex max-h-[calc(100vh-2rem)] flex-col lg:max-h-[calc(100vh-8rem)]">
         <header className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
           <div>
-            <h2 className="font-bold text-slate-900">پست جدید</h2>
+            <h2 className="font-bold text-slate-900">{t('compose.title')}</h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              انتشار در{' '}
-              <span dir="ltr" className="font-medium">
-                @{account.username}
-              </span>
+              {t.rich('compose.publishingTo', {
+                // Optional on the board, though a connected account always has
+                // one — an empty handle is better than the word "undefined".
+                username: account.username ?? '',
+                // The handle is Latin either way, so it keeps its own direction
+                // inside a Persian sentence.
+                account: (chunks) => (
+                  <span dir="ltr" className="font-medium">
+                    {chunks}
+                  </span>
+                ),
+              })}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="بستن"
+            aria-label={tCommon('close')}
             className="rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
           >
             <IconX className="size-5" />
@@ -200,7 +214,7 @@ export function ComposeModal({
             {/* --- image --- */}
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-700">
-                تصویر پست
+                {t('compose.imageLabel')}
               </label>
 
               <input
@@ -224,15 +238,15 @@ export function ComposeModal({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={previewUrl}
-                    alt="پیش‌نمایش پست"
+                    alt={t('compose.imageAlt')}
                     className="size-full object-cover"
                   />
                 ) : (
                   <span className="flex flex-col items-center gap-2 p-6 text-center text-sm text-slate-500">
                     <IconPhoto className="size-8 text-slate-300" />
-                    انتخاب تصویر
+                    {t('compose.pickImage')}
                     <span className="text-xs text-slate-400">
-                      JPG یا PNG، حداکثر ۸ مگابایت
+                      {t('compose.imageHint', { size: MAX_MEGABYTES })}
                     </span>
                   </span>
                 )}
@@ -244,7 +258,7 @@ export function ComposeModal({
                   onClick={() => setFile(null)}
                   className="mt-2 text-xs text-slate-500 underline-offset-2 hover:underline"
                 >
-                  حذف تصویر
+                  {t('compose.removeImage')}
                 </button>
               )}
             </div>
@@ -256,7 +270,7 @@ export function ComposeModal({
                   htmlFor="planner-caption"
                   className="text-sm font-medium text-slate-700"
                 >
-                  متن پست
+                  {t('captionLabel')}
                 </label>
                 <span
                   className={cn(
@@ -266,7 +280,10 @@ export function ComposeModal({
                       : 'text-slate-400',
                   )}
                 >
-                  {localeNum(caption.length, locale)} / {localeNum(CAPTION_MAX, locale)}
+                  {t('compose.captionCounter', {
+                    count: caption.length,
+                    max: CAPTION_MAX,
+                  })}
                 </span>
               </div>
 
@@ -275,7 +292,7 @@ export function ComposeModal({
                 value={caption}
                 onChange={(event) => setCaption(event.target.value)}
                 rows={9}
-                placeholder="متن پست، هشتگ‌ها و راه ارتباطی..."
+                placeholder={t('compose.captionPlaceholder')}
                 className="w-full grow resize-none rounded-2xl border border-slate-200 bg-white p-3 text-sm leading-7 outline-none transition focus:border-slate-400"
               />
             </div>
@@ -286,10 +303,10 @@ export function ComposeModal({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="flex items-center gap-2 text-sm font-medium text-slate-700">
                 <IconCalendarEvent className="size-5 text-slate-400" />
-                زمان انتشار
+                {t('compose.whenLabel')}
               </span>
               <ToggleSwitch
-                label="همین حالا منتشر شود"
+                label={t('compose.publishNow')}
                 labelClass="text-sm text-slate-600"
                 checked={publishNow}
                 onChange={setPublishNow}
@@ -310,7 +327,7 @@ export function ComposeModal({
                 <div className="lg:w-44">
                   <Input
                     type="time"
-                    label="ساعت (به وقت تهران)"
+                    label={t('timeLabel')}
                     value={time}
                     dir="ltr"
                     onChange={(event) => setTime(event.target.value)}
@@ -322,13 +339,9 @@ export function ComposeModal({
               </div>
             )}
 
-            {isPastSlot && (
-              <Warning text="این زمان گذشته است. زمان دیگری انتخاب کنید." />
-            )}
+            {isPastSlot && <Warning text={t('compose.pastSlot')} />}
 
-            {outlivesToken && (
-              <Warning text="اعتبار اتصال اینستاگرام شما پیش از این تاریخ تمام می‌شود. پیش از آن، اتصال را تازه کنید تا این پست منتشر شود." />
-            )}
+            {outlivesToken && <Warning text={t('compose.tokenExpires')} />}
           </div>
 
           {/*
@@ -341,8 +354,7 @@ export function ComposeModal({
           {/* Publishing is one-way on this API — say so before, not after. */}
           <p className="flex items-start gap-2 rounded-2xl bg-slate-50 p-3 text-xs leading-6 text-slate-500">
             <IconAlertTriangle className="mt-0.5 size-4 shrink-0 text-slate-400" />
-            پس از انتشار، حذف پست از طریق پنل ممکن نیست و باید از خود اینستاگرام
-            انجام شود.
+            {t('compose.oneWayNote')}
           </p>
         </div>
 
@@ -352,19 +364,19 @@ export function ComposeModal({
             onClick={onClose}
             className="border-slate-200 text-slate-600 hover:bg-slate-50"
           >
-            انصراف
+            {t('cancel')}
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={isLoading || !file || isPastSlot || !!autoReplyIssue}
+            disabled={isLoading || !file || isPastSlot || !!issue}
             className="gap-2"
           >
             <IconSend className="size-4" />
             {isLoading
-              ? 'در حال ثبت...'
+              ? t('compose.submitting')
               : publishNow
-                ? 'انتشار'
-                : 'زمان‌بندی پست'}
+                ? t('compose.publish')
+                : t('compose.schedule')}
           </Button>
         </footer>
       </div>

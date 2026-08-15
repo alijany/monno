@@ -1005,6 +1005,151 @@
           "cancel": "Keep editing"
         }
       }
+    },
+    "planner": {
+      "title": "Publishing calendar",
+      "intro": "Write your posts ahead of time and set when they go out; they publish to the agency's Instagram at exactly that hour.",
+      "newPost": "New post",
+      "loadError": "The publishing calendar could not be loaded.",
+      "quota": "{used, number} of {cap, number} posts today",
+      "emptyMonth": "Nothing is planned for this month. Click a day to create the first post.",
+      "noCaption": "No caption",
+      "captionLabel": "Post caption",
+      "timeLabel": "Time (Tehran)",
+      "cancel": "Cancel",
+      "futureSlot": "The publishing time has to be in the future.",
+      "failed": {
+        "title": "{count, plural, one {# post did not publish} other {# posts did not publish}}",
+        "item": "{date} — see why"
+      },
+      "connect": {
+        "title": "Connect an Instagram account to schedule posts",
+        "body": "Publishing runs through Instagram's official API, so the agency's business account has to be connected to the panel first.",
+        "action": "Connect Instagram account"
+      },
+      "statuses": {
+        "draft": "Draft",
+        "scheduled": "Scheduled",
+        "publishing": "Publishing",
+        "published": "Published",
+        "failed": "Failed",
+        "canceled": "Canceled"
+      },
+      "calendar": {
+        "thisMonth": "This month",
+        "addPostOn": "Add a post on {date}",
+        "morePosts": "{count, plural, one {# more post} other {# more posts}}"
+      },
+      "compose": {
+        "title": "New post",
+        "publishingTo": "Publishing to <account>@{username}</account>",
+        "imageLabel": "Post image",
+        "pickImage": "Choose an image",
+        "imageHint": "JPG or PNG, up to {size, number} MB",
+        "imageAlt": "Post preview",
+        "removeImage": "Remove image",
+        "captionCounter": "{count, number} / {max, number}",
+        "captionPlaceholder": "Caption, hashtags and how to reach you...",
+        "whenLabel": "When it publishes",
+        "publishNow": "Publish right now",
+        "pastSlot": "That time has already passed. Choose another one.",
+        "tokenExpires": "Your Instagram connection expires before this date. Refresh the connection beforehand so this post can publish.",
+        "oneWayNote": "Once published, a post cannot be deleted from the panel — that has to be done on Instagram itself.",
+        "submitting": "Saving...",
+        "publish": "Publish",
+        "schedule": "Schedule post",
+        "publishedNow": "The post was sent for publishing.",
+        "scheduled": "Post scheduled for {date}.",
+        "errors": {
+          "badType": "Only JPG or PNG images can be published to Instagram.",
+          "tooLarge": "The image has to be smaller than {size, number} MB.",
+          "noImage": "Choose an image for the post.",
+          "saveFailed": "The post could not be saved."
+        }
+      },
+      "post": {
+        "title": "Scheduled post",
+        "publishedAt": "Published · {when}",
+        "imageNote": "To change the image, create a new post.",
+        "publishedOnInstagram": "Published on Instagram",
+        "viewOnInstagram": "View on Instagram",
+        "noPermalink": "The link to the post is unavailable, but the post was published.",
+        "attempts": "{count, plural, one {# attempt} other {# attempts}}",
+        "showDetail": "Technical details",
+        "hideDetail": "Hide technical details",
+        "delete": "Delete",
+        "confirmDelete": "Delete it?",
+        "deleting": "Deleting...",
+        "retry": "Try again",
+        "retrying": "Sending...",
+        "edit": "Edit",
+        "save": "Save changes",
+        "saving": "Saving...",
+        "saveAutoReply": "Save auto-reply",
+        "toasts": {
+          "autoReplySaved": "Auto-reply saved.",
+          "autoReplyFailed": "The auto-reply could not be saved.",
+          "saved": "Changes saved.",
+          "saveFailed": "The changes could not be saved.",
+          "retried": "The post was sent for publishing again.",
+          "retryFailed": "Sending the post again did not work.",
+          "removed": "The post was removed from the calendar.",
+          "removeFailed": "The post could not be deleted."
+        }
+      },
+      "autoReply": {
+        "title": "Automatic replies to comments",
+        "body": "Anyone who comments the keyword under this post gets your message as a direct message.",
+        "on": "On",
+        "off": "Off",
+        "keywordLabel": "Keyword",
+        "keywordPlaceholder": "info",
+        "keywordHint": "The keyword only has to appear somewhere in the comment; letter case and spacing do not matter. Write the keyword in the caption too, so people know what to comment.",
+        "messageLabel": "The message that gets sent",
+        "messageCounter": "{count, number} / {max, number}",
+        "messagePlaceholder": "Hi! Thanks for getting in touch 🌿\nHere are this tour's details, its departure dates and how to book...",
+        "messageHint": "Instagram allows exactly one automatic direct message per comment, so write everything you need in this single message. A short line saying the reply is automatic is added to the end — Instagram requires that.",
+        "liveNote": "This post is already published; changes here affect new comments, and anyone who has already been answered will not be messaged again.",
+        "liveSent": "{count, plural, one {# person has been answered so far.} other {# people have been answered so far.}}",
+        "problem": {
+          "keyword": "Write the keyword people have to comment.",
+          "message": "Write the message that gets sent to them."
+        }
+      },
+      "failures": {
+        "no_connection": {
+          "title": "The Instagram account was not connected when the post was due",
+          "hint": "Connect the account again, then send this post once more."
+        },
+        "token_invalid": {
+          "title": "The Instagram connection had expired",
+          "hint": "Reconnect from the “Instagram account” page and send the post again."
+        },
+        "quota_exceeded": {
+          "title": "Instagram's daily publishing limit was full",
+          "hint": "Instagram accepts 100 posts per day through the API. Try again tomorrow."
+        },
+        "media_unreachable": {
+          "title": "Instagram could not fetch this post's image",
+          "hint": "Upload the image again with different dimensions or a different format (JPG)."
+        },
+        "container_failed": {
+          "title": "Instagram did not prepare this post",
+          "hint": "Send it again shortly; if it keeps happening, contact support."
+        },
+        "publish_rejected": {
+          "title": "Instagram refused to publish this post",
+          "hint": "Review the caption and send it again."
+        },
+        "interrupted": {
+          "title": "Publishing was left half-finished",
+          "hint": "Check your Instagram page first — the post may already be there. Only send it again if it is not."
+        },
+        "unknown": {
+          "title": "This post was not published",
+          "hint": "Send it again; if it still fails, contact support."
+        }
+      }
     }
   },
   "format": {

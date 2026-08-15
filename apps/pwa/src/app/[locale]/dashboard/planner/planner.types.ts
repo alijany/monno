@@ -73,22 +73,23 @@ export const emptyAutoReplyDraft: AutoReplyDraft = {
   autoReplyMessage: '',
 };
 
+/** What is missing from an armed draft. A code — the caller does the wording. */
+export type AutoReplyProblem = 'keyword' | 'message';
+
 /**
  * The client-side half of the same rule the API enforces: an armed post with
  * nothing to match or nothing to say would show "replying automatically" and
- * answer no one. Returns the sentence to show, or null when the draft is fine.
+ * answer no one. Returns what is missing, or null when the draft is fine.
+ *
+ * Read through `usePlannerText().autoReplyIssue` by everything that shows it —
+ * the form and both modals' toasts — so one code has one sentence.
  */
-export function autoReplyProblem(draft: AutoReplyDraft): string | null {
+export function autoReplyProblem(
+  draft: AutoReplyDraft,
+): AutoReplyProblem | null {
   if (!draft.autoReplyEnabled) return null;
-
-  if (!draft.autoReplyKeyword.trim()) {
-    return 'کلیدواژه‌ای که مخاطب باید کامنت کند را بنویسید.';
-  }
-
-  if (!draft.autoReplyMessage.trim()) {
-    return 'متن پیامی که به مخاطب فرستاده می‌شود را بنویسید.';
-  }
-
+  if (!draft.autoReplyKeyword.trim()) return 'keyword';
+  if (!draft.autoReplyMessage.trim()) return 'message';
   return null;
 }
 
@@ -118,90 +119,37 @@ export interface CreateScheduledPostPayload {
 }
 
 /**
- * Numbers in the reader's own digits — `۱۲` under `fa`, `12` under `en`.
- *
- * Was hardcoded to `fa-IR`. Prefer `useFormatter().number()` in components;
- * this exists for the handful of call sites that only have a locale string.
+ * How each status is painted. Only the colours live here — the word itself is a
+ * translated string, read through `usePlannerText().statusLabel`, so the same
+ * status reads «زمان‌بندی‌شده» or "Scheduled" without a second table.
  */
-export const localeNum = (value: number, locale: Locale) =>
-  value.toLocaleString(locale);
-
 export const postStatusMeta: Record<
   ScheduledPostStatus,
-  { label: string; tone: string; chip: string }
+  { tone: string; chip: string }
 > = {
   draft: {
-    label: 'پیش‌نویس',
     tone: 'bg-slate-50 text-slate-600 ring-slate-200',
     chip: 'bg-slate-100 text-slate-600',
   },
   scheduled: {
-    label: 'زمان‌بندی‌شده',
     tone: 'bg-sky-50 text-sky-700 ring-sky-100',
     chip: 'bg-sky-50 text-sky-700 ring-1 ring-sky-100',
   },
   publishing: {
-    label: 'در حال انتشار',
     tone: 'bg-amber-50 text-amber-700 ring-amber-100',
     chip: 'bg-amber-50 text-amber-700 ring-1 ring-amber-100',
   },
   published: {
-    label: 'منتشر شد',
     tone: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
     chip: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100',
   },
   failed: {
-    label: 'ناموفق',
     tone: 'bg-red-50 text-red-700 ring-red-100',
     chip: 'bg-red-50 text-red-700 ring-1 ring-red-100',
   },
   canceled: {
-    label: 'لغو شد',
     tone: 'bg-slate-50 text-slate-500 ring-slate-200',
     chip: 'bg-slate-100 text-slate-500',
-  },
-};
-
-/**
- * One sentence the agency can act on per failure, plus the action itself. The
- * raw Meta error is kept on the row and shown as technical detail — useful, but
- * not an answer to "what do I do now".
- */
-export const failureMeta: Record<
-  PublishFailureReason,
-  { title: string; hint: string }
-> = {
-  no_connection: {
-    title: 'حساب اینستاگرام در لحظهٔ انتشار متصل نبود',
-    hint: 'حساب را دوباره متصل کنید و سپس این پست را دوباره بفرستید.',
-  },
-  token_invalid: {
-    title: 'اعتبار اتصال اینستاگرام تمام شده بود',
-    hint: 'از صفحهٔ «حساب اینستاگرام» دوباره متصل شوید و پست را دوباره بفرستید.',
-  },
-  quota_exceeded: {
-    title: 'سقف انتشار روزانهٔ اینستاگرام پر شده بود',
-    hint: 'اینستاگرام روزانه ۱۰۰ پست از طریق API می‌پذیرد. فردا دوباره تلاش کنید.',
-  },
-  media_unreachable: {
-    title: 'اینستاگرام نتوانست تصویر این پست را بردارد',
-    hint: 'تصویر را با ابعاد و فرمت دیگری (JPG) دوباره بارگذاری کنید.',
-  },
-  container_failed: {
-    title: 'اینستاگرام این پست را آماده نکرد',
-    hint: 'کمی بعد دوباره بفرستید؛ اگر تکرار شد با پشتیبانی تماس بگیرید.',
-  },
-  publish_rejected: {
-    title: 'اینستاگرام انتشار این پست را نپذیرفت',
-    hint: 'متن پست را بررسی کنید و دوباره بفرستید.',
-  },
-  interrupted: {
-    title: 'انتشار نیمه‌کاره ماند',
-    hint: 'ابتدا صفحهٔ اینستاگرام خود را ببینید — ممکن است پست منتشر شده باشد. فقط اگر منتشر نشده، دوباره بفرستید.',
-  },
-  unknown: {
-    title: 'انتشار این پست انجام نشد',
-    hint: 'دوباره بفرستید؛ اگر باز هم نشد با پشتیبانی تماس بگیرید.',
   },
 };
 

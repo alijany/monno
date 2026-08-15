@@ -15,7 +15,7 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { calendarFns } from '@/i18n/i18n.util.calendar';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import {
@@ -24,18 +24,17 @@ import {
   useUpdateScheduledPost,
 } from './planner.api';
 import { AutoReplyFields } from './planner.component.auto-reply-fields';
+import { usePlannerText } from './planner.format';
 import {
   AutoReplyDraft,
   autoReplyDraftOf,
-  autoReplyProblem,
   composeInstant,
   emptyAutoReplyDraft,
-  localeNum,
-  failureMeta,
   formatTehranDate,
   formatTehranDateTime,
   isEditable,
   postStatusMeta,
+  PublishFailureReason,
   ScheduledPost,
   tehran,
   tehranNow,
@@ -62,6 +61,9 @@ export function PostModal({
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const t = useTranslations('dashboard.planner');
+  const tCommon = useTranslations('common');
+  const { statusLabel, autoReplyIssue } = usePlannerText();
   const locale = useLocale();
   const { startOfDay } = calendarFns(locale);
   const [isEditing, setIsEditing] = useState(false);
@@ -105,15 +107,15 @@ export function PostModal({
    * to answer.
    */
   const canEditAutoReply = post.status !== 'canceled';
-  const autoReplyIssue = autoReplyProblem(autoReply);
+  const issue = autoReplyIssue(autoReply);
   const autoReplyDirty =
     autoReply.autoReplyEnabled !== post.autoReplyEnabled ||
     autoReply.autoReplyKeyword !== (post.autoReplyKeyword ?? '') ||
     autoReply.autoReplyMessage !== (post.autoReplyMessage ?? '');
 
   const handleSaveAutoReply = async () => {
-    if (autoReplyIssue) {
-      toast.error(autoReplyIssue);
+    if (issue) {
+      toast.error(issue);
       return;
     }
 
@@ -121,12 +123,12 @@ export function PostModal({
       // Sent without caption or slot: on a published post those are refused by
       // the API, and this edit must not depend on them.
       await update.submit({ id: post.id, ...autoReply });
-      toast.success('پاسخ خودکار ذخیره شد.');
+      toast.success(t('post.toasts.autoReplySaved'));
       onChanged();
     } catch (error) {
       toast.error(
         (error as { message?: string })?.message ??
-          'ذخیرهٔ پاسخ خودکار انجام نشد.',
+          t('post.toasts.autoReplyFailed'),
       );
     }
   };
@@ -135,7 +137,7 @@ export function PostModal({
     const scheduledAt = composeInstant(day, time);
 
     if (scheduledAt.getTime() < Date.now()) {
-      toast.error('زمان انتشار باید در آینده باشد.');
+      toast.error(t('futureSlot'));
       return;
     }
 
@@ -145,12 +147,12 @@ export function PostModal({
         caption: caption.trim(),
         scheduledAt: utcIso(scheduledAt),
       });
-      toast.success('تغییرات ذخیره شد.');
+      toast.success(t('post.toasts.saved'));
       onChanged();
       onClose();
     } catch (error) {
       toast.error(
-        (error as { message?: string })?.message ?? 'ذخیرهٔ تغییرات انجام نشد.',
+        (error as { message?: string })?.message ?? t('post.toasts.saveFailed'),
       );
     }
   };
@@ -158,12 +160,12 @@ export function PostModal({
   const handleRetry = async () => {
     try {
       await retry.submit(post.id);
-      toast.success('پست دوباره برای انتشار فرستاده شد.');
+      toast.success(t('post.toasts.retried'));
       onChanged();
       onClose();
     } catch (error) {
       toast.error(
-        (error as { message?: string })?.message ?? 'ارسال دوباره انجام نشد.',
+        (error as { message?: string })?.message ?? t('post.toasts.retryFailed'),
       );
     }
   };
@@ -171,12 +173,13 @@ export function PostModal({
   const handleDelete = async () => {
     try {
       await remove.submit(post.id);
-      toast.success('پست از تقویم حذف شد.');
+      toast.success(t('post.toasts.removed'));
       onChanged();
       onClose();
     } catch (error) {
       toast.error(
-        (error as { message?: string })?.message ?? 'حذف پست انجام نشد.',
+        (error as { message?: string })?.message ??
+          t('post.toasts.removeFailed'),
       );
     }
   };
@@ -186,20 +189,20 @@ export function PostModal({
       <div className="flex max-h-[calc(100vh-2rem)] flex-col lg:max-h-[calc(100vh-8rem)]">
         <header className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
           <div className="flex items-center gap-2">
-            <h2 className="font-bold text-slate-900">پست برنامه‌ریزی‌شده</h2>
+            <h2 className="font-bold text-slate-900">{t('post.title')}</h2>
             <span
               className={cn(
                 'rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1',
                 meta.tone,
               )}
             >
-              {meta.label}
+              {statusLabel(post.status)}
             </span>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="بستن"
+            aria-label={tCommon('close')}
             className="rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
           >
             <IconX className="size-5" />
@@ -220,7 +223,9 @@ export function PostModal({
               <p className="flex items-center gap-1.5 text-sm text-slate-600">
                 <IconCalendarEvent className="size-4 text-slate-400" />
                 {post.status === 'published' && post.publishedAt
-                  ? `منتشر شد · ${formatTehranDateTime(post.publishedAt, locale)}`
+                  ? t('post.publishedAt', {
+                      when: formatTehranDateTime(post.publishedAt, locale),
+                    })
                   : formatTehranDateTime(post.scheduledAt, locale)}
               </p>
 
@@ -231,7 +236,7 @@ export function PostModal({
               {!isEditing && (
                 <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">
                   {post.caption?.trim() || (
-                    <span className="text-slate-400">بدون متن</span>
+                    <span className="text-slate-400">{t('noCaption')}</span>
                   )}
                 </p>
               )}
@@ -255,7 +260,7 @@ export function PostModal({
                   htmlFor="post-caption"
                   className="mb-2 block text-sm font-medium text-slate-700"
                 >
-                  متن پست
+                  {t('captionLabel')}
                 </label>
                 <textarea
                   id="post-caption"
@@ -275,7 +280,7 @@ export function PostModal({
                 <div className="lg:w-44">
                   <Input
                     type="time"
-                    label="ساعت (به وقت تهران)"
+                    label={t('timeLabel')}
                     value={time}
                     dir="ltr"
                     onChange={(event) => setTime(event.target.value)}
@@ -295,7 +300,7 @@ export function PostModal({
           */}
           {isEditing && (
             <p className="text-xs leading-6 text-slate-500">
-              برای تغییر تصویر، پست تازه‌ای بسازید.
+              {t('post.imageNote')}
             </p>
           )}
 
@@ -311,21 +316,22 @@ export function PostModal({
               {/*
                 Its own save, appearing only once something changed. The
                 auto-reply has a different lifetime from the caption — it stays
-                editable after publish, when "ذخیرهٔ تغییرات" is gone — so tying
-                it to that button would strand it exactly when it matters most.
+                editable after publish, when the save-changes button is gone —
+                so tying it to that button would strand it exactly when it
+                matters most.
               */}
               {autoReplyDirty && (
                 <div className="flex justify-end">
                   <Button
                     size="sm"
                     onClick={handleSaveAutoReply}
-                    disabled={update.isLoading || !!autoReplyIssue}
+                    disabled={update.isLoading || !!issue}
                     className="gap-1.5"
                   >
                     <IconMessage2Share className="size-4" />
                     {update.isLoading
-                      ? 'در حال ذخیره...'
-                      : 'ذخیرهٔ پاسخ خودکار'}
+                      ? t('post.saving')
+                      : t('post.saveAutoReply')}
                   </Button>
                 </div>
               )}
@@ -343,20 +349,22 @@ export function PostModal({
                 className="gap-1.5 text-slate-500 hover:text-red-600"
               >
                 <IconTrash className="size-4" />
-                حذف
+                {t('post.delete')}
               </Button>
             )}
 
             {confirmingDelete && (
               <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-600">حذف شود؟</span>
+                <span className="text-xs text-slate-600">
+                  {t('post.confirmDelete')}
+                </span>
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => setConfirmingDelete(false)}
                   className="border-slate-200 text-slate-600"
                 >
-                  انصراف
+                  {t('cancel')}
                 </Button>
                 <Button
                   size="sm"
@@ -364,7 +372,7 @@ export function PostModal({
                   disabled={remove.isLoading}
                   className="bg-red-600 hover:bg-red-700"
                 >
-                  {remove.isLoading ? 'در حال حذف...' : 'حذف'}
+                  {remove.isLoading ? t('post.deleting') : t('post.delete')}
                 </Button>
               </div>
             )}
@@ -379,7 +387,7 @@ export function PostModal({
                 className="gap-1.5"
               >
                 <IconRefresh className="size-4" />
-                {retry.isLoading ? 'در حال ارسال...' : 'تلاش دوباره'}
+                {retry.isLoading ? t('post.retrying') : t('post.retry')}
               </Button>
             )}
 
@@ -392,14 +400,14 @@ export function PostModal({
                     onClick={() => setIsEditing(false)}
                     className="border-slate-200 text-slate-600"
                   >
-                    انصراف
+                    {t('cancel')}
                   </Button>
                   <Button
                     size="sm"
                     onClick={handleSave}
                     disabled={update.isLoading}
                   >
-                    {update.isLoading ? 'در حال ذخیره...' : 'ذخیرهٔ تغییرات'}
+                    {update.isLoading ? t('post.saving') : t('post.save')}
                   </Button>
                 </>
               ) : (
@@ -409,7 +417,7 @@ export function PostModal({
                   onClick={() => setIsEditing(true)}
                   className="border-slate-200 text-slate-600 hover:bg-slate-50"
                 >
-                  ویرایش
+                  {t('post.edit')}
                 </Button>
               ))}
           </div>
@@ -420,11 +428,13 @@ export function PostModal({
 }
 
 function PublishedNotice({ permalink }: { permalink?: string }) {
+  const t = useTranslations('dashboard.planner.post');
+
   return (
     <div className="mt-2 flex flex-wrap items-center gap-3">
       <span className="inline-flex items-center gap-1.5 text-sm text-emerald-600">
         <IconCircleCheckFilled className="size-4" />
-        روی اینستاگرام منتشر شد
+        {t('publishedOnInstagram')}
       </span>
 
       {permalink ? (
@@ -435,15 +445,13 @@ function PublishedNotice({ permalink }: { permalink?: string }) {
           className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-700 underline-offset-4 hover:underline"
         >
           <IconBrandInstagram className="size-4" />
-          مشاهده در اینستاگرام
+          {t('viewOnInstagram')}
           <IconExternalLink className="size-3.5" />
         </a>
       ) : (
         // The permalink read is best-effort; its absence never means the post
         // is missing, and saying so avoids a false alarm.
-        <span className="text-xs text-slate-400">
-          لینک پست در دسترس نیست، اما پست منتشر شده است.
-        </span>
+        <span className="text-xs text-slate-400">{t('noPermalink')}</span>
       )}
     </div>
   );
@@ -456,32 +464,35 @@ function FailureCard({
   showDetail,
   onToggleDetail,
 }: {
-  reason: keyof typeof failureMeta;
+  reason: PublishFailureReason;
   detail?: string;
   attempts: number;
   showDetail: boolean;
   onToggleDetail: () => void;
 }) {
-  const locale = useLocale();
-  const copy = failureMeta[reason];
+  const t = useTranslations('dashboard.planner');
 
   return (
     <div className="rounded-2xl bg-red-50 p-4 text-red-800">
       <p className="flex items-start gap-2 text-sm font-semibold">
         <IconAlertTriangle className="mt-0.5 size-4 shrink-0" />
-        {copy.title}
+        {t(`failures.${reason}.title`)}
       </p>
-      <p className="mt-1 pr-6 text-xs leading-6">{copy.hint}</p>
+      {/* Indented past the icon, which sits at the inline start in both
+          directions — `pr-*` only looked right under RTL. */}
+      <p className="mt-1 ps-6 text-xs leading-6">
+        {t(`failures.${reason}.hint`)}
+      </p>
 
-      <div className="mt-3 flex flex-wrap items-center gap-3 pr-6 text-[11px] text-red-700/80">
-        <span>{localeNum(attempts, locale)} تلاش</span>
+      <div className="mt-3 flex flex-wrap items-center gap-3 ps-6 text-[11px] text-red-700/80">
+        <span>{t('post.attempts', { count: attempts })}</span>
         {detail && (
           <button
             type="button"
             onClick={onToggleDetail}
             className="underline underline-offset-2"
           >
-            {showDetail ? 'بستن جزئیات فنی' : 'جزئیات فنی'}
+            {showDetail ? t('post.hideDetail') : t('post.showDetail')}
           </button>
         )}
       </div>
