@@ -13,7 +13,7 @@ import {
   ComboboxOptions,
 } from '@headlessui/react';
 import { IconSelector } from '@tabler/icons-react';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 interface CitySelectProps {
@@ -22,6 +22,8 @@ interface CitySelectProps {
   /** Scope the search to one country/province (e.g. after a country picker). */
   countryId?: number;
   provinceId?: number;
+  /** Ties a caller's own `<label htmlFor>` to the input this renders. */
+  inputId?: string;
   placeholder?: string;
   variant?: 'primary' | 'secondary' | 'outline';
   size?: 'sm' | 'md' | 'lg';
@@ -42,7 +44,8 @@ export function CitySelect({
   onChange,
   countryId,
   provinceId,
-  placeholder = 'Search a city…',
+  inputId,
+  placeholder,
   variant = 'outline',
   size = 'md',
   disabled = false,
@@ -50,6 +53,7 @@ export function CitySelect({
   error,
 }: CitySelectProps) {
   const locale = useLocale();
+  const t = useTranslations('common.citySearch');
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
 
@@ -86,11 +90,12 @@ export function CitySelect({
             )}
           >
             <ComboboxInput
+              id={inputId}
               className="w-full bg-transparent text-sm text-slate-700 outline-none disabled:cursor-not-allowed"
               displayValue={(city: LocationCity | null) =>
                 city ? displayName(city) : ''
               }
-              placeholder={placeholder}
+              placeholder={placeholder ?? t('placeholder')}
               onChange={(event) => setQuery(event.target.value)}
             />
             {isLoading ? (
@@ -103,7 +108,9 @@ export function CitySelect({
           </div>
           <ComboboxOptions className="absolute z-10 mt-2 max-h-64 w-full overflow-auto rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none empty:hidden">
             {!isLoading && debouncedQuery && cities?.length === 0 && (
-              <div className="px-4 py-2 text-sm text-slate-500">No results</div>
+              <div className="px-4 py-2 text-sm text-slate-500">
+                {t('noResults')}
+              </div>
             )}
             {cities?.map((city) => (
               <ComboboxOption

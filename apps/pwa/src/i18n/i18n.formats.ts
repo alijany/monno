@@ -24,6 +24,14 @@ export const formats = {
       year: 'numeric',
       weekday: 'long',
     },
+    /**
+     * Day and month, no year — trip dates, which are read within their own
+     * season and where the year is noise (`۱۴ شهریور` / `5 September`).
+     */
+    dayMonth: {
+      day: 'numeric',
+      month: 'long',
+    },
     /** Full date, no weekday — document revision dates, timestamps in prose. */
     full: {
       day: 'numeric',

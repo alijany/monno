@@ -2,8 +2,13 @@
 
 import { cn } from '@/libs/style/style.util.helpers';
 import { IconPhoto, IconPhotoOff, IconPlus, IconX } from '@tabler/icons-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { TOUR_IMAGE_MAX_COUNT, TOUR_IMAGE_TYPES } from './my-tours.types';
+import {
+  TOUR_IMAGE_MAX_BYTES,
+  TOUR_IMAGE_MAX_COUNT,
+  TOUR_IMAGE_TYPES,
+} from './my-tours.types';
 
 /**
  * A tour photo, or a quiet gap where one would be.
@@ -23,6 +28,7 @@ export function TourThumb({
   alt?: string;
   className?: string;
 }) {
+  const t = useTranslations('dashboard.myTours.form.images');
   const [failed, setFailed] = useState(false);
 
   if (!src || failed) {
@@ -44,7 +50,7 @@ export function TourThumb({
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={src}
-      alt={alt ?? 'تصویر تور'}
+      alt={alt ?? t('alt')}
       loading="lazy"
       onError={() => setFailed(true)}
       className={cn('object-cover', className)}
@@ -84,13 +90,14 @@ export function TourImageManager({
   onRemoveImage: (url: string) => void;
   onRemovePending: (previewUrl: string) => void;
 }) {
+  const t = useTranslations('dashboard.myTours.form.images');
   const total = images.length + pending.length;
   const isFull = total >= TOUR_IMAGE_MAX_COUNT;
 
   return (
     <div>
       <label className="mb-2 block font-medium text-slate-700">
-        تصویرهای تور
+        {t('label')}
       </label>
 
       <div className="flex flex-wrap gap-2">
@@ -98,7 +105,7 @@ export function TourImageManager({
           <Tile
             key={url}
             src={url}
-            badge={index === 0 ? 'کاور' : undefined}
+            badge={index === 0 ? t('cover') : undefined}
             disabled={isBusy}
             onRemove={() => onRemoveImage(url)}
           />
@@ -108,8 +115,10 @@ export function TourImageManager({
           <Tile
             key={item.previewUrl}
             src={item.previewUrl}
-            badge={images.length === 0 && pending[0] === item ? 'کاور' : undefined}
-            hint="پس از ثبت تور بارگذاری می‌شود"
+            badge={
+              images.length === 0 && pending[0] === item ? t('cover') : undefined
+            }
+            hint={t('pendingHint')}
             disabled={isBusy}
             onRemove={() => onRemovePending(item.previewUrl)}
           />
@@ -140,7 +149,7 @@ export function TourImageManager({
               <IconPlus className="size-6" />
             )}
             <span className="text-[11px]">
-              {isBusy ? 'در حال بارگذاری' : 'افزودن'}
+              {isBusy ? t('uploading') : t('add')}
             </span>
           </label>
         )}
@@ -148,8 +157,11 @@ export function TourImageManager({
 
       <p className="mt-2 text-xs leading-6 text-slate-500">
         {total === 0
-          ? 'تور بدون عکس هم منتشر می‌شود، اما عکس اولین چیزی است که مسافر می‌بیند.'
-          : `اولین تصویر، کاور تور در فهرست عمومی است. حداکثر ${TOUR_IMAGE_MAX_COUNT} تصویر، هرکدام تا ۵ مگابایت.`}
+          ? t('emptyHint')
+          : t('hint', {
+              count: TOUR_IMAGE_MAX_COUNT,
+              size: TOUR_IMAGE_MAX_BYTES / (1024 * 1024),
+            })}
       </p>
     </div>
   );
@@ -168,6 +180,8 @@ function Tile({
   disabled: boolean;
   onRemove: () => void;
 }) {
+  const removeLabel = useTranslations('dashboard.myTours.form.images')('remove');
+
   return (
     <div className="group relative size-24 overflow-hidden rounded-2xl border border-slate-200">
       <TourThumb src={src} className="size-full" />
@@ -182,8 +196,8 @@ function Tile({
         type="button"
         onClick={onRemove}
         disabled={disabled}
-        title={hint ?? 'حذف تصویر'}
-        aria-label="حذف تصویر"
+        title={hint ?? removeLabel}
+        aria-label={removeLabel}
         className="absolute top-1 left-1 rounded-full bg-slate-900/60 p-1 text-white opacity-0 transition group-hover:opacity-100 focus:opacity-100 disabled:opacity-0"
       >
         <IconX className="size-3.5" />

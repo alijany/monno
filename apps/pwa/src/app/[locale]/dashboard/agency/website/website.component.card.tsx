@@ -1,7 +1,6 @@
 'use client';
 
 import { Link } from '@/i18n/i18n.navigation';
-import { formatAmount } from '@/libs/format/format.tour';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button, Input, ToggleSwitch } from '@/ui/atoms';
 import { ConfirmModal } from '@/ui/molecules/confirm-modal';
@@ -232,7 +231,7 @@ function CrawlState({ website }: { website: AgencyWebsite }) {
       >
         <IconPlaneDeparture className="size-4 text-emerald-500" />
         <span className="underline decoration-emerald-200 underline-offset-4">
-          {t('tourCount', { count: formatAmount(website.tourCount) })}
+          {t('tourCount', { count: format.number(website.tourCount) })}
         </span>
       </Link>
     </div>

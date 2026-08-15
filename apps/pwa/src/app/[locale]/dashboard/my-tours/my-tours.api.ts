@@ -44,9 +44,15 @@ export function useMyTours(filters: MyTourFilters = {}) {
   const swr = useSWR<MyToursResponse>(
     `${MY_TOURS_KEY}${query ? `?${query}` : ''}`,
     fetcher,
+    // Filtering and "show more" both change the key, and without this the list
+    // the agency is looking at is thrown away for a spinner every time —
+    // scrolled to the bottom, pressing "show more" used to bounce them back to
+    // the top. Keeping the previous page on screen turns both into an update
+    // instead of a reload; `isValidating` below is what says it's in flight.
+    { keepPreviousData: true },
   );
 
-  return useSwrHelper(swr);
+  return { ...useSwrHelper(swr), isValidating: swr.isValidating };
 }
 
 export function useCreateMyTour() {

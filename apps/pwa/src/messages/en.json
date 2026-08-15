@@ -7,7 +7,11 @@
     "unknownError": "Something went wrong",
     "retry": "Try again",
     "close": "Close",
-    "openMenu": "Open menu"
+    "openMenu": "Open menu",
+    "citySearch": {
+      "placeholder": "Search a city",
+      "noResults": "No city found with that name"
+    }
   },
   "tours": {
     "browse": {
@@ -781,6 +785,159 @@
         "inviteCancelled": "Invitation cancelled.",
         "ownerTransferred": "Ownership transferred.",
         "actionError": "That action could not be completed."
+      }
+    },
+    "myTours": {
+      "title": "My tours",
+      "intro": "The tours we read from your website, together with the ones you add here.",
+      "add": "Add tour",
+      "loadError": "Your tours could not be loaded.",
+      "readOnly": "You do not have permission to add or edit tours in this agency. You can still update capacity as before.",
+      "showMore": "Show more ({shown, number} of {total, number})",
+      "loadingMore": "Loading…",
+      "agencyPending": "Your agency has not been approved yet, so your tours are not shown in the public Veravoy listing. You can add tours now — they appear once the agency is approved.",
+      "agencySuspended": "Your agency account is currently inactive, so your tours are not shown in the public Veravoy listing. Adding and editing tours works as before.",
+      "filters": {
+        "all": "All",
+        "available": "Seats available",
+        "filled": "Sold out",
+        "manual": "Added by you",
+        "website": "From your website"
+      },
+      "empty": {
+        "noAgencyBody": "To add a tour, first complete your agency details.",
+        "noAgencyAction": "Add agency details",
+        "firstBody": "No tours here yet. Add them by hand, or — if you publish them on your website — tell us the address and we will read them from there.",
+        "firstWebsiteAction": "Add your website",
+        "readOnlyBody": "No tours here yet. Any tour that is added, or read from the agency website, shows up here.",
+        "filteredBody": "No tours match the “{filter}” filter.",
+        "filteredAction": "Show all tours"
+      },
+      "unknown": "Not stated",
+      "untitled": "Untitled tour",
+      "capacity": {
+        "available": "Available",
+        "filled": "Sold out",
+        "unknown": "Not stated"
+      },
+      "priceBasis": {
+        "per_person": "Per person",
+        "per_room": "Per room",
+        "total": "Total price",
+        "unknown": "Not stated"
+      },
+      "source": {
+        "website": "From your website",
+        "websiteHint": "We read this tour from your website and refresh it on every crawl. To correct its details, update your own site.",
+        "manual": "Added by you",
+        "manualHint": "You added this tour yourself and can edit it at any time.",
+        "other": "Another channel",
+        "otherHint": "This tour arrived through another channel."
+      },
+      "blocker": {
+        "departed": "its departure date has passed",
+        "sourceRemoved": "it is no longer on your website"
+      },
+      "card": {
+        "when": "Dates",
+        "hotel": "Hotel",
+        "dateRange": "{from} to {to}",
+        "nights": "{count, plural, one {# night} other {# nights}}",
+        "images": "{count, plural, one {# photo} other {# photos}}",
+        "hotelOptions": "{count, plural, one {# hotel option} other {# hotel options}}",
+        "price": "{amount} {currency}",
+        "priceRange": "From {from} to {to} {currency}",
+        "priceUnknown": "Price not stated",
+        "edit": "Edit",
+        "markFilled": "Mark sold out",
+        "markAvailable": "Reopen capacity",
+        "variantMarkFilled": "Sold out",
+        "variantMarkAvailable": "Reopen",
+        "confirmedByYou": "You set this capacity — {when}",
+        "crawlKeepsCapacity": "From now on the automatic crawl will not change this tour's capacity.",
+        "listed": "Visible in the public Veravoy listing",
+        "notListed": "Not in the public listing — {reason}.",
+        "departedNote": "This tour has departed; its capacity no longer matters to travellers.",
+        "sourceLink": "This tour's page on your site",
+        "toastFilled": "Tour marked sold out",
+        "toastAvailable": "Capacity reopened",
+        "toastVariantFilled": "Option marked sold out",
+        "toastVariantAvailable": "Option capacity reopened",
+        "toastError": "Capacity could not be saved"
+      },
+      "form": {
+        "createTitle": "Add a tour",
+        "editTitle": "Edit tour",
+        "close": "Close",
+        "cancel": "Cancel",
+        "create": "Add tour",
+        "save": "Save changes",
+        "saving": "Saving…",
+        "requiredHint": "Give at least a destination or a title; every other field is optional.",
+        "destination": "Destination",
+        "destinationPlaceholder": "Search a city — Kish, for example",
+        "currentDestination": "Current destination: {name} — pick a new city to change it.",
+        "titleLabel": "Tour title",
+        "titlePlaceholder": "Kish, 3 nights and 4 days",
+        "sourceUrl": "Link to this tour on your website (optional)",
+        "departureDate": "Departure date",
+        "returnDate": "Return date",
+        "datePlaceholder": "Pick a date",
+        "dateClear": "Clear date",
+        "hotel": "Hotel",
+        "hotelFromOptions": "Hotel (taken from the hotel options)",
+        "hotelStars": "Hotel stars",
+        "hotelStarsFromOptions": "Hotel stars (taken from the hotel options)",
+        "nights": "Nights",
+        "price": "Price (Toman)",
+        "priceFromOptions": "Price (calculated from the hotel options)",
+        "priceDerived": "This tour's price becomes: {value}",
+        "priceBasisQuestion": "What is this price for?",
+        "variants": {
+          "title": "Hotel options (optional)",
+          "hint": "If this tour has several hotels, enter each one separately — the tour price is built from them as a “from … to …” range.",
+          "add": "Add hotel",
+          "rowTitle": "Option {index, number}",
+          "hotelName": "Hotel name",
+          "stars": "Stars",
+          "roomBasis": "Room type",
+          "roomBasisPlaceholder": "Double",
+          "price": "Price (Toman)",
+          "remove": "Remove this option"
+        },
+        "images": {
+          "label": "Tour photos",
+          "add": "Add",
+          "uploading": "Uploading",
+          "cover": "Cover",
+          "pendingHint": "Uploads once the tour is saved",
+          "remove": "Remove photo",
+          "alt": "Tour photo",
+          "emptyHint": "A tour publishes without photos too, but the photo is the first thing a traveller sees.",
+          "hint": "The first photo is the tour's cover in the public listing. Up to {count, number} photos, each under {size, number} MB.",
+          "tooMany": "You can add at most {count, number} photos per tour.",
+          "badType": "Only JPG, PNG or WebP images can be uploaded.",
+          "tooLarge": "The photo must be smaller than {size, number} MB.",
+          "uploadFailed": "The photo could not be uploaded",
+          "deleteFailed": "The photo could not be removed",
+          "pendingFailed": "Photo “{name}” was not saved: {reason}"
+        },
+        "publishNote": "Leave any field you are unsure about empty — it shows as “not stated”, and no number is ever guessed. Once your agency is approved, the tours you add are shown to travellers in the public Veravoy listing.",
+        "created": "Tour added",
+        "updated": "Tour updated",
+        "errors": {
+          "needDestinationOrTitle": "Enter at least a destination or a tour title.",
+          "returnBeforeDeparture": "The return date cannot be before the departure date.",
+          "invalidUrl": "The tour page address must be a valid link.",
+          "saveFailed": "The tour could not be saved.",
+          "unknown": "Unknown error"
+        },
+        "discard": {
+          "title": "Close this form?",
+          "body": "What you have entered will not be saved.",
+          "confirm": "Close without saving",
+          "cancel": "Keep editing"
+        }
       }
     }
   },

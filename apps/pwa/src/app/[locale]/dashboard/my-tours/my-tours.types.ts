@@ -1,5 +1,7 @@
 import { TourCapacity } from '@/libs/format/format.tour';
 
+export type { TourCapacity };
+
 /**
  * The agency's own tours (E4-4). Mirrors `MyTour` on the server — the
  * agency-facing projection, which deliberately carries neither the extraction
@@ -115,39 +117,25 @@ export interface SetCapacityPayload {
   status: TourCapacity;
 }
 
-/** Codes on the server, Persian wording here — the panel-wide split. */
-export const sourceMeta: Record<MyTourSource, { label: string; hint: string }> =
-  {
-    website: {
-      label: 'از وب‌سایت شما',
-      hint: 'این تور از وب‌سایت شما خوانده شده و در هر خوانش دوباره از روی سایت به‌روز می‌شود. برای اصلاح مشخصات آن، سایت خود را به‌روز کنید.',
-    },
-    manual: {
-      label: 'ثبت دستی',
-      hint: 'این تور را خودتان ثبت کرده‌اید و هر زمان می‌توانید ویرایشش کنید.',
-    },
-    other: {
-      label: 'کانال دیگر',
-      hint: 'این تور از کانال دیگری وارد شده است.',
-    },
-  };
+/**
+ * The order the basis choices are offered in. Codes only — the wording is a
+ * translated string and lives in the catalog, like every other label on this
+ * screen (`my-tours.format.ts`).
+ */
+export const priceBasisValues: TourPriceBasis[] = [
+  'per_person',
+  'per_room',
+  'total',
+  'unknown',
+];
 
 /**
- * Why a tour isn't visible to travelers. Only tour-level reasons live here — a
- * not-yet-active agency is one fact about the whole account and is stated once
- * at the top of the page, not repeated on every card.
+ * A blocker that no longer has anything to do with capacity: the tour has
+ * either flown or vanished from the source, so offering «پر شد» on it asks the
+ * agency to maintain a row nobody can book.
  */
-export const listingBlockerLabels: Record<TourListingBlocker, string> = {
-  departed: 'تاریخ حرکت گذشته است',
-  'source-removed': 'دیگر روی وب‌سایت شما پیدا نشد',
-};
-
-export const priceBasisOptions: { value: TourPriceBasis; label: string }[] = [
-  { value: 'per_person', label: 'به ازای هر نفر' },
-  { value: 'per_room', label: 'به ازای هر اتاق' },
-  { value: 'total', label: 'قیمت کل' },
-  { value: 'unknown', label: 'مشخص نیست' },
-];
+export const isTerminalBlocker = (blocker?: TourListingBlocker) =>
+  blocker === 'departed' || blocker === 'source-removed';
 
 // --- photos (E4-4) ---------------------------------------------------------
 
@@ -160,39 +148,16 @@ export const TOUR_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 export const TOUR_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const TOUR_IMAGE_MAX_COUNT = 6;
 
-/** Why a picked file can't be uploaded, in the agency's words. `undefined` = fine. */
-export function tourImageProblem(file: File, alreadyHave: number): string | undefined {
-  if (alreadyHave >= TOUR_IMAGE_MAX_COUNT) {
-    return `برای هر تور حداکثر ${TOUR_IMAGE_MAX_COUNT} تصویر می‌توانید ثبت کنید.`;
-  }
-  if (!TOUR_IMAGE_TYPES.includes(file.type)) {
-    return 'فقط تصویر JPG، PNG یا WebP قابل ثبت است.';
-  }
-  if (file.size > TOUR_IMAGE_MAX_BYTES) {
-    return 'حجم تصویر باید کمتر از ۵ مگابایت باشد.';
-  }
+/** Why a picked file can't be uploaded. A code — the caller does the wording. */
+export type TourImageProblem = 'tooMany' | 'badType' | 'tooLarge';
+
+/** `undefined` = the file is fine. */
+export function tourImageProblem(
+  file: File,
+  alreadyHave: number,
+): TourImageProblem | undefined {
+  if (alreadyHave >= TOUR_IMAGE_MAX_COUNT) return 'tooMany';
+  if (!TOUR_IMAGE_TYPES.includes(file.type)) return 'badType';
+  if (file.size > TOUR_IMAGE_MAX_BYTES) return 'tooLarge';
   return undefined;
-}
-
-/**
- * The tour's headline. Falls back through what the agency would recognise it
- * by, and never invents one — a row with nothing to show says so.
- */
-export function tourHeadline(tour: MyTour): string {
-  return tour.title?.trim() || tour.destination?.trim() || 'تور بدون عنوان';
-}
-
-/**
- * `<input type="date">` speaks Gregorian `YYYY-MM-DD` whatever the page locale
- * is, so an ISO instant is cut to that here rather than formatted for reading.
- */
-export function toDateInputValue(iso?: string): string {
-  if (!iso) return '';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, '0'),
-    String(date.getDate()).padStart(2, '0'),
-  ].join('-');
 }

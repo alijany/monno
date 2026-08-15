@@ -1,18 +1,6 @@
 'use client';
 
-import {
-  capacityShortLabels,
-  capacityTones,
-  formatAmount,
-  formatNights,
-  formatPriceBasis,
-  formatRelativeTime,
-  formatStars,
-  formatTourDateRange,
-  formatTourPrice,
-  UNKNOWN_LABEL,
-} from '@/libs/format/format.tour';
-import { useCurrencyFormatter } from '@/libs/format/format.util';
+import { capacityTones, formatStars } from '@/libs/format/format.tour';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button } from '@/ui/atoms';
 import {
@@ -25,21 +13,13 @@ import {
   IconEyeOff,
   IconPencil,
 } from '@tabler/icons-react';
-import { useFormatter } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'react-toastify';
-import {
-  useSetMyTourCapacity,
-  useSetMyVariantCapacity,
-} from './my-tours.api';
+import { useMyTourFormat } from './my-tours.format';
+import { useSetMyTourCapacity, useSetMyVariantCapacity } from './my-tours.api';
 import { TourThumb } from './my-tours.component.images';
-import {
-  listingBlockerLabels,
-  MyTour,
-  MyTourVariant,
-  sourceMeta,
-  tourHeadline,
-} from './my-tours.types';
+import { isTerminalBlocker, MyTour, MyTourVariant } from './my-tours.types';
 
 /**
  * One tour as its own agency sees it (E4-4).
@@ -54,97 +34,117 @@ import {
  */
 export function MyTourCard({
   tour,
+  canWrite,
   onChanged,
   onEdit,
 }: {
   tour: MyTour;
+  /** Whether this member may change tour *content*. Capacity never asks. */
+  canWrite: boolean;
   onChanged: () => void;
   onEdit: (tour: MyTour) => void;
 }) {
+  const t = useTranslations('dashboard.myTours.card');
+  const fmt = useMyTourFormat();
   const [showOptions, setShowOptions] = useState(false);
   const setCapacity = useSetMyTourCapacity(tour.id);
-  const format = useFormatter();
-  const currencyName = useCurrencyFormatter();
 
-  const source = sourceMeta[tour.source];
-  const price = formatTourPrice(tour, {
-    amount: (value) => format.number(value, 'integer'),
-    currency: currencyName,
-  });
-  const dates = formatTourDateRange(
+  const price = fmt.price(tour);
+  const dates = fmt.dateRange(
     { iso: tour.departureDate, raw: tour.departureDateRaw },
     { iso: tour.returnDate, raw: tour.returnDateRaw },
   );
-  const nights = formatNights(tour.nights);
-  const basis = formatPriceBasis(tour.priceBasis);
-  const confirmedAgo = formatRelativeTime(tour.capacityConfirmedAt);
+  const nights = fmt.nights(tour.nights);
+  const basis = fmt.priceBasisLabel(tour.priceBasis);
+  const confirmedAgo = fmt.relativeTime(tour.capacityConfirmedAt);
+  const headline = fmt.headline(tour);
+  // The destination line only when it adds something: a tour with no title of
+  // its own is already headlined by its destination, and "کیش · کیش" reads like
+  // a bug. A destination we never learned still says so out loud (Invariant 4).
+  const destination = tour.destination?.trim();
+  const subtitle = destination === headline ? undefined : destination || fmt.unknown;
   const isFilled = tour.capacityStatus === 'filled';
+  // Flown, or gone from the source: nobody can book it, so asking the agency to
+  // keep its capacity honest is busywork. The card says so and steps back.
+  const isSettled = isTerminalBlocker(tour.listingBlocker);
 
   const flip = async () => {
     try {
       await setCapacity.submit({ status: isFilled ? 'available' : 'filled' });
       onChanged();
-      toast.success(
-        isFilled ? 'ظرفیت این تور باز شد' : 'این تور تکمیل‌ظرفیت ثبت شد',
-      );
+      toast.success(isFilled ? t('toastAvailable') : t('toastFilled'));
     } catch (error) {
-      toast.error(
-        (error as { message?: string })?.message ?? 'ثبت ظرفیت انجام نشد',
-      );
+      toast.error((error as { message?: string })?.message ?? t('toastError'));
     }
   };
 
   return (
-    <article className="rounded-3xl border border-slate-200/70 bg-white p-4 shadow-sm lg:p-5">
+    <article
+      className={cn(
+        'rounded-3xl border border-slate-200/70 bg-white p-4 shadow-sm lg:p-5',
+        isSettled && 'bg-slate-50/60',
+      )}
+    >
       <div className="flex items-start gap-3">
         {/* The cover, only when there is one: a placeholder here would read as
             a photo, and the point is seeing at a glance which tours are bare. */}
         {tour.images.length > 0 && (
           <TourThumb
             src={tour.images[0]}
-            alt={tourHeadline(tour)}
+            alt={headline}
             className="size-16 shrink-0 rounded-2xl"
           />
         )}
 
         <div className="flex grow flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <div className="min-w-0">
-            <h3 className="font-bold text-slate-900">{tourHeadline(tour)}</h3>
-            <p className="mt-1 text-sm text-slate-600">
-              {tour.destination?.trim() || UNKNOWN_LABEL}
-              {nights && <span className="text-slate-400"> · {nights}</span>}
-            </p>
+            {/* `bdi` isolates it: a tour named in Persian sitting in an English
+                page (or the reverse) otherwise reorders around the punctuation
+                next to it, and the agency's own titles are the one thing here
+                that is never in the reader's language. */}
+            <h3 className="font-bold text-slate-900">
+              <bdi>{headline}</bdi>
+            </h3>
+            {(subtitle || nights) && (
+              <p className="mt-1 text-sm text-slate-600">
+                <bdi>{subtitle}</bdi>
+                {nights && (
+                  <span className="text-slate-400">
+                    {subtitle ? ' · ' : ''}
+                    {nights}
+                  </span>
+                )}
+              </p>
+            )}
             {tour.images.length > 1 && (
               <p className="mt-1 text-xs text-slate-400">
-                {formatAmount(tour.images.length)} تصویر
+                {t('images', { count: tour.images.length })}
               </p>
             )}
           </div>
 
-          <span
-            title={source.hint}
-            className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600"
-          >
-            {source.label}
+          <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+            {fmt.sourceLabel(tour.source)}
           </span>
         </div>
       </div>
 
       <dl className="mt-4 grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
-        <Fact icon={<IconCalendarEvent className="size-4" />} label="زمان">
-          {dates ?? UNKNOWN_LABEL}
+        <Fact icon={<IconCalendarEvent className="size-4" />} label={t('when')}>
+          {dates ?? fmt.unknown}
         </Fact>
         <Fact
           icon={<IconBuildingSkyscraper className="size-4" />}
-          label="هتل"
+          label={t('hotel')}
         >
           {tour.variants.length > 1 ? (
             <button
               type="button"
               onClick={() => setShowOptions((open) => !open)}
+              aria-expanded={showOptions}
               className="inline-flex items-center gap-1 text-slate-700 hover:text-slate-900"
             >
-              {formatAmount(tour.variants.length)} گزینه هتل
+              {t('hotelOptions', { count: tour.variants.length })}
               <IconChevronDown
                 className={cn(
                   'size-3.5 transition-transform',
@@ -154,11 +154,13 @@ export function MyTourCard({
             </button>
           ) : (
             <>
-              {tour.hotelName?.trim() ||
-                tour.variants[0]?.hotelName?.trim() ||
-                UNKNOWN_LABEL}
+              <bdi>
+                {tour.hotelName?.trim() ||
+                  tour.variants[0]?.hotelName?.trim() ||
+                  fmt.unknown}
+              </bdi>
               {formatStars(tour.hotelStars) && (
-                <span className="mr-1 text-amber-500">
+                <span className="ms-1 text-amber-500">
                   {formatStars(tour.hotelStars)}
                 </span>
               )}
@@ -171,6 +173,7 @@ export function MyTourCard({
         <VariantList
           tourId={tour.id}
           variants={tour.variants}
+          isSettled={isSettled}
           onChanged={onChanged}
         />
       )}
@@ -180,11 +183,18 @@ export function MyTourCard({
           {price.known ? (
             <p className="font-bold text-slate-900">
               {price.upperAmount
-                ? `از ${price.amount} تا ${price.upperAmount} ${price.currency}`
-                : `${price.amount} ${price.currency}`}
+                ? t('priceRange', {
+                    from: price.amount,
+                    to: price.upperAmount,
+                    currency: price.currency,
+                  })
+                : t('price', {
+                    amount: price.amount,
+                    currency: price.currency,
+                  })}
             </p>
           ) : (
-            <p className="font-medium text-slate-500">قیمت {UNKNOWN_LABEL}</p>
+            <p className="font-medium text-slate-500">{t('priceUnknown')}</p>
           )}
           {price.known && basis && (
             <p className="mt-0.5 text-xs text-slate-400">{basis}</p>
@@ -198,9 +208,9 @@ export function MyTourCard({
               capacityTones[tour.capacityStatus],
             )}
           >
-            {capacityShortLabels[tour.capacityStatus]}
+            {fmt.capacityLabel(tour.capacityStatus)}
           </span>
-          {tour.canEditContent && (
+          {tour.canEditContent && canWrite && (
             <Button
               size="sm"
               variant="outline"
@@ -208,66 +218,80 @@ export function MyTourCard({
               className="gap-1.5 border-slate-200 text-slate-600 hover:bg-slate-50"
             >
               <IconPencil className="size-4" />
-              ویرایش
+              {t('edit')}
             </Button>
           )}
-          <Button
-            size="sm"
-            variant={isFilled ? 'outline' : 'primary'}
-            onClick={flip}
-            disabled={setCapacity.isLoading}
-            className={cn(
-              isFilled && 'border-slate-200 text-slate-600 hover:bg-slate-50',
-            )}
-          >
-            {isFilled ? 'ظرفیت باز شد' : 'پر شد'}
-          </Button>
+          {!isSettled && (
+            <Button
+              size="sm"
+              variant={isFilled ? 'outline' : 'primary'}
+              onClick={flip}
+              disabled={setCapacity.isLoading}
+              className={cn(
+                isFilled && 'border-slate-200 text-slate-600 hover:bg-slate-50',
+              )}
+            >
+              {isFilled ? t('markAvailable') : t('markFilled')}
+            </Button>
+          )}
         </div>
       </div>
 
-      <Footnotes tour={tour} confirmedAgo={confirmedAgo} />
+      <Footnotes tour={tour} confirmedAgo={confirmedAgo} isSettled={isSettled} />
     </article>
   );
 }
 
 /**
- * The three things that are true about this row but aren't its content: who
- * decides its capacity from now on, whether a traveler sees it, and where it
- * came from. Grouped so the card's body stays the tour itself.
+ * The things that are true about this row but aren't its content: where it came
+ * from and what that means for editing it, who decides its capacity from now
+ * on, and whether a traveler sees it. Grouped so the card's body stays the tour
+ * itself.
  */
 function Footnotes({
   tour,
   confirmedAgo,
+  isSettled,
 }: {
   tour: MyTour;
   confirmedAgo?: string;
+  isSettled: boolean;
 }) {
+  const t = useTranslations('dashboard.myTours.card');
+  const fmt = useMyTourFormat();
   const blocker = tour.listingBlocker;
 
   return (
     <div className="mt-3 space-y-1.5 text-xs leading-5 text-slate-500">
-      {confirmedAgo && (
+      {/* Written out rather than left in a `title` tooltip: this is the answer
+          to "why can't I edit this tour?", and the reader is on a phone, where
+          a hover target is an answer nobody can reach. */}
+      {!tour.canEditContent && <p>{fmt.sourceHint(tour.source)}</p>}
+
+      {confirmedAgo && !isSettled && (
         <p>
-          ظرفیت را شما ثبت کرده‌اید — {confirmedAgo}
+          {t('confirmedByYou', { when: confirmedAgo })}
           {/* Stated because it changes who owns the field from now on: the
               crawl stops writing capacity once the agency has (`tour.sink.ts`),
               and an agency that doesn't know that would keep waiting for their
               site to "fix" it. */}
-          {tour.source === 'website' &&
-            '. از این پس خوانش خودکار سایت، ظرفیت این تور را تغییر نمی‌دهد.'}
+          {tour.source === 'website' && ` ${t('crawlKeepsCapacity')}`}
         </p>
       )}
 
       {tour.listedPublicly ? (
         <p className="inline-flex items-center gap-1.5 text-emerald-600">
           <IconEye className="size-3.5" />
-          در فهرست عمومی وروی دیده می‌شود
+          {t('listed')}
         </p>
       ) : (
         blocker && (
-          <p className="inline-flex items-center gap-1.5 text-amber-700">
-            <IconEyeOff className="size-3.5" />
-            در فهرست عمومی دیده نمی‌شود — {listingBlockerLabels[blocker]}
+          <p className="inline-flex items-start gap-1.5 text-amber-700">
+            <IconEyeOff className="mt-0.5 size-3.5 shrink-0" />
+            <span>
+              {t('notListed', { reason: fmt.blockerLabel(blocker) })}
+              {blocker === 'departed' && ` ${t('departedNote')}`}
+            </span>
           </p>
         )
       )}
@@ -280,7 +304,7 @@ function Footnotes({
           className="inline-flex items-center gap-1.5 text-slate-500 hover:text-slate-700"
         >
           <IconExternalLink className="size-3.5" />
-          صفحهٔ این تور در سایت شما
+          {t('sourceLink')}
         </a>
       )}
     </div>
@@ -316,10 +340,12 @@ function Fact({
 function VariantList({
   tourId,
   variants,
+  isSettled,
   onChanged,
 }: {
   tourId: number;
   variants: MyTourVariant[];
+  isSettled: boolean;
   onChanged: () => void;
 }) {
   return (
@@ -329,6 +355,7 @@ function VariantList({
           key={variant.id}
           tourId={tourId}
           variant={variant}
+          isSettled={isSettled}
           onChanged={onChanged}
         />
       ))}
@@ -339,53 +366,53 @@ function VariantList({
 function VariantRow({
   tourId,
   variant,
+  isSettled,
   onChanged,
 }: {
   tourId: number;
   variant: MyTourVariant;
+  isSettled: boolean;
   onChanged: () => void;
 }) {
+  const t = useTranslations('dashboard.myTours.card');
+  const fmt = useMyTourFormat();
   const setCapacity = useSetMyVariantCapacity(tourId, variant.id);
   const isFilled = variant.capacityStatus === 'filled';
-  const format = useFormatter();
-  const currencyName = useCurrencyFormatter();
 
   const flip = async () => {
     try {
       await setCapacity.submit({ status: isFilled ? 'available' : 'filled' });
       onChanged();
       toast.success(
-        isFilled ? 'ظرفیت این گزینه باز شد' : 'این گزینه تکمیل‌ظرفیت ثبت شد',
+        isFilled ? t('toastVariantAvailable') : t('toastVariantFilled'),
       );
     } catch (error) {
-      toast.error(
-        (error as { message?: string })?.message ?? 'ثبت ظرفیت انجام نشد',
-      );
+      toast.error((error as { message?: string })?.message ?? t('toastError'));
     }
   };
 
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 text-sm">
       <span className="min-w-0 text-slate-700">
-        {variant.hotelName?.trim() || UNKNOWN_LABEL}
+        <bdi>{variant.hotelName?.trim() || fmt.unknown}</bdi>
         {formatStars(variant.hotelStars) && (
-          <span className="mr-1 text-amber-500">
+          <span className="ms-1 text-amber-500">
             {formatStars(variant.hotelStars)}
           </span>
         )}
         {variant.roomBasis && (
-          <span className="text-slate-400"> · {variant.roomBasis}</span>
+          <span className="text-slate-400">
+            {' · '}
+            <bdi>{variant.roomBasis}</bdi>
+          </span>
         )}
       </span>
 
       <span className="flex items-center gap-2 whitespace-nowrap">
         <span className="text-slate-600">
           {variant.priceAmount != null
-            ? `${format.number(
-                variant.priceAmount,
-                'integer',
-              )} ${currencyName(variant.priceCurrency)}`
-            : UNKNOWN_LABEL}
+            ? fmt.amount(variant.priceAmount, variant.priceCurrency)
+            : fmt.unknown}
         </span>
         <span
           className={cn(
@@ -393,16 +420,18 @@ function VariantRow({
             capacityTones[variant.capacityStatus],
           )}
         >
-          {capacityShortLabels[variant.capacityStatus]}
+          {fmt.capacityLabel(variant.capacityStatus)}
         </span>
-        <button
-          type="button"
-          onClick={flip}
-          disabled={setCapacity.isLoading}
-          className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600 transition hover:border-slate-300 hover:text-slate-800 disabled:opacity-50"
-        >
-          {isFilled ? 'باز شد' : 'پر شد'}
-        </button>
+        {!isSettled && (
+          <button
+            type="button"
+            onClick={flip}
+            disabled={setCapacity.isLoading}
+            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600 transition hover:border-slate-300 hover:text-slate-800 disabled:opacity-50"
+          >
+            {isFilled ? t('variantMarkAvailable') : t('variantMarkFilled')}
+          </button>
+        )}
       </span>
     </li>
   );
@@ -410,13 +439,13 @@ function VariantRow({
 
 /** Shown once above the list when the agency itself isn't listed publicly yet. */
 export function PendingAgencyNotice({ status }: { status: string }) {
+  const t = useTranslations('dashboard.myTours');
+
   return (
     <div className="flex items-start gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-800 ring-1 ring-amber-100">
       <IconAlertTriangle className="mt-0.5 size-4 shrink-0" />
       <span>
-        {status === 'suspended'
-          ? 'حساب آژانس شما فعلاً غیرفعال است، بنابراین تورهای شما در فهرست عمومی وروی نمایش داده نمی‌شود. ثبت و ویرایش تورها مثل قبل کار می‌کند.'
-          : 'آژانس شما هنوز تأیید نشده است، بنابراین تورهای شما در فهرست عمومی وروی نمایش داده نمی‌شود. ثبت تورها از همین حالا ممکن است و پس از تأیید، نمایش داده می‌شوند.'}
+        {status === 'suspended' ? t('agencySuspended') : t('agencyPending')}
       </span>
     </div>
   );
