@@ -7,6 +7,7 @@ import { cn } from '@/libs/style/style.util.helpers';
 import { Button } from '@/ui/atoms';
 import { DataView } from '@/ui/molecules';
 import { IconRefresh } from '@tabler/icons-react';
+import { useTranslations } from 'next-intl';
 import { Fragment, useState } from 'react';
 import { useAgenciesForReview } from './agencies.api';
 import { AgencyReviewList } from './agencies.component.list';
@@ -26,6 +27,7 @@ import {
  * screen is looking something up, and this is the only part that decides.
  */
 export default function AgenciesReviewPage() {
+  const t = useTranslations('dashboard.agencies');
   const [filter, setFilter] = useState<QueueFilter>('pending');
   const [reviewing, setReviewing] = useState<AgencyReviewItem | null>(null);
   const { data, error, isLoading, refresh } = useAgenciesForReview(filter);
@@ -36,14 +38,14 @@ export default function AgenciesReviewPage() {
         <div className="flex grow flex-col space-y-3 overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-4">
             <div>
-              <div className="font-bold">بررسی و فعال‌سازی آژانس‌ها</div>
+              <div className="font-bold">{t('title')}</div>
               <div className="text-[12px] text-slate-400">
-                تا وقتی آژانسی فعال نشود، تورهایش در صفحهٔ عمومی دیده نمی‌شود.
+                {t('intro')}
               </div>
             </div>
             <Button variant="outline" size="sm" onClick={refresh}>
-              <IconRefresh className="size-4 ml-1" />
-              بروزرسانی
+              <IconRefresh className="me-1 size-4" />
+              {t('refresh')}
             </Button>
           </div>
 
@@ -70,7 +72,7 @@ export default function AgenciesReviewPage() {
                       : 'text-slate-500 hover:bg-slate-50',
                   )}
                 >
-                  {item.label}
+                  {t(`filters.${item.id}`)}
                 </button>
               </Fragment>
             ))}
@@ -85,10 +87,10 @@ export default function AgenciesReviewPage() {
                 isEmpty={(loaded) => !loaded?.items.length}
                 emptyMessage={
                   filter === 'pending'
-                    ? 'آژانسی در انتظار بررسی نیست.'
+                    ? t('empty.pending')
                     : filter === 'website-pending'
-                      ? 'وب‌سایت بررسی‌نشده‌ای نمانده است.'
-                      : 'آژانسی در این وضعیت وجود ندارد.'
+                      ? t('empty.websitePending')
+                      : t('empty.other')
                 }
                 onRetry={refresh}
               >

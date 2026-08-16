@@ -15,13 +15,13 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { ReactNode, useEffect, useState } from 'react';
+import { useFormatter, useTranslations } from 'next-intl';
 import { toast } from 'react-toastify';
 import { useChangeAgencyStatus, useReviewWebsite } from './agencies.api';
 import {
   AgencyReviewItem,
   reviewStatusMeta,
   TIER0_ITEMS,
-  Tier0Check,
   Tier0Result,
   websiteReviewMeta,
 } from './agencies.types';
@@ -58,6 +58,8 @@ export function AgencyReviewModal({
   /** Hands back the row the server returned, so the open modal isn't stale. */
   onUpdated: (agency: AgencyReviewItem) => void;
 }) {
+  const t = useTranslations('dashboard.agencies');
+  const format = useFormatter();
   const [reason, setReason] = useState('');
   const [tier0, setTier0] = useState<Tier0Result>(EMPTY_TIER0);
   const [note, setNote] = useState('');
@@ -85,7 +87,7 @@ export function AgencyReviewModal({
 
   const decide = async (status: 'active' | 'suspended') => {
     if (reason.trim().length < 3) {
-      setError('دلیل تصمیم را بنویسید — همین متن، پاسخِ «چرا؟» در آینده است.');
+      setError(t('modal.validation.decisionReason'));
       return;
     }
 
@@ -94,10 +96,15 @@ export function AgencyReviewModal({
       await submit({ status, reason: reason.trim() });
       onChanged();
       onClose();
-      toast.success(status === 'active' ? 'آژانس فعال شد' : 'آژانس معلق شد');
+      toast.success(
+        status === 'active'
+          ? t('modal.toast.activated')
+          : t('modal.toast.suspended'),
+      );
     } catch (submitError) {
       setError(
-        (submitError as { message?: string })?.message ?? 'ثبت تصمیم انجام نشد',
+        (submitError as { message?: string })?.message ??
+          t('modal.errors.decision'),
       );
     }
   };
@@ -109,7 +116,7 @@ export function AgencyReviewModal({
   const decideWebsite = async (decision: 'approved' | 'rejected') => {
     if (decision === 'rejected' && note.trim().length < 3) {
       setWebsiteError(
-        'دلیل رد وب‌سایت را بنویسید — این تنها چیزی است که بعداً به آژانس می‌شود گفت.',
+        t('modal.validation.websiteReason'),
       );
       return;
     }
@@ -131,12 +138,14 @@ export function AgencyReviewModal({
       onUpdated(result.agency);
       onChanged();
       toast.success(
-        decision === 'approved' ? 'وب‌سایت تأیید شد' : 'وب‌سایت رد شد',
+        decision === 'approved'
+          ? t('modal.toast.websiteApproved')
+          : t('modal.toast.websiteRejected'),
       );
     } catch (submitError) {
       setWebsiteError(
         (submitError as { message?: string })?.message ??
-          'ثبت بررسی وب‌سایت انجام نشد',
+          t('modal.errors.websiteDecision'),
       );
     }
   };
@@ -164,11 +173,11 @@ export function AgencyReviewModal({
                   reviewStatusMeta[agency.status].tone,
                 )}
               >
-                {reviewStatusMeta[agency.status].label}
+                {t(`statuses.${agency.status}`)}
               </span>
             </div>
             <p className="mt-1 text-[12px] text-slate-400">
-              فعال‌سازی یعنی تورهای این آژانس در صفحهٔ عمومی ورَوی دیده می‌شود.
+              {t('modal.activationHint')}
             </p>
           </div>
           <Button variant="outline" className="!px-2" onClick={onClose}>
@@ -176,26 +185,26 @@ export function AgencyReviewModal({
           </Button>
         </div>
 
-        <Section title="مشخصات">
+        <Section title={t('modal.sections.details')}>
           <Field
             icon={<IconPhone className="size-4" />}
-            label="شماره تماس"
+            label={t('modal.phone')}
             value={agency.phone}
             dir="ltr"
           />
           <Field
             icon={<IconCertificate className="size-4" />}
-            label="شمارهٔ مجوز"
+            label={t('modal.license')}
             value={agency.licenseNumber}
           />
           {agency.notes && (
             <p className="rounded-xl bg-slate-50 px-3 py-2 text-[12px] leading-6 text-slate-500">
-              یادداشت داخلی: {agency.notes}
+              {t('modal.internalNote', { note: agency.notes })}
             </p>
           )}
         </Section>
 
-        <Section title="وب‌سایت">
+        <Section title={t('modal.sections.website')}>
           {agency.website ? (
             <div className="space-y-3 rounded-2xl border border-slate-100 p-3">
               <div className="flex flex-wrap items-center gap-2">
@@ -216,22 +225,25 @@ export function AgencyReviewModal({
                     websiteReviewMeta[agency.website.reviewStatus].tone,
                   )}
                 >
-                  {websiteReviewMeta[agency.website.reviewStatus].label}
+                  {t(`websiteStatuses.${agency.website.reviewStatus}`)}
                 </span>
                 <StateChip
                   on={agency.website.crawlConsent}
-                  onLabel="رضایت خزش ثبت شده"
-                  offLabel="بدون رضایت خزش"
+                  onLabel={t('modal.website.consentRecorded')}
+                  offLabel={t('modal.website.noConsent')}
                 />
                 {agency.website.linked && (
-                  <StateChip on onLabel="به هدف خزش متصل" offLabel="" />
+                  <StateChip
+                    on
+                    onLabel={t('modal.website.linked')}
+                    offLabel=""
+                  />
                 )}
               </div>
 
               {!agency.website.crawlConsent && (
                 <p className="text-[12px] leading-6 text-amber-700">
-                  بدون رضایت، چیزی از این سایت خوانده نمی‌شود. این مانع فعال‌سازی
-                  نیست.
+                  {t('modal.website.noConsentHint')}
                 </p>
               )}
 
@@ -240,10 +252,20 @@ export function AgencyReviewModal({
               {agency.website.reviewedAt && (
                 <div className="space-y-1.5">
                   <p className="text-[11px] text-slate-400">
-                    آخرین تصمیم: {formatDate(agency.website.reviewedAt)}
                     {agency.website.reviewedBy
-                      ? ` توسط ${agency.website.reviewedBy}`
-                      : ' (پیش از ثبت تصمیم‌گیرنده)'}
+                      ? t('modal.website.lastDecisionBy', {
+                          date: format.dateTime(
+                            new Date(agency.website.reviewedAt),
+                            'long',
+                          ),
+                          name: agency.website.reviewedBy,
+                        })
+                      : t('modal.website.lastDecisionUnknown', {
+                          date: format.dateTime(
+                            new Date(agency.website.reviewedAt),
+                            'long',
+                          ),
+                        })}
                   </p>
                   {agency.website.reviewNote && (
                     <p className="rounded-xl bg-slate-50 px-3 py-2 text-[12px] leading-6 text-slate-600">
@@ -255,13 +277,13 @@ export function AgencyReviewModal({
 
               <div className="space-y-2 border-t border-slate-100 pt-3">
                 <p className="text-[11px] leading-5 text-slate-400">
-                  سایت را باز کنید و موارد زیر را واقعاً ببینید. رد شدن یک مورد،
-                  ایرادِ همان کانال وب‌سایت است — نه دلیل ردکردن آژانس.
+                  {t('modal.website.checkIntro')}
                 </p>
                 {TIER0_ITEMS.map((item) => (
                   <Tier0Row
                     key={item.key}
-                    item={item}
+                    label={t(`modal.tier0.${item.key}.label`)}
+                    hint={t(`modal.tier0.${item.key}.hint`)}
                     checked={tier0[item.key]}
                     disabled={busy}
                     onToggle={(next) =>
@@ -272,8 +294,7 @@ export function AgencyReviewModal({
                 {/* Check #1 in the standard, answered by data rather than re-asserted. */}
                 <p className="flex items-start gap-2 pt-1 text-[11px] leading-5 text-slate-400">
                   <IconCircleCheck className="mt-0.5 size-3.5 shrink-0" />
-                  «رضایت ثبت‌شده» از روی خودِ کانال خوانده می‌شود و اینجا دوباره
-                  پرسیده نمی‌شود.
+                  {t('modal.website.consentCheckHint')}
                 </p>
               </div>
 
@@ -282,7 +303,7 @@ export function AgencyReviewModal({
                 rows={2}
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder="یادداشت بررسی — برای رد کردن الزامی است. مثلاً: قیمت‌ها فقط داخل عکس است."
+                placeholder={t('modal.website.notePlaceholder')}
                 error={websiteError}
                 disabled={busy}
               />
@@ -296,7 +317,7 @@ export function AgencyReviewModal({
                   className="gap-1.5 border-red-200 text-red-600 hover:bg-red-50"
                 >
                   <IconBan className="size-4" />
-                  رد وب‌سایت
+                  {t('modal.website.reject')}
                 </Button>
                 <Button
                   size="sm"
@@ -305,20 +326,20 @@ export function AgencyReviewModal({
                   className="gap-1.5"
                 >
                   <IconCircleCheck className="size-4" />
-                  {isReviewing ? 'در حال ثبت...' : 'تأیید وب‌سایت'}
+                  {isReviewing
+                    ? t('modal.saving')
+                    : t('modal.website.approve')}
                 </Button>
               </div>
             </div>
           ) : (
             <p className="text-[12px] leading-6 text-slate-500">
-              وب‌سایتی معرفی نشده است. این کاملاً عادی است — نیمهٔ اینستاگرامی
-              محصول بدون سایت کار می‌کند و تورها را می‌توان دستی ثبت کرد. مانع
-              فعال‌سازی نیست.
+              {t('modal.website.empty')}
             </p>
           )}
         </Section>
 
-        <Section title="اینستاگرام">
+        <Section title={t('modal.sections.instagram')}>
           {agency.instagram ? (
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-700">
@@ -327,24 +348,37 @@ export function AgencyReviewModal({
               </span>
               <StateChip
                 on={agency.instagram.status === 'connected'}
-                onLabel="اتصال سالم"
-                offLabel="نیازمند اتصال مجدد"
+                onLabel={t('modal.instagram.connected')}
+                offLabel={t('modal.instagram.reconnect')}
               />
             </div>
           ) : (
             <p className="text-[12px] leading-6 text-slate-500">
-              حساب اینستاگرامی متصل نشده است.
+              {t('modal.instagram.empty')}
             </p>
           )}
         </Section>
 
         {/* J2: the previous decision, so "why is this one active?" has an answer. */}
         {agency.statusChangedAt && (
-          <Section title="تصمیم قبلی">
+          <Section title={t('modal.sections.previousDecision')}>
             <p className="text-[12px] leading-6 text-slate-500">
-              {reviewStatusMeta[agency.status].label} در{' '}
-              {formatDate(agency.statusChangedAt)}
-              {agency.statusChangedBy && ` توسط ${agency.statusChangedBy}`}
+              {agency.statusChangedBy
+                ? t('modal.previousDecisionBy', {
+                    status: t(`statuses.${agency.status}`),
+                    date: format.dateTime(
+                      new Date(agency.statusChangedAt),
+                      'long',
+                    ),
+                    name: agency.statusChangedBy,
+                  })
+                : t('modal.previousDecision', {
+                    status: t(`statuses.${agency.status}`),
+                    date: format.dateTime(
+                      new Date(agency.statusChangedAt),
+                      'long',
+                    ),
+                  })}
             </p>
             {agency.statusReason && (
               <p className="rounded-xl bg-slate-50 px-3 py-2 text-[12px] leading-6 text-slate-600">
@@ -355,15 +389,15 @@ export function AgencyReviewModal({
         )}
 
         <Section
-          title="وضعیت آژانس"
-          subtitle="این تصمیم دربارهٔ خودِ کسب‌وکار است و دیده‌شدن در صفحهٔ عمومی را تعیین می‌کند — مستقل از تصمیم وب‌سایت."
+          title={t('modal.sections.agencyStatus')}
+          subtitle={t('modal.agencyStatusHint')}
         >
           <Input
             textarea
             rows={3}
             value={reason}
             onChange={(event) => setReason(event.target.value)}
-            placeholder="مثلاً: مجوز بررسی شد، تماس تلفنی انجام شد."
+            placeholder={t('modal.reasonPlaceholder')}
             error={error}
             disabled={busy}
           />
@@ -371,7 +405,7 @@ export function AgencyReviewModal({
 
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-4">
           <Button variant="outline" onClick={onClose} disabled={busy}>
-            بستن
+            {t('modal.close')}
           </Button>
           {canSuspend && (
             <Button
@@ -381,7 +415,7 @@ export function AgencyReviewModal({
               className="gap-1.5 border-red-200 text-red-600 hover:bg-red-50"
             >
               <IconBan className="size-4" />
-              تعلیق آژانس
+              {t('modal.suspend')}
             </Button>
           )}
           {canActivate && (
@@ -391,7 +425,7 @@ export function AgencyReviewModal({
               className="gap-1.5"
             >
               <IconCircleCheck className="size-4" />
-              {isLoading ? 'در حال ثبت...' : 'تأیید و فعال‌سازی آژانس'}
+              {isLoading ? t('modal.saving') : t('modal.activate')}
             </Button>
           )}
         </div>
@@ -401,12 +435,14 @@ export function AgencyReviewModal({
 }
 
 function Tier0Row({
-  item,
+  label,
+  hint,
   checked,
   disabled,
   onToggle,
 }: {
-  item: { key: Tier0Check; label: string; hint: string };
+  label: string;
+  hint: string;
   checked: boolean;
   disabled: boolean;
   onToggle: (next: boolean) => void;
@@ -428,10 +464,10 @@ function Tier0Row({
       />
       <span className="min-w-0">
         <span className="block text-[13px] font-medium text-slate-700">
-          {item.label}
+          {label}
         </span>
         <span className="mt-0.5 block text-[11px] leading-5 text-slate-400">
-          {item.hint}
+          {hint}
         </span>
       </span>
     </label>
@@ -469,6 +505,7 @@ function Field({
   value?: string;
   dir?: 'ltr';
 }) {
+  const t = useTranslations('dashboard.agencies');
   return (
     <div className="flex items-center gap-2 text-sm">
       <span className="text-slate-400">{icon}</span>
@@ -480,7 +517,7 @@ function Field({
       ) : (
         <span className="inline-flex items-center gap-1 text-[12px] text-slate-400">
           <IconAlertTriangle className="size-3.5" />
-          ثبت نشده
+          {t('modal.notRecorded')}
         </span>
       )}
     </div>
@@ -508,12 +545,4 @@ function StateChip({
       {on ? onLabel : offLabel}
     </span>
   );
-}
-
-function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString('fa-IR', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
 }

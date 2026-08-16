@@ -9,10 +9,10 @@ import {
   IconWorldWww,
 } from '@tabler/icons-react';
 import { ReactNode } from 'react';
+import { useFormatter, useNow, useTranslations } from 'next-intl';
 import {
   AgencyReviewItem,
   reviewStatusMeta,
-  waitedFor,
   websiteReviewMeta,
 } from './agencies.types';
 
@@ -28,6 +28,9 @@ export function AgencyReviewList({
   agencies: AgencyReviewItem[];
   onReview: (agency: AgencyReviewItem) => void;
 }) {
+  const t = useTranslations('dashboard.agencies');
+  const format = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
   return (
     <div className="flex flex-col gap-3">
       {agencies.map((agency) => (
@@ -46,12 +49,12 @@ export function AgencyReviewList({
                   reviewStatusMeta[agency.status].tone,
                 )}
               >
-                {reviewStatusMeta[agency.status].label}
+                {t(`statuses.${agency.status}`)}
               </span>
               {/* An E1-created row has no one behind it — reviewing it means something else. */}
               {!agency.hasOwner && (
                 <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-500">
-                  بدون حساب کاربری
+                  {t('list.noOwner')}
                 </span>
               )}
             </div>
@@ -59,7 +62,9 @@ export function AgencyReviewList({
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
               <span className="inline-flex items-center gap-1">
                 <IconClock className="size-3.5" />
-                ثبت‌نام {waitedFor(agency.createdAt)}
+                {t('list.registered', {
+                  time: format.relativeTime(new Date(agency.createdAt), now),
+                })}
               </span>
               {agency.phone && (
                 <span dir="ltr" className="font-medium text-slate-600">
@@ -74,10 +79,10 @@ export function AgencyReviewList({
                 on={!!agency.website?.crawlConsent}
                 label={
                   !agency.website
-                    ? 'بدون وب‌سایت'
+                    ? t('list.noWebsite')
                     : agency.website.crawlConsent
-                      ? 'وب‌سایت با رضایت'
-                      : 'وب‌سایت بدون رضایت'
+                      ? t('list.websiteWithConsent')
+                      : t('list.websiteWithoutConsent')
                 }
               />
               {/* Carried on the row, not just inside the modal: once a site is
@@ -90,7 +95,7 @@ export function AgencyReviewList({
                     websiteReviewMeta[agency.website.reviewStatus].tone,
                   )}
                 >
-                  {websiteReviewMeta[agency.website.reviewStatus].label}
+                  {t(`websiteStatuses.${agency.website.reviewStatus}`)}
                 </span>
               )}
               <ReadinessChip
@@ -99,14 +104,18 @@ export function AgencyReviewList({
                 label={
                   agency.instagram
                     ? `@${agency.instagram.username}`
-                    : 'اینستاگرام متصل نیست'
+                    : t('list.instagramDisconnected')
                 }
                 dir={agency.instagram ? 'ltr' : undefined}
               />
               <ReadinessChip
                 icon={<IconCertificate className="size-3.5" />}
                 on={!!agency.licenseNumber}
-                label={agency.licenseNumber ? 'مجوز ثبت شده' : 'بدون مجوز'}
+                label={
+                  agency.licenseNumber
+                    ? t('list.licenseRecorded')
+                    : t('list.noLicense')
+                }
               />
             </div>
           </div>
@@ -131,6 +140,7 @@ function ReviewButton({
   agency: AgencyReviewItem;
   onReview: (agency: AgencyReviewItem) => void;
 }) {
+  const t = useTranslations('dashboard.agencies');
   const decidable =
     agency.status === 'pending' || agency.website?.reviewStatus === 'pending';
 
@@ -144,7 +154,7 @@ function ReviewButton({
         !decidable && 'border-slate-200 text-slate-600 hover:bg-slate-50',
       )}
     >
-      {decidable ? 'بررسی' : 'مشاهده'}
+      {decidable ? t('list.review') : t('list.view')}
     </Button>
   );
 }

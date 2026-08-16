@@ -22,34 +22,12 @@ export interface WebsiteReview {
  */
 export const TIER0_ITEMS: {
   key: Tier0Check;
-  label: string;
-  hint: string;
 }[] = [
-  {
-    key: 'publicHtml',
-    label: 'صفحه‌های تور بدون ورود و به‌صورت HTML عمومی در دسترس است',
-    hint: 'دیوار ورود یا بلاک‌کردن ما مردود است. سایتی که فقط با جاوااسکریپت رندر می‌شود مردود نیست — فقط فعلاً در صف می‌ماند.',
-  },
-  {
-    key: 'stableUrls',
-    label: 'هر تور یک آدرس ثابت دارد',
-    hint: 'اگر آدرس تور بین دو خزش عوض شود، دنبال‌کردن تغییرات همان تور ممکن نیست.',
-  },
-  {
-    key: 'discoverableListing',
-    label: 'فهرست قابل کشف دارد',
-    hint: 'دسته‌بندی، آرشیو یا نقشهٔ سایت — هر چیزی که تورها را فهرست کند. آدرس‌ها را حدس نمی‌زنیم.',
-  },
-  {
-    key: 'priceInText',
-    label: 'قیمت و مقصد در متن صفحه آمده است',
-    hint: 'الگوی روشن «قیمت تماس بگیرید» هم قبول است. قیمتی که فقط داخل عکس است، خوانده نمی‌شود.',
-  },
-  {
-    key: 'politeCrawling',
-    label: 'خزش با فاصلهٔ مؤدبانه را تحمل می‌کند',
-    hint: 'محدودکردن هجوم درخواست‌ها اشکالی ندارد؛ بلاک‌کردن درخواست‌های آهسته و فاصله‌دار نه.',
-  },
+  { key: 'publicHtml' },
+  { key: 'stableUrls' },
+  { key: 'discoverableListing' },
+  { key: 'priceInText' },
+  { key: 'politeCrawling' },
 ];
 
 /** Where the operator's acceptance decision on an address stands (E4-10). */
@@ -123,18 +101,15 @@ export type StatusFilter = AgencyStatus | 'all';
  */
 export const reviewStatusMeta: Record<
   AgencyStatus,
-  { label: string; tone: string }
+  { tone: string }
 > = {
   pending: {
-    label: 'در انتظار بررسی',
     tone: 'bg-amber-50 text-amber-700 ring-amber-100',
   },
   active: {
-    label: 'فعال',
     tone: 'bg-emerald-50 text-emerald-600 ring-emerald-100',
   },
   suspended: {
-    label: 'معلق',
     tone: 'bg-red-50 text-red-600 ring-red-100',
   },
 };
@@ -147,18 +122,15 @@ export const reviewStatusMeta: Record<
  */
 export const websiteReviewMeta: Record<
   WebsiteReviewStatus,
-  { label: string; tone: string }
+  { tone: string }
 > = {
   pending: {
-    label: 'وب‌سایت بررسی‌نشده',
     tone: 'bg-amber-50 text-amber-700 ring-amber-100',
   },
   approved: {
-    label: 'وب‌سایت تأیید شده',
     tone: 'bg-emerald-50 text-emerald-600 ring-emerald-100',
   },
   rejected: {
-    label: 'وب‌سایت رد شده',
     tone: 'bg-red-50 text-red-600 ring-red-100',
   },
 };
@@ -174,23 +146,11 @@ export type QueueFilter = StatusFilter | 'website-pending';
 
 export const QUEUE_FILTERS: {
   id: QueueFilter;
-  label: string;
   group: 'agency' | 'website';
 }[] = [
-  { id: 'pending', label: 'در انتظار بررسی', group: 'agency' },
-  { id: 'active', label: 'فعال', group: 'agency' },
-  { id: 'suspended', label: 'معلق', group: 'agency' },
-  { id: 'all', label: 'همه', group: 'agency' },
-  { id: 'website-pending', label: 'وب‌سایت‌های بررسی‌نشده', group: 'website' },
+  { id: 'pending', group: 'agency' },
+  { id: 'active', group: 'agency' },
+  { id: 'suspended', group: 'agency' },
+  { id: 'all', group: 'agency' },
+  { id: 'website-pending', group: 'website' },
 ];
-
-/** "۳ روز پیش" — how long an agency has been waiting is the queue's real signal. */
-export function waitedFor(createdAt: string): string {
-  const days = Math.floor(
-    (Date.now() - new Date(createdAt).getTime()) / 86_400_000,
-  );
-
-  if (days <= 0) return 'امروز';
-  if (days === 1) return 'دیروز';
-  return `${days.toLocaleString('fa-IR')} روز پیش`;
-}
