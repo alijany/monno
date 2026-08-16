@@ -581,37 +581,168 @@
       },
       "instagramLabel": "Connected Instagram account:"
     },
+    "tours": {
+      "title": "Tours",
+      "intro": "Review and update structured tour data from every channel.",
+      "refresh": "Refresh",
+      "create": "New tour",
+      "destinationPlaceholder": "All destinations",
+      "empty": "No tours have been added yet.",
+      "unknown": "Unknown",
+      "notRecorded": "Not recorded",
+      "sourceLink": "Open tour source",
+      "or": " or ",
+      "filters": {
+        "all": "All",
+        "available": "Available",
+        "filled": "Filled",
+        "unknown": "Unknown",
+        "needsReview": "Destination needs review"
+      },
+      "capacity": {
+        "available": "Available",
+        "filled": "Filled",
+        "unknown": "Unknown"
+      },
+      "channels": {
+        "website": "Website",
+        "telegram": "Telegram",
+        "instagram": "Instagram",
+        "bot": "Bot",
+        "manual": "Manual"
+      },
+      "actions": {
+        "full": "Mark filled",
+        "renew": "Mark available",
+        "editVariants": "Edit hotel options"
+      },
+      "fields": {
+        "destination": "Destination: {value}",
+        "departure": "Departure: {value}",
+        "nights": "{count} nights"
+      },
+      "priceRange": "From {from} to {to}",
+      "variants": "{count, plural, one {# hotel option} other {# hotel options}}",
+      "resolution": { "ambiguous": "Ambiguous", "unmatched": "Unmatched" },
+      "resolutionHelp": {
+        "ambiguous": "This name matches more than one real place and needs review.",
+        "unmatched": "This text does not match a known place."
+      },
+      "resolutionCandidates": "Possible destinations: {candidates}"
+    },
     "agencies": {
       "title": "Review and activate agencies",
       "intro": "An agency’s tours stay out of the public directory until the agency is activated.",
       "refresh": "Refresh",
-      "filters": { "pending": "Awaiting review", "active": "Active", "suspended": "Suspended", "all": "All", "website-pending": "Unreviewed websites" },
-      "statuses": { "pending": "Awaiting review", "active": "Active", "suspended": "Suspended" },
-      "websiteStatuses": { "pending": "Website not reviewed", "approved": "Website approved", "rejected": "Website rejected" },
-      "empty": { "pending": "No agencies are awaiting review.", "websitePending": "No websites remain to be reviewed.", "other": "No agencies have this status." },
+      "filters": {
+        "pending": "Awaiting review",
+        "active": "Active",
+        "suspended": "Suspended",
+        "all": "All",
+        "website-pending": "Unreviewed websites"
+      },
+      "statuses": {
+        "pending": "Awaiting review",
+        "active": "Active",
+        "suspended": "Suspended"
+      },
+      "websiteStatuses": {
+        "pending": "Website not reviewed",
+        "approved": "Website approved",
+        "rejected": "Website rejected"
+      },
+      "empty": {
+        "pending": "No agencies are awaiting review.",
+        "websitePending": "No websites remain to be reviewed.",
+        "other": "No agencies have this status."
+      },
       "list": {
-        "noOwner": "No user account", "registered": "Registered {time}", "noWebsite": "No website", "websiteWithConsent": "Website access allowed", "websiteWithoutConsent": "Website access not allowed", "instagramDisconnected": "Instagram not connected", "licenseRecorded": "License recorded", "noLicense": "No license", "review": "Review", "view": "View"
+        "noOwner": "No user account",
+        "registered": "Registered {time}",
+        "noWebsite": "No website",
+        "websiteWithConsent": "Website access allowed",
+        "websiteWithoutConsent": "Website access not allowed",
+        "instagramDisconnected": "Instagram not connected",
+        "licenseRecorded": "License recorded",
+        "noLicense": "No license",
+        "review": "Review",
+        "view": "View"
       },
       "modal": {
         "activationHint": "Activation allows this agency’s tours to appear in Veravoy’s public directory.",
-        "sections": { "details": "Details", "website": "Website", "instagram": "Instagram", "previousDecision": "Previous decision", "agencyStatus": "Agency status" },
-        "phone": "Contact number", "license": "License number", "internalNote": "Internal note: {note}", "notRecorded": "Not recorded", "saving": "Saving…", "close": "Close", "suspend": "Suspend agency", "activate": "Approve and activate agency",
+        "sections": {
+          "details": "Details",
+          "website": "Website",
+          "instagram": "Instagram",
+          "previousDecision": "Previous decision",
+          "agencyStatus": "Agency status"
+        },
+        "phone": "Contact number",
+        "license": "License number",
+        "internalNote": "Internal note: {note}",
+        "notRecorded": "Not recorded",
+        "saving": "Saving…",
+        "close": "Close",
+        "suspend": "Suspend agency",
+        "activate": "Approve and activate agency",
         "agencyStatusHint": "This decision concerns the business itself and controls its visibility in the public directory, independently of the website decision.",
         "reasonPlaceholder": "For example: License checked and phone call completed.",
-        "previousDecision": "{status} on {date}", "previousDecisionBy": "{status} on {date} by {name}",
-        "validation": { "decisionReason": "Enter the reason for this decision so it can be understood later.", "websiteReason": "Enter the reason for rejecting the website. This is the explanation the agency can receive later." },
-        "errors": { "decision": "We couldn’t save the decision", "websiteDecision": "We couldn’t save the website review" },
-        "toast": { "activated": "Agency activated", "suspended": "Agency suspended", "websiteApproved": "Website approved", "websiteRejected": "Website rejected" },
-        "website": {
-          "consentRecorded": "Crawl consent recorded", "noConsent": "No crawl consent", "linked": "Connected to crawl target", "noConsentHint": "Nothing is read from this site without consent. This does not block agency activation.", "lastDecisionBy": "Last decision: {date} by {name}", "lastDecisionUnknown": "Last decision: {date} (before decision makers were recorded)", "checkIntro": "Open the site and verify each item below. A failed check concerns this website channel; it is not a reason to reject the agency.", "consentCheckHint": "Recorded consent is read from the channel itself, so it is not asked for again here.", "notePlaceholder": "Review note—required for rejection. For example: Prices only appear in images.", "reject": "Reject website", "approve": "Approve website", "empty": "No website was provided. That is normal: Instagram features work without a website, and tours can be added manually. A missing website does not block activation."
+        "previousDecision": "{status} on {date}",
+        "previousDecisionBy": "{status} on {date} by {name}",
+        "validation": {
+          "decisionReason": "Enter the reason for this decision so it can be understood later.",
+          "websiteReason": "Enter the reason for rejecting the website. This is the explanation the agency can receive later."
         },
-        "instagram": { "connected": "Connection active", "reconnect": "Reconnect required", "empty": "No Instagram account is connected." },
+        "errors": {
+          "decision": "We couldn’t save the decision",
+          "websiteDecision": "We couldn’t save the website review"
+        },
+        "toast": {
+          "activated": "Agency activated",
+          "suspended": "Agency suspended",
+          "websiteApproved": "Website approved",
+          "websiteRejected": "Website rejected"
+        },
+        "website": {
+          "consentRecorded": "Crawl consent recorded",
+          "noConsent": "No crawl consent",
+          "linked": "Connected to crawl target",
+          "noConsentHint": "Nothing is read from this site without consent. This does not block agency activation.",
+          "lastDecisionBy": "Last decision: {date} by {name}",
+          "lastDecisionUnknown": "Last decision: {date} (before decision makers were recorded)",
+          "checkIntro": "Open the site and verify each item below. A failed check concerns this website channel; it is not a reason to reject the agency.",
+          "consentCheckHint": "Recorded consent is read from the channel itself, so it is not asked for again here.",
+          "notePlaceholder": "Review note—required for rejection. For example: Prices only appear in images.",
+          "reject": "Reject website",
+          "approve": "Approve website",
+          "empty": "No website was provided. That is normal: Instagram features work without a website, and tours can be added manually. A missing website does not block activation."
+        },
+        "instagram": {
+          "connected": "Connection active",
+          "reconnect": "Reconnect required",
+          "empty": "No Instagram account is connected."
+        },
         "tier0": {
-          "publicHtml": { "label": "Tour pages are public HTML and require no sign-in", "hint": "A login wall or blocking our access fails this check. A JavaScript-rendered site does not fail; it simply stays queued for now." },
-          "stableUrls": { "label": "Each tour has a stable URL", "hint": "If a tour’s URL changes between crawls, we cannot reliably track changes to that tour." },
-          "discoverableListing": { "label": "The site has a discoverable listing", "hint": "A category, archive, or sitemap—anything that lists the tours. We do not guess URLs." },
-          "priceInText": { "label": "Price and destination appear in the page text", "hint": "A clear “call for price” is acceptable. A price shown only in an image cannot be read." },
-          "politeCrawling": { "label": "The site allows polite, rate-limited crawling", "hint": "Rate-limiting bursts is fine; blocking slow, spaced requests is not." }
+          "publicHtml": {
+            "label": "Tour pages are public HTML and require no sign-in",
+            "hint": "A login wall or blocking our access fails this check. A JavaScript-rendered site does not fail; it simply stays queued for now."
+          },
+          "stableUrls": {
+            "label": "Each tour has a stable URL",
+            "hint": "If a tour’s URL changes between crawls, we cannot reliably track changes to that tour."
+          },
+          "discoverableListing": {
+            "label": "The site has a discoverable listing",
+            "hint": "A category, archive, or sitemap—anything that lists the tours. We do not guess URLs."
+          },
+          "priceInText": {
+            "label": "Price and destination appear in the page text",
+            "hint": "A clear “call for price” is acceptable. A price shown only in an image cannot be read."
+          },
+          "politeCrawling": {
+            "label": "The site allows polite, rate-limited crawling",
+            "hint": "Rate-limiting bursts is fine; blocking slow, spaced requests is not."
+          }
         }
       }
     },

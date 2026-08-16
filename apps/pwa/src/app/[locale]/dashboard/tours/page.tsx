@@ -1,93 +1,108 @@
-'use client';
+"use client";
 
-import { RoleProtectedRoute } from '@/components/auth/auth.component.role-protected-route';
-import { RouteItems } from '@/components/dashboard/dashboard.constants.route-groups';
-import { DashboardLayout } from '@/components/dashboard/dashboard.layout';
-import { CitySelect } from '@/components/locations/locations.component.city-select';
-import { LocationCity } from '@/libs/locations/locations.types';
-import { cn } from '@/libs/style/style.util.helpers';
-import { Button } from '@/ui/atoms';
-import { DataView } from '@/ui/molecules';
-import { IconPlus, IconRefresh } from '@tabler/icons-react';
-import { useState } from 'react';
-import { useTours } from './tours.api';
-import { CreateTourModal } from './tours.component.create-modal';
-import { TourList } from './tours.component.list';
+import { RoleProtectedRoute } from "@/components/auth/auth.component.role-protected-route";
+import { RouteItems } from "@/components/dashboard/dashboard.constants.route-groups";
+import { DashboardLayout } from "@/components/dashboard/dashboard.layout";
+import { CitySelect } from "@/components/locations/locations.component.city-select";
+import { LocationCity } from "@/libs/locations/locations.types";
+import { cn } from "@/libs/style/style.util.helpers";
+import { Button } from "@/ui/atoms";
+import { DataView } from "@/ui/molecules";
+import { IconPlus, IconRefresh } from "@tabler/icons-react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { useTours } from "./tours.api";
+import { CreateTourModal } from "./tours.component.create-modal";
+import { TourList } from "./tours.component.list";
+import { TourCapacityStatus } from "./tours.types";
+
+const CAPACITY_FILTERS: Array<TourCapacityStatus | "all"> = [
+  "all",
+  "available",
+  "filled",
+  "unknown",
+];
 
 export default function ToursPage() {
-  const [capacityStatus, setCapacityStatus] = useState('');
+  const t = useTranslations("dashboard.tours");
+  const [capacityStatus, setCapacityStatus] = useState<
+    TourCapacityStatus | "all"
+  >("all");
   const [city, setCity] = useState<LocationCity | null>(null);
   const [needsReview, setNeedsReview] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const { data, error, isLoading, refresh } = useTours({
-    capacityStatus: capacityStatus || undefined,
+    capacityStatus: capacityStatus === "all" ? undefined : capacityStatus,
     destinationCityId: city?.id,
     needsDestinationReview: needsReview || undefined,
   });
-  const [createOpen, setCreateOpen] = useState(false);
 
   return (
     <RoleProtectedRoute allowedRoles={RouteItems.tours.roles}>
       <DashboardLayout>
-        <div className="space-y-3 grow flex flex-col overflow-hidden">
-          <div className="p-4 rounded-2xl bg-white flex items-center gap-4 justify-between">
+        <div className="flex grow flex-col space-y-3 overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-4">
             <div>
-              <div className="font-bold">تورها</div>
-              <div className="text-[12px] text-slate-400">
-                داده‌ی ساختاریافته‌ی موتور تور — همه‌ی کانال‌ها
-              </div>
+              <div className="font-bold">{t("title")}</div>
+              <div className="text-[12px] text-slate-400">{t("intro")}</div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="w-52">
-                <CitySelect
-                  value={city}
-                  onChange={setCity}
-                  size="sm"
-                  placeholder="همه‌ی مقصدها"
-                />
-              </div>
-              {/* The review queue: destinations that resolved to nothing. */}
-              <button
-                type="button"
-                onClick={() => setNeedsReview((v) => !v)}
-                title="تورهایی که مقصدشان به مکان مشخصی نخورده است"
-                className={cn(
-                  'rounded-xl border px-3 py-2 text-sm transition-colors',
-                  needsReview
-                    ? 'border-amber-300 bg-amber-50 text-amber-700'
-                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300',
-                )}
-              >
-                نیازمند بررسی مقصد
-              </button>
-              <select
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600"
-                value={capacityStatus}
-                onChange={(e) => setCapacityStatus(e.target.value)}
-              >
-                <option value="">همه‌ی ظرفیت‌ها</option>
-                <option value="available">موجود</option>
-                <option value="filled">تکمیل</option>
-                <option value="unknown">نامشخص</option>
-              </select>
               <Button variant="outline" size="sm" onClick={refresh}>
-                <IconRefresh className="size-4 ml-1" />
-                بروزرسانی
+                <IconRefresh className="me-1 size-4" />
+                {t("refresh")}
               </Button>
               <Button size="sm" onClick={() => setCreateOpen(true)}>
-                <IconPlus className="size-4 ml-1" />
-                تور جدید
+                <IconPlus className="me-1 size-4" />
+                {t("create")}
               </Button>
             </div>
           </div>
-
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-2">
+            {CAPACITY_FILTERS.map((filter) => (
+              <button
+                key={filter}
+                type="button"
+                onClick={() => setCapacityStatus(filter)}
+                className={cn(
+                  "rounded-xl px-3 py-1.5 text-[13px] font-medium transition-colors",
+                  capacityStatus === filter
+                    ? "bg-primary text-primary-ink"
+                    : "text-slate-500 hover:bg-slate-50"
+                )}
+              >
+                {t(`filters.${filter}`)}
+              </button>
+            ))}
+            <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-slate-200" />
+            <div className="w-52">
+              <CitySelect
+                value={city}
+                onChange={setCity}
+                size="sm"
+                placeholder={t("destinationPlaceholder")}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setNeedsReview((value) => !value)}
+              className={cn(
+                "rounded-xl px-3 py-1.5 text-[13px] font-medium transition-colors",
+                needsReview
+                  ? "bg-amber-50 text-amber-700"
+                  : "text-slate-500 hover:bg-slate-50"
+              )}
+            >
+              {t("filters.needsReview")}
+            </button>
+          </div>
           <div className="grow overflow-auto">
-            <div className="p-4 rounded-2xl bg-white">
+            <div className="rounded-2xl bg-white p-4">
               <DataView
                 data={data}
                 error={error}
                 isLoading={isLoading}
-                isEmpty={(d) => !d?.items.length}
-                emptyMessage="هنوز توری ثبت نشده است."
+                isEmpty={(loaded) => !loaded?.items.length}
+                emptyMessage={t("empty")}
                 onRetry={refresh}
               >
                 {data?.items && (
@@ -97,7 +112,6 @@ export default function ToursPage() {
             </div>
           </div>
         </div>
-
         <CreateTourModal
           isOpen={createOpen}
           onClose={() => setCreateOpen(false)}
