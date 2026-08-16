@@ -21,23 +21,13 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| 1 | `planner-compose-flow.md` | ready | — | 5 (`compose-modal.tsx`) |
-| 2 | `planner-failed-post-recovery.md` | ready | — | 3 (`post-modal.tsx`) |
-| 3 | `planner-calendar-readability.md` | ready | — | 2 (`post-modal.tsx`), 4 (`page.tsx`, `calendar.tsx`) |
-| 4 | `planner-post-list-view.md` | blocked | 3 must land first | 3 (`page.tsx`, `calendar.tsx`) |
-| 5 | `planner-image-pick-validation.md` | blocked | verified Meta constraints and server-reader decision (§5) | 1 (`compose-modal.tsx`) |
-| 6 | `dashboard-mobile-bottom-nav.md` | blocked | founder approval of both five-item sets (§5) | — |
+| — | _(empty)_ | — | — | — |
 
-**Why this order.** 1 fixes the planner's default evening dead end and is frontend-only. 2
-turns failed publishing from a misleading dead end into explicit recovery. 3 stabilizes and
-clarifies the month board, producing the loading behavior and calendar hooks that 4 reuses.
-4 becomes ready when 3 lands. 5 is prevention work but cannot honestly encode provider
-limits until the current Meta contract is verified. 6 is independent and waits on a
-product-priority answer.
-
-All six briefs derive from the approved UX audit of `/dashboard/planner`, 2026-08-15; the
-image finding was split into prevention and recovery because they have different blockers
-and implementation surfaces.
+The queue is empty. Every brief from the approved `/dashboard/planner` UX audit
+(2026-08-15) landed on 2026-08-16: the compose flow, calendar readability, the list view,
+failed-post recovery, pick-time image validation, and the role-specific mobile bottom bar.
+Next work comes from `docs/e2-state.md` and `docs/product/mvp.md`, through `/write-brief`
+once approved.
 
 ## The loop
 

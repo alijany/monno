@@ -4,8 +4,9 @@ import { cn } from "@/libs/style/style.util.helpers";
 import { Link, usePathname } from "@/i18n/i18n.navigation";
 import { useTranslations } from "next-intl";
 import React from "react";
+import { Role } from "../auth/auth.constants.roles";
 import { useAuth } from "../auth/auth.context.provider";
-import { RouteItem, RouteItems } from "./dashboard.constants.route-groups";
+import { BOTTOM_NAV_LIMIT, bottomNavRoutes, RouteItems } from "./dashboard.constants.route-groups";
 
 /**
  * Mobile Bottom Navigation Bar Component
@@ -18,32 +19,27 @@ export const BottomNavBar: React.FC = () => {
   const t = useTranslations('dashboard.routes');
   const { hasAnyRole, selectedRole } = useAuth();
 
-  // Priority navigation items for mobile - based on UX analysis
-  // 1. Projects (Dashboard) - Primary workspace
-  // 2. Wallet - Financial management
-  // 3. Notifications - Timely updates
-  // 4. Profile - Account access
-  // Build bottom nav items with a conditional replacement: if the user is the
-  // organization owner, show the `organization` route instead of `profile`.
-  const bottomNavItems: RouteItem[] = [
-    RouteItems.dashboard,
-    RouteItems.inquiries,
-    RouteItems.users,
-    RouteItems.profile,
-    RouteItems.notifications,
-  ];
+  // Which five destinations this reader actually works in. One shared list used
+  // to be filtered down per role, which left an agency with the three items that
+  // survived — Dashboard, Profile, Notifications — while «تورهای من» and the
+  // planner stayed behind the drawer.
+  const isAdmin = selectedRole
+    ? selectedRole.role === Role.ADMIN
+    : hasAnyRole([Role.ADMIN]);
 
-  // Filter items based on user roles
-  const visibleItems = bottomNavItems.filter(item => {
-    // If roles not defined or explicitly false, item is visible to everyone
-    if (!item.roles) return true;
-
-    // If a specific role is selected, check if the item includes that role
-    if (selectedRole) return item.roles.some(role => role === selectedRole.role);
-
-    // Otherwise, check whether the user has any of the allowed roles
-    return hasAnyRole(item.roles);
-  });
+  const visibleItems = (isAdmin ? bottomNavRoutes.admin : bottomNavRoutes.agency)
+    // The same role predicate `MenuItems` applies to the drawer: a route the
+    // reader cannot open must never be offered here either, whatever the list
+    // above says.
+    .filter(item =>
+      !item.roles ||
+      (selectedRole
+        ? item.roles.some(role => role === selectedRole.role)
+        : hasAnyRole(item.roles))
+    )
+    // The bar's shape is part of the contract; a longer list would silently
+    // shrink every target rather than fail.
+    .slice(0, BOTTOM_NAV_LIMIT);
 
   return (
     <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-lg z-40">

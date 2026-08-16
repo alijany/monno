@@ -3,28 +3,33 @@
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button, Input, Modal } from '@/ui/atoms';
 import { Calendar } from '@/ui/molecules';
+import { ConfirmModal } from '@/ui/molecules/confirm-modal';
 import {
   IconAlertTriangle,
   IconBrandInstagram,
   IconCalendarEvent,
   IconCircleCheckFilled,
+  IconClockEdit,
   IconExternalLink,
   IconMessage2Share,
-  IconRefresh,
+  IconPhotoUp,
+  IconSend,
   IconTrash,
   IconX,
 } from '@tabler/icons-react';
 import { calendarFns } from '@/i18n/i18n.util.calendar';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import {
   useDeleteScheduledPost,
+  useReplacePostAsset,
   useRetryScheduledPost,
   useUpdateScheduledPost,
 } from './planner.api';
 import { AutoReplyFields } from './planner.component.auto-reply-fields';
 import { usePlannerText } from './planner.format';
+import { imageProblem, PLANNER_IMAGE_MIME } from './planner.image';
 import {
   AutoReplyDraft,
   autoReplyDraftOf,
@@ -53,17 +58,20 @@ import {
 export function PostModal({
   post,
   boardKey,
+  accountUsername,
   onClose,
   onChanged,
 }: {
   post: ScheduledPost | null;
   boardKey: string;
+  /** Named in the publish confirmation: this post goes out somewhere real. */
+  accountUsername?: string;
   onClose: () => void;
   onChanged: () => void;
 }) {
   const t = useTranslations('dashboard.planner');
   const tCommon = useTranslations('common');
-  const { statusLabel, autoReplyIssue } = usePlannerText();
+  const { statusLabel, autoReplyIssue, imageIssue } = usePlannerText();
   const locale = useLocale();
   const { startOfDay } = calendarFns(locale);
   const [isEditing, setIsEditing] = useState(false);
@@ -72,12 +80,22 @@ export function PostModal({
   const [time, setTime] = useState('20:00');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [showDetail, setShowDetail] = useState(false);
+  const [confirmingPublish, setConfirmingPublish] = useState(false);
+  /**
+   * The URL the API answered with after a replacement. The open modal renders
+   * the post object it was given, which the board refresh cannot reach in
+   * place — so without this the agency would be told the image was replaced
+   * while still looking at the one Instagram refused.
+   */
+  const [replacedAssetUrl, setReplacedAssetUrl] = useState<string | null>(null);
   const [autoReply, setAutoReply] = useState<AutoReplyDraft>(() =>
     post ? autoReplyDraftOf(post) : emptyAutoReplyDraft,
   );
+  const editorRef = useRef<HTMLDivElement>(null);
 
   const update = useUpdateScheduledPost(boardKey);
   const retry = useRetryScheduledPost(boardKey);
+  const replaceAsset = useReplacePostAsset(boardKey);
   const remove = useDeleteScheduledPost(boardKey);
 
   // Re-seed the form whenever a different post is opened, so the previous
@@ -87,6 +105,8 @@ export function PostModal({
 
     setIsEditing(false);
     setConfirmingDelete(false);
+    setConfirmingPublish(false);
+    setReplacedAssetUrl(null);
     setShowDetail(false);
     setCaption(post.caption ?? '');
     setDay(tehran(post.scheduledAt));
@@ -107,6 +127,25 @@ export function PostModal({
    * to answer.
    */
   const canEditAutoReply = post.status !== 'canceled';
+
+  /**
+   * Only Meta refusing the media itself leaves a post where everything but the
+   * file is still right. The API enforces the same pair, so an out-of-date panel
+   * cannot talk it into a swap.
+   */
+  const canReplaceAsset =
+    post.status === 'failed' && post.failureReason === 'media_unreachable';
+
+  /**
+   * Where the hint says to fix something outside this modal first, sending
+   * again is the wrong-looking default: reconnecting or waiting out the daily
+   * cap is what actually changes the outcome, so rescheduling leads instead.
+   */
+  const publishNowIsPrimary = !(
+    post.failureReason === 'no_connection' ||
+    post.failureReason === 'token_invalid' ||
+    post.failureReason === 'quota_exceeded'
+  );
   const issue = autoReplyIssue(autoReply);
   const autoReplyDirty =
     autoReply.autoReplyEnabled !== post.autoReplyEnabled ||
@@ -157,7 +196,14 @@ export function PostModal({
     }
   };
 
-  const handleRetry = async () => {
+  /**
+   * "Publish now" is the whole truth about this button: it moves the slot to
+   * this moment and the next dispatcher tick sends it. Confirmed first because
+   * the result is a real post on a real account that this API cannot withdraw.
+   */
+  const handlePublishNow = async () => {
+    setConfirmingPublish(false);
+
     try {
       await retry.submit(post.id);
       toast.success(t('post.toasts.retried'));
@@ -168,6 +214,45 @@ export function PostModal({
         (error as { message?: string })?.message ?? t('post.toasts.retryFailed'),
       );
     }
+  };
+
+  /**
+   * A new file for a post Instagram would not fetch. It replaces the image and
+   * nothing else — the post stays failed, so the agency still decides when it
+   * goes out.
+   */
+  const handleReplaceAsset = async (file: File) => {
+    // The same contract compose enforces. A post that failed on its media is
+    // exactly where a second unpublishable file would cost another wait.
+    const issue = await imageProblem(file);
+
+    if (issue) {
+      toast.error(imageIssue(issue));
+      return;
+    }
+
+    try {
+      const result = await replaceAsset.submit({ id: post.id, file });
+      setReplacedAssetUrl(result?.post.assetUrl ?? null);
+      toast.success(t('post.toasts.imageReplaced'));
+      onChanged();
+    } catch (error) {
+      toast.error(
+        (error as { message?: string })?.message ??
+          t('post.toasts.imageReplaceFailed'),
+      );
+    }
+  };
+
+  const startRescheduling = () => {
+    setIsEditing(true);
+    // The editor renders on this same click, so wait for it before scrolling.
+    requestAnimationFrame(() =>
+      editorRef.current?.scrollIntoView({
+        block: 'center',
+        behavior: 'smooth',
+      }),
+    );
   };
 
   const handleDelete = async () => {
@@ -185,245 +270,303 @@ export function PostModal({
   };
 
   return (
-    <Modal isOpen={!!post} onClose={onClose} className="lg:max-w-2xl">
-      <div className="flex max-h-[calc(100vh-2rem)] flex-col lg:max-h-[calc(100vh-8rem)]">
-        <header className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
-          <div className="flex items-center gap-2">
-            <h2 className="font-bold text-slate-900">{t('post.title')}</h2>
-            <span
-              className={cn(
-                'rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1',
-                meta.tone,
-              )}
+    <>
+      <Modal isOpen={!!post} onClose={onClose} className="lg:max-w-2xl">
+        <div className="flex max-h-[calc(100vh-2rem)] flex-col lg:max-h-[calc(100vh-8rem)]">
+          <header className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
+            <div className="flex items-center gap-2">
+              {/* Neutral on purpose: this panel opens for a post that was
+                  published days ago just as often as for a planned one, and the
+                  badge beside it is what says which. */}
+              <h2 className="font-bold text-slate-900">{t('post.title')}</h2>
+              <span
+                className={cn(
+                  'rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1',
+                  meta.tone,
+                )}
+              >
+                {statusLabel(post.status)}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={tCommon('close')}
+              className="rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
             >
-              {statusLabel(post.status)}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={tCommon('close')}
-            className="rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
-          >
-            <IconX className="size-5" />
-          </button>
-        </header>
+              <IconX className="size-5" />
+            </button>
+          </header>
 
-        <div className="grow space-y-4 overflow-auto p-5">
-          <div className="flex gap-4">
-            {/* Served from our storage — the same URL Instagram fetches. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={post.assetUrl}
-              alt=""
-              className="size-24 shrink-0 rounded-2xl border border-slate-200 object-cover lg:size-32"
-            />
-
-            <div className="min-w-0 grow">
-              <p className="flex items-center gap-1.5 text-sm text-slate-600">
-                <IconCalendarEvent className="size-4 text-slate-400" />
-                {post.status === 'published' && post.publishedAt
-                  ? t('post.publishedAt', {
-                      when: formatTehranDateTime(post.publishedAt, locale),
-                    })
-                  : formatTehranDateTime(post.scheduledAt, locale)}
-              </p>
-
-              {post.status === 'published' && (
-                <PublishedNotice permalink={post.permalink} />
-              )}
-
-              {!isEditing && (
-                <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">
-                  {post.caption?.trim() || (
-                    <span className="text-slate-400">{t('noCaption')}</span>
-                  )}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {post.status === 'failed' && post.failureReason && (
-            <FailureCard
-              reason={post.failureReason}
-              detail={post.failureDetail}
-              attempts={post.attemptCount}
-              showDetail={showDetail}
-              onToggleDetail={() => setShowDetail((open) => !open)}
-            />
-          )}
-
-          {isEditing && (
-            <div className="space-y-4 rounded-2xl border border-slate-200 p-4">
-              <div>
-                <label
-                  htmlFor="post-caption"
-                  className="mb-2 block text-sm font-medium text-slate-700"
-                >
-                  {t('captionLabel')}
-                </label>
-                <textarea
-                  id="post-caption"
-                  value={caption}
-                  onChange={(event) => setCaption(event.target.value)}
-                  rows={5}
-                  className="w-full resize-none rounded-2xl border border-slate-200 bg-white p-3 text-sm leading-7 outline-none transition focus:border-slate-400"
-                />
-              </div>
-
-              <div className="grid gap-4 lg:grid-cols-[1fr_auto]">
-                <Calendar
-                  selectedDates={[day]}
-                  minSelectableDate={startOfDay(tehranNow())}
-                  onSelectDates={(dates) => setDay(dates.at(-1) ?? day)}
-                />
-                <div className="lg:w-44">
-                  <Input
-                    type="time"
-                    label={t('timeLabel')}
-                    value={time}
-                    dir="ltr"
-                    onChange={(event) => setTime(event.target.value)}
-                  />
-                  <p className="mt-2 text-xs leading-5 text-slate-500">
-                    {formatTehranDate(day, locale)}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/*
-            The image is intentionally not replaceable: swapping it would mean a
-            new stored object and a new URL for a post that may already be
-            mid-publish. Composing a new post is the honest path.
-          */}
-          {isEditing && (
-            <p className="text-xs leading-6 text-slate-500">
-              {t('post.imageNote')}
-            </p>
-          )}
-
-          {canEditAutoReply && (
-            <div className="space-y-3">
-              <AutoReplyFields
-                value={autoReply}
-                onChange={setAutoReply}
-                isLive={post.status === 'published'}
-                sentCount={post.autoReplySentCount}
+          <div className="grow space-y-4 overflow-auto p-5">
+            <div className="flex gap-4">
+              {/* Served from our storage — the same URL Instagram fetches. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={replacedAssetUrl ?? post.assetUrl}
+                alt=""
+                className="size-24 shrink-0 rounded-2xl border border-slate-200 object-cover lg:size-32"
               />
 
-              {/*
-                Its own save, appearing only once something changed. The
-                auto-reply has a different lifetime from the caption — it stays
-                editable after publish, when the save-changes button is gone —
-                so tying it to that button would strand it exactly when it
-                matters most.
-              */}
-              {autoReplyDirty && (
-                <div className="flex justify-end">
-                  <Button
-                    size="sm"
-                    onClick={handleSaveAutoReply}
-                    disabled={update.isLoading || !!issue}
-                    className="gap-1.5"
-                  >
-                    <IconMessage2Share className="size-4" />
-                    {update.isLoading
-                      ? t('post.saving')
-                      : t('post.saveAutoReply')}
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+              <div className="min-w-0 grow">
+                <p className="flex items-center gap-1.5 text-sm text-slate-600">
+                  <IconCalendarEvent className="size-4 text-slate-400" />
+                  {post.status === 'published' && post.publishedAt
+                    ? t('post.publishedAt', {
+                        when: formatTehranDateTime(post.publishedAt, locale),
+                      })
+                    : formatTehranDateTime(post.scheduledAt, locale)}
+                </p>
 
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-5 py-4">
-          <div>
-            {editable && !confirmingDelete && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setConfirmingDelete(true)}
-                className="gap-1.5 text-slate-500 hover:text-red-600"
-              >
-                <IconTrash className="size-4" />
-                {t('post.delete')}
-              </Button>
+                {post.status === 'published' && (
+                  <PublishedNotice permalink={post.permalink} />
+                )}
+
+                {!isEditing && (
+                  <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">
+                    {post.caption?.trim() || (
+                      <span className="text-slate-400">{t('noCaption')}</span>
+                    )}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {post.status === 'failed' && post.failureReason && (
+              <FailureCard
+                reason={post.failureReason}
+                detail={post.failureDetail}
+                attempts={post.attemptCount}
+                showDetail={showDetail}
+                onToggleDetail={() => setShowDetail((open) => !open)}
+                isReplacing={replaceAsset.isLoading}
+                onReplaceAsset={handleReplaceAsset}
+              />
             )}
 
-            {confirmingDelete && (
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-600">
-                  {t('post.confirmDelete')}
-                </span>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setConfirmingDelete(false)}
-                  className="border-slate-200 text-slate-600"
-                >
-                  {t('cancel')}
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={handleDelete}
-                  disabled={remove.isLoading}
-                  className="bg-red-600 hover:bg-red-700"
-                >
-                  {remove.isLoading ? t('post.deleting') : t('post.delete')}
-                </Button>
+            {isEditing && (
+              <div
+                ref={editorRef}
+                className="space-y-4 rounded-2xl border border-slate-200 p-4"
+              >
+                <div>
+                  <label
+                    htmlFor="post-caption"
+                    className="mb-2 block text-sm font-medium text-slate-700"
+                  >
+                    {t('captionLabel')}
+                  </label>
+                  <textarea
+                    id="post-caption"
+                    value={caption}
+                    onChange={(event) => setCaption(event.target.value)}
+                    rows={5}
+                    className="w-full resize-none rounded-2xl border border-slate-200 bg-white p-3 text-sm leading-7 outline-none transition focus:border-slate-400"
+                  />
+                </div>
+
+                <div className="grid gap-4 lg:grid-cols-[1fr_auto]">
+                  <Calendar
+                    selectedDates={[day]}
+                    minSelectableDate={startOfDay(tehranNow())}
+                    onSelectDates={(dates) => setDay(dates.at(-1) ?? day)}
+                  />
+                  <div className="lg:w-44">
+                    <Input
+                      type="time"
+                      label={t('timeLabel')}
+                      value={time}
+                      dir="ltr"
+                      onChange={(event) => setTime(event.target.value)}
+                    />
+                    <p className="mt-2 text-xs leading-5 text-slate-500">
+                      {formatTehranDate(day, locale)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/*
+              Editing does not include the image: a new stored object and a new
+              URL under a post that may already be mid-publish is a different,
+              riskier act. The one exception is a post Instagram refused to fetch,
+              which offers replacement from its own failure card instead.
+            */}
+            {isEditing && !canReplaceAsset && (
+              <p className="text-xs leading-6 text-slate-500">
+                {t('post.imageNote')}
+              </p>
+            )}
+
+            {canEditAutoReply && (
+              <div className="space-y-3">
+                <AutoReplyFields
+                  value={autoReply}
+                  onChange={setAutoReply}
+                  isLive={post.status === 'published'}
+                  sentCount={post.autoReplySentCount}
+                />
+
+                {/*
+                  Its own save, appearing only once something changed. The
+                  auto-reply has a different lifetime from the caption — it stays
+                  editable after publish, when the save-changes button is gone —
+                  so tying it to that button would strand it exactly when it
+                  matters most.
+                */}
+                {autoReplyDirty && (
+                  <div className="flex justify-end">
+                    <Button
+                      size="sm"
+                      onClick={handleSaveAutoReply}
+                      disabled={update.isLoading || !!issue}
+                      className="gap-1.5"
+                    >
+                      <IconMessage2Share className="size-4" />
+                      {update.isLoading
+                        ? t('post.saving')
+                        : t('post.saveAutoReply')}
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
           </div>
 
-          <div className="flex items-center gap-2">
-            {post.status === 'failed' && (
-              <Button
-                size="sm"
-                onClick={handleRetry}
-                disabled={retry.isLoading}
-                className="gap-1.5"
-              >
-                <IconRefresh className="size-4" />
-                {retry.isLoading ? t('post.retrying') : t('post.retry')}
-              </Button>
-            )}
+          {/*
+            Every action below belongs to a post the agency still owns. A
+            published or withdrawn one has none, and an empty white bar under
+            the panel reads as a row of buttons that failed to load.
+          */}
+          {editable && (
+            <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-5 py-4">
+              <div>
+                {!confirmingDelete && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setConfirmingDelete(true)}
+                    className="gap-1.5 text-slate-500 hover:text-red-600"
+                  >
+                    <IconTrash className="size-4" />
+                    {t('post.delete')}
+                  </Button>
+                )}
 
-            {editable &&
-              (isEditing ? (
-                <>
+                {confirmingDelete && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-slate-600">
+                      {t('post.confirmDelete')}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setConfirmingDelete(false)}
+                      className="border-slate-200 text-slate-600"
+                    >
+                      {t('cancel')}
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={handleDelete}
+                      disabled={remove.isLoading}
+                      className="bg-red-600 hover:bg-red-700"
+                    >
+                      {remove.isLoading ? t('post.deleting') : t('post.delete')}
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {/*
+                  Two honest routes out of a failure, never one. Sending again is
+                  secondary wherever the hint says to fix something first —
+                  reconnecting or waiting out the daily cap — because a lone filled
+                  button there would read as "just press this again".
+                */}
+                {post.status === 'failed' && !isEditing && (
+                  <Button
+                    size="sm"
+                    variant={publishNowIsPrimary ? 'outline' : 'primary'}
+                    onClick={startRescheduling}
+                    className={cn(
+                      'gap-1.5',
+                      publishNowIsPrimary && 'border-slate-200 text-slate-600',
+                    )}
+                  >
+                    <IconClockEdit className="size-4" />
+                    {t('post.chooseNewTime')}
+                  </Button>
+                )}
+
+                {post.status === 'failed' && (
+                  <Button
+                    size="sm"
+                    variant={publishNowIsPrimary ? 'primary' : 'outline'}
+                    onClick={() => setConfirmingPublish(true)}
+                    disabled={retry.isLoading}
+                    className={cn(
+                      'gap-1.5',
+                      !publishNowIsPrimary && 'border-slate-200 text-slate-600',
+                    )}
+                  >
+                    <IconSend className="size-4" />
+                    {retry.isLoading ? t('post.retrying') : t('post.publishNow')}
+                  </Button>
+                )}
+
+                {isEditing ? (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setIsEditing(false)}
+                      className="border-slate-200 text-slate-600"
+                    >
+                      {t('cancel')}
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={handleSave}
+                      disabled={update.isLoading}
+                    >
+                      {update.isLoading ? t('post.saving') : t('post.save')}
+                    </Button>
+                  </>
+                ) : (
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => setIsEditing(false)}
-                    className="border-slate-200 text-slate-600"
+                    onClick={() => setIsEditing(true)}
+                    className="border-slate-200 text-slate-600 hover:bg-slate-50"
                   >
-                    {t('cancel')}
+                    {t('post.edit')}
                   </Button>
-                  <Button
-                    size="sm"
-                    onClick={handleSave}
-                    disabled={update.isLoading}
-                  >
-                    {update.isLoading ? t('post.saving') : t('post.save')}
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setIsEditing(true)}
-                  className="border-slate-200 text-slate-600 hover:bg-slate-50"
-                >
-                  {t('post.edit')}
-                </Button>
-              ))}
-          </div>
-        </footer>
-      </div>
-    </Modal>
+                )}
+              </div>
+            </footer>
+          )}
+        </div>
+      </Modal>
+
+      {/*
+        Publishing is immediate and cannot be withdrawn from this panel, so the
+        account it lands on is named before the send, not after.
+      */}
+      <ConfirmModal
+        isOpen={confirmingPublish}
+        onClose={() => setConfirmingPublish(false)}
+        onConfirm={handlePublishNow}
+        title={t('post.confirmPublish.title')}
+        message={t('post.confirmPublish.message', {
+          account: accountUsername ? `@${accountUsername}` : '',
+        })}
+        confirmButtonText={t('post.confirmPublish.confirm')}
+        cancelButtonText={t('cancel')}
+      />
+    </>
   );
 }
 
@@ -463,14 +606,19 @@ function FailureCard({
   attempts,
   showDetail,
   onToggleDetail,
+  isReplacing,
+  onReplaceAsset,
 }: {
   reason: PublishFailureReason;
   detail?: string;
   attempts: number;
   showDetail: boolean;
   onToggleDetail: () => void;
+  isReplacing: boolean;
+  onReplaceAsset: (file: File) => void;
 }) {
   const t = useTranslations('dashboard.planner');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   return (
     <div className="rounded-2xl bg-red-50 p-4 text-red-800">
@@ -483,6 +631,38 @@ function FailureCard({
       <p className="mt-1 ps-6 text-xs leading-6">
         {t(`failures.${reason}.hint`)}
       </p>
+
+      {/*
+        The remedy for this one failure lives in the card that states it: the
+        hint says the file is the problem, so the button that fixes the file is
+        the next thing under the sentence — ahead of the publishing actions,
+        which would otherwise send the same rejected image again.
+      */}
+      {reason === 'media_unreachable' && (
+        <div className="mt-3 ps-6">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={PLANNER_IMAGE_MIME}
+            className="hidden"
+            onChange={(event) => {
+              const picked = event.target.files?.[0];
+              // Cleared so picking the same file twice still fires a change.
+              event.target.value = '';
+              if (picked) onReplaceAsset(picked);
+            }}
+          />
+          <Button
+            size="sm"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isReplacing}
+            className="gap-1.5"
+          >
+            <IconPhotoUp className="size-4" />
+            {isReplacing ? t('post.replacingImage') : t('post.replaceImage')}
+          </Button>
+        </div>
+      )}
 
       <div className="mt-3 flex flex-wrap items-center gap-3 ps-6 text-[11px] text-red-700/80">
         <span>{t('post.attempts', { count: attempts })}</span>

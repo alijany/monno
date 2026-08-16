@@ -41,14 +41,17 @@ export function AutoReplyFields({
 
   return (
     <div className="rounded-2xl border border-slate-200 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <span className="flex items-center gap-2 text-sm font-medium text-slate-700">
-            <IconMessage2Share className="size-5 text-slate-400" />
-            {t('title')}
-          </span>
-          <p className="mt-1 text-xs leading-6 text-slate-500">{t('body')}</p>
-        </div>
+      {/*
+        One row while off. The feature is optional, and its explanation only
+        matters to someone who has just turned it on — spending a paragraph on
+        it in every compose pushed the parts of the form that are not optional
+        further down the phone screen.
+      */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="flex items-center gap-2 text-sm font-medium text-slate-700">
+          <IconMessage2Share className="size-5 text-slate-400" />
+          {t('title')}
+        </span>
 
         <ToggleSwitch
           label={value.autoReplyEnabled ? t('on') : t('off')}
@@ -61,6 +64,8 @@ export function AutoReplyFields({
 
       {value.autoReplyEnabled && (
         <div className="mt-4 space-y-4">
+          <p className="text-xs leading-6 text-slate-500">{t('body')}</p>
+
           <div className="grid gap-4 lg:grid-cols-[14rem_1fr] lg:items-start">
             <Input
               label={t('keywordLabel')}

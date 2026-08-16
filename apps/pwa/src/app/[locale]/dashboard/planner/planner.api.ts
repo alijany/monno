@@ -39,7 +39,18 @@ export function plannerKey(from: Date, to: Date): string {
 }
 
 export function usePlannerBoard(from: Date, to: Date) {
-  return useSwrHelper(useSWR<PlannerBoard>(plannerKey(from, to), fetcher));
+  const swr = useSWR<PlannerBoard>(
+    plannerKey(from, to),
+    fetcher,
+    // Every month change is a new key, and without this the calendar the agency
+    // is looking at is replaced by a skeleton — grid, month arrows and "new
+    // post" all gone until the next month answers. Keeping the previous month
+    // on screen turns navigation into an update; `isValidating` is what says a
+    // fresher month is on its way, and `my-tours.api.ts` makes the same trade.
+    { keepPreviousData: true },
+  );
+
+  return { ...useSwrHelper(swr), isValidating: swr.isValidating };
 }
 
 /**
@@ -98,6 +109,31 @@ export function useUpdateScheduledPost(boardKey: string) {
         return patchFetcher<typeof body, { post: ScheduledPost }>(
           `${POSTS_URL}/${id}`,
           { arg: body },
+        );
+      },
+    ),
+  );
+}
+
+/**
+ * Give a post whose image Instagram refused a different one. Multipart like
+ * compose, and keyed on the same board string so the calendar shows the new
+ * image without a second cache to keep in step.
+ *
+ * Replacing does not publish anything: the post stays failed until the agency
+ * chooses to send it.
+ */
+export function useReplacePostAsset(boardKey: string) {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      boardKey,
+      (_key: string, { arg }: { arg: { id: number; file: File } }) => {
+        const form = new FormData();
+        form.append('file', arg.file);
+
+        return formDataFetcher<{ post: ScheduledPost }>(
+          `${POSTS_URL}/${arg.id}/asset`,
+          { arg: form },
         );
       },
     ),

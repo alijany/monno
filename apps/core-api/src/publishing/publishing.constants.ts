@@ -67,6 +67,20 @@ export enum PublishFailureReason {
 }
 
 /**
+ * The only failures whose image may be swapped in place.
+ *
+ * Replacement is a repair, not an edit: it is offered exactly where Meta
+ * refused the media itself, because that is the one case where everything the
+ * agency wrote is still right and only the file is wrong. Every other failure
+ * has a different remedy — reconnect, wait out the cap, look at Instagram —
+ * and a definite `failed` state is what makes the swap safe at all: nothing is
+ * mid-publish, so no worker can read the old URL after the row moved.
+ */
+export const ASSET_REPLACEABLE_FAILURE_REASONS: PublishFailureReason[] = [
+  PublishFailureReason.MEDIA_UNREACHABLE,
+];
+
+/**
  * Lifecycle of one auto-reply to one comment.
  *
  * There is no `skipped`: a row exists only for a comment we decided to act on.
@@ -108,15 +122,48 @@ export const CAPTION_MAX_LENGTH = 2200;
 /** Storage folder for publish assets. */
 export const PUBLISH_ASSET_FOLDER = 'publishing';
 
+/**
+ * The feed-image contract, read from Meta's own reference on 2026-08-16:
+ * [IG User `/media`](https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media)
+ * gives JPEG, 8 MB, and aspect ratio 4:5 … 1.91:1, and the
+ * [Content Publishing guide](https://developers.facebook.com/documentation/instagram-platform/content-publishing)
+ * excludes extended JPEG formats such as MPO and JPS.
+ *
+ * These are rejection criteria because Meta rejects them. Width (320–1440) and
+ * colour space are deliberately *not*: the same reference says Meta scales and
+ * converts those itself, so refusing them here would refuse images Instagram
+ * would have published. There is no transcode step in this repo (no `sharp`),
+ * so what an agency picks is what Meta fetches — which is why the check has to
+ * happen before the file is stored rather than at the publishing slot.
+ */
 export const PUBLISH_ASSET_MAX_BYTES = 8 * 1024 * 1024;
 
+export const PUBLISH_ASSET_MIME_TYPES = ['image/jpeg'];
+
+/** Portrait limit, 4:5. Width ÷ height, so taller than this is refused. */
+export const PUBLISH_ASSET_MIN_RATIO = 4 / 5;
+
+/** Landscape limit, 1.91:1. */
+export const PUBLISH_ASSET_MAX_RATIO = 1.91;
+
 /**
- * Meta publishes images as JPEG. PNG is accepted here and handed over as-is —
- * no transcode step exists yet (no `sharp` in the repo), so anything Meta
- * refuses surfaces as MEDIA_UNREACHABLE with Meta's own words rather than being
- * silently converted.
+ * Both bounds are inclusive, and an exact 1080×1350 must survive being divided
+ * in binary — hence the tolerance rather than a bare comparison. It is far
+ * smaller than one pixel of difference at any publishable size, so it widens
+ * the contract by nothing an agency could produce.
  */
-export const PUBLISH_ASSET_MIME_TYPES = ['image/jpeg', 'image/png'];
+const RATIO_TOLERANCE = 1e-6;
+
+export function isPublishableRatio(width: number, height: number): boolean {
+  if (!width || !height) return false;
+
+  const ratio = width / height;
+
+  return (
+    ratio >= PUBLISH_ASSET_MIN_RATIO - RATIO_TOLERANCE &&
+    ratio <= PUBLISH_ASSET_MAX_RATIO + RATIO_TOLERANCE
+  );
+}
 
 /**
  * How long a claim may sit in PUBLISHING before we call it interrupted. Longer

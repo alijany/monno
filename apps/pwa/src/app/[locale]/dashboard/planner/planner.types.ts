@@ -153,6 +153,23 @@ export const postStatusMeta: Record<
   },
 };
 
+/**
+ * The two shapes of one planner month. Kept in the URL rather than in state:
+ * the calendar answers *when* the gaps are and the list answers *what* exists,
+ * and either one can be the answer worth linking to or coming back to.
+ */
+export type PlannerView = 'calendar' | 'list';
+
+/** The list's status scope; absent means every status. */
+export type PlannerStatusFilter = 'scheduled' | 'published' | 'failed';
+
+/** Ordered as an agency reads them: what is coming, what went out, what broke. */
+export const plannerStatusFilters: PlannerStatusFilter[] = [
+  'scheduled',
+  'published',
+  'failed',
+];
+
 /** A post the agency still owns: it can be edited, moved or withdrawn. */
 export function isEditable(post: ScheduledPost): boolean {
   return (
@@ -279,6 +296,37 @@ export function composeInstant(day: Date, time: string): Date {
       0,
     ).getTime(),
   );
+}
+
+/** A sensible hour to plan for rather than "right now, but tomorrow". */
+export const DEFAULT_COMPOSE_TIME = '20:00';
+
+/**
+ * The slot compose should open on — always still in the future, always Tehran.
+ *
+ * A day picked on the calendar is kept and simply gets the default hour, which
+ * is what makes the day cell a date picker. Only a slot that has already gone
+ * by rolls forward a day: composing at 22:00 used to open on today at 20:00 and
+ * present a dead submit button whose explanation was a screen away.
+ */
+export function nextComposeSlot(preferredDay?: Date | null): {
+  day: TZDate;
+  time: string;
+} {
+  const at = tehran(preferredDay ?? tehranNow());
+  const midnight = (dayOfMonth: number) =>
+    TZDate.tz(PLANNER_TZ, at.getFullYear(), at.getMonth(), dayOfMonth, 0, 0, 0);
+
+  const day = midnight(at.getDate());
+
+  return {
+    // `getDate() + 1` overflows into the next month on its own.
+    day:
+      composeInstant(day, DEFAULT_COMPOSE_TIME).getTime() > Date.now()
+        ? day
+        : midnight(at.getDate() + 1),
+    time: DEFAULT_COMPOSE_TIME,
+  };
 }
 
 /**

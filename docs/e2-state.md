@@ -45,7 +45,8 @@ publishing works while unpublished.
   Postgres-backed schedule, due-post dispatcher, single-attempt publish jobs, permalink
   read-back, comment auto-reply rule and claim.
 - `apps/pwa/src/app/[locale]/dashboard/planner/` — Jalali/Gregorian locale-aware month
-  planner and compose flow.
+  planner, a list view of the same month for what a day cell cannot hold, and the compose
+  flow.
 - `apps/core-api/src/agency/` plus the dashboard agency domains — self-registration,
   profile, optional website channel with separate crawl consent, Instagram connection,
   admin review/activation, website crawl status, own-tour management, and team

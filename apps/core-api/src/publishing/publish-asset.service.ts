@@ -1,7 +1,9 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { S3StorageService } from 'src/storage/s3-storage.service';
+import { readJpeg } from './publish-image.reader';
 import {
+  isPublishableRatio,
   PUBLISH_ASSET_FOLDER,
   PUBLISH_ASSET_MAX_BYTES,
   PUBLISH_ASSET_MIME_TYPES,
@@ -16,7 +18,6 @@ export interface StoredAsset {
 
 const EXTENSION_BY_MIME: Record<string, string> = {
   'image/jpeg': 'jpg',
-  'image/png': 'png',
 };
 
 /**
@@ -44,7 +45,7 @@ export class PublishAssetService {
 
     if (!PUBLISH_ASSET_MIME_TYPES.includes(file.mimetype)) {
       throw new BadRequestException(
-        'فقط تصویر JPG یا PNG قابل انتشار در اینستاگرام است.',
+        'فقط تصویر JPG قابل انتشار در اینستاگرام است.',
       );
     }
 
@@ -53,6 +54,26 @@ export class PublishAssetService {
         `حجم تصویر باید کمتر از ${Math.round(
           PUBLISH_ASSET_MAX_BYTES / (1024 * 1024),
         )} مگابایت باشد.`,
+      );
+    }
+
+    // The same contract the picker enforces, enforced again — a declared MIME
+    // type is a claim by the sender, and this is an API boundary. Refusing here
+    // is what stops an unpublishable file becoming a post that fails days later
+    // with `media_unreachable` and no one watching.
+    const image = readJpeg(file.buffer);
+
+    if (image.problem) {
+      throw new BadRequestException(
+        image.problem === 'extended_jpeg'
+          ? 'اینستاگرام JPG چندتصویری (MPO یا JPS) را نمی‌پذیرد؛ یک JPG ساده انتخاب کنید.'
+          : 'این فایل یک تصویر JPG سالم نیست.',
+      );
+    }
+
+    if (!isPublishableRatio(image.width, image.height)) {
+      throw new BadRequestException(
+        `نسبت ابعاد تصویر باید بین ۴:۵ و ۱٫۹۱:۱ باشد؛ این تصویر ${image.width}×${image.height} است.`,
       );
     }
 

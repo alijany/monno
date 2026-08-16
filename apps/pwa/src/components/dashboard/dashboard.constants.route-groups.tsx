@@ -116,6 +116,40 @@ export const RouteItems = {
 } satisfies Record<string, RouteItem>;
 
 /**
+ * What the phone's bottom bar offers, per platform role.
+ *
+ * Five is the whole budget — a sixth item stops being a thumb target — so these
+ * are priorities, not a menu: the destinations each role opens most days, in the
+ * order they are worked in. They are built from `RouteItems` rather than
+ * restated, so an href, a label or a role rule still has exactly one home.
+ *
+ * Notifications is deliberately absent from both. The navbar already exposes it
+ * on every screen, and repeating a destination would spend one of five stable
+ * slots without adding a route. Everything not listed here stays one press away
+ * in the drawer, which remains the complete navigation.
+ */
+export const BOTTOM_NAV_LIMIT = 5;
+
+export const bottomNavRoutes = {
+  /** An agency's own working surface. */
+  agency: [
+    RouteItems.dashboard,
+    RouteItems.myTours,
+    RouteItems.planner,
+    RouteItems.agency,
+    RouteItems.profile,
+  ],
+  /** The review queues an administrator lives in. */
+  admin: [
+    RouteItems.dashboard,
+    RouteItems.agencies,
+    RouteItems.inquiries,
+    RouteItems.users,
+    RouteItems.profile,
+  ],
+} satisfies Record<string, RouteItem[]>;
+
+/**
  * Sidebar groups, rendered in order with a divider between them. Empty groups
  * (every route filtered out by role) disappear, so an agency account sees only
  * its own product surface.

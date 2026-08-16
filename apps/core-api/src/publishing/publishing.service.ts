@@ -13,6 +13,7 @@ import { TourEntity } from 'src/tour/tour.entity';
 import { PublishedMediaEntity } from './published-media.entity';
 import { PublishAssetService } from './publish-asset.service';
 import {
+  ASSET_REPLACEABLE_FAILURE_REASONS,
   EDITABLE_POST_STATUSES,
   PUBLISH_CLAIM_TIMEOUT_MS,
   PUBLISH_DAILY_CAP,
@@ -214,6 +215,57 @@ export class PublishingService extends BaseRepositoryService<ScheduledPostEntity
     post.scheduledAt = new Date();
     this.rearm(post);
     await this.em.persistAndFlush(post);
+
+    return post;
+  }
+
+  /**
+   * Swap the image of a post Meta refused to fetch, keeping everything else.
+   *
+   * Only on a definite `failed` + `media_unreachable`: that is the one outcome
+   * where the caption, the slot and the auto-reply are all still right and the
+   * file is the only wrong part, and it is also the only state in which no
+   * worker can still be reading the old URL. A replacement deliberately does
+   * **not** clear the failure, move the slot or enqueue anything — re-arming
+   * stays the explicit human act §8.1 requires, and the agency chooses it after
+   * seeing the new image.
+   */
+  async replaceAssetForAgency(
+    agencyId: number,
+    postId: number,
+    file: Express.Multer.File,
+  ): Promise<ScheduledPostEntity> {
+    const post = await this.getForAgencyOrThrow(agencyId, postId);
+
+    if (
+      post.status !== ScheduledPostStatus.FAILED ||
+      !post.failureReason ||
+      !ASSET_REPLACEABLE_FAILURE_REASONS.includes(post.failureReason)
+    ) {
+      throw new BadRequestException(
+        'تصویر فقط وقتی قابل تعویض است که اینستاگرام نتوانسته باشد تصویر این پست را بردارد.',
+      );
+    }
+
+    const previousKey = post.assetKey;
+    const asset = await this.assets.store(file, agencyId);
+
+    try {
+      post.assetUrl = asset.url;
+      post.assetKey = asset.key;
+      await this.em.persistAndFlush(post);
+    } catch (error) {
+      // The row still points at the old object, so the one we just stored is
+      // unreachable garbage. Drop it rather than leaving it paid for forever.
+      await this.assets.discard(asset.key);
+      throw error;
+    }
+
+    // Only once the row points elsewhere: discarding first would leave a post
+    // referencing an object that no longer exists if the flush never landed.
+    await this.assets.discard(previousKey);
+
+    this.logger.log(`Agency ${agencyId} replaced the image of post ${postId}`);
 
     return post;
   }

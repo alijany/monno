@@ -469,6 +469,19 @@ cannot do that. `/dashboard/instagram` and `/dashboard/website` remain as redire
 Sidebar: **آژانس شما** (dashboard, agency, my-tours, planner) / **مدیریت** (admin-only:
 agencies review, inquiries, tours, crawler, users, AI chat/tasks) / **حساب** (profile, notifications).
 
+**The phone's bottom bar is role-specific, and it is a priority list, not a filter**
+(2026-08-16). Five destinations is the whole budget, so each role gets its own five in
+`bottomNavRoutes` (`dashboard.constants.route-groups.tsx`): an agency gets پیشخوان ·
+تورهای من · تقویم انتشار · آژانس من · حساب کاربری, an administrator gets پیشخوان ·
+بررسی آژانس‌ها · درخواست‌های همکاری · کاربران · حساب کاربری. One shared list filtered by
+role was the previous build, and filtering is what broke it: the two admin-only middle
+items vanished for an agency, leaving three generic entries while the two screens an
+agency actually works in stayed behind the drawer. The sets are still passed through the
+same role predicate the drawer uses and capped at five, so a configuration mistake cannot
+render a dead route or a sixth item. Notifications is omitted from both because the navbar already
+carries it on every screen; the drawer remains the complete navigation for everything not
+in the five.
+
 ## 4. Backend build surface
 
 - `src/libs/crypto/` — `TokenCipherService` + global `CryptoModule`.

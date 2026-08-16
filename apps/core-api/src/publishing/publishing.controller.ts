@@ -168,6 +168,27 @@ export class PublishingController {
     return { post: toScheduledPostResponse(post) };
   }
 
+  /**
+   * Give a media-rejected post a different image. Multipart for the same reason
+   * compose is: Meta fetches the file from a URL of ours, so it has to be stored
+   * before it can mean anything. Nothing is enqueued here — the post stays
+   * failed until the agency picks {@link retry} or a new slot.
+   */
+  @Post(':id/asset')
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: PUBLISH_ASSET_MAX_BYTES } }),
+  )
+  async replaceAsset(
+    @CurrentAgency() agency: AgencyEntity,
+    @Param('id', ParseIntPipe) id: number,
+    @UploadedFile() file: Express.Multer.File,
+  ): Promise<{ post: ScheduledPostResponse }> {
+    const post = await this.posts.replaceAssetForAgency(agency.id, id, file);
+    const counts = await this.autoReplies.sentCountsByPost([post.id]);
+
+    return { post: toScheduledPostResponse(post, counts.get(post.id) ?? 0) };
+  }
+
   @Delete(':id')
   async remove(
     @CurrentAgency() agency: AgencyEntity,

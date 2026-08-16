@@ -1,18 +1,8 @@
 'use client';
 
 import { cn } from '@/libs/style/style.util.helpers';
-import { Button } from '@/ui/atoms';
-import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconMessage2Share,
-  IconPlus,
-} from '@tabler/icons-react';
-import {
-  calendarFns,
-  formatMonthHeading,
-  weekdayLabels,
-} from '@/i18n/i18n.util.calendar';
+import { IconMessage2Share, IconPlus } from '@tabler/icons-react';
+import { calendarFns, weekdayLabels } from '@/i18n/i18n.util.calendar';
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { usePlannerText } from './planner.format';
@@ -22,9 +12,9 @@ import {
   monthGrid,
   postStatusMeta,
   ScheduledPost,
+  ScheduledPostStatus,
   formatTehranDate,
   PLANNER_TZ,
-  shiftMonth,
   tehran,
   tehranNow,
 } from './planner.types';
@@ -45,22 +35,19 @@ const CHIPS_PER_DAY = 3;
 export function PlannerCalendar({
   posts,
   viewMonth,
-  onChangeMonth,
   onPickDay,
   onOpenPost,
+  onShowDay,
   canCompose,
 }: {
   posts: ScheduledPost[];
   viewMonth: Date;
-  onChangeMonth: (next: Date) => void;
   onPickDay: (day: Date) => void;
   onOpenPost: (post: ScheduledPost) => void;
+  /** Hand a day over to the list, which is the only view without a cap. */
+  onShowDay: (day: Date) => void;
   canCompose: boolean;
 }) {
-  const t = useTranslations('dashboard.planner');
-  // The month arrows say the same thing as every other calendar in the app, so
-  // they read from the shared namespace rather than a planner-only copy.
-  const tCalendar = useTranslations('calendar');
   const locale = useLocale();
   const { startOfDay, isSameDay, isSameMonth } = calendarFns(locale);
   const days = useMemo(() => monthGrid(viewMonth, locale), [viewMonth, locale]);
@@ -86,43 +73,8 @@ export function PlannerCalendar({
   const today = startOfDay(tehranNow());
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-slate-200/70 bg-white shadow-sm">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4">
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={tCalendar('prevMonth')}
-            onClick={() => onChangeMonth(shiftMonth(viewMonth, -1, locale))}
-          >
-            {/* "Previous" points toward the start of the line, which flips with
-                the writing direction. */}
-            <IconChevronRight className="size-5 ltr:hidden" />
-            <IconChevronLeft className="size-5 rtl:hidden" />
-          </Button>
-          <h2 className="min-w-32 text-center font-bold text-slate-900">
-            {formatMonthHeading(locale, tehran(viewMonth))}
-          </h2>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={tCalendar('nextMonth')}
-            onClick={() => onChangeMonth(shiftMonth(viewMonth, 1, locale))}
-          >
-            <IconChevronLeft className="size-5 ltr:hidden" />
-            <IconChevronRight className="size-5 rtl:hidden" />
-          </Button>
-        </div>
-
-        <Button
-          variant="outline"
-          size="sm"
-          className="border-slate-200 text-slate-600 hover:bg-slate-50"
-          onClick={() => onChangeMonth(tehranNow())}
-        >
-          {t('calendar.thisMonth')}
-        </Button>
-      </header>
+    <div>
+      <StatusLegend posts={posts} />
 
       <div className="grid grid-cols-7 border-b border-slate-100 bg-slate-50/60 text-center text-xs font-semibold text-slate-500">
         {weekdayLabels(locale).map((label, column) => (
@@ -151,11 +103,55 @@ export function PlannerCalendar({
               canCompose={canCompose && !isPast}
               onPickDay={onPickDay}
               onOpenPost={onOpenPost}
+              onShowDay={onShowDay}
             />
           );
         })}
       </div>
-    </section>
+    </div>
+  );
+}
+
+/**
+ * What the chip colours mean, in words.
+ *
+ * A chip is small enough that its status only shows as a tint, which says
+ * nothing on its own and nothing at all to a reader who cannot separate the
+ * tints. The legend is drawn from the statuses actually on the board — a key
+ * for six states when the month only contains two is noise, and on a phone it
+ * would push the calendar off the screen.
+ */
+function StatusLegend({ posts }: { posts: ScheduledPost[] }) {
+  const t = useTranslations('dashboard.planner');
+  const { statusLabel } = usePlannerText();
+
+  const shown = useMemo(() => {
+    const present = new Set(posts.map((post) => post.status));
+    return (Object.keys(postStatusMeta) as ScheduledPostStatus[]).filter(
+      (status) => present.has(status),
+    );
+  }, [posts]);
+
+  if (shown.length === 0) return null;
+
+  return (
+    <ul
+      aria-label={t('calendar.legend')}
+      className="flex flex-wrap items-center gap-1.5 border-b border-slate-100 px-4 py-2"
+    >
+      {shown.map((status) => (
+        <li
+          key={status}
+          // The same paint a chip wears, so the mapping needs no explaining.
+          className={cn(
+            'rounded-lg px-2 py-0.5 text-[10px] leading-4 lg:text-[11px]',
+            postStatusMeta[status].chip,
+          )}
+        >
+          {statusLabel(status)}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -168,6 +164,7 @@ function DayCell({
   canCompose,
   onPickDay,
   onOpenPost,
+  onShowDay,
 }: {
   day: Date;
   posts: ScheduledPost[];
@@ -177,6 +174,7 @@ function DayCell({
   canCompose: boolean;
   onPickDay: (day: Date) => void;
   onOpenPost: (post: ScheduledPost) => void;
+  onShowDay: (day: Date) => void;
 }) {
   const t = useTranslations('dashboard.planner');
   const locale = useLocale();
@@ -190,12 +188,35 @@ function DayCell({
   return (
     <div
       className={cn(
-        'group relative min-h-24 border-b border-l border-slate-100 p-1.5 last:border-l-0 lg:min-h-32 lg:p-2',
+        'group relative min-h-20 border-b border-l border-slate-100 p-1.5 last:border-l-0 lg:min-h-24 lg:p-2',
         !inMonth && 'bg-slate-50/50',
         isPast && inMonth && 'bg-slate-50/30',
       )}
     >
-      <div className="flex items-center justify-between">
+      {/*
+        The whole day is the compose target — the calendar *is* the date picker,
+        and the page says so ("click a day"), which a 24px hover-revealed plus
+        could not honour on a phone or from a keyboard.
+
+        It sits underneath the cell's content rather than wrapping it: a button
+        cannot legally contain the chip buttons, and as a sibling it also cannot
+        be reached by a chip's click. The content above it is
+        `pointer-events-none`, so every pixel that is not a chip belongs to
+        compose. Past days get no target at all — a slot that has gone by cannot
+        be scheduled, and offering it would only produce an error.
+      */}
+      {canCompose && (
+        <button
+          type="button"
+          onClick={() => onPickDay(day)}
+          aria-label={t('calendar.addPostOn', {
+            date: formatTehranDate(day, locale),
+          })}
+          className="absolute inset-0 transition hover:bg-slate-50 focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
+        />
+      )}
+
+      <div className="pointer-events-none relative flex items-center justify-between">
         <span
           className={cn(
             'flex size-6 items-center justify-center rounded-full text-xs',
@@ -209,38 +230,35 @@ function DayCell({
           {dayNumber}
         </span>
 
-        {/*
-          Compose lives on the day, not in a modal date field: the calendar is
-          the date picker. Hidden on past days — a slot that has already gone by
-          cannot be scheduled, and offering it would only produce an error.
-
-          Always visible on touch, hover-revealed on desktop: there is no hover
-          on a phone, so an `opacity-0 group-hover` affordance would simply not
-          exist for half the users.
-        */}
+        {/* Affordance only — the target is the cell behind it, which already
+            carries the label. Revealed on hover or when the cell takes focus,
+            so a keyboard user sees the same hint a mouse user does. */}
         {canCompose && (
-          <button
-            type="button"
-            onClick={() => onPickDay(day)}
-            aria-label={t('calendar.addPostOn', {
-              date: formatTehranDate(day, locale),
-            })}
-            className="flex size-6 items-center justify-center rounded-full text-slate-300 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
-          >
-            <IconPlus className="size-4" />
-          </button>
+          <IconPlus
+            aria-hidden
+            className="size-4 text-slate-300 lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100"
+          />
         )}
       </div>
 
-      <div className="mt-1 space-y-1">
+      <div className="pointer-events-none relative mt-1 space-y-1">
         {visible.map((post) => (
           <PostChip key={post.id} post={post} onOpen={onOpenPost} />
         ))}
 
+        {/*
+          A count used to be the end of the road: the fourth post of a day was
+          named and then unreachable. It now hands the day to the list, which
+          has no cap.
+        */}
         {hidden > 0 && (
-          <p className="px-1 text-[10px] text-slate-400">
+          <button
+            type="button"
+            onClick={() => onShowDay(day)}
+            className="pointer-events-auto w-full rounded px-1 text-start text-[10px] text-slate-500 underline underline-offset-2 transition hover:text-slate-700"
+          >
             {t('calendar.morePosts', { count: hidden })}
-          </p>
+          </button>
         )}
       </div>
     </div>
@@ -259,33 +277,71 @@ function PostChip({
   const locale = useLocale();
   const meta = postStatusMeta[post.status];
 
+  /**
+   * The whole chip in one sentence, because the visible half is width-dependent
+   * — the caption is the first thing to go in a 50px phone cell, and status is
+   * never written out at all. Set as the name of the button rather than
+   * assembled from its contents, so what a screen reader hears does not change
+   * with the viewport.
+   */
+  const label = t('calendar.postLabel', {
+    time: formatTehranTime(post.scheduledAt, locale),
+    status: statusLabel(post.status),
+    caption: post.caption?.trim() || t('noCaption'),
+    autoReply: post.autoReplyEnabled ? 'on' : 'off',
+  });
+
   return (
     <button
       type="button"
       onClick={() => onOpen(post)}
-      title={post.caption || statusLabel(post.status)}
+      title={label}
+      aria-label={label}
       className={cn(
-        'flex w-full items-center gap-1 rounded-lg px-1.5 py-1 text-start text-[10px] leading-4 transition hover:brightness-95 lg:text-[11px]',
+        // `pointer-events-auto` re-arms the chip inside the day's
+        // pointer-transparent content layer; `flex-wrap` is what keeps a narrow
+        // cell honest — the thumbnail and markers hold the first line and the
+        // time drops below them instead of overflowing the cell. A desktop cell
+        // is wide enough for one line, so wrapping is turned off there and the
+        // caption truncates into whatever width is left instead.
+        'pointer-events-auto flex w-full flex-wrap items-center gap-x-1 gap-y-0.5 rounded-lg px-1 py-1 text-start text-[10px] leading-4 transition hover:brightness-95 lg:flex-nowrap lg:px-1.5 lg:text-[11px]',
         meta.chip,
       )}
     >
-      <span className="shrink-0 font-medium tabular-nums" dir="ltr">
-        {formatTehranTime(post.scheduledAt, locale)}
-      </span>
-      <span className="truncate opacity-90">
-        {post.caption?.trim() || t('noCaption')}
+      <span aria-hidden className="flex shrink-0 items-center gap-1">
+        {/* Which post this is, before any word is read — and the one thing
+            that still fits when the cell is 50px wide.
+            Served from our storage, like the modal's. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={post.assetUrl}
+          alt=""
+          className="size-4 shrink-0 rounded object-cover ring-1 ring-black/5"
+        />
+
+        {/*
+          An armed post answers strangers on its own, so the calendar says which
+          ones do — otherwise the only way to know is to open every post. Fixed
+          size, so it is never the thing that overflows the pill.
+        */}
+        {post.autoReplyEnabled && (
+          <IconMessage2Share className="size-3 shrink-0 opacity-70" />
+        )}
       </span>
 
-      {/*
-        An armed post answers strangers on its own, so the calendar says which
-        ones do — otherwise the only way to know is to open every post.
-      */}
-      {post.autoReplyEnabled && (
-        <IconMessage2Share
-          className="size-3 shrink-0 opacity-70"
-          aria-label={t('autoReply.title')}
-        />
-      )}
+      <span
+        aria-hidden
+        className="shrink-0 font-medium tabular-nums"
+        dir="ltr"
+      >
+        {formatTehranTime(post.scheduledAt, locale)}
+      </span>
+
+      {/* Whatever width is left after the fixed parts; gone entirely on a
+          phone, where there is none. */}
+      <span aria-hidden className="hidden min-w-0 truncate opacity-90 lg:block">
+        {post.caption?.trim() || t('noCaption')}
+      </span>
     </button>
   );
 }

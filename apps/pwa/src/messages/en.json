@@ -1020,7 +1020,24 @@
       "futureSlot": "The publishing time has to be in the future.",
       "failed": {
         "title": "{count, plural, one {# post did not publish} other {# posts did not publish}}",
-        "item": "{date} — see why"
+        "item": "{date} — see why",
+        "seeAll": "See them in the list"
+      },
+      "views": {
+        "label": "Show as calendar or list",
+        "calendar": "Calendar",
+        "list": "List"
+      },
+      "list": {
+        "results": "{count, plural, one {# post} other {# posts}}",
+        "filters": {
+          "all": "All"
+        },
+        "dayScope": "{date}",
+        "clearDay": "Show the whole month",
+        "emptyMonth": "Nothing is planned for this month. Create the first post here.",
+        "noMatches": "No posts match this filter.",
+        "showAll": "Show every post this month"
       },
       "connect": {
         "title": "Connect an Instagram account to schedule posts",
@@ -1038,14 +1055,25 @@
       "calendar": {
         "thisMonth": "This month",
         "addPostOn": "Add a post on {date}",
-        "morePosts": "{count, plural, one {# more post} other {# more posts}}"
+        "morePosts": "{count, plural, one {# more post} other {# more posts}}",
+        "legend": "What the post colours mean",
+        "postLabel": "{time} — {status} — {caption}{autoReply, select, on { — auto-reply on} other {}}"
+      },
+      "image": {
+        "problem": {
+          "type": "Instagram only accepts JPG images — choose a JPG file.",
+          "size": "The image has to be smaller than {size, number} MB.",
+          "broken": "This file is not a readable JPG image. Choose another one.",
+          "extended": "Instagram does not accept multi-picture JPG files (MPO or JPS) — choose a plain JPG.",
+          "ratio": "The aspect ratio has to be between 4:5 (portrait) and 1.91:1 (landscape); this image is {width, number} × {height, number}."
+        }
       },
       "compose": {
         "title": "New post",
         "publishingTo": "Publishing to <account>@{username}</account>",
         "imageLabel": "Post image",
         "pickImage": "Choose an image",
-        "imageHint": "JPG or PNG, up to {size, number} MB",
+        "imageHint": "JPG, up to {size, number} MB, ratio 4:5 to 1.91:1",
         "imageAlt": "Post preview",
         "removeImage": "Remove image",
         "captionCounter": "{count, number} / {max, number}",
@@ -1055,22 +1083,37 @@
         "pastSlot": "That time has already passed. Choose another one.",
         "tokenExpires": "Your Instagram connection expires before this date. Refresh the connection beforehand so this post can publish.",
         "oneWayNote": "Once published, a post cannot be deleted from the panel — that has to be done on Instagram itself.",
+        "changeSlot": "Change time",
+        "summaryNow": "Publishes immediately",
+        "discard": {
+          "title": "Close this post?",
+          "message": "The image and caption you have written are not saved, and closing this window discards them.",
+          "confirm": "Close and discard",
+          "cancel": "Keep writing"
+        },
         "submitting": "Saving...",
         "publish": "Publish",
         "schedule": "Schedule post",
         "publishedNow": "The post was sent for publishing.",
         "scheduled": "Post scheduled for {date}.",
         "errors": {
-          "badType": "Only JPG or PNG images can be published to Instagram.",
-          "tooLarge": "The image has to be smaller than {size, number} MB.",
           "noImage": "Choose an image for the post.",
           "saveFailed": "The post could not be saved."
         }
       },
       "post": {
-        "title": "Scheduled post",
+        "title": "Instagram post",
         "publishedAt": "Published · {when}",
         "imageNote": "To change the image, create a new post.",
+        "replaceImage": "Replace image",
+        "replacingImage": "Uploading...",
+        "chooseNewTime": "Choose new time",
+        "publishNow": "Publish now",
+        "confirmPublish": {
+          "title": "Publish this post now?",
+          "message": "This post goes out on {account} within about a minute, and once published it cannot be deleted from the panel.",
+          "confirm": "Yes, publish it"
+        },
         "publishedOnInstagram": "Published on Instagram",
         "viewOnInstagram": "View on Instagram",
         "noPermalink": "The link to the post is unavailable, but the post was published.",
@@ -1093,6 +1136,8 @@
           "saveFailed": "The changes could not be saved.",
           "retried": "The post was sent for publishing again.",
           "retryFailed": "Sending the post again did not work.",
+          "imageReplaced": "The image was replaced. Choose a time or publish it now.",
+          "imageReplaceFailed": "The image could not be replaced.",
           "removed": "The post was removed from the calendar.",
           "removeFailed": "The post could not be deleted."
         }
@@ -1131,7 +1176,7 @@
         },
         "media_unreachable": {
           "title": "Instagram could not fetch this post's image",
-          "hint": "Upload the image again with different dimensions or a different format (JPG)."
+          "hint": "Replace it with a different JPG image, then send the post again."
         },
         "container_failed": {
           "title": "Instagram did not prepare this post",

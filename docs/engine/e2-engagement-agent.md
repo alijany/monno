@@ -323,7 +323,58 @@ panel. Backend `apps/core-api/src/publishing/`, panel
    browser-local: an agency means "۹ شب به وقت تهران", and a post going out at 9pm in
    another zone is the wrong post. The calendar is Jalali (`date-fns-jalali` + `@date-fns/tz`,
    both already dependencies) because that is the month agencies plan in.
-10. **The calendar is the date picker.** Composing starts by clicking the day you want.
+10. **The calendar is the date picker, and it is asked once.** Composing starts by
+    clicking the day you want; the modal then shows that slot as a single line with a
+    Change control and reveals the calendar only on request (2026-08-16). Two rules
+    follow from the same reasoning. Compose always opens on a slot that is still in the
+    future — `nextComposeSlot` in `planner.types.ts` defaults to 20:00 Tehran and rolls
+    to the next day once that hour has passed, because a default in the past produced a
+    dead action. And the primary action stays live: pressing it names the one blocking
+    reason in the footer beside the button and focuses the control that fixes it, since
+    a disabled button explains nothing and its explanation was a screen away on a phone.
+11. **A failed post's image can be replaced; nothing else about it can.**
+    `POST /publishing/posts/:id/asset` (2026-08-16) accepts a new file only on a post
+    that is `failed` **and** `media_unreachable` — the one outcome where the caption, the
+    slot and the auto-reply are all still right, the file is the only wrong part, and no
+    worker can still be reading the old URL. The swap stores the new object first, points
+    the row at it, then discards the old one; a failed write discards the object it just
+    stored rather than leaking it. Replacement never clears the failure, moves the slot or
+    enqueues anything, so re-arming stays the explicit human act decision 3 requires. The
+    panel offers it inside the failure card, ahead of the publishing actions, and offers
+    "publish now" — confirmed, naming the account — beside "choose a new time", because a
+    failure whose remedy is reconnecting or waiting out the cap must not present immediate
+    retry as the only way out.
+
+12. **One month, two views, and the URL owns which one** (2026-08-16). A day cell holds
+    three chips; the fourth post of a busy day was counted and then unreachable — it could
+    not be opened, moved or deleted anywhere in the product. The planner therefore renders
+    the same month either as the calendar or as a list, both fed by the one board SWR key
+    and both opening the one post modal, so a mutation refreshes whichever view is on
+    screen and neither becomes a second source of truth. `view`, `status` and `day` live in
+    the query string and nowhere else: an explicit `?view=` survives a refresh and a paste,
+    and without one the screen picks list below `lg` and calendar above it, because a 50px
+    day cell cannot carry a caption. The overflow count is the bridge — pressing it opens
+    the list scoped to that day (`?view=list&day=YYYY-MM-DD`), and clearing the scope
+    returns the whole month. The month itself stays component state: it is where the reader
+    is standing, not what they asked for.
+
+13. **The accepted image is Meta's stated feed contract, checked when the file is
+    picked** (2026-08-16). Verified against the IG User `/media` reference and the
+    Content Publishing guide: **plain JPEG** (MPO and JPS excluded), **8 MB**, aspect
+    ratio **4:5 … 1.91:1**. Width and colour space are *not* rejection criteria — the
+    same reference says Meta scales widths outside 320–1440 and converts to sRGB, so
+    refusing them would refuse images Instagram would have published. PNG was accepted
+    before this and is not any more: nothing in this product transcodes, so what an
+    agency picks is the file Meta fetches, and a "valid" PNG only bought a
+    `media_unreachable` failure hours or days later with nobody watching. Both sides
+    enforce it — `planner.image.ts` in the picker, `PublishAssetService.store` at the
+    API boundary — and both read the **encoded** dimensions from the JPEG frame header
+    rather than a decoded size, so EXIF orientation cannot make the browser and the API
+    disagree about the same bytes. The server reads them with a dependency-free header
+    walk (`publish-image.reader.ts`) that fails closed on anything it cannot parse;
+    `sharp` stays out of the API for two 16-bit integers. Assets that pass locally and
+    are still refused by Meta remain the typed `media_unreachable` failure — validation
+    narrows that path, it does not replace it.
 
 **Deferred, in suggested order:**
 
@@ -334,8 +385,9 @@ panel. Backend `apps/core-api/src/publishing/`, panel
    (E2-2/M3). Shipping grounded captions without it would put an unverified price in the
    agency's own voice, which is exactly what §3's first invariant forbids.
 3. **Carousel / reel / story** — different container shapes and poll semantics.
-4. **`sharp` transcode** — v1 accepts JPEG/PNG and validates instead of converting, so no
-   native dependency was added. Add it when a real upload is refused by Meta.
+4. **`sharp` transcode** — v1 accepts plain JPEG within Meta's stated bounds (decision 13)
+   and validates instead of converting, so no native dependency was added. Add it when
+   agencies are shown to have images worth converting rather than re-exporting.
 5. **Week view, drag-to-reschedule** — polish on a proven surface.
 6. **Backfill of existing account media** — useful once hand-mapping old posts to tours
    matters, i.e. alongside item 1.
@@ -502,9 +554,9 @@ routes in `dashboard.constants.route-groups.tsx`):
   `INSTAGRAM_WEBHOOK_VERIFY_TOKEN`, `TOKEN_ENCRYPTION_KEY` (+ `.env.example` entries).
 - **Dev webhook ingress:** public HTTPS tunnel (e.g. cloudflared) documented in the
   devcontainer setup; webhooks don't reach localhost.
-- **No `sharp` dependency yet.** v1 accepts JPEG/PNG
-  and validates rather than converting, so no native dependency entered the image. Add it
-  when a real upload is actually refused by Meta.
+- **No `sharp` dependency yet.** v1 accepts plain JPEG inside Meta's stated bounds and
+  validates rather than converting (§8.1 decision 13), so no native dependency entered
+  the image — the API reads JPEG dimensions from the file header itself.
 - **Storage:** a publish-assets location Meta's fetcher can reach. **M5 does not settle
   this** — founder ruling 2026-08-07: S3 URLs and Meta access are a **production
   environment** concern, not a code one. `PublishAssetService` returns whatever public URL
