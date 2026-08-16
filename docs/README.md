@@ -29,6 +29,9 @@ agent's inbound milestones remain gated on Meta publishing the app.
 Always read the repository `AGENTS.md`, then the nearest app guide. Add documents from this
 table; do not preload the entire docs tree.
 
+When an approved or in-progress brief exists, its row overrides the domain rows below:
+read the queue and brief first, then only the additional sources the brief names.
+
 | Task | Start with | Add only when needed |
 |---|---|---|
 | UX, copy, bidi, dates, numbers, translations | `engine/localization.md` | Owning screen's engine doc |
@@ -38,10 +41,41 @@ table; do not preload the entire docs tree.
 | Public tour/agency/legal pages | This file | `engine/e7-public-site.md`, `engine/localization.md` |
 | Locations or destination resolution | Relevant engine doc | `engine/locations.md`, `engine/tour-destination-resolution.md` |
 | Scope or priority decision | `product/mvp.md` | `product/overview.md` for strategy/invariants |
-| Approved unstarted hand-off | Matching file in `tasks/` | Owning state and engine docs named by the brief |
+| Approved or in-progress hand-off | `tasks/README.md` for the queue, then the brief | Only the app/code/docs paths named by the brief |
+| Starting or handing off a session | The matching skill below | The active brief, if one exists |
 
 If a task is local and the code plus app guide answer it, stop there. State files are
 indexes into current work, not mandatory reading for every edit.
+
+## How work is handed to an agent
+
+Each way of working is a skill in `.claude/skills/`, invoked by name. The skill owns the
+procedure; this table is only the map.
+
+| Situation | Skill |
+|---|---|
+| Implement, resume, or start the next approved task | `/task` |
+| Diagnose and fix broken behavior | `/fix` |
+| Turn an approved decision or finding into a hand-off | `/write-brief` |
+| Audit or redesign a user-facing surface | `/design-ux-ui-copy` |
+
+Planning is conversational until the user approves it. After approval, `/write-brief`
+creates the durable hand-off; `/task` executes it. `/task` also owns "continue" and "start
+the next ready brief": those are source-selection modes, not different implementation
+procedures. Asking "what is next?" is read-only unless the user also says to start it.
+
+Resolve working context in this order:
+
+1. An explicit user-named brief or task.
+2. The queue and active brief for "next" or "continue".
+3. The nearest app guide and relevant code.
+4. A state file when current status, priority, or a blocker matters.
+5. An engine document only when the brief names it or a durable contract or decision is in
+   question.
+
+No skill or brief should restate `AGENTS.md`: `CLAUDE.md` imports it before the first tool
+call. The skills are plain Markdown — for a tool that does not read `.claude/skills/`,
+point it at the relevant `SKILL.md`.
 
 ## Document ownership
 
@@ -52,7 +86,8 @@ indexes into current work, not mandatory reading for every edit.
 | `product/overview.md` | Stable strategy, invariants, glossary |
 | `product/mvp.md` | Authoritative scope, backlog IDs, phases, gates, live product questions |
 | `engine/` | Durable architecture and decisions of record; one capability per file |
-| `tasks/` | Self-contained briefs for approved, unstarted work only |
+| `tasks/` | Atomic briefs for approved work; `README.md` alone owns queue state and `_TEMPLATE.md` owns the format |
+| `.claude/skills/` (repo root) | Procedures: design, brief authoring, task execution, and bug fixing |
 | `crawler/` | Reusable crawler architecture and developer procedures |
 | `discovery/` | Research that informs a decision but is not current scope |
 | `archive/` | Superseded provenance; never a planning source |
@@ -71,15 +106,19 @@ After a task lands, update documentation by ownership:
    behavior and rationale; do not append a chronological implementation diary.
 3. Update `product/mvp.md` only when scope, priority, a gate, or a stable backlog item's
    status changed.
-4. Delete a completed task brief after folding any durable decision into its engine doc
-   and status into its state/product home. Git history is the evidence trail.
+4. Delete a completed task brief and its queue row only after every acceptance criterion is
+   complete. If work remains, keep or split the brief; never delete a partly completed scope.
 5. Link to the owning fact instead of copying it. Prefer section names to line numbers,
-   which drift immediately.
+   which drift immediately. Never restate what `AGENTS.md` already says — `CLAUDE.md`
+   imports it, so it is in every agent's context before the first tool call.
+6. Put a workflow correction where it is enforced: a universal rule in `AGENTS.md`, a
+   hand-off rule in `tasks/_TEMPLATE.md`, or a procedure in the owning skill. Do not create
+   a separate workflow diary.
 
 Before adding a new document, ask whether an existing state, product, engine, or app guide
-already owns the fact. Create a task brief only when work is approved, unstarted, and too
-large to pick up safely from the owning docs alone. Do not create meeting-note branches,
-per-task completion reports, or duplicate “current status” sections.
+already owns the fact. Create a task brief only when work is approved and needs a durable
+cold-session hand-off; execute routine local work directly. Do not create meeting-note
+branches, per-task completion reports, or duplicate “current status” sections.
 
 When a state or engine file becomes hard to scan, replace closed-work narration with a
 short outcome plus links to code and the owning decision. Preserve only evidence that
