@@ -74,15 +74,15 @@ does not need to be repeated.
 
 ## Next E1 work
 
-Build the validation surface in `apps/pwa/src/app/[locale]/dashboard/crawler/`:
+The validation surface in `apps/pwa/src/app/[locale]/dashboard/crawler/` is built (gate
+status and per-field accuracy, the validate action with its `VALIDATING → DRAFT/REJECTED`
+refresh, zero-AI regression, and the stored sample view), and since 2026-08-17 recipes are
+also **authored** there: `RecipesModal` writes a new version from an existing one, as a
+draft, with activation left as its own action. A real agency's *first* recipe is supplied
+during website review instead (`e4-agency-shell.md` §2.9).
 
-- gate status and per-field accuracy from `recipe.validation`;
-- validate action with `VALIDATING → DRAFT/REJECTED` state refresh;
-- zero-AI regression action;
-- stored sample view.
-
-All backend endpoints exist. Follow the PWA SWR and `DataView` conventions. The first
-real use should repair and revalidate the two destination rules above.
+So the next real work is content, not surface: repair and revalidate the two destination
+rules above — now doable end to end in the dashboard, without the CLI harnesses.
 
 Post-V1, revive M4 → M5 → M6 in that order. The existing pilot recipes are M4's examples;
 M5 builds on stored regression samples and crawl health; M6 is only for sites the HTTP

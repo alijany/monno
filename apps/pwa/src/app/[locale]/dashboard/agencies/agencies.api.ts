@@ -4,15 +4,21 @@ import {
   useSwrHelper,
   useSwrMutationHelper,
 } from '@/libs/api/api.hook.use-swr-helper';
-import { fetcher, patchFetcher } from '@/libs/api/api.util.fetcher';
+import {
+  fetcher,
+  patchFetcher,
+  postFetcher,
+} from '@/libs/api/api.util.fetcher';
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
 import {
   AgenciesReviewResponse,
   AgencyReviewItem,
   ChangeStatusPayload,
+  CrawlSetupPayload,
   QueueFilter,
   ReviewWebsitePayload,
+  WebsiteCrawlSetup,
 } from './agencies.types';
 
 export function agenciesReviewKey(filter: QueueFilter) {
@@ -50,6 +56,37 @@ export function useReviewWebsite(channelId: number) {
     useSWRMutation(
       `/agencies/channels/${channelId}/review`,
       patchFetcher<ReviewWebsitePayload, { agency: AgencyReviewItem }>,
+    ),
+  );
+}
+
+/**
+ * Where this website stands between "approved address" and "scheduled crawl".
+ * Read only once the modal is open on a channel — `null` keys the request off,
+ * so the queue itself never fans out one of these per row.
+ */
+export function useWebsiteCrawlSetup(channelId?: number) {
+  return useSwrHelper(
+    useSWR<WebsiteCrawlSetup>(
+      channelId ? `/extraction/agency-websites/${channelId}/setup` : null,
+      fetcher,
+      // A blocked or stale setup is a real answer the section renders, not a
+      // transient failure worth hammering the API over.
+      { shouldRetryOnError: false },
+    ),
+  );
+}
+
+/**
+ * One action for the whole composition: target, channel link, active recipe,
+ * and the enabled default schedule. Idempotent server-side, so a retry after a
+ * partial setup finishes it rather than building a second one.
+ */
+export function useSetupWebsiteCrawl(channelId: number) {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      `/extraction/agency-websites/${channelId}/setup`,
+      postFetcher<CrawlSetupPayload, WebsiteCrawlSetup>,
     ),
   );
 }

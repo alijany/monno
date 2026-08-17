@@ -81,6 +81,9 @@ import { CrawlTargetService } from './targets/crawl-target.service';
   ],
   exports: [
     CrawlTargetService,
+    // Exported so a domain module can stand a target up complete — target,
+    // recipe, and the schedule that actually makes it run — in one act.
+    CrawlScheduleService,
     CrawlerProviderRegistry,
     CrawlResultSinkRegistry,
     ResourceMetricsService,

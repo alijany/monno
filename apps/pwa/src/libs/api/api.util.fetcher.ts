@@ -35,14 +35,14 @@ export async function fetcher<T>(url: string, init?: RequestInit): Promise<T> {
   }
 
   if (!response.ok) {
-    const errorMessage = (await response.json().catch(() => null))?.message || 'خطای ناشناخته';
-    const error = new ApiError(errorMessage);
+    // Read the body once. A second `response.json()` here always threw on the
+    // consumed stream, so `info` only ever held the status text and every
+    // structured detail the API sends — validation issues, error codes — was
+    // discarded before any caller could see it.
+    const payload = await response.json().catch(() => null);
+    const error = new ApiError(payload?.message || 'خطای ناشناخته');
     error.status = response.status;
-    try {
-      error.info = await response.json();
-    } catch {
-      error.info = { message: response.statusText };
-    }
+    error.info = payload ?? { message: response.statusText };
     throw error;
   }
 

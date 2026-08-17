@@ -5,7 +5,6 @@ import {
 import {
   deleteFetcher,
   fetcher,
-  patchFetcher,
   postFetcher,
   putFetcher,
 } from '@/libs/api/api.util.fetcher';
@@ -23,7 +22,6 @@ import {
   CrawlSchedule,
   CrawlTarget,
   CreateJobDto,
-  LinkableAgency,
   MetricsSnapshot,
   PilotAgency,
   PilotAgencyChannel,
@@ -52,7 +50,11 @@ export function useCreateCrawlTarget() {
   return useSwrMutationHelper(swr);
 }
 
-// --- agency + channel (used by the "add test target" wizard) ----------
+// --- agency + channel (used by the "add test website" wizard) ---------
+//
+// Real agencies are never provisioned from here: their consent and the
+// acceptance decision live on their own channel, and that composition is the
+// agency review screen's `/extraction/agency-websites/:channelId/setup` call.
 
 export function useCreateAgency() {
   const swr = useSWRMutation(
@@ -77,26 +79,7 @@ export function addAgencyChannel(
   );
 }
 
-/** Agencies that signed themselves up, for attaching a target to a real one. */
-export function useLinkableAgencies() {
-  const swr = useSWR<{ items: LinkableAgency[] }>('/agencies', fetcher);
-  return useSwrHelper(swr);
-}
-
-/**
- * Attach a target to an agency's **existing** website channel, rather than
- * minting a new agency + channel. This is the only correct path for a
- * self-registered agency: their `optIn` is a consent record we must read, never
- * one the crawler side may create on their behalf.
- */
-export function linkChannelToTarget(channelId: number, crawlTargetId: number) {
-  return patchFetcher<{ crawlTargetId: number }, PilotAgencyChannel>(
-    `/agencies/channels/${channelId}`,
-    { arg: { crawlTargetId } },
-  );
-}
-
-// --- extraction recipes (used by the "add test target" wizard) --------
+// --- extraction recipes (used by the "add test website" wizard) -------
 
 export function useCreateRecipeDraft() {
   const swr = useSWRMutation(

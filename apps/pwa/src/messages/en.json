@@ -509,12 +509,24 @@
       "pictureUpdated": "Profile picture updated",
       "pictureError": "We couldn’t upload the profile picture",
       "phoneChanged": "Your sign-in number has changed",
-      "validation": { "firstNameRequired": "Enter your first name" },
+      "validation": {
+        "firstNameRequired": "Enter your first name"
+      },
       "personal": {
         "title": "Personal information",
-        "firstName": { "label": "First name", "placeholder": "Enter your first name" },
-        "lastName": { "label": "Last name", "placeholder": "Enter your last name" },
-        "phone": { "label": "Phone number", "placeholder": "Phone number", "change": "Change" }
+        "firstName": {
+          "label": "First name",
+          "placeholder": "Enter your first name"
+        },
+        "lastName": {
+          "label": "Last name",
+          "placeholder": "Enter your last name"
+        },
+        "phone": {
+          "label": "Phone number",
+          "placeholder": "Phone number",
+          "change": "Change"
+        }
       },
       "phoneModal": {
         "title": "Change phone number",
@@ -560,17 +572,47 @@
       "markUnread": "Mark as unread",
       "new": "New",
       "channel": "Channel",
-      "categories": { "all": "All", "system": "System", "general": "General" },
-      "channels": { "sms": "SMS", "email": "Email", "app_push": "App notification", "telegram_bot": "Telegram", "system": "System" },
-      "columns": { "notification": "Notification", "channelAndTime": "Channel and time", "status": "Status" },
-      "statuses": { "pending": "Pending", "sent": "Sent", "delivered": "Delivered", "failed": "Failed", "canceled": "Canceled" },
+      "categories": {
+        "all": "All",
+        "system": "System",
+        "general": "General"
+      },
+      "channels": {
+        "sms": "SMS",
+        "email": "Email",
+        "app_push": "App notification",
+        "telegram_bot": "Telegram",
+        "system": "System"
+      },
+      "columns": {
+        "notification": "Notification",
+        "channelAndTime": "Channel and time",
+        "status": "Status"
+      },
+      "statuses": {
+        "pending": "Pending",
+        "sent": "Sent",
+        "delivered": "Delivered",
+        "failed": "Failed",
+        "canceled": "Canceled"
+      },
       "preferences": {
         "title": "Notification settings",
         "description": "Manage how you receive different notifications",
         "empty": "There are no notification settings.",
         "channelsTitle": "Notification delivery channels:",
-        "categories": { "system": "System", "general": "General", "systemDescription": "System notifications and updates", "generalDescription": "General notifications and announcements" },
-        "channels": { "sms": "SMS", "email": "Email", "appPush": "App notification", "telegram": "Telegram" }
+        "categories": {
+          "system": "System",
+          "general": "General",
+          "systemDescription": "System notifications and updates",
+          "generalDescription": "General notifications and announcements"
+        },
+        "channels": {
+          "sms": "SMS",
+          "email": "Email",
+          "appPush": "App notification",
+          "telegram": "Telegram"
+        }
       }
     },
     "setup": {
@@ -749,7 +791,10 @@
       },
       "priceRange": "From {from} to {to}",
       "variants": "{count, plural, one {# hotel option} other {# hotel options}}",
-      "resolution": { "ambiguous": "Ambiguous", "unmatched": "Unmatched" },
+      "resolution": {
+        "ambiguous": "Ambiguous",
+        "unmatched": "Unmatched"
+      },
       "resolutionHelp": {
         "ambiguous": "This name matches more than one real place and needs review.",
         "unmatched": "This text does not match a known place."
@@ -954,6 +999,37 @@
           "politeCrawling": {
             "label": "The site allows polite, rate-limited crawling",
             "hint": "Rate-limiting bursts is fine; blocking slow, spaced requests is not."
+          }
+        },
+        "crawlSetup": {
+          "title": "Set up crawling",
+          "loading": "Checking the crawling setup…",
+          "approvedHint": "The website is approved. Add its extraction recipe to create the target, connection, and schedule.",
+          "resumeHint": "The setup is unfinished. Send the recipe again to complete the remaining pieces.",
+          "siteLabel": "Site",
+          "recipeLabel": "Extraction recipe (JSON)",
+          "recipePlaceholder": "Paste the recipe JSON here…",
+          "scheduleExpectation": "After setup, crawling runs every six hours in Tehran time. You can change the schedule later.",
+          "action": "Set up crawling",
+          "saving": "Setting up…",
+          "success": "Crawling is set up for this website.",
+          "incomplete": "The setup is unfinished — part of the configuration was not created.",
+          "staleLink": "This website is linked to a target with a different address. Review the previous connection on the crawling page.",
+          "noConsent": "This agency has not granted permission to crawl. Only the agency can grant or withdraw it, from their own panel.",
+          "openCrawler": "Manage on the crawling page",
+          "facts": {
+            "target": "Crawl target",
+            "recipe": "Active recipe",
+            "recipeVersion": "Version {version}",
+            "schedule": "Schedule",
+            "enabled": "Enabled",
+            "paused": "Paused",
+            "nextRun": "Next run",
+            "missing": "Not set"
+          },
+          "errors": {
+            "json": "The recipe is not valid — check the JSON.",
+            "setup": "Setting up crawling failed."
           }
         }
       }
@@ -1617,6 +1693,252 @@
         "unavailable": "Browser unavailable",
         "ready": "Browser ready",
         "readyWithTabs": "Browser ready · {count} active tabs"
+      },
+      "title": "Website crawling",
+      "intro": "Monitor agency website crawling and create temporary sites for testing.",
+      "refresh": "Refresh",
+      "addTestAction": "Add test website",
+      "addTest": {
+        "title": "Add test website",
+        "intro": "Create a test agency and its site so you can try recipes against it.",
+        "notice": "This form creates test data and does not onboard a registered agency. Crawling for a real agency is set up from agency review.",
+        "nameLabel": "Site name",
+        "urlLabel": "Base URL",
+        "recipeLabel": "Extraction recipe (optional — you can add one later)",
+        "recipePlaceholder": "Paste the recipe JSON here…",
+        "insertExample": "Insert example",
+        "testAgencyName": "{name} (test)",
+        "recipeNote": "From the crawling dashboard",
+        "action": "Create test website",
+        "saving": "Creating…",
+        "cancel": "Cancel",
+        "close": "Close",
+        "done": "Ready — use “Run crawl” on this site’s row.",
+        "steps": {
+          "target": "Crawl target “{name}” created.",
+          "agency": "Test agency created.",
+          "channel": "Website channel linked with consent recorded.",
+          "recipe": "Recipe version {version} activated."
+        },
+        "errors": {
+          "required": "A site name and address are required.",
+          "json": "The recipe is not valid — check the JSON.",
+          "failed": "Creating the test website failed."
+        }
+      },
+      "tabs": {
+        "label": "Crawling page sections",
+        "websites": "Websites",
+        "runs": "Recent runs",
+        "health": "System health"
+      },
+      "empty": {
+        "websites": "No websites are configured for crawling yet.",
+        "realAgencyHint": "Crawling for a registered agency is set up from agency review.",
+        "openAgencies": "Go to agency review"
+      },
+      "dataError": {
+        "title": "Websites could not be loaded",
+        "message": "We could not reach the server. Please try again.",
+        "retry": "Try again"
+      },
+      "target": {
+        "actions": {
+          "run": "Run crawl",
+          "schedule": "Schedule",
+          "recipes": "Recipes",
+          "login": "Sign in",
+          "manageSession": "Manage session",
+          "loginFirst": "Sign in first",
+          "checkSession": "Check session",
+          "checkingSession": "Checking…",
+          "resetSession": "Reset session",
+          "resettingSession": "Resetting…"
+        },
+        "session": {
+          "valid": "The session is valid.",
+          "expired": "The session has expired; please sign in again.",
+          "checkFailed": "Checking the session failed.",
+          "reset": "Session reset; the next crawl warms a fresh profile.",
+          "resetFailed": "Resetting the session failed."
+        },
+        "resetConfirm": {
+          "title": "Reset browser session",
+          "message": "Reset the browser session for “{name}”? The stored profile and cookies are deleted and the next crawl starts from a fresh profile.",
+          "confirm": "Reset session"
+        }
+      },
+      "jobs": {
+        "empty": "No crawl has run yet.",
+        "stats": "{found} found / {created} new",
+        "openDebug": "View debug steps",
+        "dataError": {
+          "title": "Runs could not be loaded",
+          "message": "We could not reach the server. Please try again.",
+          "retry": "Try again"
+        }
+      },
+      "metrics": {
+        "title": "Crawler resources",
+        "refreshNote": "Refreshes every 5 seconds",
+        "apiCpu": "API CPU",
+        "apiMemory": "API memory",
+        "browserCpu": "Browser CPU",
+        "browserMemory": "Browser memory",
+        "activeTabs": "Active tabs",
+        "memoryPerTab": "Memory per tab",
+        "cpuPerTab": "CPU per tab",
+        "browserSessions": "Browser sessions",
+        "cores": "cores",
+        "ofCores": "of {count} cores",
+        "hostTotal": "Host total {mb} MB",
+        "needsCadvisor": "Needs cAdvisor",
+        "browserOff": "Browser is off",
+        "estimated": "Estimated",
+        "dataError": {
+          "title": "Resources could not be loaded",
+          "message": "We could not reach the server. Please try again.",
+          "retry": "Try again"
+        }
+      },
+      "run": {
+        "title": "Run crawl — {name}",
+        "maxScrollsLabel": "Scroll depth",
+        "crawlDelayLabel": "Delay between actions (ms)",
+        "defaultPlaceholder": "Default",
+        "paramsHint": "Scroll depth caps how many scrolls are used to load more items. The delay is the pause between fetching each item.",
+        "debugLabel": "Debug mode",
+        "debugHint": "Records each crawl step with a screenshot (useful when a site blocks us).",
+        "action": "Run crawl",
+        "queueing": "Queueing…",
+        "queued": "The crawl has been queued.",
+        "errors": {
+          "run": "Running the crawl failed."
+        }
+      },
+      "schedule": {
+        "title": "Automatic schedule — {name}",
+        "enabledLabel": "Enabled",
+        "enabledHint": "Run the crawl automatically on this schedule",
+        "cronLabel": "Cron expression",
+        "timezoneLabel": "Time zone",
+        "maxScrollsLabel": "Scroll depth",
+        "crawlDelayLabel": "Delay between items (ms)",
+        "defaultPlaceholder": "Default",
+        "presets": {
+          "hourly": "Hourly",
+          "sixHourly": "Every 6 hours",
+          "daily": "Daily at 3am",
+          "weekly": "Weekly (Saturday 2am)"
+        },
+        "nextRun": "Next run",
+        "lastRun": "Last run",
+        "lastJob": "Last job",
+        "jobRef": "Job #{jobId}",
+        "save": "Save schedule",
+        "saving": "Saving…",
+        "saved": "The schedule has been saved.",
+        "runNow": "Run now",
+        "queued": "An immediate crawl has been queued (job #{jobId}).",
+        "delete": "Delete",
+        "deleted": "The schedule has been deleted.",
+        "errors": {
+          "save": "Saving failed.",
+          "run": "Running failed.",
+          "delete": "Deleting failed."
+        }
+      },
+      "login": {
+        "title": "Sign in to {name}",
+        "phoneLabel": "Mobile number of the target account",
+        "otpLabel": "One-time code",
+        "sendCode": "Send code",
+        "sending": "Sending…",
+        "verify": "Verify and sign in",
+        "verifying": "Checking…",
+        "codeSent": "A code has been sent. Enter it below.",
+        "errors": {
+          "start": "Could not start the sign-in flow.",
+          "verify": "Could not verify the code.",
+          "invalidCode": "That code is not valid."
+        }
+      },
+      "debug": {
+        "title": "Crawl debugging",
+        "titleWithJob": "Crawl debugging #{jobId}",
+        "empty": "No debug steps were recorded for this crawl (run it in debug mode).",
+        "screenshotAlt": "Screenshot of step {step}",
+        "screenshotHint": "Click a screenshot to see it full size.",
+        "dataError": {
+          "title": "Steps could not be loaded",
+          "message": "We could not reach the server. Please try again.",
+          "retry": "Try again"
+        }
+      },
+      "recipes": {
+        "title": "Extraction recipes — {name}",
+        "empty": "No recipe has been added for this site yet.",
+        "version": "Version {version}",
+        "meta": {
+          "samples": "{count} samples",
+          "model": "Model {model}"
+        },
+        "validate": "Validate",
+        "validating": "Validating…",
+        "activate": "Activate",
+        "activating": "Activating…",
+        "accuracy": {
+          "toggle": "Accuracy detail",
+          "field": "Field",
+          "value": "Accuracy",
+          "skipped": "Fields with no comparison basis: {fields}"
+        },
+        "samples": {
+          "toggle": "Samples",
+          "empty": "No sample has been recorded.",
+          "unknown": "Unknown",
+          "variants": "{count} hotel options",
+          "labeledAt": "Labeled: {date}",
+          "capacity": {
+            "available": "Places available",
+            "filled": "Filled",
+            "unknown": "Capacity unknown"
+          }
+        },
+        "regression": {
+          "action": "Regression",
+          "running": "Replaying…",
+          "result": "Regression result (local, not stored): {replayed} samples replayed · {gate}",
+          "passed": "Gate: passed",
+          "failed": "Gate: failed",
+          "skipped": "{count} samples skipped"
+        },
+        "errors": {
+          "validate": "Validation failed.",
+          "regression": "The regression run failed.",
+          "activate": "Activation failed."
+        },
+        "dataError": {
+          "title": "Recipes could not be loaded",
+          "message": "We could not reach the server. Please try again.",
+          "retry": "Try again"
+        },
+        "editor": {
+          "open": "New version",
+          "useAsBase": "Edit as new version",
+          "title": "New recipe version",
+          "placeholder": "Paste the recipe JSON here…",
+          "notePlaceholder": "What changed — for example: fix the destination rule",
+          "format": "Format JSON",
+          "draftHint": "This version is saved as a draft. To replace the active one, review it and then press Activate.",
+          "save": "Save draft",
+          "saving": "Saving…",
+          "cancel": "Cancel",
+          "errors": {
+            "json": "The recipe is not valid — check the JSON.",
+            "save": "Saving the recipe failed."
+          }
+        }
       }
     }
   },

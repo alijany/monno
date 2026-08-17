@@ -2,11 +2,12 @@
 
 import { DataView } from '@/ui/molecules';
 import {
+  IconBrowser,
   IconCpu,
   IconDeviceDesktop,
-  IconBrowser,
   IconStack2,
 } from '@tabler/icons-react';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useCrawlerMetrics } from './crawler.api';
 import { DerivedMetrics, MetricsSnapshot } from './crawler.types';
 
@@ -25,22 +26,23 @@ function Metric({
   hint?: string;
 }) {
   return (
-    <div className="rounded-xl bg-slate-50 p-3 flex flex-col gap-1">
-      <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+    <div className="flex flex-col gap-1 rounded-xl bg-slate-50 p-3">
+      <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
         {icon}
         <span>{label}</span>
       </div>
-      <div className="font-bold text-slate-700 tabular-nums">
+      <div className="font-bold tabular-nums text-slate-900">
         {value}
-        {unit ? <span className="text-[11px] font-normal text-slate-400 mr-1">{unit}</span> : null}
+        {unit ? (
+          <span className="ms-1 text-[11px] font-normal text-slate-500">
+            {unit}
+          </span>
+        ) : null}
       </div>
-      {hint ? <div className="text-[10px] text-slate-300">{hint}</div> : null}
+      {hint ? <div className="text-[10px] text-slate-400">{hint}</div> : null}
     </div>
   );
 }
-
-const fmt = (n?: number, dash = '—') =>
-  n == null || Number.isNaN(n) ? dash : String(n);
 
 /**
  * Live crawler resource gauges for the capacity model: CPU cores (API +
@@ -48,22 +50,25 @@ const fmt = (n?: number, dash = '—') =>
  * Per-tab/browser-cgroup values need cAdvisor; until then they read "—".
  */
 export function MetricsPanel() {
+  const t = useTranslations('dashboard.crawler.metrics');
   const { data, error, isLoading, refresh } = useCrawlerMetrics();
 
   return (
-    <div className="p-4 rounded-2xl bg-white flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <div className="font-semibold text-slate-600 text-sm">منابع کراولر</div>
-        <div className="text-[11px] text-slate-300">بروزرسانی هر ۵ ثانیه</div>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-slate-700">{t('title')}</h2>
+        <p className="text-[11px] text-slate-400">{t('refreshNote')}</p>
       </div>
 
       <DataView
         data={data}
         error={error}
         isLoading={isLoading}
-        className="grid grid-cols-2 lg:grid-cols-4 gap-2"
+        className="grid grid-cols-2 gap-2 lg:grid-cols-4"
+        errorTitle={t('dataError.title')}
+        errorMessage={t('dataError.message')}
+        retryText={t('dataError.retry')}
         onRetry={refresh}
-        variant="inline"
       >
         {data ? <Gauges snapshot={data} /> : null}
       </DataView>
@@ -72,62 +77,68 @@ export function MetricsPanel() {
 }
 
 function Gauges({ snapshot }: { snapshot: MetricsSnapshot }) {
+  const t = useTranslations('dashboard.crawler.metrics');
+  const format = useFormatter();
   const d: DerivedMetrics = snapshot.derived;
   const host = snapshot.host;
   const browserUp = snapshot.sample.browser.browserRunning;
+
+  /** An absent gauge stays absent — "—" is a fact, not a zero. */
+  const fmt = (n?: number) =>
+    n == null || Number.isNaN(n) ? '—' : format.number(n);
 
   return (
     <>
       <Metric
         icon={<IconCpu className="size-3.5" />}
-        label="پردازنده API"
+        label={t('apiCpu')}
         value={fmt(d.apiCpuCores)}
-        unit={`از ${host.cpuCount} هسته`}
+        unit={t('ofCores', { count: format.number(host.cpuCount) })}
       />
       <Metric
         icon={<IconDeviceDesktop className="size-3.5" />}
-        label="حافظه API"
+        label={t('apiMemory')}
         value={fmt(d.apiMemMb)}
         unit="MB"
-        hint={`کل میزبان ${host.totalMemMb} MB`}
+        hint={t('hostTotal', { mb: format.number(host.totalMemMb) })}
       />
       <Metric
         icon={<IconBrowser className="size-3.5" />}
-        label="پردازنده مرورگر"
+        label={t('browserCpu')}
         value={fmt(d.browserCpuCores)}
-        unit="هسته"
-        hint={d.browserCpuCores == null ? 'نیازمند cAdvisor' : undefined}
+        unit={t('cores')}
+        hint={d.browserCpuCores == null ? t('needsCadvisor') : undefined}
       />
       <Metric
         icon={<IconStack2 className="size-3.5" />}
-        label="تب‌های فعال"
+        label={t('activeTabs')}
         value={fmt(d.activeTabs ?? 0)}
-        hint={browserUp ? undefined : 'مرورگر خاموش'}
+        hint={browserUp ? undefined : t('browserOff')}
       />
       <Metric
         icon={<IconDeviceDesktop className="size-3.5" />}
-        label="حافظه مرورگر"
+        label={t('browserMemory')}
         value={fmt(d.browserMemMb)}
         unit="MB"
-        hint={d.browserMemMb == null ? 'نیازمند cAdvisor' : undefined}
+        hint={d.browserMemMb == null ? t('needsCadvisor') : undefined}
       />
       <Metric
         icon={<IconStack2 className="size-3.5" />}
-        label="حافظه هر تب"
+        label={t('memoryPerTab')}
         value={fmt(d.memMbPerTab)}
         unit="MB"
-        hint={d.memMbPerTab == null ? 'تخمینی' : 'تخمینی'}
+        hint={t('estimated')}
       />
       <Metric
         icon={<IconCpu className="size-3.5" />}
-        label="پردازنده هر تب"
+        label={t('cpuPerTab')}
         value={fmt(d.cpuCoresPerTab)}
-        unit="هسته"
-        hint={d.cpuCoresPerTab == null ? 'نیازمند cAdvisor' : undefined}
+        unit={t('cores')}
+        hint={d.cpuCoresPerTab == null ? t('needsCadvisor') : undefined}
       />
       <Metric
         icon={<IconBrowser className="size-3.5" />}
-        label="نشست‌های مرورگر"
+        label={t('browserSessions')}
         value={fmt(snapshot.sample.browser.activeSessions ?? 0)}
       />
     </>

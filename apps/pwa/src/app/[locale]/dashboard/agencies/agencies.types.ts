@@ -92,6 +92,64 @@ export interface ReviewWebsitePayload {
   note?: string;
 }
 
+// --- crawl provisioning (mirrors extraction/provisioning on the API) ---
+
+/**
+ * Where one website stands on the road from "an agency gave us an address" to
+ * "a crawler runs against it". Named states rather than booleans, because each
+ * has a different next move — and three of them are facts this screen reports
+ * without being allowed to change: consent is the agency's act, and a moved
+ * address is a recovery decision, never an automatic re-aim.
+ */
+export type CrawlSetupState =
+  | 'not-website'
+  | 'no-consent'
+  | 'review-pending'
+  | 'review-rejected'
+  | 'ready'
+  | 'incomplete'
+  | 'configured'
+  | 'stale-link';
+
+export interface WebsiteCrawlSetup {
+  state: CrawlSetupState;
+  channelId: number;
+  agencyId: number;
+  agencyName: string;
+  url: string;
+  crawlConsent: boolean;
+  reviewStatus: WebsiteReviewStatus;
+  target?: {
+    id: number;
+    name: string;
+    baseUrl: string;
+    siteKey: string;
+    status: 'ready' | 'running' | 'error' | 'not_configured';
+  };
+  activeRecipe?: { id: number; version: number; status: string };
+  schedule?: {
+    cron: string;
+    timezone: string;
+    enabled: boolean;
+    nextRunAt?: string;
+  };
+}
+
+/** The recipe is the only thing asked for; everything else is derived server-side. */
+export interface CrawlSetupPayload {
+  spec: Record<string, unknown>;
+  notes?: string;
+}
+
+/**
+ * The states where the section still has an action to offer. Everything else
+ * explains a blocking fact or reports what already exists.
+ */
+export const CRAWL_SETUP_ACTIONABLE: CrawlSetupState[] = [
+  'ready',
+  'incomplete',
+];
+
 export type StatusFilter = AgencyStatus | 'all';
 
 /**

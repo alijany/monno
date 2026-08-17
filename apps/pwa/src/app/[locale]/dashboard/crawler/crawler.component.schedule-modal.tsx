@@ -4,6 +4,7 @@ import { Button, Input } from '@/ui/atoms';
 import { Modal } from '@/ui/atoms/ui.modal';
 import { ToggleSwitch } from '@/ui/atoms/ui.toggleSwitch';
 import { IconClockPlay, IconTrash, IconX } from '@tabler/icons-react';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import {
   useDeleteSchedule,
@@ -20,15 +21,13 @@ interface ScheduleModalProps {
   onChanged?: () => void;
 }
 
-const CRON_PRESETS: { label: string; value: string }[] = [
-  { label: 'هر ساعت', value: '0 * * * *' },
-  { label: 'هر ۶ ساعت', value: '0 */6 * * *' },
-  { label: 'روزانه ۳ بامداد', value: '0 3 * * *' },
-  { label: 'هفتگی (شنبه ۲ بامداد)', value: '0 2 * * 6' },
-];
-
-const fmt = (iso?: string) =>
-  iso ? new Date(iso).toLocaleString('fa-IR') : '—';
+/** Cron values are the same in both locales; only their names are translated. */
+const CRON_PRESETS = [
+  { key: 'hourly', value: '0 * * * *' },
+  { key: 'sixHourly', value: '0 */6 * * *' },
+  { key: 'daily', value: '0 3 * * *' },
+  { key: 'weekly', value: '0 2 * * 6' },
+] as const;
 
 /** Admin schedule manager for one target: cron, politeness, run-now, delete. */
 export function ScheduleModal({
@@ -37,6 +36,8 @@ export function ScheduleModal({
   onClose,
   onChanged,
 }: ScheduleModalProps) {
+  const t = useTranslations('dashboard.crawler.schedule');
+  const format = useFormatter();
   const { data, refresh } = useSchedule(isOpen ? target.id : undefined);
   const upsert = useUpsertSchedule(target.id);
   const runNow = useRunSchedule(target.id);
@@ -58,9 +59,14 @@ export function ScheduleModal({
       setCron(data.cron);
       setTimezone(data.timezone);
       setMaxScrolls(data.maxScrolls != null ? String(data.maxScrolls) : '');
-      setCrawlDelayMs(data.crawlDelayMs != null ? String(data.crawlDelayMs) : '');
+      setCrawlDelayMs(
+        data.crawlDelayMs != null ? String(data.crawlDelayMs) : '',
+      );
     }
   }, [isOpen, data]);
+
+  const fmtDate = (iso?: string) =>
+    iso ? format.dateTime(new Date(iso), 'stamp') : '—';
 
   const save = async () => {
     setHint(undefined);
@@ -72,11 +78,11 @@ export function ScheduleModal({
         crawlDelayMs: crawlDelayMs ? Number(crawlDelayMs) : undefined,
         enabled,
       });
-      setHint('زمان‌بندی ذخیره شد.');
+      setHint(t('saved'));
       refresh();
       onChanged?.();
     } catch (err) {
-      setHint((err as { message?: string })?.message ?? 'ذخیره ناموفق بود.');
+      setHint((err as { message?: string })?.message ?? t('errors.save'));
     }
   };
 
@@ -84,10 +90,10 @@ export function ScheduleModal({
     setHint(undefined);
     try {
       const res = await runNow.submit(undefined);
-      setHint(`کراول فوری در صف قرار گرفت (کار #${res.jobId}).`);
+      setHint(t('queued', { jobId: format.number(Number(res.jobId)) }));
       onChanged?.();
     } catch (err) {
-      setHint((err as { message?: string })?.message ?? 'اجرا ناموفق بود.');
+      setHint((err as { message?: string })?.message ?? t('errors.run'));
     }
   };
 
@@ -95,40 +101,50 @@ export function ScheduleModal({
     setHint(undefined);
     try {
       await remove.submit(undefined);
-      setHint('زمان‌بندی حذف شد.');
+      setHint(t('deleted'));
       setEnabled(false);
       refresh();
       onChanged?.();
     } catch (err) {
-      setHint((err as { message?: string })?.message ?? 'حذف ناموفق بود.');
+      setHint((err as { message?: string })?.message ?? t('errors.delete'));
     }
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="lg:min-w-[520px] flex flex-col overflow-hidden bg-white">
-      <div className="p-6 flex flex-col gap-4 overflow-auto">
-        <div className="flex justify-between items-center">
-          <div className="font-bold text-lg text-slate-700">
-            زمان‌بندی خودکار — {target.name}
-          </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      className="flex flex-col overflow-hidden bg-white lg:min-w-[520px]"
+    >
+      <div className="flex max-h-[85vh] flex-col gap-4 overflow-auto p-6">
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="min-w-0 text-lg font-bold text-slate-800">
+            {t('title', { name: target.name })}
+          </h2>
           <Button variant="outline" className="!px-2" onClick={onClose}>
             <IconX className="size-5" />
           </Button>
         </div>
 
-        <div className="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
-          <div>
-            <div className="font-medium text-slate-700 text-sm">فعال</div>
-            <div className="text-[11px] text-slate-400">
-              اجرای خودکار کراول طبق زمان‌بندی
-            </div>
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-slate-700">
+              {t('enabledLabel')}
+            </p>
+            <p className="text-[11px] leading-5 text-slate-500">
+              {t('enabledHint')}
+            </p>
           </div>
-          <ToggleSwitch checked={enabled} onChange={setEnabled} aria-label="فعال" />
+          <ToggleSwitch
+            checked={enabled}
+            onChange={setEnabled}
+            aria-label={t('enabledLabel')}
+          />
         </div>
 
         <div className="space-y-1">
           <Input
-            label="عبارت cron"
+            label={t('cronLabel')}
             value={cron}
             onChange={(e) => setCron(e.target.value)}
             placeholder="0 */6 * * *"
@@ -136,22 +152,22 @@ export function ScheduleModal({
             className="ltr:text-left"
           />
           <div className="flex flex-wrap gap-1.5 pt-1">
-            {CRON_PRESETS.map((p) => (
+            {CRON_PRESETS.map((preset) => (
               <button
-                key={p.value}
+                key={preset.value}
                 type="button"
-                onClick={() => setCron(p.value)}
-                className="text-[11px] rounded-full border border-slate-200 px-2 py-0.5 text-slate-500 hover:bg-slate-50"
+                onClick={() => setCron(preset.value)}
+                className="rounded-full border border-line px-2.5 py-1 text-[11px] text-slate-600 hover:bg-canvas"
               >
-                {p.label}
+                {t(`presets.${preset.key}`)}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Input
-            label="منطقهٔ زمانی"
+            label={t('timezoneLabel')}
             value={timezone}
             onChange={(e) => setTimezone(e.target.value)}
             placeholder="Asia/Tehran"
@@ -159,61 +175,74 @@ export function ScheduleModal({
             className="ltr:text-left"
           />
           <Input
-            label="عمق اسکرول"
+            label={t('maxScrollsLabel')}
             type="number"
             value={maxScrolls}
             onChange={(e) => setMaxScrolls(e.target.value)}
-            placeholder="پیش‌فرض"
+            placeholder={t('defaultPlaceholder')}
             min={1}
             max={50}
           />
           <Input
-            label="تأخیر بین آیتم‌ها (ms)"
+            label={t('crawlDelayLabel')}
             type="number"
             value={crawlDelayMs}
             onChange={(e) => setCrawlDelayMs(e.target.value)}
-            placeholder="پیش‌فرض"
+            placeholder={t('defaultPlaceholder')}
             min={0}
           />
         </div>
 
-        <div className="grid grid-cols-3 gap-2 text-[11px] text-slate-500 rounded-xl bg-slate-50 px-4 py-3">
-          <div>
-            <div className="text-slate-400">اجرای بعدی</div>
-            <div>{data?.enabled ? fmt(data?.nextRunAt) : '—'}</div>
+        <dl className="grid grid-cols-1 gap-2 rounded-xl bg-slate-50 px-4 py-3 text-[11px] text-slate-600 sm:grid-cols-3">
+          <div className="min-w-0">
+            <dt className="text-slate-400">{t('nextRun')}</dt>
+            <dd>{data?.enabled ? fmtDate(data?.nextRunAt) : '—'}</dd>
           </div>
-          <div>
-            <div className="text-slate-400">آخرین اجرا</div>
-            <div>{fmt(data?.lastRunAt)}</div>
+          <div className="min-w-0">
+            <dt className="text-slate-400">{t('lastRun')}</dt>
+            <dd>{fmtDate(data?.lastRunAt)}</dd>
           </div>
-          <div>
-            <div className="text-slate-400">آخرین کار</div>
-            <div>{data?.lastJobId ? `#${data.lastJobId}` : '—'}</div>
+          <div className="min-w-0">
+            <dt className="text-slate-400">{t('lastJob')}</dt>
+            <dd>
+              {data?.lastJobId
+                ? t('jobRef', { jobId: format.number(data.lastJobId) })
+                : '—'}
+            </dd>
           </div>
-        </div>
+        </dl>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={save} disabled={upsert.isLoading || !cron.trim()}>
-            {upsert.isLoading ? 'در حال ذخیره...' : 'ذخیره زمان‌بندی'}
+          <Button
+            onClick={save}
+            disabled={upsert.isLoading || !cron.trim()}
+            className="min-h-11"
+          >
+            {upsert.isLoading ? t('saving') : t('save')}
           </Button>
-          <Button variant="outline" onClick={handleRun} disabled={runNow.isLoading}>
-            <IconClockPlay className="size-4 ml-1" />
-            اجرای فوری
+          <Button
+            variant="outline"
+            onClick={handleRun}
+            disabled={runNow.isLoading}
+            className="min-h-11 gap-1.5"
+          >
+            <IconClockPlay className="size-4" />
+            {t('runNow')}
           </Button>
           {data && (
             <Button
               variant="ghost"
               onClick={handleDelete}
               disabled={remove.isLoading}
-              className="text-rose-600"
+              className="min-h-11 gap-1.5 text-red-600 hover:text-red-700"
             >
-              <IconTrash className="size-4 ml-1" />
-              حذف
+              <IconTrash className="size-4" />
+              {t('delete')}
             </Button>
           )}
         </div>
 
-        {hint && <div className="text-[12px] text-slate-500">{hint}</div>}
+        {hint && <p className="text-[12px] text-slate-500">{hint}</p>}
       </div>
     </Modal>
   );

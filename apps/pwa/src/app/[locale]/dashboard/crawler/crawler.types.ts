@@ -181,7 +181,15 @@ export interface CreateJobDto {
   params?: Record<string, unknown>;
 }
 
-// --- "add test target" wizard (composes crawler + agency + extraction) ---
+/**
+ * The three questions this screen answers, in the order an operator asks them:
+ * what is configured, what has run lately, and is the machinery healthy.
+ */
+export const CRAWLER_TABS = ['websites', 'runs', 'health'] as const;
+
+export type CrawlerTab = (typeof CRAWLER_TABS)[number];
+
+// --- "add test website" wizard (composes crawler + agency + extraction) ---
 // Mirrors the backend DTOs; only the fields the wizard actually sends.
 
 /** `agency-site` is the one siteKey every recipe-driven agency crawl shares. */
@@ -203,59 +211,6 @@ export interface PilotAgency {
   name: string;
   status: string;
 }
-
-/**
- * An agency as the linking wizard sees it — the subset of the admin projection
- * (`AgencyReviewItem`) needed to decide whether a crawl target may attach to it.
- */
-export interface LinkableAgency {
-  id: number;
-  name: string;
-  status: string;
-  website?: {
-    /** Channel id — the thing a crawl target is attached to. */
-    id: number;
-    url: string;
-    crawlConsent: boolean;
-    reviewStatus: 'pending' | 'approved' | 'rejected';
-    linked: boolean;
-  };
-}
-
-/**
- * Why an agency can't be attached to right now, in pipeline order. Two of these
- * must never be worked around, for different reasons: consent is the agency's
- * own act (E4-8) and ingesting without it is the product's hard rule
- * (`TourSink` refuses), while acceptance is *our* act (E4-10) and pointing a
- * crawler at an address no human has opened is how we would find out the hard
- * way. Both are re-checked server-side — this list exists so the picker and the
- * server cannot disagree, not as the enforcement itself.
- */
-export type LinkBlocker =
-  | 'no-website'
-  | 'no-consent'
-  | 'not-reviewed'
-  | 'website-rejected'
-  | 'already-linked';
-
-export function linkBlocker(agency: LinkableAgency): LinkBlocker | null {
-  if (!agency.website) return 'no-website';
-  if (!agency.website.crawlConsent) return 'no-consent';
-  if (agency.website.reviewStatus === 'rejected') return 'website-rejected';
-  if (agency.website.reviewStatus !== 'approved') return 'not-reviewed';
-  if (agency.website.linked) return 'already-linked';
-  return null;
-}
-
-export const linkBlockerText: Record<LinkBlocker, string> = {
-  'no-website': 'وب‌سایتی معرفی نکرده',
-  'no-consent': 'اجازهٔ خزش نداده',
-  // Names the operator's own next move, not a fact about the agency — this is
-  // the one blocker they can clear themselves, on the agencies screen.
-  'not-reviewed': 'وب‌سایتش هنوز بررسی نشده',
-  'website-rejected': 'وب‌سایتش رد شده',
-  'already-linked': 'قبلاً متصل شده',
-};
 
 export interface CreateAgencyChannelDto {
   type: 'website';
@@ -319,6 +274,19 @@ export interface RecipeVersion {
   notes?: string;
   validation?: RecipeValidationMeta;
   created_at?: string;
+  /**
+   * The stored spec, normalized by the server. Present so a new version can
+   * start from an existing one — the common edit is a rule or two on a recipe
+   * that already mostly works, and retyping it from scratch is how the parts
+   * that *were* right get broken.
+   */
+  spec?: Record<string, unknown>;
+}
+
+/** One `path`-scoped complaint from the DSL schema, as the API returns them. */
+export interface RecipeSpecIssue {
+  path: string;
+  message: string;
 }
 
 export interface GroundTruthVariant {

@@ -3,6 +3,7 @@
 import { Button, Input } from '@/ui/atoms';
 import { Modal } from '@/ui/atoms/ui.modal';
 import { IconX } from '@tabler/icons-react';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useStartLogin, useVerifyOtp } from './crawler.api';
 import { AuthStatusPill } from './crawler.component.status-pill';
@@ -28,6 +29,7 @@ export function OtpLoginModal({
   onClose,
   onChanged,
 }: OtpLoginModalProps) {
+  const t = useTranslations('dashboard.crawler.login');
   const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [hint, setHint] = useState<string | undefined>();
@@ -50,10 +52,10 @@ export function OtpLoginModal({
     setHint(undefined);
     try {
       await startLogin.submit({ phone });
-      setHint('کد تایید ارسال شد. کد دریافتی را وارد کنید.');
+      setHint(t('codeSent'));
       onChanged?.();
     } catch {
-      setHint('خطا در شروع فرآیند ورود.');
+      setHint(t('errors.start'));
     }
   };
 
@@ -66,19 +68,25 @@ export function OtpLoginModal({
         onChanged?.();
         onClose();
       } else {
-        setHint('کد وارد شده نامعتبر است.');
+        setHint(t('errors.invalidCode'));
       }
     } catch {
-      setHint('خطا در تایید کد.');
+      setHint(t('errors.verify'));
     }
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="lg:min-w-[460px] bg-white">
-      <div className="p-6 flex flex-col gap-4">
-        <div className="flex justify-between items-center">
-          <div className="font-bold text-lg text-slate-700">ورود به {target.name}</div>
-          <div className="flex items-center gap-2">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      className="bg-white lg:min-w-[460px]"
+    >
+      <div className="flex flex-col gap-4 p-6">
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="min-w-0 text-lg font-bold text-slate-800">
+            {t('title', { name: target.name })}
+          </h2>
+          <div className="flex shrink-0 items-center gap-2">
             <AuthStatusPill status={authStatus} />
             <Button variant="outline" className="!px-2" onClick={onClose}>
               <IconX className="size-5" />
@@ -89,35 +97,47 @@ export function OtpLoginModal({
         {step === 'phone' ? (
           <form onSubmit={handleStart} className="space-y-4">
             <Input
-              id="phone"
-              label="شماره موبایل حساب مقصد"
+              id="crawler-login-phone"
+              label={t('phoneLabel')}
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="0912-345-6789"
+              dir="ltr"
+              className="ltr:text-left"
               required
             />
-            <Button type="submit" className="w-full" disabled={startLogin.isLoading || !phone}>
-              {startLogin.isLoading ? 'در حال ارسال...' : 'ارسال کد تایید'}
+            <Button
+              type="submit"
+              className="min-h-11 w-full"
+              disabled={startLogin.isLoading || !phone}
+            >
+              {startLogin.isLoading ? t('sending') : t('sendCode')}
             </Button>
           </form>
         ) : (
           <form onSubmit={handleVerify} className="space-y-4">
             <Input
-              id="otp"
-              label="کد تایید"
+              id="crawler-login-otp"
+              label={t('otpLabel')}
               value={otp}
               onChange={(e) => setOtp(e.target.value)}
               placeholder="----"
+              dir="ltr"
+              className="ltr:text-left"
               required
             />
-            <Button type="submit" className="w-full" disabled={verifyOtp.isLoading || !otp}>
-              {verifyOtp.isLoading ? 'در حال بررسی...' : 'تایید و ورود'}
+            <Button
+              type="submit"
+              className="min-h-11 w-full"
+              disabled={verifyOtp.isLoading || !otp}
+            >
+              {verifyOtp.isLoading ? t('verifying') : t('verify')}
             </Button>
           </form>
         )}
 
-        {hint && <div className="text-[12px] text-slate-500">{hint}</div>}
+        {hint && <p className="text-[12px] text-slate-500">{hint}</p>}
       </div>
     </Modal>
   );

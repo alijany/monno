@@ -322,6 +322,18 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
   }
 
   /**
+   * One channel by id, with the agency and crawl target loaded. Crawl
+   * provisioning reads both: the agency's name becomes the target's name, and
+   * the linked target's `baseUrl` is what a stale link is detected against.
+   */
+  findChannelById(id: number): Promise<AgencyChannelEntity | null> {
+    return this.channelRepository.findOne(
+      { id },
+      { populate: ['agency', 'crawlTarget'] },
+    );
+  }
+
+  /**
    * Record the agency's Instagram handle as a consented channel. The OAuth
    * grant *is* the consent record (docs/engine/e2-engagement-agent.md §4), so
    * `optIn`/`consentAt` are stamped from it rather than asked for separately.

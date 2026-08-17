@@ -458,17 +458,18 @@ files first when you need an example of a rule in practice. Domain pages under
 
 The shared primitives, the dashboard shell, and the crawler status pills were localized
 on 2026-08-17 — they now default to `common.*` / `dashboard.*` catalog keys, and callers
-may still override with explicit copy. Three domains still hold Persian string literals
+may still override with explicit copy. Two domains still hold Persian string literals
 in page-level components and need `fa.json`/`en.json` keys before they read correctly
 under `/en`:
 
-- `crawler/` — ~184 lines across the target, recipe, job, and schedule modals. The
-  largest remaining block; admin-only, which is why it has survived this long.
 - `tours/` — ~137 Persian tokens.
 - `agency/` — ~103 Persian tokens.
 
-`users/`, `agencies/`, `planner/`, `my-tours/`, `inquiries/`, `notifications/`,
-`website/`, `profile/`, and `instagram/` are clean.
+`crawler/`, `users/`, `agencies/`, `planner/`, `my-tours/`, `inquiries/`,
+`notifications/`, `website/`, `profile/`, and `instagram/` are clean. `crawler/` was
+converted on 2026-08-17 with the crawl-provisioning task; its page, rows, and every modal
+now read from `dashboard.crawler`, with next-intl formatting for dates, counts, and
+percentages.
 
 # Do / don't review gallery
 

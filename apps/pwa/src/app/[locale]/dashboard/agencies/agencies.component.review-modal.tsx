@@ -18,6 +18,7 @@ import { ReactNode, useEffect, useState } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { toast } from 'react-toastify';
 import { useChangeAgencyStatus, useReviewWebsite } from './agencies.api';
+import { WebsiteCrawlSetupSection } from './agencies.component.crawl-setup';
 import {
   AgencyReviewItem,
   reviewStatusMeta,
@@ -331,6 +332,14 @@ export function AgencyReviewModal({
                     : t('modal.website.approve')}
                 </Button>
               </div>
+
+              {/* Inside the website block and after its footer, because the
+                  address it configures is the one just decided on — and never
+                  in the agency footer below, which decides something else. */}
+              <WebsiteCrawlSetupSection
+                channelId={agency.website.id}
+                onConfigured={onChanged}
+              />
             </div>
           ) : (
             <p className="text-[12px] leading-6 text-slate-500">

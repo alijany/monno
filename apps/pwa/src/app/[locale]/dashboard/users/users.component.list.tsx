@@ -70,7 +70,7 @@ function UserRow({ user, onChanged }: { user: User; onChanged: () => void }) {
         </div>
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+      <div className="mt-4 grid gap-4">
         <section aria-label={t('platformAccess')}>
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
             {t('platformAccess')}

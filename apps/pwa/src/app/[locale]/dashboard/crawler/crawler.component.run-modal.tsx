@@ -3,6 +3,7 @@
 import { Button, Input, ToggleSwitch } from '@/ui/atoms';
 import { Modal } from '@/ui/atoms/ui.modal';
 import { IconBug, IconPlayerPlay, IconX } from '@tabler/icons-react';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useEnqueueJob } from './crawler.api';
 import { CrawlTarget } from './crawler.types';
@@ -25,6 +26,7 @@ export function RunCrawlModal({
   onClose,
   onChanged,
 }: RunCrawlModalProps) {
+  const t = useTranslations('dashboard.crawler.run');
   const enqueue = useEnqueueJob(target.id);
 
   const [maxScrolls, setMaxScrolls] = useState('25');
@@ -46,31 +48,33 @@ export function RunCrawlModal({
           ...(debug ? { debug: true } : {}),
         },
       });
-      setHint('کراول در صف اجرا قرار گرفت.');
+      setHint(t('queued'));
       onChanged?.();
       onClose();
     } catch (err) {
-      setHint(
-        (err as { message?: string })?.message ?? 'اجرای کراول ناموفق بود.',
-      );
+      setHint((err as { message?: string })?.message ?? t('errors.run'));
     }
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="lg:min-w-[480px] bg-white">
-      <div className="p-6 flex flex-col gap-4">
-        <div className="flex justify-between items-center">
-          <div className="font-bold text-lg text-slate-700">
-            اجرای کراول — {target.name}
-          </div>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      className="bg-white lg:min-w-[480px]"
+    >
+      <div className="flex flex-col gap-4 p-6">
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="min-w-0 text-lg font-bold text-slate-800">
+            {t('title', { name: target.name })}
+          </h2>
           <Button variant="outline" className="!px-2" onClick={onClose}>
             <IconX className="size-5" />
           </Button>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Input
-            label="عمق اسکرول"
+            label={t('maxScrollsLabel')}
             type="number"
             value={maxScrolls}
             onChange={(e) => setMaxScrolls(e.target.value)}
@@ -78,39 +82,44 @@ export function RunCrawlModal({
             max={50}
           />
           <Input
-            label="تأخیر بین اقدامات (ms)"
+            label={t('crawlDelayLabel')}
             type="number"
             value={crawlDelayMs}
             onChange={(e) => setCrawlDelayMs(e.target.value)}
-            placeholder="پیش‌فرض"
+            placeholder={t('defaultPlaceholder')}
             min={0}
           />
         </div>
 
-        <div className="text-[11px] text-slate-400 leading-5">
-          عمق اسکرول، سقف اسکرول‌ها برای بارگذاری آیتم‌های بیشتر را تعیین
-          می‌کند. تأخیر بین اقدامات، فاصلهٔ زمانی بین واکشی هر آیتم است.
-        </div>
+        <p className="text-[11px] leading-5 text-slate-500">{t('paramsHint')}</p>
 
-        <div className="flex items-start justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5">
-          <div className="flex flex-col">
+        <div className="flex items-start justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2.5">
+          <div className="flex min-w-0 flex-col">
             <span className="flex items-center gap-1.5 font-medium text-slate-700">
-              <IconBug className="size-4" />
-              حالت اشکال‌زدایی
+              <IconBug className="size-4 shrink-0" />
+              {t('debugLabel')}
             </span>
-            <span className="mt-0.5 text-[11px] text-slate-400">
-              ثبت گام‌به‌گام مراحل کراول همراه با اسکرین‌شات (برای بررسی بلاک‌شدن).
+            <span className="mt-0.5 text-[11px] leading-5 text-slate-500">
+              {t('debugHint')}
             </span>
           </div>
-          <ToggleSwitch checked={debug} onChange={setDebug} aria-label="debug" />
+          <ToggleSwitch
+            checked={debug}
+            onChange={setDebug}
+            aria-label={t('debugLabel')}
+          />
         </div>
 
-        <Button onClick={run} disabled={enqueue.isLoading}>
-          <IconPlayerPlay className="size-4 ml-1" />
-          {enqueue.isLoading ? 'در حال صف‌بندی...' : 'اجرای کراول'}
+        <Button
+          onClick={run}
+          disabled={enqueue.isLoading}
+          className="min-h-11 gap-1.5"
+        >
+          <IconPlayerPlay className="size-4" />
+          {enqueue.isLoading ? t('queueing') : t('action')}
         </Button>
 
-        {hint && <div className="text-[12px] text-slate-500">{hint}</div>}
+        {hint && <p className="text-[12px] text-slate-500">{hint}</p>}
       </div>
     </Modal>
   );

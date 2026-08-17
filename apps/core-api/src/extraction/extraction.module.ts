@@ -2,12 +2,15 @@ import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { HttpModule } from '@nestjs/axios';
 import { BullModule } from '@nestjs/bull';
 import { Module } from '@nestjs/common';
+import { AgencyModule } from 'src/agency/agency.module';
 import { AiModule } from 'src/ai/ai.module';
 import { CrawlerModule } from 'src/crawler/crawler.module';
 import { S3StorageModule } from 'src/storage/s3-storage.module';
 import { EXTRACTION_AI_QUEUE } from './extraction.constants';
 import { ExtractionCrawlRegistration } from './extraction.registration';
 import { RecipeCrawlerProvider } from './executor/recipe-crawler.provider';
+import { AgencyWebsiteSetupController } from './provisioning/agency-website-setup.controller';
+import { AgencyWebsiteSetupService } from './provisioning/agency-website-setup.service';
 import { ExtractionRecipeController } from './recipe/recipe.controller';
 import { ExtractionRecipeEntity } from './recipe/recipe.entity';
 import { ExtractionRecipeService } from './recipe/recipe.service';
@@ -35,10 +38,14 @@ import { RecipeValidationService } from './validation/validation.service';
     CrawlerModule,
     AiModule,
     S3StorageModule,
+    // One-way: nothing under agency/ knows about extraction, so provisioning
+    // can read consent and record a link without a module cycle.
+    AgencyModule,
   ],
-  controllers: [ExtractionRecipeController],
+  controllers: [ExtractionRecipeController, AgencyWebsiteSetupController],
   providers: [
     ExtractionRecipeService,
+    AgencyWebsiteSetupService,
     RecipeCrawlerProvider,
     ExtractionCrawlRegistration,
     RecipeValidationService,

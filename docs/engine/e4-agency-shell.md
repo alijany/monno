@@ -447,6 +447,53 @@ agency through `findByOwner(user.id)`, in 24 places.
   is gone and `hasAnyRole` now filters to platform rows, so an agency membership can never
   light up an admin route or appear in the sidebar's role switcher.
 
+### 2.9 Provisioning a real agency's crawl (2026-08-17)
+
+§2.6 gated linking on acceptance but left the act itself on the crawler screen, where an
+operator re-selected the agency, retyped its name and URL, created the target, linked the
+channel, created and activated a recipe, then opened a second modal to schedule it. Five
+calls, on a screen that knew nothing about the decision that authorized them — and a
+second onboarding route competing with the review queue.
+
+**Fix: one admin door, keyed on the channel** — `GET/POST
+/extraction/agency-websites/:channelId/setup` (`extraction/provisioning/`). The channel is
+the record carrying consent, the acceptance decision, and the address, so binding the route
+to it is what stops those three from being supplied separately and disagreeing. The only
+input is the hand-written recipe; `siteKey: agency-site`, the target name, and the base URL
+are derived.
+
+- **This answers §6's "auto-creating a `CrawlTarget` on submit" deferral, differently.**
+  Not on submit — on approval *plus* a supplied recipe. The objection there was that a
+  recipeless target is noise; requiring the recipe is what removes it, and the target now
+  reaches `READY` in the same act (recipe activation already did that flip, §2.6).
+- **Composition, not re-implementation.** Linking goes through `AgencyService.updateChannel`
+  so the acceptance gate has one enforcement point; the spec goes through
+  `ExtractionRecipeService.validateSpec` so client and store cannot disagree about what is
+  valid. `CrawlScheduleService` is exported from `CrawlerModule` for the schedule half.
+  `ExtractionModule` imports `AgencyModule` — one-way, nothing under `agency/` knows about
+  extraction, so no cycle.
+- **Order is the contract.** Spec validated first (a bad recipe leaves no target), target
+  before link (linking is what the gate guards), recipe activated before the schedule (a
+  cron pointing at an unrunnable target fails at 3am instead of the form failing now).
+- **Idempotent, and completes rather than duplicates.** Repeating a successful POST returns
+  the same target, recipe, and schedule; retrying a partial setup creates only the missing
+  pieces. An *existing* schedule is never overwritten — it may be a deliberate pause.
+- **Setup never enqueues a crawl.** The enabled default (`0 */6 * * *`, `Asia/Tehran`, fixed
+  here because the reviewer is deciding about an address, not tuning cadence) or an explicit
+  "run now" starts reading. Setting a site up and reading from it stay separable acts.
+- **The stale link is checked before eligibility and named in its own words.** A moved
+  address resets the review, so a mismatched target almost always also reads "not approved";
+  naming *that* would send the operator to re-approve the new address, which does not clear
+  the mismatch. The target is never re-aimed automatically — §2.4's rule, at a new door.
+- **What exists outranks what blocks, in the GET projection.** Withdrawing consent or
+  rejecting an already-linked address does not unlink it, so reporting the blocker *instead
+  of* the target would hide a live crawl from the only person who can stop it.
+  `crawlConsent`/`reviewStatus` travel on every response, and the review modal renders the
+  warning beside the summary rather than in place of it.
+- **The crawler page is now operations-only.** `AddTargetModal` lost its registered-agency
+  mode and is «افزودن سایت آزمایشی» alone (the §2.4 آژانس آزمایشی path, unchanged and still
+  self-accepting). `linkBlocker()` and the `/agencies` picker it fed are gone with it.
+
 ## 3. Surfaces
 
 | Route | Job |
@@ -598,9 +645,27 @@ render only their own content.
   Cards now expose the whole operational loop: missing date/price/photo indicators,
   single- or multi-option capacity, public-listing preview, last update time, duplication,
   and either manual edit or the crawled row's «اصلاح در وب‌سایت» action.
-- `crawler/crawler.component.add-target-modal.tsx` — two-mode wizard (§2.4). `linkBlocker()`
-  in `crawler.types.ts` is the single place that decides whether an agency can be attached
-  to, so the picker's disabled state and the submit-time re-check can't disagree.
+- `agencies/agencies.component.crawl-setup.tsx` — the provisioning section (§2.9), rendered
+  *inside* the website block and after its footer, because the address it configures is the
+  one just decided on. It is absent entirely for pending and rejected addresses: the review
+  controls directly above are the whole answer there, and a second block restating them
+  reads as a step the operator has failed to complete.
+- `crawler/crawler.component.add-target-modal.tsx` — test-website creation only since §2.9.
+  The registered-agency mode, its `/agencies` picker, and `linkBlocker()` are gone; a real
+  agency is configured from its own review row, where the consent and acceptance records
+  live. The form states that it creates test data, in place, before it creates any.
+- `crawler/page.tsx` — one header plus one result panel with Websites / Recent runs /
+  System health tabs, and targets as the dashboard row list rather than equal-height cards.
+  Browser health is quiet in the header; resource gauges moved under System health. The
+  empty state names the action it cannot itself offer and links to agency review.
+- `crawler/crawler.component.recipes-modal.tsx` — also where a recipe is *written* since
+  2026-08-17. It could only ever judge versions that already existed, so correcting a live
+  recipe meant leaving the product for `curl`; the setup form (§2.9) creates the *first*
+  version and is deliberately not offered again once configured. A new version starts from
+  an existing one ("Edit as new version" seeds the textarea with the stored spec) and lands
+  as a **DRAFT** — replacing what a schedule is about to run is the row's own Activate
+  button, beside the gate result that should inform it. Not the deferred code editor or
+  diff UI: a textarea, a JSON formatter, and the schema's per-path errors.
 
 ## 6. Deferred, in pick-up order
 
@@ -624,7 +689,7 @@ render only their own content.
 | Showing the agency its Tier-0 result | A failure is "a lead, not a dead end" (standards doc) — wording is a sales decision. `needs-coordination` names a next step instead; the checklist itself stays internal | If an agency asks *which* check failed |
 | Notifying an agency of activation, or of their first successful crawl | No event to fire on; 3–5 agencies is a phone call | Phase 1, with more agencies |
 | Crawl *health* on the website card (failures, staleness) | Last-crawl time + tour count answer the agency's actual question; a failing crawl is an operator problem, and `lastError` is our internal detail | If agencies start asking why a count stopped moving |
-| Auto-creating a `CrawlTarget` on submit | Recipe authoring stays a dev task; a recipeless target is noise | Probably never — revisit only if M4 lands |
+| ~~Auto-creating a `CrawlTarget` on submit~~ | — | **Answered 2026-08-17 (§2.9)**: not on submit, but on approval *plus* a supplied recipe — which is what removed the "recipeless target is noise" objection |
 | Editing `notes` from the review modal | Read-only there; generic `PATCH /agencies/:id` already edits it | If the queue becomes where notes get written |
 | Separate authentication/signup mechanism | Contextual OTP entry + first-profile redirect + the checklist are onboarding | Probably never — only with real drop-off data showing the shared mechanism still blocks completion |
 | Pagination on the review queue | Five agencies | Well past phase 1 |

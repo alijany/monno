@@ -23,11 +23,11 @@ region. Merely touching the same translation file is not a conflict when keys ar
 |---|---|---|---|---|
 | — | _(empty)_ | — | — | — |
 
-The queue is empty. Every brief from the approved `/dashboard/planner` UX audit
-(2026-08-15) landed on 2026-08-16: the compose flow, calendar readability, the list view,
-failed-post recovery, pick-time image validation, and the role-specific mobile bottom bar.
-Next work comes from `docs/e2-state.md` and `docs/product/mvp.md`, through `/write-brief`
-once approved.
+Every brief from the approved `/dashboard/planner` UX audit (2026-08-15) landed on
+2026-08-16: the compose flow, calendar readability, the list view, failed-post recovery,
+pick-time image validation, and the role-specific mobile bottom bar. Configuring
+real-agency crawlers from website review landed on 2026-08-17 (`e4-agency-shell.md` §2.9).
+The queue is empty; the next task comes from an approved decision, not from this file.
 
 ## The loop
 

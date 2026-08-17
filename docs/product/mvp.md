@@ -95,9 +95,12 @@ Two pillars, one connector; architecture and milestones in
 | E4-5 | Simple report: leads received, source, status | P0 |
 | E4-2/3/6/7 | Service catalog, managed-service form, cross-sells, wallet | 🅿 — services are sold manually at MVP scale |
 
-The E4↔E1 seam is complete: a self-registered agency may grant website crawl consent,
-an operator attaches a target to that existing channel without manufacturing consent,
-and the agency sees crawl status and its tours. A website remains optional; manual tour
+The E4↔E1 seam is complete, and since 2026-08-17 it is a single action: an operator who
+has just approved an agency's address supplies the extraction recipe in the same review,
+and one "Set up crawling" creates the target, the channel link, the active recipe, and an
+enabled six-hour schedule. Consent stays the agency's own act, approval stays a separate
+decision from activating the agency, and the crawler screen is where configured crawls are
+operated rather than a second onboarding route. A website remains optional; manual tour
 entry is the fallback, not a site-builder project.
 
 The durable ownership rule is: the channel owns tour content (fields, hotel options,

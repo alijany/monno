@@ -42,6 +42,18 @@ export const formats = {
       hour: '2-digit',
       minute: '2-digit',
     },
+    /**
+     * Date *and* clock time — operational timestamps (a crawl run, a next
+     * scheduled fire) where "which day" alone answers nothing: two runs six
+     * hours apart are the same date and a different fact.
+     */
+    stamp: {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    },
   },
   number: {
     /** Whole units — prices are stored in Toman and never shown with decimals. */

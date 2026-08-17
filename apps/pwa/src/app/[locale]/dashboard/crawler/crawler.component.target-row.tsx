@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/ui/atoms';
+import { ConfirmModal } from '@/ui/molecules/confirm-modal';
 import {
   IconCalendarClock,
   IconListCheck,
@@ -9,6 +10,7 @@ import {
   IconRefresh,
   IconTrash,
 } from '@tabler/icons-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import {
   useReconcileSession,
@@ -26,16 +28,27 @@ import {
 } from './crawler.component.status-pill';
 import { CrawlTarget, CrawlerAuthStatus } from './crawler.types';
 
-interface TargetCardProps {
+/**
+ * One configured website, as a dashboard row rather than a card.
+ *
+ * Rows because this is a list an operator scans: equal-height cards gave a
+ * three-line target the same weight as one that is failing, and reflowed into a
+ * column of half-empty boxes on a phone. The action set is unchanged — every
+ * run, schedule, recipe, login, and session control that existed still does.
+ */
+export function TargetRow({
+  target,
+  onRefresh,
+}: {
   target: CrawlTarget;
   onRefresh?: () => void;
-}
-
-export function TargetCard({ target, onRefresh }: TargetCardProps) {
+}) {
+  const t = useTranslations('dashboard.crawler.target');
   const [loginOpen, setLoginOpen] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [runOpen, setRunOpen] = useState(false);
   const [recipesOpen, setRecipesOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
   const [message, setMessage] = useState<string | undefined>();
 
   const { data: auth, refresh: refreshAuth } = useTargetAuth(target.id);
@@ -53,45 +66,42 @@ export function TargetCard({ target, onRefresh }: TargetCardProps) {
       const res = await reconcile.submit(undefined);
       setMessage(
         res.authStatus === CrawlerAuthStatus.LOGGED_IN
-          ? 'نشست معتبر است.'
-          : 'نشست منقضی شده است؛ لطفاً دوباره وارد شوید.',
+          ? t('session.valid')
+          : t('session.expired'),
       );
       refreshAuth();
     } catch {
-      setMessage('بررسی نشست ناموفق بود.');
+      setMessage(t('session.checkFailed'));
     }
   };
 
   const handleReset = async () => {
+    setResetOpen(false);
     setMessage(undefined);
-    if (
-      !window.confirm(
-        'نشست مرورگر این هدف بازنشانی شود؟ پروفایل و کوکی‌های ذخیره‌شده پاک می‌شوند و کراول بعدی از نو گرم می‌شود.',
-      )
-    ) {
-      return;
-    }
     try {
       await reset.submit(undefined);
-      setMessage('نشست بازنشانی شد؛ کراول بعدی پروفایل تازه می‌سازد.');
+      setMessage(t('session.reset'));
       refreshAuth();
       onRefresh?.();
     } catch {
-      setMessage('بازنشانی نشست ناموفق بود.');
+      setMessage(t('session.resetFailed'));
     }
   };
 
   return (
-    <div className="rounded-2xl border border-slate-100 bg-white p-4 flex flex-col gap-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="space-y-1">
-          <div className="font-bold text-slate-700">{target.name}</div>
-          <div className="text-[12px] text-slate-400 ltr:text-left">
+    <div className="flex flex-col gap-3 p-4 lg:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate font-semibold text-slate-900">{target.name}</p>
+          <p
+            dir="ltr"
+            className="mt-0.5 truncate text-[12px] text-slate-500 ltr:text-left rtl:text-right"
+          >
             {target.baseUrl}
             {target.startPath}
-          </div>
+          </p>
         </div>
-        <div className="flex flex-col items-end gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <TargetStatusPill status={target.status} />
           <AccessibilityPill status={target.accessibility} />
           {target.requiresAuth && <AuthStatusPill status={authStatus} />}
@@ -99,49 +109,56 @@ export function TargetCard({ target, onRefresh }: TargetCardProps) {
       </div>
 
       {target.lastError && (
-        <div className="text-[11px] text-rose-500">{target.lastError}</div>
+        <p className="rounded-xl bg-red-50 px-3 py-2 text-[12px] leading-6 text-red-700">
+          {target.lastError}
+        </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 pt-1">
-        {target.requiresAuth && (
-          <Button
-            variant={needsLogin ? 'primary' : 'outline'}
-            size="sm"
-            onClick={() => setLoginOpen(true)}
-          >
-            <IconLogin2 className="size-4 ml-1" />
-            {authStatus === CrawlerAuthStatus.LOGGED_IN ? 'مدیریت نشست' : 'ورود'}
-          </Button>
-        )}
-
+      {/* Stable order: the primary action never moves as status chips, error
+          text, or translated labels change length. */}
+      <div className="flex flex-wrap items-center gap-2">
         <Button
-          variant="outline"
           size="sm"
           onClick={() => setRunOpen(true)}
           disabled={needsLogin}
-          title={needsLogin ? 'ابتدا وارد شوید' : undefined}
+          title={needsLogin ? t('actions.loginFirst') : undefined}
+          className="min-h-11 gap-1.5"
         >
-          <IconPlayerPlay className="size-4 ml-1" />
-          اجرای کراول
+          <IconPlayerPlay className="size-4" />
+          {t('actions.run')}
         </Button>
 
         <Button
           variant="outline"
           size="sm"
           onClick={() => setScheduleOpen(true)}
+          className="min-h-11 gap-1.5"
         >
-          <IconCalendarClock className="size-4 ml-1" />
-          زمان‌بندی
+          <IconCalendarClock className="size-4" />
+          {t('actions.schedule')}
         </Button>
 
         <Button
           variant="outline"
           size="sm"
           onClick={() => setRecipesOpen(true)}
+          className="min-h-11 gap-1.5"
         >
-          <IconListCheck className="size-4 ml-1" />
-          دستورالعمل‌ها
+          <IconListCheck className="size-4" />
+          {t('actions.recipes')}
         </Button>
+
+        {target.requiresAuth && (
+          <Button
+            variant={needsLogin ? 'primary' : 'outline'}
+            size="sm"
+            onClick={() => setLoginOpen(true)}
+            className="min-h-11 gap-1.5"
+          >
+            <IconLogin2 className="size-4" />
+            {loggedIn ? t('actions.manageSession') : t('actions.login')}
+          </Button>
+        )}
 
         {loggedIn && (
           <Button
@@ -149,27 +166,39 @@ export function TargetCard({ target, onRefresh }: TargetCardProps) {
             size="sm"
             onClick={handleReconcile}
             disabled={reconcile.isLoading}
-            title="بررسی اعتبار نشست"
+            className="min-h-11 gap-1.5"
           >
-            <IconRefresh className="size-4 ml-1" />
-            {reconcile.isLoading ? 'در حال بررسی...' : 'بررسی نشست'}
+            <IconRefresh className="size-4" />
+            {reconcile.isLoading
+              ? t('actions.checkingSession')
+              : t('actions.checkSession')}
           </Button>
         )}
 
         <Button
           variant="ghost"
           size="sm"
-          onClick={handleReset}
+          onClick={() => setResetOpen(true)}
           disabled={reset.isLoading}
-          title="حذف پروفایل ذخیره‌شدهٔ مرورگر و شروع از نو"
-          className="text-rose-500 hover:text-rose-600"
+          className="min-h-11 gap-1.5 text-red-600 hover:text-red-700"
         >
-          <IconTrash className="size-4 ml-1" />
-          {reset.isLoading ? 'در حال بازنشانی...' : 'بازنشانی نشست'}
+          <IconTrash className="size-4" />
+          {reset.isLoading
+            ? t('actions.resettingSession')
+            : t('actions.resetSession')}
         </Button>
       </div>
 
-      {message && <div className="text-[11px] text-slate-500">{message}</div>}
+      {message && <p className="text-[12px] text-slate-500">{message}</p>}
+
+      <ConfirmModal
+        isOpen={resetOpen}
+        onClose={() => setResetOpen(false)}
+        onConfirm={handleReset}
+        title={t('resetConfirm.title')}
+        message={t('resetConfirm.message', { name: target.name })}
+        confirmButtonText={t('resetConfirm.confirm')}
+      />
 
       <OtpLoginModal
         target={target}
