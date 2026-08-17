@@ -1,11 +1,12 @@
 'use client';
 
-import { Role, getRoleName } from '@/components/auth/auth.constants.roles';
+import { Role } from '@/components/auth/auth.constants.roles';
 import { Button, Input } from '@/ui/atoms';
 import { Dropdown } from '@/ui/atoms/ui.dropdown';
 import { Modal } from '@/ui/atoms/ui.modal';
 import { ResultModal } from '@/ui/molecules/result-modal';
 import { IconX } from '@tabler/icons-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useAddUser } from './users.api';
 
@@ -14,9 +15,9 @@ interface AddUserFormProps {
 }
 
 export function AddUserForm({ onSuccess }: AddUserFormProps) {
+    const t = useTranslations('dashboard.users');
     const [isOpen, setIsOpen] = useState(false);
     const [phone, setPhone] = useState('');
-    // const [name, setName] = useState('');
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
     const [role, setRole] = useState<Role | ''>('');
@@ -29,14 +30,12 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
         try {
             await submit({
                 phone,
-                // name: name || undefined,
                 firstName: firstName || undefined,
                 lastName: lastName || undefined,
                 role: role || undefined
             });
             setIsResultModalOpen(true);
             setPhone('');
-            // setName('');
             setFirstName('');
             setLastName('');
             setRole('');
@@ -49,8 +48,8 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
 
     // Available roles for the dropdown
     const availableRoles = [
-        { value: Role.USER, label: 'کاربر عادی' },
-        { value: Role.ADMIN, label: getRoleName(Role.ADMIN) }
+        { value: Role.USER, label: t('roles.user') },
+        { value: Role.ADMIN, label: t('roles.admin') }
     ];
 
     const handleCloseResultModal = () => {
@@ -60,7 +59,7 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
 
     return (
         <>
-            <Button onClick={() => setIsOpen(true)}>افزودن کاربر جدید</Button>
+            <Button onClick={() => setIsOpen(true)}>{t('addUser')}</Button>
 
             <Modal
                 isOpen={isOpen}
@@ -70,10 +69,10 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
                 <div className="p-6 flex flex-col gap-4">
                     <div className='flex justify-between items-center'>
                         <div className='font-bold text-lg lg:text-xl text-slate-700'>
-                            افزودن کاربر جدید
+                            {t('form.title')}
                         </div>
 
-                        <Button variant='outline' className='!px-2' onClick={() => setIsOpen(false)}>
+                        <Button variant='outline' className='!px-2' onClick={() => setIsOpen(false)} aria-label={t('form.close')}>
                             <IconX className='size-5' />
                         </Button>
                     </div>
@@ -81,49 +80,41 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
                     <form onSubmit={handleSubmit} className="space-y-4">
                         <div>
                             <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-1">
-                                نقش کاربر
+                                {t('form.role.label')}
                             </label>
                             <Dropdown
                                 items={availableRoles}
                                 value={role}
                                 onChange={(value) => setRole(value as Role)}
-                                placeholder="انتخاب نقش کاربر"
+                                placeholder={t('form.role.placeholder')}
                                 variant="outline"
                             />
                         </div>
 
                         <Input
                             id="phone"
-                            label='شماره موبایل کاربر'
+                            label={t('form.phone.label')}
                             type="tel"
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
-                            placeholder="0912-345-6789"
+                            placeholder={t('form.phone.placeholder')}
                             required
                         />
 
-                        {/* <Input
-                            id="name"
-                            label='نام کاربر'
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            placeholder="نام کامل"
-                        /> */}
-
                         <Input
                             id="firstName"
-                            label='نام (اختیاری)'
+                            label={t('form.firstName.label')}
                             value={firstName}
                             onChange={(e) => setFirstName(e.target.value)}
-                            placeholder="نام"
+                            placeholder={t('form.firstName.placeholder')}
                         />
 
                         <Input
                             id="lastName"
-                            label='نام خانوادگی (اختیاری)'
+                            label={t('form.lastName.label')}
                             value={lastName}
                             onChange={(e) => setLastName(e.target.value)}
-                            placeholder="نام خانوادگی"
+                            placeholder={t('form.lastName.placeholder')}
                         />
 
                         <div className="flex gap-4 pt-4">
@@ -132,7 +123,7 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
                                 className="flex-1"
                                 disabled={isLoading || !phone}
                             >
-                                {isLoading ? "در حال ارسال..." : "افزودن"}
+                                {isLoading ? t('form.submitting') : t('form.submit')}
                             </Button>
                             <Button
                                 type="button"
@@ -140,7 +131,7 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
                                 className="flex-1"
                                 onClick={() => setIsOpen(false)}
                             >
-                                لغو
+                                {t('form.cancel')}
                             </Button>
                         </div>
                     </form>
@@ -151,9 +142,12 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
                 isOpen={isResultModalOpen}
                 onClose={handleCloseResultModal}
                 status={error ? 'error' : 'success'}
-                title="افزودن کاربر"
-                successMessage="کاربر با موفقیت به افزوده شد"
-                errorMessage={error?.message || "خطا در افزودن کاربر"}
+                title={t('result.title')}
+                successTitle={t('result.successTitle')}
+                successMessage={t('result.successMessage')}
+                errorTitle={t('result.errorTitle')}
+                errorMessage={error?.message || t('result.errorMessage')}
+                closeButtonText={t('result.close')}
             />
         </>
     );

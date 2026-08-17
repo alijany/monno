@@ -715,6 +715,55 @@
       },
       "resolutionCandidates": "Possible destinations: {candidates}"
     },
+    "users": {
+      "title": "User management",
+      "addUser": "Add user",
+      "empty": "There are no users in your agency.",
+      "unknownName": "No name",
+      "unknownPhone": "No phone number",
+      "dataError": {
+        "title": "We couldn’t load users",
+        "message": "Something went wrong. Please try again.",
+        "retry": "Try again"
+      },
+      "roles": {
+        "admin": "Administrator",
+        "user": "Standard user",
+        "agency_owner": "Agency owner",
+        "agency_member": "Agency member"
+      },
+      "form": {
+        "title": "Add user",
+        "close": "Close",
+        "role": {
+          "label": "User role",
+          "placeholder": "Select a user role"
+        },
+        "phone": {
+          "label": "User mobile number",
+          "placeholder": "0912-345-6789"
+        },
+        "firstName": {
+          "label": "First name (optional)",
+          "placeholder": "First name"
+        },
+        "lastName": {
+          "label": "Last name (optional)",
+          "placeholder": "Last name"
+        },
+        "submitting": "Adding…",
+        "submit": "Add user",
+        "cancel": "Cancel"
+      },
+      "result": {
+        "title": "Add user",
+        "successTitle": "User added",
+        "successMessage": "The user was added successfully.",
+        "errorTitle": "We couldn’t add the user",
+        "errorMessage": "The user wasn’t added. Please try again.",
+        "close": "Back"
+      }
+    },
     "agencies": {
       "title": "Review and activate agencies",
       "intro": "An agency’s tours stay out of the public directory until the agency is activated.",
