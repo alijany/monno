@@ -179,25 +179,28 @@ export function isEditable(post: ScheduledPost): boolean {
   );
 }
 
-// --- Tehran time ------------------------------------------------------------
+// --- Scheduling time ---------------------------------------------------------
 //
-// Everything is stored UTC and shown in Tehran, deliberately *not* in the
-// browser's zone: an agency composing from a laptop set to another timezone
-// still means "۹ شب به وقت تهران", and a post that goes out at 9pm elsewhere is
-// the wrong post at the wrong hour.
+// Everything is stored UTC and composed/rendered in **the viewer's own zone**,
+// supplied by `useViewerTimeZone()` and threaded through every helper below.
+//
+// This replaced a fixed `Asia/Tehran` (2026-08-17). The zone is a parameter
+// rather than a module constant because the server cannot know it: it has to
+// come from the browser, and a module-level read would desync server HTML from
+// the hydration pass. Nothing downstream stores a wall clock — `composeInstant`
+// converts to a UTC instant at the single point of entry — so only the
+// interpretation of a picked hour and the rendering of a stored one change.
 
-export const PLANNER_TZ = 'Asia/Tehran';
-
-/** Reads an instant as Tehran wall-clock, for the calendar helpers to work on. */
-export function tehran(value: Date | string): TZDate {
+/** Reads an instant as `tz` wall-clock, for the calendar helpers to work on. */
+export function zoned(value: Date | string, tz: string): TZDate {
   return TZDate.tz(
-    PLANNER_TZ,
+    tz,
     typeof value === 'string' ? new Date(value).getTime() : value.getTime(),
   );
 }
 
-export function tehranNow(): TZDate {
-  return TZDate.tz(PLANNER_TZ, Date.now());
+export function zonedNow(tz: string): TZDate {
+  return TZDate.tz(tz, Date.now());
 }
 
 /**
@@ -221,41 +224,53 @@ export function utcIso(value: Date | string): string {
  *
  * Deliberately **always Gregorian**, regardless of the display calendar. It is
  * an internal map key that is never shown, and both calendars agree on which
- * 24-hour Tehran window a given instant falls in — so pinning the key to one
+ * 24-hour window in `tz` a given instant falls in — so pinning the key to one
  * system removes any chance of the grid and the posts bucketing under
  * different labels mid-render.
+ *
+ * Callers must pass the same `tz` they render with, or a post lands in a cell
+ * the grid drew for a different day.
  */
-export function dayKey(value: Date | string): string {
-  return formatGregorian(tehran(value), 'yyyy-MM-dd');
+export function dayKey(value: Date | string, tz: string): string {
+  return formatGregorian(zoned(value, tz), 'yyyy-MM-dd');
 }
 
 // Display goes through `Intl`, which picks the calendar from the locale by
 // itself: `fa` renders Jalali (`۱۹ مرداد ۱۴۰۵`) and `en` renders Gregorian
 // (`10 August 2026`). No calendar branching is needed for formatting.
 
-/** `۲۱:۳۰` / `21:30` — the hour an agency thinks in, always Tehran. */
-export function formatTehranTime(value: Date | string, locale: Locale): string {
+/** `۲۱:۳۰` / `21:30` — the hour the viewer thinks in. */
+export function formatSlotTime(
+  value: Date | string,
+  locale: Locale,
+  tz: string,
+): string {
   return new Intl.DateTimeFormat(locale, {
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
-    timeZone: PLANNER_TZ,
+    timeZone: tz,
   }).format(new Date(typeof value === 'string' ? value : value.getTime()));
 }
 
 /** `۱۹ مرداد ۱۴۰۵` / `10 August 2026` */
-export function formatTehranDate(value: Date | string, locale: Locale): string {
+export function formatSlotDate(
+  value: Date | string,
+  locale: Locale,
+  tz: string,
+): string {
   return new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-    timeZone: PLANNER_TZ,
+    timeZone: tz,
   }).format(new Date(typeof value === 'string' ? value : value.getTime()));
 }
 
-export function formatTehranDateTime(
+export function formatSlotDateTime(
   value: Date | string,
   locale: Locale,
+  tz: string,
 ): string {
   return new Intl.DateTimeFormat(locale, {
     day: 'numeric',
@@ -264,13 +279,13 @@ export function formatTehranDateTime(
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
-    timeZone: PLANNER_TZ,
+    timeZone: tz,
   }).format(new Date(typeof value === 'string' ? value : value.getTime()));
 }
 
 /** `HH:mm` for a `<input type="time">` seeded from an existing slot. */
-export function tehranTimeValue(value: Date | string): string {
-  const at = tehran(value);
+export function slotTimeValue(value: Date | string, tz: string): string {
+  const at = zoned(value, tz);
   return `${String(at.getHours()).padStart(2, '0')}:${String(
     at.getMinutes(),
   ).padStart(2, '0')}`;
@@ -278,16 +293,16 @@ export function tehranTimeValue(value: Date | string): string {
 
 /**
  * Combine a picked day with a `HH:mm` and get the UTC instant that pair means
- * **in Tehran**. This is the single place the conversion happens; nothing
- * downstream has to know about zones.
+ * **in `tz`**. This is the single place the conversion happens; nothing
+ * downstream has to know about zones, and nothing but UTC is ever persisted.
  */
-export function composeInstant(day: Date, time: string): Date {
+export function composeInstant(day: Date, time: string, tz: string): Date {
   const [hours, minutes] = time.split(':').map(Number);
-  const at = tehran(day);
+  const at = zoned(day, tz);
 
   return new Date(
     TZDate.tz(
-      PLANNER_TZ,
+      tz,
       at.getFullYear(),
       at.getMonth(),
       at.getDate(),
@@ -302,27 +317,30 @@ export function composeInstant(day: Date, time: string): Date {
 export const DEFAULT_COMPOSE_TIME = '20:00';
 
 /**
- * The slot compose should open on — always still in the future, always Tehran.
+ * The slot compose should open on — always still in the future, in `tz`.
  *
  * A day picked on the calendar is kept and simply gets the default hour, which
  * is what makes the day cell a date picker. Only a slot that has already gone
  * by rolls forward a day: composing at 22:00 used to open on today at 20:00 and
  * present a dead submit button whose explanation was a screen away.
  */
-export function nextComposeSlot(preferredDay?: Date | null): {
+export function nextComposeSlot(
+  preferredDay: Date | null | undefined,
+  tz: string,
+): {
   day: TZDate;
   time: string;
 } {
-  const at = tehran(preferredDay ?? tehranNow());
+  const at = zoned(preferredDay ?? zonedNow(tz), tz);
   const midnight = (dayOfMonth: number) =>
-    TZDate.tz(PLANNER_TZ, at.getFullYear(), at.getMonth(), dayOfMonth, 0, 0, 0);
+    TZDate.tz(tz, at.getFullYear(), at.getMonth(), dayOfMonth, 0, 0, 0);
 
   const day = midnight(at.getDate());
 
   return {
     // `getDate() + 1` overflows into the next month on its own.
     day:
-      composeInstant(day, DEFAULT_COMPOSE_TIME).getTime() > Date.now()
+      composeInstant(day, DEFAULT_COMPOSE_TIME, tz).getTime() > Date.now()
         ? day
         : midnight(at.getDate() + 1),
     time: DEFAULT_COMPOSE_TIME,
@@ -341,11 +359,15 @@ export function nextComposeSlot(preferredDay?: Date | null): {
  * a month whose first day *is* the opening weekday would start the grid a full
  * week early, pushing the month down and wasting the top row.
  */
-export function monthGrid(viewMonth: Date, locale: Locale): TZDate[] {
+export function monthGrid(
+  viewMonth: Date,
+  locale: Locale,
+  tz: string,
+): TZDate[] {
   const { startOfMonth, addDays, eachDayOfInterval } = calendarFns(locale);
   const start0 = weekStartsOn(locale);
 
-  const first = startOfMonth(tehran(viewMonth));
+  const first = startOfMonth(zoned(viewMonth, tz));
   const start = addDays(first, -((first.getDay() - start0 + 7) % 7));
 
   return eachDayOfInterval({ start, end: addDays(start, 41) }) as TZDate[];
@@ -355,6 +377,7 @@ export function shiftMonth(
   viewMonth: Date,
   delta: number,
   locale: Locale,
+  tz: string,
 ): TZDate {
-  return calendarFns(locale).addMonths(tehran(viewMonth), delta) as TZDate;
+  return calendarFns(locale).addMonths(zoned(viewMonth, tz), delta) as TZDate;
 }

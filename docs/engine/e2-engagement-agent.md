@@ -319,17 +319,29 @@ panel. Backend `apps/core-api/src/publishing/`, panel
    the resolver still needs to know the media is ours and whose account it is on. The
    nullable `tour` FK exists on both entities **from day one**, so adding the tour picker
    is additive and needs no backfill.
-9. **Times are composed in Tehran and stored UTC**, and rendered in Tehran rather than
-   browser-local: an agency means "۹ شب به وقت تهران", and a post going out at 9pm in
-   another zone is the wrong post. The calendar is Jalali (`date-fns-jalali` + `@date-fns/tz`,
-   both already dependencies) because that is the month agencies plan in.
+9. **Times are composed and rendered in the viewer's own zone, and stored UTC**
+   (changed 2026-08-17; previously pinned to `Asia/Tehran`). The zone comes from
+   `useViewerTimeZone()` and is threaded through every helper in `planner.types.ts` as an
+   explicit `tz` argument — it is deliberately *not* a module constant, because the
+   server cannot know it and a module-level read would desync the server HTML from the
+   hydration pass. The hook uses `useSyncExternalStore` so hydration matches the server
+   snapshot (`BUSINESS_TIME_ZONE`) and swaps to the real zone afterwards.
+   `composeInstant()` remains the single conversion point, so only the interpretation of
+   a picked hour and the display of a stored one are zone-dependent; nothing but UTC is
+   persisted and no backfill was needed. The calendar is Jalali (`date-fns-jalali` +
+   `@date-fns/tz`, both already dependencies) because that is the month agencies plan in.
+
+   The superseded rationale is worth recording: a fixed Tehran zone meant an agency
+   composing from a laptop set elsewhere still scheduled "۹ شب به وقت تهران". Under
+   viewer-local time an agency whose device zone is wrong will now schedule against that
+   wrong zone, and the compose UI no longer names the zone it is scheduling in.
 10. **The calendar is the date picker, and it is asked once.** Composing starts by
     clicking the day you want; the modal then shows that slot as a single line with a
     Change control and reveals the calendar only on request (2026-08-16). Two rules
     follow from the same reasoning. Compose always opens on a slot that is still in the
-    future — `nextComposeSlot` in `planner.types.ts` defaults to 20:00 Tehran and rolls
-    to the next day once that hour has passed, because a default in the past produced a
-    dead action. And the primary action stays live: pressing it names the one blocking
+    future — `nextComposeSlot` in `planner.types.ts` defaults to 20:00 in the viewer's
+    zone and rolls to the next day once that hour has passed, because a default in the
+    past produced a dead action. And the primary action stays live: pressing it names the one blocking
     reason in the footer beside the button and focuses the control that fixes it, since
     a disabled button explains nothing and its explanation was a screen away on a phone.
 11. **A failed post's image can be replaced; nothing else about it can.**
@@ -537,7 +549,7 @@ routes in `dashboard.constants.route-groups.tsx`):
   countdown** (visible because out-of-window sends are refused by the kernel), one-shot
   warning on private replies. This screen is also the App-Review "custom inbox" demo.
 - **`src/app/[locale]/dashboard/planner/`** ✅ **v1 built 2026-08-07** — locale-aware month calendar of
-  `ScheduledPost`s in Tehran time, compose modal (image → caption → slot, or publish
+  `ScheduledPost`s in the viewer's zone, compose modal (image → caption → slot, or publish
   now), status coloring, a failed-posts banner, and a post detail that links to the live
   Instagram permalink or explains the failure and offers a retry. **M5.1 added** the
   comment auto-reply editor (`planner.component.auto-reply-fields.tsx`, shared by both

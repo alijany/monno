@@ -8,7 +8,7 @@ architecture is in `engine/e2-engagement-agent.md`; agency ownership and onboard
 ## Snapshot
 
 The minimum reviewable V1 product is built. An agency can sign up, connect Instagram,
-manage its tours, compose an image/caption, schedule in Tehran time, publish through its
+manage its tours, compose an image/caption, schedule in its own timezone, publish through its
 stored token, and see the permalink. A published post can be armed with a Persian keyword
 for exactly-once comment-to-DM automation.
 
@@ -121,7 +121,8 @@ authentication bypass or product workaround for them.
   response is ambiguous and a retry can create a second permanent post.
 - `nativeUpdate` bypasses MikroORM hooks; atomic claim paths must set timestamps
   explicitly.
-- Planner timestamps are Tehran wall-clock selections converted through `utcIso()`.
+- Planner timestamps are viewer-zone wall-clock selections converted through `utcIso()`
+  (viewer-local since 2026-08-17; Tehran-pinned before that).
   `TZDate.toISOString()` retains a local offset, and an unescaped `+` in query strings
   becomes a space. Build queries with `URLSearchParams`.
 - `content_publishing_limit.quota_usage` lags and is advisory. Enforce the rolling limit

@@ -41,10 +41,12 @@ It covers the whole app: shared foundations first, then per-surface rules for pu
 pages and for the dashboard. Read the shared foundations plus the section for the surface
 you are touching.
 
-The document states the visual target, and the dashboard has not been migrated to it. Its
-"Drift register" names each known deviation and its target. Converge a listed deviation
-when an approved task already touches that surface; do not open a speculative styling
-sweep, and do not copy a drifted pattern into new code.
+The dashboard shell (`src/components/dashboard/`) and the shared primitives (`src/ui/`)
+have been migrated to it and are the reference implementations — read those first for an
+example of a rule in practice. Domain pages under `src/app/[locale]/dashboard/` have not
+been migrated; the document's "Drift register" names what is left and its target.
+Converge a listed deviation when an approved task already touches that surface; do not
+open a speculative styling sweep, and do not copy a drifted pattern into new code.
 
 When an approved visual decision or token changes, update `DESIGN_LANGUAGE.md` together
 with `tailwind.config.ts`, `src/app/globals.css`, or the affected shared primitives so the

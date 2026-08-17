@@ -28,13 +28,14 @@ import {
   autoReplyProblem,
   composeInstant,
   emptyAutoReplyDraft,
-  formatTehranDate,
-  formatTehranDateTime,
+  formatSlotDate,
+  formatSlotDateTime,
   nextComposeSlot,
   PlannerAccount,
-  tehranNow,
+  zonedNow,
   utcIso,
 } from './planner.types';
+import { useViewerTimeZone } from './planner.hook.timezone';
 
 const CAPTION_MAX = 2200;
 
@@ -66,12 +67,13 @@ export function ComposeModal({
   const tCommon = useTranslations('common');
   const { autoReplyIssue, imageIssue } = usePlannerText();
   const locale = useLocale();
+  const tz = useViewerTimeZone();
   const { startOfDay } = calendarFns(locale);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [caption, setCaption] = useState('');
-  const [day, setDay] = useState<Date>(() => nextComposeSlot(initialDay).day);
-  const [time, setTime] = useState(() => nextComposeSlot(initialDay).time);
+  const [day, setDay] = useState<Date>(() => nextComposeSlot(initialDay, tz).day);
+  const [time, setTime] = useState(() => nextComposeSlot(initialDay, tz).time);
   const [publishNow, setPublishNow] = useState(false);
   const [autoReply, setAutoReply] =
     useState<AutoReplyDraft>(emptyAutoReplyDraft);
@@ -96,7 +98,7 @@ export function ComposeModal({
   useEffect(() => {
     if (!isOpen) return;
 
-    const slot = nextComposeSlot(initialDay);
+    const slot = nextComposeSlot(initialDay, tz);
 
     setFile(null);
     setCaption('');
@@ -107,7 +109,7 @@ export function ComposeModal({
     setIsPickingSlot(!initialDay);
     setIsBlockedShown(false);
     setIsDiscarding(false);
-  }, [isOpen, initialDay]);
+  }, [isOpen, initialDay, tz]);
 
   // Object URLs are revoked as they are replaced; leaking them holds the whole
   // image in memory for the life of the tab.
@@ -122,7 +124,7 @@ export function ComposeModal({
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  const scheduledAt = useMemo(() => composeInstant(day, time), [day, time]);
+  const scheduledAt = useMemo(() => composeInstant(day, time, tz), [day, time, tz]);
 
   const isPastSlot = !publishNow && scheduledAt.getTime() < Date.now();
 
@@ -233,7 +235,7 @@ export function ComposeModal({
         publishNow
           ? t('compose.publishedNow')
           : t('compose.scheduled', {
-              date: formatTehranDate(scheduledAt, locale),
+              date: formatSlotDate(scheduledAt, locale, tz),
             }),
       );
       onCreated();
@@ -418,7 +420,7 @@ export function ComposeModal({
               {!publishNow && !isPickingSlot && (
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm text-slate-700">
-                    {formatTehranDateTime(scheduledAt, locale)}
+                    {formatSlotDateTime(scheduledAt, locale, tz)}
                   </span>
                   <Button
                     variant="outline"
@@ -435,7 +437,7 @@ export function ComposeModal({
                 <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_auto]">
                   <Calendar
                     selectedDates={[day]}
-                    minSelectableDate={startOfDay(tehranNow())}
+                    minSelectableDate={startOfDay(zonedNow(tz))}
                     // Deselecting the only chosen day would leave the post with no
                     // slot at all, so the last pick simply stands.
                     onSelectDates={(dates) => setDay(dates.at(-1) ?? day)}
@@ -456,7 +458,7 @@ export function ComposeModal({
                       app's own formatting settles which hour was actually chosen.
                     */}
                     <p className="mt-2 text-xs leading-5 text-slate-500">
-                      {formatTehranDateTime(scheduledAt, locale)}
+                      {formatSlotDateTime(scheduledAt, locale, tz)}
                     </p>
                   </div>
                 </div>
@@ -490,7 +492,7 @@ export function ComposeModal({
                 <IconCalendarEvent className="size-4 text-slate-400" />
                 {publishNow
                   ? t('compose.summaryNow')
-                  : formatTehranDateTime(scheduledAt, locale)}
+                  : formatSlotDateTime(scheduledAt, locale, tz)}
               </span>
               <span className="flex items-start gap-1.5 text-slate-500">
                 <IconAlertTriangle className="mt-0.5 size-3.5 shrink-0 text-slate-400" />

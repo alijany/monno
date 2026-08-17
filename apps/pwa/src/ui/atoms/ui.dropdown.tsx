@@ -55,12 +55,12 @@ export function Dropdown<T>({
                     ) : (
                         <MenuButton
                             className={cn(
-                                "inline-flex w-full text-slate-700 items-center justify-between rounded-xl font-medium transition-colors",
+                                "inline-flex w-full text-slate-700 items-center justify-between rounded-xl font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
                                 {
-                                    "bg-rose-500 text-white hover:bg-rose-500/90": variant === "primary",
-                                    "bg-slate-500 text-primary-100 hover:bg-slate-500/90": variant === "secondary",
-                                    "border border-input bg-transparent hover:bg-accent": variant === "outline",
-                                    "border-rose-500 bg-rose-50": error,
+                                    "bg-primary text-primary-ink hover:bg-primary-400": variant === "primary",
+                                    "bg-slate-100 text-slate-800 hover:bg-slate-200": variant === "secondary",
+                                    "border border-line bg-transparent hover:bg-canvas": variant === "outline",
+                                    "border border-red-300 bg-red-50": error,
                                     "px-3 py-1.5 lg:px-3.5 lg:py-1.5": size === "sm",
                                     "px-4 py-2 lg:px-6 lg:py-2": size === "md",
                                     "px-5 py-2.5 lg:px-8 lg:py-3": size === "lg",
@@ -71,7 +71,7 @@ export function Dropdown<T>({
                             disabled={disabled}
                         >
                             {buttonLabel}
-                            <IconArrowDown className="mr-2 -ml-1 h-5 w-5" aria-hidden="true" />
+                            <IconArrowDown className="ms-2 -me-1 h-5 w-5" aria-hidden="true" />
                         </MenuButton>
                     )}
                 </div>
@@ -86,7 +86,7 @@ export function Dropdown<T>({
                 >
                     <MenuItems
                         className={cn(
-                            "absolute right-0 z-10 mt-2 w-full origin-top-right rounded-md bg-white shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none",
+                            "absolute end-0 z-10 mt-2 w-full origin-top rounded-xl border border-line bg-white shadow-lift focus:outline-none",
                             itemsClassName
                         )}
                     >
@@ -97,9 +97,9 @@ export function Dropdown<T>({
                                         <button
                                             type="button"
                                             className={cn(
-                                                focus ? "bg-slate-100 text-slate-900" : "text-slate-700",
+                                                focus ? "bg-canvas text-slate-900" : "text-slate-700",
                                                 item.disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
-                                                "block w-full px-4 py-2 text-right text-sm"
+                                                "block w-full px-4 py-2 text-start text-sm"
                                             )}
                                             onClick={() => onChange(item.value)}
                                             disabled={item.disabled}
@@ -113,7 +113,7 @@ export function Dropdown<T>({
                     </MenuItems>
                 </Transition>
             </Menu>
-            {error && <p className="text-rose-500 text-xs mt-1">{error}</p>}
+            {error && <p className="text-red-600 text-xs mt-1" role="alert">{error}</p>}
         </div>
     );
 }

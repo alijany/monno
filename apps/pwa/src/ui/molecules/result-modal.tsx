@@ -4,6 +4,7 @@ import React from 'react';
 import { Button } from '@/ui/atoms/ui.button';
 import { Modal } from '@/ui/atoms/ui.modal';
 import { IconCheck, IconX } from '@tabler/icons-react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/libs/style/style.util.helpers';
 
 export interface ResultModalProps {
@@ -22,15 +23,18 @@ export interface ResultModalProps {
 export function ResultModal({
     isOpen,
     onClose,
-    title = 'نتیجه درخواست',
+    title,
     status,
-    successTitle = 'انجام شد',
-    successMessage = 'درخواست شما با موفقیت ارسال شد',
-    errorTitle = 'خطا',
-    errorMessage = 'متاسفانه در ارسال درخواست شما خطایی رخ داده است',
-    closeButtonText = 'بازگشت',
+    successTitle,
+    successMessage,
+    errorTitle,
+    errorMessage,
+    closeButtonText,
     className,
 }: ResultModalProps): React.ReactElement {
+    const t = useTranslations('common.result');
+    const closeLabel = closeButtonText ?? t('close');
+
     return (
         <Modal
             isOpen={isOpen}
@@ -38,43 +42,43 @@ export function ResultModal({
             className={cn("w-full bg-white p-6 flex flex-col gap-8 lg:min-w-[600px]", className)}
         >
             <div className='flex justify-between items-center pb-4'>
-                <div className='font-bold text-lg lg:text-xl text-slate-700'>
-                    {title}
+                <div className='font-bold text-lg lg:text-xl text-slate-900'>
+                    {title ?? t('title')}
                 </div>
 
-                <Button variant='outline' className='!px-2' onClick={onClose}>
+                <Button variant='outline' className='!px-2' aria-label={closeLabel} onClick={onClose}>
                     <IconX className='size-5' />
                 </Button>
             </div>
 
             {status === 'success' && (
                 <div className="space-y-8 flex flex-col items-center">
-                    <div className="bg-emerald-400/10 text-emerald-500 rounded-full p-5">
+                    <div className="bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100 rounded-full p-5" aria-hidden="true">
                         <IconCheck size={48} />
                     </div>
 
                     <div className="space-y-3 text-center">
-                        <div className="text-2xl font-bold">{successTitle}</div>
-                        <div>{successMessage}</div>
+                        <div className="text-2xl font-bold text-slate-900">{successTitle ?? t('successTitle')}</div>
+                        <div className="text-slate-600">{successMessage ?? t('successMessage')}</div>
                     </div>
                 </div>
             )}
 
             {status === 'error' && (
                 <div className="space-y-8 flex flex-col items-center">
-                    <div className="bg-red-400/10 text-red-500 rounded-full p-5">
+                    <div className="bg-red-50 text-red-600 ring-1 ring-red-100 rounded-full p-5" aria-hidden="true">
                         <IconX size={48} />
                     </div>
 
                     <div className="space-y-3 text-center">
-                        <div className="text-2xl font-bold">{errorTitle}</div>
-                        <div>{errorMessage}</div>
+                        <div className="text-2xl font-bold text-slate-900">{errorTitle ?? t('errorTitle')}</div>
+                        <div className="text-slate-600">{errorMessage ?? t('errorMessage')}</div>
                     </div>
                 </div>
             )}
 
-            <Button variant='ghost' className="bg-slate-100 w-full" onClick={onClose}>
-                {closeButtonText}
+            <Button variant='secondary' className="w-full" onClick={onClose}>
+                {closeLabel}
             </Button>
         </Modal>
     );

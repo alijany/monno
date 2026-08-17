@@ -62,7 +62,7 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
             {isAuthenticated && (
               <Link className="block" href="/dashboard">
                 <Button
-                  variant="secondary"
+                  variant="white"
                   className="flex gap-3"
                   aria-label={t('dashboard')}
                 >

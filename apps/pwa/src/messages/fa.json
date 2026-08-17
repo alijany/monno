@@ -11,6 +11,39 @@
     "citySearch": {
       "placeholder": "جستجوی شهر",
       "noResults": "شهری با این نام پیدا نشد"
+    },
+    "dataView": {
+      "errorTitle": "اوه نه!",
+      "errorMessage": "مشکلی پیش آمد. لطفاً دوباره تلاش کنید.",
+      "retry": "تلاش مجدد",
+      "empty": "نتیجه‌ای یافت نشد",
+      "back": "بازگشت"
+    },
+    "confirm": {
+      "title": "تأیید عملیات",
+      "message": "آیا از انجام این عملیات اطمینان دارید؟",
+      "confirm": "تأیید",
+      "cancel": "بازگشت"
+    },
+    "result": {
+      "title": "نتیجهٔ درخواست",
+      "successTitle": "انجام شد",
+      "successMessage": "درخواست شما با موفقیت ارسال شد",
+      "errorTitle": "خطا",
+      "errorMessage": "متأسفانه در ارسال درخواست شما خطایی رخ داده است",
+      "close": "بازگشت"
+    },
+    "filePicker": {
+      "label": "انتخاب فایل",
+      "dropHint": "فیلم و یا تصویر آگهی خود را اینجا بکشید و رها کنید",
+      "browsePrefix": "و یا برای انتخاب فایل",
+      "browseAction": "اینجا کلیک کنید"
+    },
+    "rangeInput": {
+      "from": "از",
+      "to": "تا",
+      "min": "کمترین",
+      "max": "بیشترین"
     }
   },
   "tours": {
@@ -509,6 +542,14 @@
       "title": "مرکز اعلان‌ها",
       "newCount": "{count} جدید",
       "markAllRead": "همه خوانده شده",
+      "dropdown": {
+        "title": "اعلان‌ها",
+        "open": "اعلان‌ها",
+        "unread": "{count} اعلان خوانده‌نشده",
+        "viewAll": "مشاهدهٔ همه",
+        "viewAllLong": "مشاهدهٔ تمام اعلان‌ها",
+        "empty": "اعلان جدیدی وجود ندارد"
+      },
       "preferencesLink": "تنظیمات کانال‌ها و ترجیحات",
       "searchPlaceholder": "جستجو در متن، وضعیت یا دسته‌بندی اعلان‌ها",
       "allCategories": "همهٔ دسته‌بندی‌ها",
@@ -1353,7 +1394,7 @@
       "emptyMonth": "برای این ماه پستی برنامه‌ریزی نشده است. روی یک روز کلیک کنید تا اولین پست را بسازید.",
       "noCaption": "بدون متن",
       "captionLabel": "متن پست",
-      "timeLabel": "ساعت (به وقت تهران)",
+      "timeLabel": "ساعت",
       "cancel": "انصراف",
       "futureSlot": "زمان انتشار باید در آینده باشد.",
       "failed": {
@@ -1532,6 +1573,52 @@
           "title": "انتشار این پست انجام نشد",
           "hint": "دوباره بفرستید؛ اگر باز هم نشد با پشتیبانی تماس بگیرید."
         }
+      }
+    },
+    "crawler": {
+      "targetStatus": {
+        "ready": "آماده",
+        "running": "در حال اجرا",
+        "error": "خطا",
+        "not_configured": "پیکربندی نشده"
+      },
+      "authStatus": {
+        "logged_in": "وارد شده",
+        "otp_pending": "در انتظار کد",
+        "login_required": "نیازمند ورود",
+        "error": "خطای ورود"
+      },
+      "accessibility": {
+        "online": "در دسترس",
+        "offline": "در دسترس نیست",
+        "unknown": "نامشخص"
+      },
+      "jobStatus": {
+        "completed": "تکمیل شد",
+        "running": "در حال اجرا",
+        "queued": "در صف",
+        "pending": "در انتظار",
+        "failed": "ناموفق",
+        "canceled": "لغو شده"
+      },
+      "recipeStatus": {
+        "draft": "پیش‌نویس",
+        "validating": "در حال اعتبارسنجی",
+        "active": "فعال",
+        "rejected": "رد شده",
+        "retired": "بازنشسته"
+      },
+      "gate": {
+        "passed": "گیت: پاس",
+        "failed": "گیت: رد",
+        "unvalidated": "اعتبارسنجی نشده"
+      },
+      "browser": {
+        "checking": "بررسی مرورگر…",
+        "notConfigured": "مرورگر پیکربندی نشده",
+        "unavailable": "مرورگر در دسترس نیست",
+        "ready": "مرورگر آماده",
+        "readyWithTabs": "مرورگر آماده · {count} تب فعال"
       }
     }
   },

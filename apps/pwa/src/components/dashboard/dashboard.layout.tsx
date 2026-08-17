@@ -21,7 +21,7 @@ export function DashboardLayout({ children, showSidebar = true }: RootLayoutProp
                 </main>
             </div>
             <div className="hidden lg:block">
-                <p className="text-sm text-neutral-400 text-center">{t('betaNotice')}</p>
+                <p className="text-[12px] text-slate-400 text-center">{t('betaNotice')}</p>
             </div>
             <BottomNavBar />
         </div>

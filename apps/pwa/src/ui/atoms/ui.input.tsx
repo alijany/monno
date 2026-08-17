@@ -28,14 +28,14 @@ export function Input({ className, icon, error, label, labelRight, packageId, te
   return (
     <div className={cn("w-full", containerClassName)}>
       {label && (
-        <label htmlFor={packageId ?? label} className={cn("font-medium mb-2 gap-2 flex items-center", isDark ? "text-neutral-50" : "text-slate-700")}>
+        <label htmlFor={packageId ?? label} className={cn("font-medium mb-2 gap-2 flex items-center", isDark ? "text-white" : "text-slate-700")}>
           <span>{label}</span>
           {labelRight && (
             <span>{labelRight}</span>
           )}
         </label>
       )}
-      <div className={cn("flex items-center px-4 space-x-2 space-x-reverse rounded-xl border focus-within:ring-1", isDark ? "border-neutral-50 focus-within:border-neutral-100 focus-within:ring-neutral-100" : "border-slate-200 focus-within:border-slate-500 focus-within:ring-slate-500")}>
+      <div className={cn("flex items-center gap-2 px-4 rounded-xl border focus-within:ring-1", isDark ? "border-white/40 focus-within:border-white focus-within:ring-white" : "border-line focus-within:border-primary focus-within:ring-primary")}>
         {icon && (
           <span className="flex items-center justify-center" aria-hidden="true">
             {icon}
@@ -45,7 +45,7 @@ export function Input({ className, icon, error, label, labelRight, packageId, te
           <textarea
             className={cn(
               "text-sm w-full py-2.5 bg-transparent outline-none disabled:cursor-not-allowed disabled:opacity-50 resize-none",
-              isDark ? "text-white placeholder:text-slate-100" : "text-slate-700",
+              isDark ? "text-white placeholder:text-white/70" : "text-slate-700",
               className
             )}
             id={packageId ?? label}
@@ -55,7 +55,7 @@ export function Input({ className, icon, error, label, labelRight, packageId, te
           <input
             className={cn(
               "text-sm w-full py-2.5 bg-transparent outline-none disabled:cursor-not-allowed disabled:opacity-50",
-              isDark ? "text-white placeholder:text-slate-100" : "text-slate-700",
+              isDark ? "text-white placeholder:text-white/70" : "text-slate-700",
               className
             )}
             id={packageId ?? label}
@@ -63,7 +63,7 @@ export function Input({ className, icon, error, label, labelRight, packageId, te
           />
         )}
       </div>
-      {error && <p className="mt-1 text-sm text-red-500" role="alert">{error}</p>}
+      {error && <p className="mt-1 text-sm text-red-600" role="alert">{error}</p>}
     </div>
   );
 }

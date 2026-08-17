@@ -41,7 +41,7 @@ export function Modal({ isOpen, onClose, children, className = '', fullScreen = 
                         >
                             <DialogPanel className={`w-full transform transition-all
                                     ${fullScreen ? 'h-screen' : 'lg:w-auto lg:max-w-2xl lg:rounded-2xl max-h-[calc(100vh-2rem)] lg:max-h-[calc(100vh-8rem)]'}
-                                    bg-slate-50 shadow-xl shadow-black/5
+                                    bg-white shadow-lift
                                     overflow-hidden
                                     ${className}`}>
                                 {children}

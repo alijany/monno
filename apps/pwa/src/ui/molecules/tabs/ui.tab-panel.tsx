@@ -87,10 +87,10 @@ function TabButton({
       <button
         onClick={onClick}
         className={cn(
-          "flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all whitespace-nowrap",
+          "flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors duration-200 ease-out whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
           isActive
             ? "bg-primary text-primary-ink"
-            : "bg-muted/30 text-muted-foreground hover:bg-muted"
+            : "bg-slate-100 text-slate-600 hover:bg-slate-200"
         )}
       >
         <span>{children}</span>
@@ -99,8 +99,8 @@ function TabButton({
             className={cn(
               "rounded-full px-2 py-0.5 text-xs",
               isActive
-                ? "bg-white/20 text-white"
-                : "bg-muted-foreground/20 text-muted-foreground"
+                ? "bg-primary-ink/10 text-primary-ink"
+                : "bg-slate-200 text-slate-600"
             )}
           >
             {count}
@@ -114,10 +114,10 @@ function TabButton({
     <button
       onClick={onClick}
       className={cn(
-        "flex items-center gap-2 px-4 py-2 text-sm font-medium border-b-2 transition-all whitespace-nowrap",
+        "flex items-center gap-2 px-4 py-2 text-sm font-medium border-b-2 transition-colors duration-200 ease-out whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
         isActive
           ? "border-primary text-primary-700"
-          : "border-transparent text-muted-foreground hover:text-foreground"
+          : "border-transparent text-slate-500 hover:text-slate-800"
       )}
     >
       <span>{children}</span>
@@ -126,8 +126,8 @@ function TabButton({
           className={cn(
             "rounded-full px-2 py-0.5 text-xs",
             isActive
-              ? "bg-primary/10 text-primary-700"
-              : "bg-muted-foreground/10 text-muted-foreground"
+              ? "bg-primary-50 text-primary-700"
+              : "bg-slate-100 text-slate-500"
           )}
         >
           {count}

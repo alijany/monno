@@ -42,7 +42,7 @@ export const BottomNavBar: React.FC = () => {
     .slice(0, BOTTOM_NAV_LIMIT);
 
   return (
-    <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-lg z-40">
+    <nav className="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-line z-40">
       <div className="max-w-6xl mx-auto px-2 py-2">
         <div className="flex justify-around items-center">
           {visibleItems.map((item) => {
@@ -55,10 +55,10 @@ export const BottomNavBar: React.FC = () => {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-1 px-3 py-2 rounded-xl transition-all min-w-[4rem]",
+                  "flex flex-col items-center justify-center gap-1 px-3 py-2 rounded-lg transition-colors duration-200 ease-out min-w-[4rem]",
                   isActive
-                    ? "bg-orange-50 text-orange-500"
-                    : "text-slate-600 hover:bg-slate-50"
+                    ? "bg-primary-50 text-primary-700"
+                    : "text-slate-600 hover:bg-canvas"
                 )}
               >
                 <div className={cn(

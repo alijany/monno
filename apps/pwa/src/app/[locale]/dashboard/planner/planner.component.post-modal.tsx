@@ -35,17 +35,18 @@ import {
   autoReplyDraftOf,
   composeInstant,
   emptyAutoReplyDraft,
-  formatTehranDate,
-  formatTehranDateTime,
+  formatSlotDate,
+  formatSlotDateTime,
   isEditable,
   postStatusMeta,
   PublishFailureReason,
   ScheduledPost,
-  tehran,
-  tehranNow,
-  tehranTimeValue,
+  zoned,
+  zonedNow,
+  slotTimeValue,
   utcIso,
 } from './planner.types';
+import { useViewerTimeZone } from './planner.hook.timezone';
 
 /**
  * One planned post, in full.
@@ -73,10 +74,11 @@ export function PostModal({
   const tCommon = useTranslations('common');
   const { statusLabel, autoReplyIssue, imageIssue } = usePlannerText();
   const locale = useLocale();
+  const tz = useViewerTimeZone();
   const { startOfDay } = calendarFns(locale);
   const [isEditing, setIsEditing] = useState(false);
   const [caption, setCaption] = useState('');
-  const [day, setDay] = useState<Date>(() => tehranNow());
+  const [day, setDay] = useState<Date>(() => zonedNow(tz));
   const [time, setTime] = useState('20:00');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [showDetail, setShowDetail] = useState(false);
@@ -109,10 +111,10 @@ export function PostModal({
     setReplacedAssetUrl(null);
     setShowDetail(false);
     setCaption(post.caption ?? '');
-    setDay(tehran(post.scheduledAt));
-    setTime(tehranTimeValue(post.scheduledAt));
+    setDay(zoned(post.scheduledAt, tz));
+    setTime(slotTimeValue(post.scheduledAt, tz));
     setAutoReply(autoReplyDraftOf(post));
-  }, [post]);
+  }, [post, tz]);
 
   if (!post) return null;
 
@@ -173,7 +175,7 @@ export function PostModal({
   };
 
   const handleSave = async () => {
-    const scheduledAt = composeInstant(day, time);
+    const scheduledAt = composeInstant(day, time, tz);
 
     if (scheduledAt.getTime() < Date.now()) {
       toast.error(t('futureSlot'));
@@ -313,9 +315,9 @@ export function PostModal({
                   <IconCalendarEvent className="size-4 text-slate-400" />
                   {post.status === 'published' && post.publishedAt
                     ? t('post.publishedAt', {
-                        when: formatTehranDateTime(post.publishedAt, locale),
+                        when: formatSlotDateTime(post.publishedAt, locale, tz),
                       })
-                    : formatTehranDateTime(post.scheduledAt, locale)}
+                    : formatSlotDateTime(post.scheduledAt, locale, tz)}
                 </p>
 
                 {post.status === 'published' && (
@@ -368,7 +370,7 @@ export function PostModal({
                 <div className="grid gap-4 lg:grid-cols-[1fr_auto]">
                   <Calendar
                     selectedDates={[day]}
-                    minSelectableDate={startOfDay(tehranNow())}
+                    minSelectableDate={startOfDay(zonedNow(tz))}
                     onSelectDates={(dates) => setDay(dates.at(-1) ?? day)}
                   />
                   <div className="lg:w-44">
@@ -380,7 +382,7 @@ export function PostModal({
                       onChange={(event) => setTime(event.target.value)}
                     />
                     <p className="mt-2 text-xs leading-5 text-slate-500">
-                      {formatTehranDate(day, locale)}
+                      {formatSlotDate(day, locale, tz)}
                     </p>
                   </div>
                 </div>

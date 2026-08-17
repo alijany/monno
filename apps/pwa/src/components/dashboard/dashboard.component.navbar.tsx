@@ -73,11 +73,11 @@ export const Navbar = () => {
                         leaveFrom="translate-x-0"
                         leaveTo="ltr:-translate-x-full rtl:translate-x-full"
                     >
-                        <DialogPanel className="fixed inset-y-0 start-0 w-[80%] max-w-sm bg-white shadow-xl p-6 h-screen flex flex-col">
+                        <DialogPanel className="fixed inset-y-0 start-0 w-[80%] max-w-sm bg-white shadow-lift p-6 h-screen flex flex-col">
                             <div className="flex justify-between items-center mb-8">
                                 <div className="flex items-center gap-2">
                                     <img src="/images/logo.svg" alt={t('logoAlt')} className="h-5" />
-                                    <h1 className="text-xl font-bold text-rose-500">{brand.name}</h1>
+                                    <h1 className="text-xl font-bold text-slate-900">{brand.name}</h1>
                                 </div>
                                 <Button
                                     variant="outline"

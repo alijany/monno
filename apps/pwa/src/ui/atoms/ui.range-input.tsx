@@ -1,5 +1,6 @@
 "use client"
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useTranslations } from 'next-intl';
 import { Range, getTrackBackground } from 'react-range';
 
 interface RangeInputProps {
@@ -19,11 +20,12 @@ export const RangeInput: React.FC<RangeInputProps> = ({
     maxValue,
     step = 1,
     onChange,
-    fromLabel = 'از',
-    toLabel = 'تا',
+    fromLabel,
+    toLabel,
     unit = '',
     debounceMs = 300, // Default debounce of 300ms
 }) => {
+    const t = useTranslations('common.rangeInput');
     const [values, setValues] = useState([minValue, maxValue]);
     const isMounted = useRef(false);
     const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -64,8 +66,8 @@ export const RangeInput: React.FC<RangeInputProps> = ({
 
     return (
         <div className='pb-6'>
-            <div className="flex items-center justify-center space-x-2 space-x-reverse">
-                <span className="text-slate-500">{fromLabel}</span>
+            <div className="flex items-center justify-center gap-2">
+                <span className="text-slate-500">{fromLabel ?? t('from')}</span>
                 <input
                     dir='ltr'
                     value={values[0]}
@@ -73,13 +75,13 @@ export const RangeInput: React.FC<RangeInputProps> = ({
                         const value = Math.min(Number(e.target.value), values[1]);
                         handleChange(value, values[1]);
                     }}
-                    className="w-28 px-3 py-2 text-left text-base font-bold text-slate-800 border-b border-b-slate-200 focus:outline-none shadow-none"
+                    className="w-28 px-3 py-2 text-left text-base font-bold text-slate-800 border-b border-b-line focus:outline-none shadow-none"
                 />
                 {unit && <span className="text-xs text-slate-500">{unit}</span>}
             </div>
 
-            <div className="flex items-center justify-center space-x-2 space-x-reverse mt-2">
-                <span className="text-slate-500">{toLabel}</span>
+            <div className="flex items-center justify-center gap-2 mt-2">
+                <span className="text-slate-500">{toLabel ?? t('to')}</span>
                 <input
                     dir='ltr'
                     value={values[1]}
@@ -87,7 +89,7 @@ export const RangeInput: React.FC<RangeInputProps> = ({
                         const value = Math.min(Number(e.target.value), values[1]);
                         handleChange(values[0], value);
                     }}
-                    className="w-28 px-3 py-2 text-left text-base font-bold text-slate-800 border-b border-b-slate-200 focus:outline-none shadow-none"
+                    className="w-28 px-3 py-2 text-left text-base font-bold text-slate-800 border-b border-b-line focus:outline-none shadow-none"
                 />
                 {unit && <span className="text-xs text-slate-500">{unit}</span>}
             </div>
@@ -105,11 +107,13 @@ export const RangeInput: React.FC<RangeInputProps> = ({
                     renderTrack={({ props, children }) => (
                         <div
                             ref={props.ref}
-                            className="w-full h-1 rounded-full bg-slate-200"
+                            className="w-full h-1 rounded-full bg-line"
                             style={{
                                 background: getTrackBackground({
                                     values,
-                                    colors: ["#cbd5e1", "#475569", "#cbd5e1"],
+                                    // line → primary → line: the selected span is a
+                                    // selection state, and green is what marks those.
+                                    colors: ["#E2E7DE", "#84C82B", "#E2E7DE"],
                                     min: minValue,
                                     max: maxValue,
                                     rtl: true
@@ -123,13 +127,13 @@ export const RangeInput: React.FC<RangeInputProps> = ({
                         <div
                             {...props}
                             key={props.key}
-                            className="h-4 w-4 rounded-full bg-slate-600 shadow focus:outline-none"
+                            className="h-4 w-4 rounded-full bg-primary ring-2 ring-white shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                         />
                     )}
                 />
                 <div className='flex justify-between items-center mt-3'>
-                    <span className='text-xs text-slate-500'>کمترین</span>
-                    <span className='text-xs text-slate-500'>بیشترین</span>
+                    <span className='text-xs text-slate-500'>{t('min')}</span>
+                    <span className='text-xs text-slate-500'>{t('max')}</span>
                 </div>
             </div>
         </div>

@@ -34,6 +34,17 @@ export default {
       boxShadow: {
         lift: '0 16px 36px -28px rgb(0 56 47 / 0.38)',
       },
+      keyframes: {
+        // Tab panels referenced `animate-fadeIn` without it ever being defined,
+        // so switching tabs swapped content with no transition at all.
+        fadeIn: {
+          from: { opacity: '0' },
+          to: { opacity: '1' },
+        },
+      },
+      animation: {
+        fadeIn: 'fadeIn 200ms ease-out',
+      },
       fontFamily: {
         yekan: ['var(--font-yekan)'],
         inter: [

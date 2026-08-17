@@ -17,7 +17,7 @@ export const CollapsibleSection = ({
                 onClick={onToggle}
                 className="flex items-center py-6 justify-between w-full focus:outline-none"
             >
-                <span className='font-normal to-slate-600'>{title}</span>
+                <span className='font-normal text-slate-600'>{title}</span>
                 <IconArrowDown
                     className={`text-slate-400 transition-transform duration-300 ${isOpen ? 'transform rotate-180' : ''}`}
                     size={20}

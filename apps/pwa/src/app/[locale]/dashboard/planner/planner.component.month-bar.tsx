@@ -10,7 +10,8 @@ import {
 } from '@tabler/icons-react';
 import { formatMonthHeading } from '@/i18n/i18n.util.calendar';
 import { useLocale, useTranslations } from 'next-intl';
-import { PlannerView, shiftMonth, tehran, tehranNow } from './planner.types';
+import { PlannerView, shiftMonth, zoned, zonedNow } from './planner.types';
+import { useViewerTimeZone } from './planner.hook.timezone';
 
 /**
  * The one row that owns "which month" and "which shape" for both planner views.
@@ -35,6 +36,7 @@ export function PlannerMonthBar({
   // they read from the shared namespace rather than a planner-only copy.
   const tCalendar = useTranslations('calendar');
   const locale = useLocale();
+  const tz = useViewerTimeZone();
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4">
@@ -43,7 +45,7 @@ export function PlannerMonthBar({
           variant="ghost"
           size="sm"
           aria-label={tCalendar('prevMonth')}
-          onClick={() => onChangeMonth(shiftMonth(viewMonth, -1, locale))}
+          onClick={() => onChangeMonth(shiftMonth(viewMonth, -1, locale, tz))}
         >
           {/* "Previous" points toward the start of the line, which flips with
               the writing direction. */}
@@ -51,13 +53,13 @@ export function PlannerMonthBar({
           <IconChevronLeft className="size-5 rtl:hidden" />
         </Button>
         <h2 className="min-w-32 text-center font-bold text-slate-900">
-          {formatMonthHeading(locale, tehran(viewMonth))}
+          {formatMonthHeading(locale, zoned(viewMonth, tz))}
         </h2>
         <Button
           variant="ghost"
           size="sm"
           aria-label={tCalendar('nextMonth')}
-          onClick={() => onChangeMonth(shiftMonth(viewMonth, 1, locale))}
+          onClick={() => onChangeMonth(shiftMonth(viewMonth, 1, locale, tz))}
         >
           <IconChevronLeft className="size-5 ltr:hidden" />
           <IconChevronRight className="size-5 rtl:hidden" />
@@ -69,7 +71,7 @@ export function PlannerMonthBar({
           variant="outline"
           size="sm"
           className="border-slate-200 text-slate-600 hover:bg-slate-50"
-          onClick={() => onChangeMonth(tehranNow())}
+          onClick={() => onChangeMonth(zonedNow(tz))}
         >
           {t('calendar.thisMonth')}
         </Button>

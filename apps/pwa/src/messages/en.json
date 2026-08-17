@@ -11,6 +11,39 @@
     "citySearch": {
       "placeholder": "Search a city",
       "noResults": "No city found with that name"
+    },
+    "dataView": {
+      "errorTitle": "Something went wrong",
+      "errorMessage": "We could not load this. Please try again.",
+      "retry": "Try again",
+      "empty": "No results found",
+      "back": "Back"
+    },
+    "confirm": {
+      "title": "Confirm action",
+      "message": "Are you sure you want to do this?",
+      "confirm": "Confirm",
+      "cancel": "Cancel"
+    },
+    "result": {
+      "title": "Request result",
+      "successTitle": "Done",
+      "successMessage": "Your request was sent successfully",
+      "errorTitle": "Error",
+      "errorMessage": "Your request could not be sent",
+      "close": "Back"
+    },
+    "filePicker": {
+      "label": "Choose a file",
+      "dropHint": "Drag and drop your listing photo or video here",
+      "browsePrefix": "or to pick a file",
+      "browseAction": "click here"
+    },
+    "rangeInput": {
+      "from": "From",
+      "to": "To",
+      "min": "Lowest",
+      "max": "Highest"
     }
   },
   "tours": {
@@ -507,6 +540,14 @@
       "title": "Notification center",
       "newCount": "{count} new",
       "markAllRead": "Mark all as read",
+      "dropdown": {
+        "title": "Notifications",
+        "open": "Notifications",
+        "unread": "{count} unread notifications",
+        "viewAll": "View all",
+        "viewAllLong": "View all notifications",
+        "empty": "No new notifications"
+      },
       "preferencesLink": "Channel and preference settings",
       "searchPlaceholder": "Search notification text, status, or category",
       "allCategories": "All categories",
@@ -1351,7 +1392,7 @@
       "emptyMonth": "Nothing is planned for this month. Click a day to create the first post.",
       "noCaption": "No caption",
       "captionLabel": "Post caption",
-      "timeLabel": "Time (Tehran)",
+      "timeLabel": "Time",
       "cancel": "Cancel",
       "futureSlot": "The publishing time has to be in the future.",
       "failed": {
@@ -1530,6 +1571,52 @@
           "title": "This post was not published",
           "hint": "Send it again; if it still fails, contact support."
         }
+      }
+    },
+    "crawler": {
+      "targetStatus": {
+        "ready": "Ready",
+        "running": "Running",
+        "error": "Error",
+        "not_configured": "Not configured"
+      },
+      "authStatus": {
+        "logged_in": "Signed in",
+        "otp_pending": "Waiting for code",
+        "login_required": "Sign-in required",
+        "error": "Sign-in error"
+      },
+      "accessibility": {
+        "online": "Reachable",
+        "offline": "Unreachable",
+        "unknown": "Unknown"
+      },
+      "jobStatus": {
+        "completed": "Completed",
+        "running": "Running",
+        "queued": "Queued",
+        "pending": "Pending",
+        "failed": "Failed",
+        "canceled": "Canceled"
+      },
+      "recipeStatus": {
+        "draft": "Draft",
+        "validating": "Validating",
+        "active": "Active",
+        "rejected": "Rejected",
+        "retired": "Retired"
+      },
+      "gate": {
+        "passed": "Gate: passed",
+        "failed": "Gate: failed",
+        "unvalidated": "Not validated"
+      },
+      "browser": {
+        "checking": "Checking browser…",
+        "notConfigured": "Browser not configured",
+        "unavailable": "Browser unavailable",
+        "ready": "Browser ready",
+        "readyWithTabs": "Browser ready · {count} active tabs"
       }
     }
   },

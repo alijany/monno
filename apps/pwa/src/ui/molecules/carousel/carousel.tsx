@@ -146,8 +146,8 @@ export const Carousel: React.FC<CarouselProps> = ({
                             key={index}
                             onClick={() => onDotButtonClick(index)}
                             className={cn(
-                                "bg-slate-200 p-1.5 rounded-full transition-colors",
-                                { 'bg-rose-500': index === selectedIndex }
+                                "bg-slate-200 p-1.5 rounded-full transition-colors duration-200 ease-out",
+                                { 'bg-primary': index === selectedIndex }
                             )}
                         />
                     ))}

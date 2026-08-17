@@ -8,16 +8,16 @@ import { useMemo } from 'react';
 import { usePlannerText } from './planner.format';
 import {
   dayKey,
-  formatTehranTime,
+  formatSlotTime,
   monthGrid,
   postStatusMeta,
   ScheduledPost,
   ScheduledPostStatus,
-  formatTehranDate,
-  PLANNER_TZ,
-  tehran,
-  tehranNow,
+  formatSlotDate,
+  zoned,
+  zonedNow,
 } from './planner.types';
+import { useViewerTimeZone } from './planner.hook.timezone';
 
 /** Beyond this a cell would grow taller than its neighbours and break the grid. */
 const CHIPS_PER_DAY = 3;
@@ -49,15 +49,16 @@ export function PlannerCalendar({
   canCompose: boolean;
 }) {
   const locale = useLocale();
+  const tz = useViewerTimeZone();
   const { startOfDay, isSameDay, isSameMonth } = calendarFns(locale);
-  const days = useMemo(() => monthGrid(viewMonth, locale), [viewMonth, locale]);
+  const days = useMemo(() => monthGrid(viewMonth, locale, tz), [viewMonth, locale, tz]);
 
-  /** Posts bucketed by Tehran day, each bucket ordered by the hour it goes out. */
+  /** Posts bucketed by viewer-zone day, each bucket ordered by the hour it goes out. */
   const byDay = useMemo(() => {
     const buckets = new Map<string, ScheduledPost[]>();
 
     for (const post of posts) {
-      const key = dayKey(post.scheduledAt);
+      const key = dayKey(post.scheduledAt, tz);
       const bucket = buckets.get(key);
       if (bucket) bucket.push(post);
       else buckets.set(key, [post]);
@@ -68,9 +69,9 @@ export function PlannerCalendar({
     }
 
     return buckets;
-  }, [posts]);
+  }, [posts, tz]);
 
-  const today = startOfDay(tehranNow());
+  const today = startOfDay(zonedNow(tz));
 
   return (
     <div>
@@ -86,9 +87,9 @@ export function PlannerCalendar({
 
       <div className="grid grid-cols-7">
         {days.map((day) => {
-          const key = dayKey(day);
+          const key = dayKey(day, tz);
           const dayPosts = byDay.get(key) ?? [];
-          const inMonth = isSameMonth(day, tehran(viewMonth));
+          const inMonth = isSameMonth(day, zoned(viewMonth, tz));
           const isToday = isSameDay(day, today);
           const isPast = startOfDay(day) < today;
 
@@ -178,9 +179,10 @@ function DayCell({
 }) {
   const t = useTranslations('dashboard.planner');
   const locale = useLocale();
+  const tz = useViewerTimeZone();
   const dayNumber = new Intl.DateTimeFormat(locale, {
     day: 'numeric',
-    timeZone: PLANNER_TZ,
+    timeZone: tz,
   }).format(day);
   const visible = posts.slice(0, CHIPS_PER_DAY);
   const hidden = posts.length - visible.length;
@@ -210,7 +212,7 @@ function DayCell({
           type="button"
           onClick={() => onPickDay(day)}
           aria-label={t('calendar.addPostOn', {
-            date: formatTehranDate(day, locale),
+            date: formatSlotDate(day, locale, tz),
           })}
           className="absolute inset-0 transition hover:bg-slate-50 focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary"
         />
@@ -275,6 +277,7 @@ function PostChip({
   const t = useTranslations('dashboard.planner');
   const { statusLabel } = usePlannerText();
   const locale = useLocale();
+  const tz = useViewerTimeZone();
   const meta = postStatusMeta[post.status];
 
   /**
@@ -285,7 +288,7 @@ function PostChip({
    * with the viewport.
    */
   const label = t('calendar.postLabel', {
-    time: formatTehranTime(post.scheduledAt, locale),
+    time: formatSlotTime(post.scheduledAt, locale, tz),
     status: statusLabel(post.status),
     caption: post.caption?.trim() || t('noCaption'),
     autoReply: post.autoReplyEnabled ? 'on' : 'off',
@@ -334,7 +337,7 @@ function PostChip({
         className="shrink-0 font-medium tabular-nums"
         dir="ltr"
       >
-        {formatTehranTime(post.scheduledAt, locale)}
+        {formatSlotTime(post.scheduledAt, locale, tz)}
       </span>
 
       {/* Whatever width is left after the fixed parts; gone entirely on a

@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { IconBell, IconCircle } from '@tabler/icons-react';
+import { useFormatter, useTranslations } from 'next-intl';
+import { IconBell, IconCircle, IconPinned, IconSpeakerphone } from '@tabler/icons-react';
 import { Button } from '@/ui/atoms/ui.button';
 import { Card, CardHeader, CardContent } from '@/ui/atoms/ui.card';
 // Avatar intentionally not used for now: emojis are rendered directly; remove Avatar if unused in future
@@ -12,6 +13,8 @@ import { NotificationResponse, NotificationCategory } from '@/app/[locale]/dashb
 import { mutate } from 'swr';
 
 export function NotificationDropdown() {
+    const t = useTranslations('dashboard.notifications.dropdown');
+    const format = useFormatter();
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const { data: unreadData } = useUnreadCount();
@@ -47,14 +50,16 @@ export function NotificationDropdown() {
         setIsOpen(false);
     };
 
+    // Tabler glyphs rather than emoji: emoji render per-platform, carry no
+    // stroke or size contract, and are not interface icons.
     const getCategoryIcon = (category: NotificationCategory) => {
         switch (category) {
             case NotificationCategory.SYSTEM:
-                return '🔔';
+                return <IconBell className="size-5" />;
             case NotificationCategory.GENERAL:
-                return '📢';
+                return <IconSpeakerphone className="size-5" />;
             default:
-                return '📌';
+                return <IconPinned className="size-5" />;
         }
     };
 
@@ -66,54 +71,56 @@ export function NotificationDropdown() {
                 onClick={() => setIsOpen(!isOpen)}
                 variant="white"
                 className="relative !px-2"
+                aria-label={unreadCount > 0 ? t('unread', { count: unreadCount }) : t('open')}
+                aria-expanded={isOpen}
             >
-                <IconBell size={20} />
+                <IconBell size={20} aria-hidden="true" />
                 {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                    <span className="absolute -top-1 -end-1 bg-red-600 text-white text-[11px] font-medium rounded-full w-5 h-5 flex items-center justify-center">
                         {unreadCount > 9 ? '9+' : unreadCount}
                     </span>
                 )}
             </Button>
 
             {isOpen && (
-                <div className="absolute left-0 mt-2 w-80 sm:w-96 z-50">
-                    <Card className="bg-white rounded-lg shadow-lg border max-h-[500px] overflow-hidden flex flex-col">
-                        <CardHeader className="p-4 border-b flex flex-row items-center justify-between">
-                            <h3 className="font-semibold">اعلان‌ها</h3>
+                <div className="absolute end-0 mt-2 w-80 sm:w-96 z-50">
+                    <Card className="bg-white rounded-2xl border border-line shadow-lift max-h-[500px] overflow-hidden flex flex-col">
+                        <CardHeader className="p-4 border-b border-line flex flex-row items-center justify-between">
+                            <h3 className="font-semibold text-slate-900">{t('title')}</h3>
                             <Link
                                 href="/dashboard/notifications"
-                                className="text-sm text-blue-600 hover:text-blue-700"
+                                className="text-sm text-primary-700 hover:text-primary-800"
                                 onClick={() => setIsOpen(false)}
                             >
-                                مشاهده همه
+                                {t('viewAll')}
                             </Link>
                         </CardHeader>
 
                         <CardContent className="overflow-y-auto flex-1 p-0">
                             {notificationsData?.items && notificationsData.items.length > 0 ? (
-                                <div className="divide-y">
+                                <div className="divide-y divide-line">
                                     {notificationsData.items.map((notification: NotificationResponse) => (
                                         <Link
                                             key={notification.id}
                                             href={notification.link || '/dashboard/notifications'}
                                             onClick={() => handleNotificationClick(notification.id, notification.isRead)}
-                                            className="block p-4 hover:bg-gray-50 transition-colors"
+                                            className="block p-4 hover:bg-canvas transition-colors duration-200 ease-out"
                                         >
                                             <div className="flex gap-3">
-                                                <div className="text-2xl flex-shrink-0">
-                                                    <div className="rounded-full w-10 h-10 bg-slate-100 flex items-center justify-center text-lg">{getCategoryIcon(notification.category)}</div>
+                                                <div className="flex-shrink-0">
+                                                    <div className="rounded-full w-10 h-10 bg-slate-100 text-slate-500 flex items-center justify-center" aria-hidden="true">{getCategoryIcon(notification.category)}</div>
                                                 </div>
                                                 <div className="flex-1 min-w-0">
                                                     <div className="flex items-start justify-between gap-2">
-                                                        <p className="text-sm font-medium line-clamp-2">
+                                                        <p className="text-sm font-medium text-slate-800 line-clamp-2">
                                                             {notification.message}
                                                         </p>
                                                         {!notification.isRead && (
-                                                            <IconCircle size={12} fill="currentColor" className="text-blue-600 flex-shrink-0" />
+                                                            <IconCircle size={12} fill="currentColor" className="text-primary-700 flex-shrink-0" />
                                                         )}
                                                     </div>
-                                                    <p className="text-xs text-gray-500 mt-1">
-                                                        {new Date(notification.created_at).toLocaleDateString('fa-IR', {
+                                                    <p className="text-[12px] text-slate-500 mt-1">
+                                                        {format.dateTime(new Date(notification.created_at), {
                                                             month: 'short',
                                                             day: 'numeric',
                                                             hour: '2-digit',
@@ -127,26 +134,26 @@ export function NotificationDropdown() {
                                 </div>
                             ) : (
                                 isNotificationsLoading ? (
-                                    <div className="p-8 text-center text-gray-500">
+                                    <div className="p-8 text-center text-slate-500">
                                         <Spinner size="md" className="mx-auto mb-2" />
                                     </div>
                                 ) : (
-                                    <div className="p-8 text-center text-gray-500">
-                                        <IconBell size={48} className="mx-auto mb-2 opacity-50" />
-                                        <p>اعلان جدیدی وجود ندارد</p>
+                                    <div className="p-8 text-center text-slate-500">
+                                        <IconBell size={48} className="mx-auto mb-2 text-slate-300" aria-hidden="true" />
+                                        <p className="text-[13px]">{t('empty')}</p>
                                     </div>
                                 )
                             )}
 
 
                             {notificationsData?.items && notificationsData.items.length > 0 && (
-                                <div className="p-3 border-t bg-gray-50">
+                                <div className="p-3 border-t border-line bg-canvas">
                                     <Link
                                         href="/dashboard/notifications"
-                                        className="block text-center text-sm text-blue-600 hover:text-blue-700"
+                                        className="block text-center text-sm text-primary-700 hover:text-primary-800"
                                         onClick={() => setIsOpen(false)}
                                     >
-                                        مشاهده تمام اعلان‌ها
+                                        {t('viewAllLong')}
                                     </Link>
                                 </div>
                             )}

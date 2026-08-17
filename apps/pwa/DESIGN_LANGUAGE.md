@@ -397,9 +397,9 @@ py-0.5 text-[11px] text-slate-500` and keep it visually quieter than real status
 - **Primary action:** `bg-primary text-primary-ink`; `primary-400` on hover, a visible
   focus ring, and reduced opacity plus blocked interaction when disabled.
 - **Secondary action:** a neutral surface or `line` border. Do not create a second
-  saturated action competing with the primary action. **status: revised** — `Button`'s
-  `secondary` variant is `bg-slate-200` and `ghost` is `bg-white/20`; both should resolve
-  to the neutral-surface and transparent-hover treatments respectively.
+  saturated action competing with the primary action. `Button` carries four non-primary
+  variants: `secondary` (neutral fill), `outline` (line border, transparent),
+  `white` (line border, white fill), and `ghost` (transparent, canvas hover).
 - **Destructive action:** red family, always behind a confirmation for irreversible
   effects, and never the default focus target in a dialog.
 - **Input/search:** white surface, `line` border, clear label or accessible name, visible
@@ -408,8 +408,8 @@ py-0.5 text-[11px] text-slate-500` and keep it visually quieter than real status
   `shadow-lift`. Keep modal focus trapping, dismissal, and reduced-motion behavior intact.
 - **Async collection:** loading, empty, error, and results share one content position.
 - **Tabs:** one variant per surface. The `underline` variant uses `border-primary
-  text-primary-700` when active. **status: revised** — the `pills` variant uses orange
-  and rose, and the `underline` variant references undefined shadcn tokens.
+  text-primary-700` when active; `pills` uses `bg-primary-50 text-primary-700`
+  (`Tabs`) or filled `bg-primary text-primary-ink` (`TabPanel`).
 
 Design only applicable states, but never omit relevant hover, focus-visible, active,
 selected, disabled, loading, empty, error, success, destructive confirmation, or recovery
@@ -435,30 +435,40 @@ states.
 
 # Drift register
 
-Known deviations between this document and the code, as of the last audit. Each is a
-convergence target for the next approved task on that surface, not a reason for a
-speculative sweep. Remove a row when it is resolved.
+Known deviations between this document and the code. Each is a convergence target for the
+next approved task on that surface, not a reason for a speculative sweep. Remove a row
+when it is resolved.
+
+**The dashboard shell (`src/components/dashboard/`) and the shared primitives
+(`src/ui/`) have been migrated and are now the reference implementations.** Read those
+files first when you need an example of a rule in practice. Domain pages under
+`src/app/[locale]/dashboard/` have not been migrated.
 
 | Location | Deviation | Target |
 | --- | --- | --- |
-| `dashboard.component.menu-items.tsx`, `dashboard.component.bottom-navbar.tsx` | Active nav uses `bg-orange-50 text-orange-500` | `bg-primary-50 text-primary-700` |
-| `dashboard.component.navbar.tsx` | Drawer brand title is `text-rose-500` | `text-slate-900`, matching the desktop navbar |
-| Dashboard-wide | Borders use `border-slate-100/200/300` | `border-line` |
-| Dashboard-wide | `bg-slate-50` used as a panel surface | `bg-white` panels on the `canvas` page background; `slate-50` only as a nested inset or hover |
-| Dashboard-wide | `rounded-3xl` on list shells beside `rounded-2xl` panels | `rounded-2xl` |
-| Dashboard-wide | `shadow-sm` / `shadow-lg` / `shadow-xl` / arbitrary `shadow-[...]` | Flat panels, `shadow-lift` for real elevation |
-| Dashboard-wide | `rose` used for failure states alongside `red` | `red` family |
-| Dashboard-wide | Stray `gray-*` and `blue-*` utilities | `slate` for ink, the semantic tone set for status |
-| `crawler.component.status-pill.tsx` | Dot without ring; Persian labels hardcoded in the component | Ring-based chip, dot only for live states; labels via `next-intl` |
-| `ui.button.tsx` | `secondary` is `bg-slate-200`; `ghost` is `bg-white/20` | Neutral surface and transparent-hover treatments |
-| `ui.input.tsx` | `space-x-reverse`; slate borders and focus ring | Logical spacing, `border-line`, `ring-primary` |
-| `ui.modal.tsx` | `bg-slate-50` panel with `shadow-xl` | `bg-white` with `shadow-lift` |
-| `ui.card.tsx` | `text-card-foreground` (undefined token) | Remove; set ink explicitly |
-| `ui.label.tsx` | `shadow-rose-500/5 shadow-lg`, `space-x-reverse` | `shadow-lift` if elevation is needed; logical spacing |
-| `confirm-modal.tsx` | Orange icon, `bg-red-500 text-white` confirm, hardcoded Persian defaults | Red-family tone, localized copy |
-| `ui.tabs.tsx` | `pills` uses orange/rose; `underline` uses undefined shadcn tokens | Primary-based active state, defined tokens |
-| `dataView/*` | `text-muted-foreground` (undefined); hardcoded Persian defaults | `text-slate-500`; localized copy from the caller |
-| 16 call sites app-wide | Undefined shadcn tokens (`muted-foreground`, `foreground`, `muted`, `accent`) | Defined tokens only |
+| Dashboard pages (~168 uses) | Borders use `border-slate-100/200/300` | `border-line` |
+| Dashboard pages (~93 uses) | `bg-slate-50` used as a panel surface | `bg-white` panels on the `canvas` page background; `slate-50` only as a nested inset or hover |
+| Dashboard pages (~26 uses) | `rounded-3xl` on list shells beside `rounded-2xl` panels | `rounded-2xl` |
+| Dashboard pages (~24 uses) | `shadow-sm` / `shadow-lg` / arbitrary `shadow-[...]` | Flat panels, `shadow-lift` for real elevation |
+| Dashboard pages (~42 uses) | `rose` used for failure states alongside `red` | `red` family |
+| Dashboard pages (~15 uses) | Stray `gray-*` and `blue-*` utilities | `slate` for ink, the semantic tone set for status |
+| `tours/`, `planner/` (3 uses) | Residual `orange-*` gradient stops | Primary ramp or a neutral surface |
+
+## Deferred: hardcoded Persian in dashboard pages
+
+The shared primitives, the dashboard shell, and the crawler status pills were localized
+on 2026-08-17 — they now default to `common.*` / `dashboard.*` catalog keys, and callers
+may still override with explicit copy. Three domains still hold Persian string literals
+in page-level components and need `fa.json`/`en.json` keys before they read correctly
+under `/en`:
+
+- `crawler/` — ~184 lines across the target, recipe, job, and schedule modals. The
+  largest remaining block; admin-only, which is why it has survived this long.
+- `tours/` — ~137 Persian tokens.
+- `agency/` — ~103 Persian tokens.
+
+`users/`, `agencies/`, `planner/`, `my-tours/`, `inquiries/`, `notifications/`,
+`website/`, `profile/`, and `instagram/` are clean.
 
 # Do / don't review gallery
 

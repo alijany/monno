@@ -30,14 +30,15 @@ import { ComposeModal } from './planner.component.compose-modal';
 import { PostModal } from './planner.component.post-modal';
 import {
   dayKey,
-  formatTehranDate,
+  formatSlotDate,
   monthGrid,
   PlannerStatusFilter,
   plannerStatusFilters,
   PlannerView,
   ScheduledPost,
-  tehranNow,
+  zonedNow,
 } from './planner.types';
+import { useViewerTimeZone } from './planner.hook.timezone';
 
 /**
  * The post planner (E2-M5 / E2-9).
@@ -60,10 +61,11 @@ export default function PlannerPage() {
 function PlannerScreen() {
   const t = useTranslations('dashboard.planner');
   const locale = useLocale();
+  const tz = useViewerTimeZone();
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const [viewMonth, setViewMonth] = useState<Date>(() => tehranNow());
+  const [viewMonth, setViewMonth] = useState<Date>(() => zonedNow(tz));
   const [composeDay, setComposeDay] = useState<Date | null>(null);
   const [isComposing, setIsComposing] = useState(false);
   const [openPost, setOpenPost] = useState<ScheduledPost | null>(null);
@@ -119,9 +121,9 @@ function PlannerScreen() {
    */
   const [from, to] = useMemo(() => {
     const { startOfDay, endOfDay } = calendarFns(locale);
-    const days = monthGrid(viewMonth, locale);
+    const days = monthGrid(viewMonth, locale, tz);
     return [startOfDay(days[0]), endOfDay(days[days.length - 1])];
-  }, [viewMonth, locale]);
+  }, [viewMonth, locale, tz]);
 
   const boardKey = plannerKey(from, to);
   const { data, error, isLoading, isValidating, refresh } = usePlannerBoard(
@@ -164,7 +166,7 @@ function PlannerScreen() {
 
   /** The calendar's overflow count hands its day to the only uncapped view. */
   const showDay = (picked: Date) => {
-    setParams({ view: 'list', day: dayKey(picked), status: null });
+    setParams({ view: 'list', day: dayKey(picked, tz), status: null });
   };
 
   return (
@@ -339,6 +341,7 @@ function FailedBanner({
 }) {
   const t = useTranslations('dashboard.planner');
   const locale = useLocale();
+  const tz = useViewerTimeZone();
 
   return (
     <section className="rounded-2xl bg-red-50 p-4">
@@ -364,7 +367,7 @@ function FailedBanner({
             className="rounded-full bg-white/70 px-3 py-1 text-xs text-red-800 transition hover:bg-white"
           >
             {t('failed.item', {
-              date: formatTehranDate(post.scheduledAt, locale),
+              date: formatSlotDate(post.scheduledAt, locale, tz),
             })}
           </button>
         ))}

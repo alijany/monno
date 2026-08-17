@@ -50,7 +50,7 @@ export function SetupChecklist({ steps }: { steps: SetupStep[] }) {
   return (
     <section
       className={cn(
-        'rounded-3xl border border-slate-200/70 bg-white shadow-sm',
+        'rounded-2xl border border-line bg-white',
         allDone ? 'px-5 py-4 lg:px-6' : 'p-5 lg:p-6',
       )}
     >
@@ -62,7 +62,7 @@ export function SetupChecklist({ steps }: { steps: SetupStep[] }) {
           )}
         >
           {allDone && (
-            <IconCircleCheckFilled className="size-5 shrink-0 text-emerald-500" />
+            <IconCircleCheckFilled className="size-5 shrink-0 text-emerald-600" />
           )}
           {allDone ? t('readyTitle') : t('progressTitle')}
         </h2>
@@ -74,7 +74,7 @@ export function SetupChecklist({ steps }: { steps: SetupStep[] }) {
             type="button"
             onClick={() => setExpanded((value) => !value)}
             aria-expanded={expanded}
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-700"
+            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition-colors duration-200 ease-out hover:bg-canvas hover:text-slate-700"
           >
             {expanded ? t('hideSteps') : t('showSteps')}
             <IconChevronDown
@@ -85,7 +85,7 @@ export function SetupChecklist({ steps }: { steps: SetupStep[] }) {
             />
           </button>
         ) : (
-          <span className="rounded-full bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-500 ring-1 ring-slate-100">
+          <span className="rounded-full bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-slate-200">
             {t('progress', { done: doneCount, total: steps.length })}
           </span>
         )}
@@ -102,10 +102,10 @@ export function SetupChecklist({ steps }: { steps: SetupStep[] }) {
               // and the button on three separate lines at 390px, turning a
               // two-step checklist into most of a phone screen.
               className={cn(
-                'flex items-start gap-3 rounded-2xl border p-4 transition-colors',
+                'flex items-start gap-3 rounded-2xl border p-4 transition-colors duration-200 ease-out',
                 isCurrent
-                  ? 'border-primary/30 bg-primary/[0.03]'
-                  : 'border-slate-100',
+                  ? 'border-primary-200 bg-primary-50'
+                  : 'border-line',
               )}
             >
               <StepMarker
@@ -139,10 +139,6 @@ export function SetupChecklist({ steps }: { steps: SetupStep[] }) {
                     <Button
                       size="sm"
                       variant={isCurrent ? 'primary' : 'outline'}
-                      className={cn(
-                        !isCurrent &&
-                          'border-slate-200 text-slate-600 hover:bg-slate-50',
-                      )}
                     >
                       {step.actionLabel ?? (step.done ? t('edit') : t('start'))}
                     </Button>

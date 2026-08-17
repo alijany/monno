@@ -43,17 +43,17 @@ export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps)
         getKey={(item, index) => item?.id ?? index}
         onChange={(value) => setSelectedRole(value)}
         renderButton={() => (
-          <div className="flex items-center gap-3 cursor-pointer w-full p-3 rounded-2xl border-neutral-100 border">
-            <div className="p-2.5 bg-slate-50 rounded-2xl">
+          <div className="flex items-center gap-3 cursor-pointer w-full p-3 rounded-2xl border border-line">
+            <div className="p-2.5 bg-slate-50 rounded-xl">
               <IconUserFilled className="text-slate-700 size-6" />
             </div>
             <div className="flex flex-col items-start grow">
-              <div dir="ltr">{user?.phone}</div>
-              <div className="text-xs text-neutral-400 max-w-28 truncate">
+              <div dir="ltr" className="text-slate-800">{user?.phone}</div>
+              <div className="text-[12px] text-slate-400 max-w-28 truncate">
                 {tRoles(selectedRole.role)}
               </div>
             </div>
-            <Button variant="white" className="!px-2">
+            <Button variant="ghost" className="!px-2">
               <IconReplace size={20} />
             </Button>
           </div>
@@ -84,14 +84,14 @@ export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps)
                     key={route.href}
                     href={route.href}
                     onClick={onClose}
-                    className={`${itemClassName} flex gap-2 items-center p-2 rounded-lg mb-1 ${pathname === route.href ? "bg-orange-50 text-orange-500 font-semibold" : "text-slate-700 hover:bg-slate-50"}`}
+                    className={`${itemClassName} flex gap-2 items-center p-2 rounded-lg mb-1 transition-colors duration-200 ease-out ${pathname === route.href ? "bg-primary-50 text-primary-700 font-semibold" : "text-slate-700 hover:bg-canvas"}`}
                   >
                     {route.icon && route.icon}
                     <div>{t(route.labelKey)}</div>
                   </Link>
                 ))}
               </div>
-              <div className="border-b border-b-neutral-100 mb-4" />
+              <div className="border-b border-b-line mb-4" />
             </React.Fragment>
           );
         })}
@@ -102,7 +102,7 @@ export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps)
             logout();
             onClose?.();
           }}
-          className={`${itemClassName} flex gap-2 items-center text-red-500 p-2 rounded-lg w-full text-right hover:bg-slate-50`}
+          className={`${itemClassName} flex gap-2 items-center text-red-600 p-2 rounded-lg w-full text-start transition-colors duration-200 ease-out hover:bg-canvas`}
         >
           <IconLogout className="size-5" />
           <div>{tShell('logout')}</div>
@@ -111,7 +111,7 @@ export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps)
 
       <div className="grow flex items-end">
         <a href="tel:+989104007068" className="block w-full">
-          <Button variant="outline" className="border-orange-500 text-orange-500 hover:bg-orange-500 hover:text-white w-full">
+          <Button variant="outline" className="w-full gap-2">
             <span dir="ltr">0910 400 7068</span>
             <IconPhone size={20} />
           </Button>

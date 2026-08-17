@@ -94,7 +94,7 @@ export function Pagination({
             className={cn("flex justify-center items-center", className)}
             aria-label="Pagination"
         >
-            <div dir='ltr' className="flex flex-row space-x-1 lg:space-x-2 justify-center items-center">
+            <div dir='ltr' className="flex flex-row gap-1 lg:gap-2 justify-center items-center">
                 {paginateButtons}
             </div>
         </nav>
@@ -123,7 +123,7 @@ function PageButton({ page, currentPage, onNavigate }: PageButtonProps) {
             aria-label={`Page ${page}`}
             className={cn(
                 "inline-flex items-center justify-center rounded-lg min-w-[2.5rem] h-10",
-                isActive ? "pointer-events-none" : "hover:bg-slate-100"
+                isActive ? "pointer-events-none" : "hover:bg-canvas"
             )}
         >
             <Button
@@ -132,7 +132,10 @@ function PageButton({ page, currentPage, onNavigate }: PageButtonProps) {
                 disabled={isActive}
                 className={cn(
                     "rounded-lg",
-                    isActive && "bg-orange-600 text-white"
+                    // The current page is selected, not unavailable: keep the
+                    // disabled semantics but drop the faded treatment that made
+                    // it the quietest item in the strip.
+                    isActive && "opacity-100 cursor-default"
                 )}
             >
                 {page}

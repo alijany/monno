@@ -7,7 +7,7 @@ export function Card({ className, ...props }: CardProps) {
   return (
     <div
       className={cn(
-        "rounded-2xl text-card-foreground",
+        "rounded-2xl text-slate-700",
         className
       )}
       {...props}

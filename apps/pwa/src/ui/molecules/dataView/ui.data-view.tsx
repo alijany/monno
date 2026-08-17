@@ -1,4 +1,5 @@
 import { HTMLAttributes } from 'react';
+import { useTranslations } from 'next-intl';
 import { Loading } from './ui.loading';
 import { Error } from './ui.error';
 import { EmptyState } from './ui.empty-state';
@@ -22,10 +23,10 @@ export function DataView<T>({
     error,
     isLoading,
     isEmpty,
-    errorTitle = "اوه نه!",
-    errorMessage = "مشکلی پیش آمد. لطفا دوباره تلاش کنید.",
+    errorTitle,
+    errorMessage,
     retryText,
-    emptyMessage = "نتیجه ای یافت نشد",
+    emptyMessage,
     emptyIcon,
     onRetry,
     variant = "card",
@@ -33,6 +34,10 @@ export function DataView<T>({
     className,
     ...props
 }: DataViewProps<T>) {
+    // Callers may still pass explicit copy; the catalog supplies the default so
+    // an English-locale caller that omits it no longer renders Persian.
+    const t = useTranslations('common.dataView');
+
     if (isLoading) {
         return <Loading className={className} variant={variant} />;
     }
@@ -41,9 +46,9 @@ export function DataView<T>({
         return (
             <Error
                 className={className}
-                title={errorTitle}
-                message={errorMessage}
-                retryText={retryText}
+                title={errorTitle ?? t('errorTitle')}
+                message={errorMessage ?? t('errorMessage')}
+                retryText={retryText ?? t('retry')}
                 onRetry={onRetry}
                 variant={variant}
             />
@@ -54,7 +59,7 @@ export function DataView<T>({
         return (
             <EmptyState
                 className={className}
-                message={emptyMessage}
+                message={emptyMessage ?? t('empty')}
                 icon={emptyIcon}
                 variant={variant}
             />

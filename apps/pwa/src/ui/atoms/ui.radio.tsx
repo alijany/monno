@@ -27,25 +27,25 @@ export function RadioChoose({
                         type="button"
                         onClick={() => onChange(option.value)}
                         className={cn(
-                            "p-3 rounded-lg border text-sm font-medium transition-all focus:outline-none flex items-center gap-2",
+                            "p-3 rounded-lg border text-sm font-medium transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 flex items-center gap-2",
                             value === option.value
-                                ? "border-rose-500 bg-rose-50 text-rose-500"
+                                ? "border-primary bg-primary-50 text-primary-700"
                                 : error
-                                    ? "border-rose-500 bg-rose-50/50 text-slate-700 hover:bg-rose-50"
-                                    : "border-slate-200 text-slate-700 hover:bg-slate-100"
+                                    ? "border-red-300 bg-red-50 text-slate-700 hover:bg-red-50"
+                                    : "border-line text-slate-700 hover:bg-canvas"
                             , className
                         )}
                         {...props}
                     >
-                        <svg className="text-rose-500 size-4" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <circle cx="6" cy="6" r="5" className={value === option.value ? "stroke-rose-500" : "stroke-slate-300"} strokeWidth="1" fill="none" />
-                            {value === option.value && <circle cx="6" cy="6" r="3" className="fill-rose-500" />}
+                        <svg className="size-4" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <circle cx="6" cy="6" r="5" className={value === option.value ? "stroke-primary" : "stroke-slate-300"} strokeWidth="1" fill="none" />
+                            {value === option.value && <circle cx="6" cy="6" r="3" className="fill-primary" />}
                         </svg>
                         {option.label}
                     </button>
                 ))}
             </div>
-            {error && <p className="text-rose-500 text-xs mt-1">{error}</p>}
+            {error && <p className="text-red-600 text-xs mt-1" role="alert">{error}</p>}
         </div>
     );
 }

@@ -15,13 +15,14 @@ import { useMemo } from 'react';
 import { usePlannerText } from './planner.format';
 import {
   dayKey,
-  formatTehranDate,
-  formatTehranDateTime,
+  formatSlotDate,
+  formatSlotDateTime,
   PlannerStatusFilter,
   plannerStatusFilters,
   postStatusMeta,
   ScheduledPost,
 } from './planner.types';
+import { useViewerTimeZone } from './planner.hook.timezone';
 
 /**
  * The month as a list.
@@ -45,7 +46,7 @@ export function PlannerPostList({
   /** Every post of the selected month, unfiltered. */
   posts: ScheduledPost[];
   status: PlannerStatusFilter | null;
-  /** `YYYY-MM-DD` Tehran day the list is scoped to, or null for the month. */
+  /** `YYYY-MM-DD` viewer-zone day the list is scoped to, or null for the month. */
   day: string | null;
   onChangeStatus: (next: PlannerStatusFilter | null) => void;
   onClearDay: () => void;
@@ -59,13 +60,14 @@ export function PlannerPostList({
 }) {
   const t = useTranslations('dashboard.planner');
   const locale = useLocale();
+  const tz = useViewerTimeZone();
 
   const shown = useMemo(() => {
     return posts
-      .filter((post) => !day || dayKey(post.scheduledAt) === day)
+      .filter((post) => !day || dayKey(post.scheduledAt, tz) === day)
       .filter((post) => !status || post.status === status)
       .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
-  }, [posts, day, status]);
+  }, [posts, day, status, tz]);
 
   const isFiltered = !!day || !!status;
 
@@ -94,7 +96,7 @@ export function PlannerPostList({
             onClick={onClearDay}
             className="flex items-center gap-1.5 rounded-full bg-slate-800 px-3 py-1.5 text-xs font-medium text-white"
           >
-            {t('list.dayScope', { date: formatTehranDate(day, locale) })}
+            {t('list.dayScope', { date: formatSlotDate(day, locale, tz) })}
             <IconX className="size-3.5" aria-hidden />
             <span className="sr-only">{t('list.clearDay')}</span>
           </button>
@@ -163,6 +165,7 @@ function PostRow({
   const t = useTranslations('dashboard.planner');
   const { statusLabel } = usePlannerText();
   const locale = useLocale();
+  const tz = useViewerTimeZone();
   const meta = postStatusMeta[post.status];
 
   return (
@@ -182,7 +185,7 @@ function PostRow({
       <div className="min-w-0 grow">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-medium text-slate-700">
-            {formatTehranDateTime(post.scheduledAt, locale)}
+            {formatSlotDateTime(post.scheduledAt, locale, tz)}
           </span>
           <span
             className={cn(
