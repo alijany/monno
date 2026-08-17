@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
-import { BullModule } from '@nestjs/bull';
 import type { OpenRouter } from '@openrouter/sdk';
 import { AiUsageEntity } from './entities/ai-usage.entity';
 import { AiChatSessionEntity } from './entities/ai-chat-session.entity';
@@ -9,14 +8,19 @@ import { AiChatMessageEntity } from './entities/ai-chat-message.entity';
 import { AiTaskEntity } from './entities/ai-task.entity';
 import { AiService } from './ai.service';
 import { AiUsageService } from './services/ai-usage.service';
-import { AiChatService } from './services/ai-chat.service';
-import { AiTaskService } from './services/ai-task.service';
-import { AiTaskProcessor } from './processors/ai-task.processor';
-import { AiChatController } from './controllers/ai-chat.controller';
-import { AiTaskController } from './controllers/ai-task.controller';
 import { AiUsageController } from './controllers/ai-usage.controller';
-import { OPENROUTER_CLIENT, AI_TASK_QUEUE } from './ai.constants';
+import { OPENROUTER_CLIENT } from './ai.constants';
 
+/**
+ * The user-facing chat and background-task surfaces are parked for this phase:
+ * their controllers, services, DTOs and queue processor are removed, and only
+ * `AiService`/`AiUsageService` (used by extraction validation) stay wired.
+ *
+ * The three entities below are still registered on purpose. They are not read
+ * by any code path, but dropping them from the ORM would make the next
+ * generated migration delete their tables. Keeping them leaves the schema
+ * untouched, so restoring the feature is a code-only change.
+ */
 @Module({
   imports: [
     ConfigModule,
@@ -26,7 +30,6 @@ import { OPENROUTER_CLIENT, AI_TASK_QUEUE } from './ai.constants';
       AiChatMessageEntity,
       AiTaskEntity,
     ]),
-    BullModule.registerQueue({ name: AI_TASK_QUEUE }),
   ],
   providers: [
     {
@@ -41,11 +44,8 @@ import { OPENROUTER_CLIENT, AI_TASK_QUEUE } from './ai.constants';
     },
     AiService,
     AiUsageService,
-    AiChatService,
-    AiTaskService,
-    AiTaskProcessor,
   ],
-  controllers: [AiChatController, AiTaskController, AiUsageController],
+  controllers: [AiUsageController],
   exports: [AiService, AiUsageService],
 })
 export class AiModule {}

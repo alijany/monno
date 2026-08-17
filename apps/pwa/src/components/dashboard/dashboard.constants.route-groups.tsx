@@ -1,6 +1,6 @@
 'use client';
 
-import { IconBuildingCommunity, IconBuildingStore, IconCalendarPlus, IconDashboard, IconInbox, IconMessageDots, IconNotification, IconPlaneDeparture, IconRobot, IconSpider, IconUser, IconUsers } from "@tabler/icons-react";
+import { IconBuildingCommunity, IconBuildingStore, IconCalendarPlus, IconDashboard, IconInbox, IconNotification, IconPlaneDeparture, IconSpider, IconUser, IconUsers } from "@tabler/icons-react";
 import { Role } from "../auth/auth.constants.roles";
 
 /**
@@ -99,20 +99,9 @@ export const RouteItems = {
     roles: [Role.ADMIN],
     icon: <IconPlaneDeparture className="size-5" />
   },
-  // Internal tooling, not agency features — admin-only since E4-1, so an agency
-  // isn't offered screens that have nothing to do with their Instagram.
-  aiChat: {
-    href: "/dashboard/ai-chat",
-    labelKey: "aiChat",
-    roles: [Role.ADMIN],
-    icon: <IconMessageDots className="size-5" />
-  },
-  aiTasks: {
-    href: "/dashboard/ai-tasks",
-    labelKey: "aiTasks",
-    roles: [Role.ADMIN],
-    icon: <IconRobot className="size-5" />
-  },
+  // The admin-only AI chat and AI tasks entries lived here. Both screens are
+  // parked for this phase along with their API, so the rows are removed rather
+  // than pointing at routes that no longer exist.
 } satisfies Record<string, RouteItem>;
 
 /**
@@ -172,8 +161,6 @@ export const routeGroups: RouteGroup[] = [
       RouteItems.tours,
       RouteItems.crawler,
       RouteItems.users,
-      RouteItems.aiChat,
-      RouteItems.aiTasks,
     ]
   },
   {

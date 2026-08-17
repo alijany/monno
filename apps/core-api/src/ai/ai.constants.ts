@@ -1,4 +1,10 @@
 export const OPENROUTER_CLIENT = 'OPENROUTER_CLIENT';
+
+/**
+ * Queue name for the parked background-task surface. Nothing registers or
+ * consumes it while the feature is off; kept so restoring it reuses the same
+ * name as the rows already in `ai_task`.
+ */
 export const AI_TASK_QUEUE = 'ai-tasks';
 
 export enum AiChatRole {

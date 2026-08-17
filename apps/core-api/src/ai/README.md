@@ -1,11 +1,24 @@
 # AI Module
 
-Reusable AI infrastructure built on [OpenRouter](https://openrouter.ai). Covers two use cases:
-
-- **Chat** — streaming, multi-turn conversations stored in the database
-- **Tasks** — async background completions via Bull queue
+Reusable AI infrastructure built on [OpenRouter](https://openrouter.ai). Other
+modules call `AiService` directly; extraction validation is the only consumer
+today.
 
 Every API call records token usage and cost in `AiUsageEntity`, ready to wire into subscription billing.
+
+## Parked: chat and background tasks
+
+The module also shipped two user-facing surfaces — **Chat** (streaming
+multi-turn conversations) and **Tasks** (async completions via a Bull queue) —
+together with their `/dashboard/ai-chat` and `/dashboard/ai-tasks` screens.
+Neither is used in this phase, so their controllers, services, DTOs and queue
+processor are removed; restore them from git history when the feature is on the
+roadmap again.
+
+`AiChatSessionEntity`, `AiChatMessageEntity` and `AiTaskEntity` are still
+registered in `AiModule` even though nothing reads them. Unregistering them
+would make the next generated migration drop their tables, so they stay and the
+schema is untouched.
 
 ## Configuration
 
@@ -21,28 +34,11 @@ All routes require `Authorization: Bearer <jwt>`.
 
 | Method | Path | Description |
 |---|---|---|
-| POST | `/api/v1/ai/chat/sessions` | Create chat session |
-| GET | `/api/v1/ai/chat/sessions` | List user's sessions |
-| GET | `/api/v1/ai/chat/sessions/:id` | Get session with messages |
-| DELETE | `/api/v1/ai/chat/sessions/:id` | Delete session |
-| POST | `/api/v1/ai/chat/sessions/:id/stream` | Send message — streams SSE response |
-| POST | `/api/v1/ai/tasks` | Submit background task |
-| GET | `/api/v1/ai/tasks` | List user's tasks |
-| GET | `/api/v1/ai/tasks/:id` | Get task status + result |
 | GET | `/api/v1/ai/usage` | User's token/cost summary |
 | GET | `/api/v1/ai/usage/admin` | All usage (admin only) |
 
-### Streaming format (`/stream` endpoint)
-
-The endpoint writes SSE lines until done:
-
-```
-data: {"type":"chunk","content":"Hello"}
-data: {"type":"chunk","content":" world"}
-data: {"type":"done"}
-```
-
-On error: `data: {"type":"error","message":"..."}`.
+The `/api/v1/ai/chat/*` and `/api/v1/ai/tasks` routes are gone with the parked
+surfaces described above.
 
 ## Using from other modules
 

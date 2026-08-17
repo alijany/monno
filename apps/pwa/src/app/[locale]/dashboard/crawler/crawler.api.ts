@@ -119,8 +119,8 @@ export function activateRecipe(recipeId: number) {
 /**
  * Polls every 2s while any recipe in the list is mid-validation (status
  * flips draft -> validating -> draft|rejected), otherwise a plain one-shot
- * fetch — mirrors ai-tasks' conditional-refreshInterval pattern, applied to
- * a list instead of a single resource so no per-row hook is needed.
+ * fetch — a conditional `refreshInterval`, applied to a list instead of a
+ * single resource so no per-row hook is needed.
  */
 export function useRecipes(targetId: number) {
   const swr = useSWR<RecipeVersion[]>(
