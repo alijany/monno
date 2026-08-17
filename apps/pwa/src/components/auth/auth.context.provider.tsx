@@ -4,7 +4,7 @@ import { ApiError } from '@/libs/api/api.types.error';
 import { useRouter } from '@/i18n/i18n.navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { AuthResponse, useProfile, useRequestOtpMutation, useVerifyOtpMutation } from './auth.api.client';
-import { InvitationStatus, isPlatformRole, Role, RoleType } from './auth.constants.roles';
+import { InvitationStatus, isActivePlatformRole, Role, RoleType } from './auth.constants.roles';
 import { logout as logoutUtil, storeAuthTokens } from './auth.utils.tokens';
 
 interface AuthContextType {
@@ -41,7 +41,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Set the default selected role when user data is loaded, checking local storage first.
     useEffect(() => {
         if (!profileData && !profileError) return;
-        const platformRoles = profileData?.roles?.filter(isPlatformRole) ?? [];
+        const platformRoles = profileData?.roles?.filter(isActivePlatformRole) ?? [];
         if (platformRoles.length > 0) {
             let defaultRole = platformRoles[0];
             const storedRole = localStorage.getItem('selected-role');
@@ -79,7 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!profileData || !profileData.roles) return false;
 
         return profileData.roles.some(
-            (userRole) => isPlatformRole(userRole) && userRole.role === role
+            (userRole) => isActivePlatformRole(userRole) && userRole.role === role
         );
     }, [profileData]);
 
@@ -87,7 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!profileData || !profileData.roles) return false;
 
         return profileData.roles.some(
-            (userRole) => isPlatformRole(userRole) && roles.includes(userRole.role)
+            (userRole) => isActivePlatformRole(userRole) && roles.includes(userRole.role)
         );
     }, [profileData]);
 

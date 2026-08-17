@@ -38,7 +38,12 @@ export class AuthService {
     const accessPayload: JwtPayload = {
       username: user.phone,
       sub: user.id.toString(),
-      isAdmin: user.roles.exists((role) => role.role === Role.ADMIN),
+      isAdmin: user.roles.exists(
+        (role) =>
+          !role.agency &&
+          role.role === Role.ADMIN &&
+          role.invitationStatus === InvitationStatus.ACCEPTED,
+      ),
     };
 
     const refreshPayload: RefreshJwtPayload = {

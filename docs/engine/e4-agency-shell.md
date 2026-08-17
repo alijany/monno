@@ -429,6 +429,13 @@ agency through `findByOwner(user.id)`, in 24 places.
   `@Roles(Role.AGENCY_OWNER)` would admit the owner of *any* agency — a cross-tenant hole
   that type-checks and reads fine in review. It also stopped accepting `PENDING` rows,
   which it always had.
+- **Platform access is an administrator grant, not an agency-style invitation.** The
+  admin users surface creates `admin`/`user` rows as `ACCEPTED`; the recipient still
+  proves possession of the granted phone through the normal OTP login, but there is no
+  second acceptance step or message. The surface separates these platform grants from
+  read-only agency-membership context, exposes legacy pending rows for cancellation, and
+  removes roles rather than deleting user accounts. A current administrator cannot revoke
+  their own admin row, and the API refuses to remove the final active administrator.
 - **A row must be coherent with its scope.** A check constraint refuses `agency_owner`
   with no agency and `admin` with one; `isAgencyRole()` is the same rule in code.
 - **Ownership transfer is its own route**, swapping the role on two rows in one

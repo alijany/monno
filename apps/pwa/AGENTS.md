@@ -34,12 +34,18 @@ Domain-local code stays inside `src/app/[locale]/<domain>/`. Only move code to `
 ## Visual design
 
 Read [`DESIGN_LANGUAGE.md`](DESIGN_LANGUAGE.md) before designing, implementing, or
-reviewing traveler-facing public pages or the shared public navbar, footer, and auth
-surfaces. It defines the approved visual principles, tokens, component state contracts,
-RTL rules, and design-QA checks.
+reviewing any UI. It defines the approved visual principles, tokens, component state
+contracts, RTL rules, and design-QA checks.
 
-Its current scope is public UI, not the dashboard. For dashboard work, preserve nearby
-patterns unless an approved task explicitly adopts or extends the public foundations.
+It covers the whole app: shared foundations first, then per-surface rules for public
+pages and for the dashboard. Read the shared foundations plus the section for the surface
+you are touching.
+
+The document states the visual target, and the dashboard has not been migrated to it. Its
+"Drift register" names each known deviation and its target. Converge a listed deviation
+when an approved task already touches that surface; do not open a speculative styling
+sweep, and do not copy a drifted pattern into new code.
+
 When an approved visual decision or token changes, update `DESIGN_LANGUAGE.md` together
 with `tailwind.config.ts`, `src/app/globals.css`, or the affected shared primitives so the
 written and implemented systems do not drift.

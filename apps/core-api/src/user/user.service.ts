@@ -3,6 +3,7 @@ import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -57,10 +58,14 @@ export class UserService extends BaseRepositoryService<UserEntity> {
 
   async inviteUserByRole(dto: InviteUserDto): Promise<RolesEntity> {
     const validatedPhone = parsePhoneNumberFromString(dto.phone, 'IR');
+    if (!validatedPhone?.isValid()) {
+      throw new BadRequestException('فرمت شماره تلفن نامعتبر است.');
+    }
+
     // Find the user by phone number
     let user = await this.findOne(
       {
-        phone: validatedPhone?.number,
+        phone: validatedPhone.number,
       },
       {
         populate: ['roles'] as never,
@@ -79,12 +84,20 @@ export class UserService extends BaseRepositoryService<UserEntity> {
     }
 
     // A platform role the user already holds is not something to grant twice.
+    // A legacy pending row is activated in place: platform access is granted
+    // by an administrator and possession of the phone is proven at OTP login,
+    // so there is no second invitation-acceptance step.
     if (user) {
       const existingRole = user.roles
         .getItems()
         .find((role) => !role.agency && role.role === finalRole);
       if (existingRole) {
-        throw new ConflictException(`کاربر با این نقش قبلا ایجاد شده`);
+        if (existingRole.invitationStatus !== InvitationStatus.ACCEPTED) {
+          existingRole.invitationStatus = InvitationStatus.ACCEPTED;
+          await this.rolesService.persistAndFlush(existingRole);
+          return existingRole;
+        }
+        throw new ConflictException('این دسترسی از قبل فعال است.');
       }
     }
 
@@ -100,10 +113,42 @@ export class UserService extends BaseRepositoryService<UserEntity> {
     const newRole = await this.rolesService.create({
       user,
       role: finalRole,
-      invitationStatus: InvitationStatus.PENDING,
+      invitationStatus: InvitationStatus.ACCEPTED,
     });
 
     return newRole;
+  }
+
+  async removePlatformRole(roleId: number, actorId: number): Promise<void> {
+    const role = await this.rolesService.findOne(
+      { id: roleId, agency: null },
+      { populate: ['user'] as never },
+    );
+
+    if (!role || isAgencyRole(role.role)) {
+      throw new NotFoundException('دسترسی پلتفرم یافت نشد.');
+    }
+
+    if (role.role === Role.ADMIN) {
+      if (role.user.id === actorId) {
+        throw new ForbiddenException(
+          'برای جلوگیری از قطع ناخواستهٔ دسترسی، مدیر نمی‌تواند دسترسی مدیریت خودش را حذف کند.',
+        );
+      }
+
+      if (role.invitationStatus === InvitationStatus.ACCEPTED) {
+        const activeAdminCount = await this.rolesService.count({
+          agency: null,
+          role: Role.ADMIN,
+          invitationStatus: InvitationStatus.ACCEPTED,
+        });
+        if (activeAdminCount <= 1) {
+          throw new ConflictException('آخرین مدیر فعال را نمی‌توان حذف کرد.');
+        }
+      }
+    }
+
+    await this.rolesService.remove(role);
   }
 
   async acceptInvitation(userId: number, roleId: number) {

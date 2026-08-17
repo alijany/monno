@@ -2,7 +2,10 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
+  Param,
+  ParseIntPipe,
   Patch,
   Post,
   Query,
@@ -39,30 +42,89 @@ export class UserController {
     return this.userService.inviteUserByRole(inviteDto);
   }
 
+  @Delete('roles/:roleId')
+  @Roles(Role.ADMIN)
+  async removePlatformRole(
+    @Param('roleId', ParseIntPipe) roleId: number,
+    @CurrentUser() actor: UserEntity,
+  ) {
+    await this.userService.removePlatformRole(roleId, actor.id);
+    return { success: true };
+  }
+
   @Get()
   @Roles(Role.ADMIN)
-  async getAllUsers(@Query() filters?: UsersGetDto): Promise<{
+  async getAllUsers(
+    @CurrentUser() actor: UserEntity,
+    @Query() filters?: UsersGetDto,
+  ): Promise<{
     items: any[];
     meta: { page: number; limit: number; total: number; pageCount: number };
   }> {
-    const { page = 0, limit = 10, ...rest } = filters;
+    const { search, role, status } = filters ?? {};
+    // Query transformation is not enabled globally in this app, so keep the
+    // response contract numeric even when Express hands us string values.
+    const page = Number(filters?.page ?? 0);
+    const limit = Number(filters?.limit ?? 10);
 
-    const [users, total] = await this.userService.findAll(rest, {
+    const normalizedSearch = search?.trim();
+    const where = {
+      ...(normalizedSearch
+        ? {
+            $or: [
+              { firstName: { $ilike: `%${normalizedSearch}%` } },
+              { lastName: { $ilike: `%${normalizedSearch}%` } },
+              { phone: { $ilike: `%${normalizedSearch}%` } },
+            ],
+          }
+        : {}),
+      ...(role || status
+        ? {
+            roles: {
+              agency: null,
+              ...(role ? { role } : {}),
+              ...(status ? { invitationStatus: status } : {}),
+            },
+          }
+        : {}),
+    };
+
+    const [users, total] = await this.userService.findAll(where, {
       orderBy: { created_at: 'DESC' },
       limit,
       offset: page * limit,
-      populate: ['roles'] as never,
+      populate: ['roles', 'roles.agency'] as never,
     });
 
-    // Transform users to include unique roles as an array
     const items = users.map((user) => {
-      const rolesArray = user.roles
-        ? _.uniqBy(user.roles.getItems(), 'role').map((role) => role.role)
-        : [];
+      const roles = user.roles ? user.roles.getItems() : [];
+      const platformRoles = _.uniqBy(
+        roles.filter((assignedRole) => !assignedRole.agency),
+        'role',
+      ).map((assignedRole) => ({
+        id: assignedRole.id,
+        role: assignedRole.role,
+        status: assignedRole.invitationStatus,
+        grantedAt: assignedRole.created_at,
+      }));
+      const agencyMemberships = roles
+        .filter((assignedRole) => !!assignedRole.agency)
+        .map((assignedRole) => ({
+          id: assignedRole.id,
+          agencyId: assignedRole.agency.id,
+          agencyName: assignedRole.agency.name,
+          role: assignedRole.role,
+          status: assignedRole.invitationStatus,
+        }));
 
       return {
-        ...user,
-        roles: rolesArray,
+        id: user.id,
+        isSelf: user.id === actor.id,
+        name: user.name,
+        phone: user.phone,
+        createdAt: user.created_at,
+        platformRoles,
+        agencyMemberships,
       };
     });
 

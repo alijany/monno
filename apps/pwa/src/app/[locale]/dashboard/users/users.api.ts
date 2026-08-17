@@ -1,4 +1,4 @@
-import { fetcher, postFetcher } from "@/libs/api/api.util.fetcher";
+import { deleteFetcher, fetcher, postFetcher } from "@/libs/api/api.util.fetcher";
 import { useSwrHelper, useSwrMutationHelper } from "@/libs/api/api.hook.use-swr-helper";
 import useSWR from "swr";
 import { AddUserDto, GetUsersResponse, User, UserFilterDto } from "./users.types";
@@ -25,4 +25,12 @@ export function useAddUser() {
     postFetcher<AddUserDto, User>
   );
   return useSwrMutationHelper(swrMutation);
+}
+
+export function useRemovePlatformAccess(roleId: number) {
+  return useSwrMutationHelper(
+    useSWRMutation('/users', () =>
+      deleteFetcher<{ success: true }>(`/users/roles/${roleId}`)
+    )
+  );
 }

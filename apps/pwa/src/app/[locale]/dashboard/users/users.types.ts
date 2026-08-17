@@ -6,11 +6,31 @@ export enum InvitationStatus {
   ACCEPTED = 'accepted',
 }
 
+export type PlatformRole = Role.ADMIN | Role.USER;
+
+export interface PlatformAccess {
+  id: number;
+  role: PlatformRole;
+  status: InvitationStatus;
+  grantedAt: string;
+}
+
+export interface AgencyMembership {
+  id: number;
+  agencyId: number;
+  agencyName: string;
+  role: Role.AGENCY_OWNER | Role.AGENCY_MEMBER;
+  status: InvitationStatus;
+}
+
 export interface User {
   id: number;
-  name: string;
-  phone: string;
-  roles: Role[];
+  isSelf: boolean;
+  name?: string;
+  phone?: string;
+  createdAt: string;
+  platformRoles: PlatformAccess[];
+  agencyMemberships: AgencyMembership[];
 }
 
 export type GetUsersResponse = {
@@ -35,4 +55,7 @@ export interface AddUserDto {
 export interface UserFilterDto {
   page?: number;
   limit?: number;
+  search?: string;
+  role?: PlatformRole;
+  status?: InvitationStatus;
 }

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { UserService } from 'src/user/user.service';
 import { Role } from '../../roles/roles.constants';
+import { InvitationStatus } from '../../roles/roles.entity';
 import { RolesService } from '../../roles/roles.service';
 import { UserEntity } from '../../user/user.entity';
 import { NotificationType } from '../notification.constants';
@@ -20,7 +21,11 @@ export class UserResolverService implements IUserResolver {
   async getAdminUsers(): Promise<UserEntity[]> {
     try {
       const adminRoles = await this.rolesService.findAll(
-        { role: Role.ADMIN },
+        {
+          agency: null,
+          role: Role.ADMIN,
+          invitationStatus: InvitationStatus.ACCEPTED,
+        },
         { populate: ['user'] as never },
       );
 

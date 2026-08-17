@@ -53,4 +53,8 @@ export function getRoleName(role: Role): string {
 /** Platform roles only — the rows that decide what the sidebar may offer. */
 export const isPlatformRole = (role: RoleType) => !role.agency;
 
+/** A platform role is usable only after its lifecycle has reached accepted. */
+export const isActivePlatformRole = (role: RoleType) =>
+  isPlatformRole(role) && role.invitationStatus === InvitationStatus.ACCEPTED;
+
 export const Roles = Object.values(Role);

@@ -716,15 +716,36 @@
       "resolutionCandidates": "Possible destinations: {candidates}"
     },
     "users": {
-      "title": "User management",
-      "addUser": "Add user",
-      "empty": "There are no users in your agency.",
+      "title": "User access",
+      "intro": "Manage accounts and platform-wide access. Agency memberships are shown here for context only.",
+      "grantAccess": "Grant access",
+      "empty": "No accounts have been registered on the platform yet.",
+      "filteredEmpty": "No users match this search or these filters.",
+      "results": "{count, plural, =0 {No users} one {# user} other {# users}}",
       "unknownName": "No name",
       "unknownPhone": "No phone number",
+      "you": "You",
+      "joined": "Account created {date}",
+      "granted": "Granted {date}",
+      "platformAccess": "Platform access",
+      "agencyMemberships": "Agency memberships",
+      "noPlatformAccess": "No platform-wide access",
+      "noAgencyMemberships": "Not a member of an agency",
       "dataError": {
         "title": "We couldn’t load users",
         "message": "Something went wrong. Please try again.",
         "retry": "Try again"
+      },
+      "filters": {
+        "title": "Search and filter users",
+        "searchLabel": "Search users",
+        "searchPlaceholder": "Name or mobile number",
+        "searchAction": "Search",
+        "roleLabel": "Filter by role",
+        "statusLabel": "Filter by status",
+        "allRoles": "All access roles",
+        "allStatuses": "All statuses",
+        "clear": "Clear filters"
       },
       "roles": {
         "admin": "Administrator",
@@ -732,16 +753,24 @@
         "agency_owner": "Agency owner",
         "agency_member": "Agency member"
       },
+      "statuses": {
+        "accepted": "Active",
+        "pending": "Pending",
+        "awaiting_profile_completion": "Awaiting account completion"
+      },
       "form": {
-        "title": "Add user",
+        "title": "Grant platform access",
+        "intro": "Access becomes active for this number immediately. Its owner can use it after signing in with the one-time code; no separate message is sent.",
         "close": "Close",
         "role": {
           "label": "User role",
-          "placeholder": "Select a user role"
+          "userDescription": "Standard access to general account areas",
+          "adminDescription": "Full access to agency reviews and platform administration"
         },
         "phone": {
           "label": "User mobile number",
-          "placeholder": "0912-345-6789"
+          "placeholder": "09121234567",
+          "invalid": "The mobile number must start with 09 and be 11 digits."
         },
         "firstName": {
           "label": "First name (optional)",
@@ -751,17 +780,25 @@
           "label": "Last name (optional)",
           "placeholder": "Last name"
         },
-        "submitting": "Adding…",
-        "submit": "Add user",
+        "submitting": "Granting…",
+        "submit": "Grant access",
         "cancel": "Cancel"
       },
       "result": {
-        "title": "Add user",
-        "successTitle": "User added",
-        "successMessage": "The user was added successfully.",
-        "errorTitle": "We couldn’t add the user",
-        "errorMessage": "The user wasn’t added. Please try again.",
-        "close": "Back"
+        "successMessage": "Platform access is now active.",
+        "errorMessage": "Access could not be granted. Try again."
+      },
+      "actions": {
+        "revoke": "Revoke access",
+        "cancel": "Cancel grant",
+        "revokeTitle": "Revoke platform access",
+        "cancelTitle": "Cancel pending access",
+        "revokeMessage": "Revoke {name}’s “{role}” access? Their agency memberships will not change.",
+        "cancelMessage": "Remove the pending “{role}” access for {name}?",
+        "revoked": "Platform access revoked.",
+        "cancelled": "Pending access removed.",
+        "failed": "Access could not be changed.",
+        "selfProtected": "Your current administrator access is protected"
       }
     },
     "agencies": {

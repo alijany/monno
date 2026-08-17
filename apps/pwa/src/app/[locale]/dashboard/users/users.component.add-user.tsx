@@ -2,17 +2,23 @@
 
 import { Role } from '@/components/auth/auth.constants.roles';
 import { Button, Input } from '@/ui/atoms';
-import { Dropdown } from '@/ui/atoms/ui.dropdown';
 import { Modal } from '@/ui/atoms/ui.modal';
-import { ResultModal } from '@/ui/molecules/result-modal';
-import { IconX } from '@tabler/icons-react';
+import { IconShieldCheck, IconUser, IconX } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { toast } from 'react-toastify';
 import { useAddUser } from './users.api';
 
 interface AddUserFormProps {
     onSuccess?: () => void;
 }
+
+const normalizeDigits = (value: string) =>
+    value
+        .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+        .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+
+const MOBILE = /^09\d{9}$/;
 
 export function AddUserForm({ onSuccess }: AddUserFormProps) {
     const t = useTranslations('dashboard.users');
@@ -20,51 +26,70 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
     const [phone, setPhone] = useState('');
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
-    const [role, setRole] = useState<Role | ''>('');
-    const [isResultModalOpen, setIsResultModalOpen] = useState(false);
+    const [role, setRole] = useState<Role.USER | Role.ADMIN>(Role.USER);
+    const [formError, setFormError] = useState<string | null>(null);
 
-    const { submit, isLoading, error, reset } = useAddUser();
+    const { submit, isLoading, reset } = useAddUser();
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        try {
-            await submit({
-                phone,
-                firstName: firstName || undefined,
-                lastName: lastName || undefined,
-                role: role || undefined
-            });
-            setIsResultModalOpen(true);
-            setPhone('');
-            setFirstName('');
-            setLastName('');
-            setRole('');
-            setIsOpen(false);
-            if (onSuccess) onSuccess();
-        } catch {
-            setIsResultModalOpen(true);
-        }
-    };
-
-    // Available roles for the dropdown
-    const availableRoles = [
-        { value: Role.USER, label: t('roles.user') },
-        { value: Role.ADMIN, label: t('roles.admin') }
-    ];
-
-    const handleCloseResultModal = () => {
-        setIsResultModalOpen(false);
+    const close = () => {
+        setIsOpen(false);
+        setPhone('');
+        setFirstName('');
+        setLastName('');
+        setRole(Role.USER);
+        setFormError(null);
         reset();
     };
 
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const normalizedPhone = normalizeDigits(phone).replace(/[\s-]/g, '');
+        if (!MOBILE.test(normalizedPhone)) {
+            setFormError(t('form.phone.invalid'));
+            return;
+        }
+
+        try {
+            setFormError(null);
+            await submit({
+                phone: normalizedPhone,
+                firstName: firstName.trim() || undefined,
+                lastName: lastName.trim() || undefined,
+                role,
+            });
+            close();
+            if (onSuccess) onSuccess();
+            toast.success(t('result.successMessage'));
+        } catch (error) {
+            setFormError(
+                (error as { message?: string })?.message ?? t('result.errorMessage'),
+            );
+        }
+    };
+
+    const availableRoles = [
+        {
+            value: Role.USER,
+            label: t('roles.user'),
+            description: t('form.role.userDescription'),
+            icon: IconUser,
+        },
+        {
+            value: Role.ADMIN,
+            label: t('roles.admin'),
+            description: t('form.role.adminDescription'),
+            icon: IconShieldCheck,
+        },
+    ] as const;
+
     return (
         <>
-            <Button onClick={() => setIsOpen(true)}>{t('addUser')}</Button>
+            <Button onClick={() => setIsOpen(true)}>{t('grantAccess')}</Button>
 
             <Modal
                 isOpen={isOpen}
-                onClose={() => setIsOpen(false)}
-                className='lg:min-w-[500px] bg-white'
+                onClose={close}
+                className='bg-white !overflow-y-auto lg:min-w-[540px]'
             >
                 <div className="p-6 flex flex-col gap-4">
                     <div className='flex justify-between items-center'>
@@ -72,32 +97,68 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
                             {t('form.title')}
                         </div>
 
-                        <Button variant='outline' className='!px-2' onClick={() => setIsOpen(false)} aria-label={t('form.close')}>
+                        <Button variant='outline' className='!px-2' onClick={close} aria-label={t('form.close')}>
                             <IconX className='size-5' />
                         </Button>
                     </div>
 
+                    <p className="text-sm leading-6 text-slate-600">
+                        {t('form.intro')}
+                    </p>
+
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        <div>
-                            <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-1">
+                        <fieldset>
+                            <legend className="mb-2 text-sm font-medium text-slate-700">
                                 {t('form.role.label')}
-                            </label>
-                            <Dropdown
-                                items={availableRoles}
-                                value={role}
-                                onChange={(value) => setRole(value as Role)}
-                                placeholder={t('form.role.placeholder')}
-                                variant="outline"
-                            />
-                        </div>
+                            </legend>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                                {availableRoles.map((item) => {
+                                    const Icon = item.icon;
+                                    const selected = role === item.value;
+                                    return (
+                                        <label
+                                            key={item.value}
+                                            className={`cursor-pointer rounded-2xl border p-3 transition-colors ${selected ? 'border-primary bg-primary-50' : 'border-slate-200 hover:bg-slate-50'}`}
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="platform-role"
+                                                value={item.value}
+                                                checked={selected}
+                                                onChange={() => setRole(item.value)}
+                                                className="sr-only"
+                                            />
+                                            <span className="flex items-start gap-2.5">
+                                                <Icon className="mt-0.5 size-5 shrink-0 text-slate-500" />
+                                                <span>
+                                                    <span className="block text-sm font-semibold text-slate-900">
+                                                        {item.label}
+                                                    </span>
+                                                    <span className="mt-1 block text-xs leading-5 text-slate-500">
+                                                        {item.description}
+                                                    </span>
+                                                </span>
+                                            </span>
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                        </fieldset>
 
                         <Input
                             id="phone"
                             label={t('form.phone.label')}
                             type="tel"
                             value={phone}
-                            onChange={(e) => setPhone(e.target.value)}
+                            onChange={(e) => {
+                                setPhone(e.target.value);
+                                setFormError(null);
+                            }}
                             placeholder={t('form.phone.placeholder')}
+                            dir="ltr"
+                            inputMode="tel"
+                            autoComplete="tel"
+                            error={formError ?? undefined}
                             required
                         />
 
@@ -129,7 +190,7 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
                                 type="button"
                                 variant='ghost'
                                 className="flex-1"
-                                onClick={() => setIsOpen(false)}
+                                onClick={close}
                             >
                                 {t('form.cancel')}
                             </Button>
@@ -137,18 +198,6 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
                     </form>
                 </div>
             </Modal>
-
-            <ResultModal
-                isOpen={isResultModalOpen}
-                onClose={handleCloseResultModal}
-                status={error ? 'error' : 'success'}
-                title={t('result.title')}
-                successTitle={t('result.successTitle')}
-                successMessage={t('result.successMessage')}
-                errorTitle={t('result.errorTitle')}
-                errorMessage={error?.message || t('result.errorMessage')}
-                closeButtonText={t('result.close')}
-            />
         </>
     );
 }
