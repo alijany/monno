@@ -7,8 +7,10 @@ import { useNotificationPreferences, updateNotificationPreference } from '../not
 import { NotificationCategory } from '../notifications.types';
 import { mutate } from 'swr';
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 export default function NotificationPreferencesPage() {
+    const t = useTranslations('dashboard.notifications.preferences');
     const { data, error, isLoading } = useNotificationPreferences();
     const [updating, setUpdating] = useState<string | null>(null);
 
@@ -33,9 +35,9 @@ export default function NotificationPreferencesPage() {
     const getCategoryText = (category: NotificationCategory) => {
         switch (category) {
             case NotificationCategory.SYSTEM:
-                return 'سیستم';
+                return t('categories.system');
             case NotificationCategory.GENERAL:
-                return 'عمومی';
+                return t('categories.general');
             default:
                 return category;
         }
@@ -44,9 +46,9 @@ export default function NotificationPreferencesPage() {
     const getCategoryDescription = (category: NotificationCategory) => {
         switch (category) {
             case NotificationCategory.SYSTEM:
-                return 'اعلان‌های سیستمی و به‌روزرسانی‌ها';
+                return t('categories.systemDescription');
             case NotificationCategory.GENERAL:
-                return 'اعلان‌های عمومی و اطلاعیه‌ها';
+                return t('categories.generalDescription');
             default:
                 return '';
         }
@@ -55,13 +57,13 @@ export default function NotificationPreferencesPage() {
     const getChannelText = (channel: string) => {
         switch (channel) {
             case 'smsEnabled':
-                return 'پیامک';
+                return t('channels.sms');
             case 'emailEnabled':
-                return 'ایمیل';
+                return t('channels.email');
             case 'appPushEnabled':
-                return 'نوتیفیکیشن اپلیکیشن';
+                return t('channels.appPush');
             case 'telegramEnabled':
-                return 'تلگرام';
+                return t('channels.telegram');
             default:
                 return channel;
         }
@@ -73,9 +75,9 @@ export default function NotificationPreferencesPage() {
                 <div className='space-y-3 grow flex flex-col overflow-hidden'>
                     <div className='p-4 rounded-2xl bg-white flex items-center gap-4 justify-between'>
                         <div>
-                            <h1 className='font-bold text-lg'>تنظیمات اعلان‌ها</h1>
+                            <h1 className='font-bold text-lg'>{t('title')}</h1>
                             <p className='text-sm text-gray-500 mt-1'>
-                                مدیریت نحوه دریافت اعلان‌های مختلف
+                                {t('description')}
                             </p>
                         </div>
                     </div>
@@ -85,7 +87,7 @@ export default function NotificationPreferencesPage() {
                         isLoading={isLoading}
                         className='p-4 rounded-2xl bg-white grow flex flex-col gap-4 overflow-auto'
                         isEmpty={(data) => !data || data.length === 0}
-                        emptyMessage='هیچ تنظیماتی برای اعلان‌ها وجود ندارد.'
+                        emptyMessage={t('empty')}
                         variant='inline'
                     >
                         <div className="space-y-4">
@@ -124,7 +126,7 @@ export default function NotificationPreferencesPage() {
                                     {preference.enabled && (
                                         <div className="space-y-3 pt-3 border-t">
                                             <p className="text-sm font-medium text-gray-700">
-                                                کانال‌های دریافت اعلان:
+                                                {t('channelsTitle')}
                                             </p>
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                                 {(['smsEnabled', 'emailEnabled', 'appPushEnabled', 'telegramEnabled'] as const).map(

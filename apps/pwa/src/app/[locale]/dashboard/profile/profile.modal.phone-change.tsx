@@ -3,6 +3,7 @@
 import { Button, Input, Modal } from '@/ui/atoms';
 import { IconPhone, IconX } from '@tabler/icons-react';
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 interface PhoneChangeModalProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ export function PhoneChangeModal({
   onSubmit,
   onSendOtp
 }: PhoneChangeModalProps) {
+  const t = useTranslations('dashboard.profile.phoneModal');
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [otp, setOtp] = useState('');
@@ -32,7 +34,7 @@ export function PhoneChangeModal({
       await onSendOtp(phoneNumber);
       setStep('otp');
     } catch (err: unknown) {
-      setError((err as Error).message || 'خطا در ارسال کد تایید');
+      setError((err as Error).message || t('sendError'));
     } finally {
       setIsLoading(false);
     }
@@ -45,7 +47,7 @@ export function PhoneChangeModal({
       await onSubmit(phoneNumber, otp);
       handleClose();
     } catch (err: unknown) {
-      setError((err as Error).message || 'کد تایید نادرست است');
+      setError((err as Error).message || t('verifyError'));
     } finally {
       setIsLoading(false);
     }
@@ -75,17 +77,17 @@ export function PhoneChangeModal({
           <div className="p-4 rounded-2xl bg-primary/10 mb-4">
             <IconPhone className="size-8 text-primary-700" />
           </div>
-          <h2 className="text-2xl font-bold text-slate-900">تغییر شماره تلفن</h2>
+          <h2 className="text-2xl font-bold text-slate-900">{t('title')}</h2>
           <p className="text-slate-600 mt-2 text-center">
             {step === 'phone'
-              ? 'شماره تلفن جدید خود را وارد کنید'
-              : 'کد تایید ارسال شده را وارد کنید'}
+              ? t('phoneStepDescription')
+              : t('otpStepDescription')}
           </p>
         </div>
 
         {/* Current phone display */}
         <div className="mb-6 p-4 rounded-2xl bg-slate-50">
-          <div className="text-sm text-slate-600 mb-1">شماره تلفن فعلی</div>
+          <div className="text-sm text-slate-600 mb-1">{t('currentPhone')}</div>
           <div className="font-semibold text-slate-900 font-mono">{currentPhone}</div>
         </div>
 
@@ -95,7 +97,7 @@ export function PhoneChangeModal({
             <>
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-2">
-                  شماره تلفن جدید
+                  {t('newPhone')}
                 </label>
                 <Input
                   type="tel"
@@ -118,14 +120,14 @@ export function PhoneChangeModal({
                 className="w-full"
                 size="lg"
               >
-                {isLoading ? 'در حال ارسال...' : 'ارسال کد تایید'}
+                {isLoading ? t('sending') : t('sendOtp')}
               </Button>
             </>
           ) : (
             <>
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-2">
-                  کد تایید
+                  {t('otp')}
                 </label>
                 <Input
                   type="text"
@@ -149,7 +151,7 @@ export function PhoneChangeModal({
                   onClick={() => setStep('phone')}
                   className="flex-1"
                 >
-                  بازگشت
+                  {t('back')}
                 </Button>
                 <Button
                   onClick={handleVerifyOtp}
@@ -157,7 +159,7 @@ export function PhoneChangeModal({
                   className="flex-1"
                   size="lg"
                 >
-                  {isLoading ? 'در حال تایید...' : 'تایید'}
+                  {isLoading ? t('verifying') : t('verify')}
                 </Button>
               </div>
             </>

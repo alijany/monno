@@ -18,9 +18,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { z } from 'zod';
+import { useTranslations } from 'next-intl';
 import { PhoneChangeModal } from './profile.modal.phone-change';
 
 export default function ProfilePage() {
+  const t = useTranslations('dashboard.profile');
   const { user, refreshProfile } = useAuth();
   const [isPhoneModalOpen, setIsPhoneModalOpen] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -34,7 +36,7 @@ export default function ProfilePage() {
   // Form setup using react-hook-form + zod (validate simple requirements)
   // ---------------------------------------------------------------------------
   const profileSchema = z.object({
-    firstName: z.string().min(1, 'نام را وارد کنید'),
+    firstName: z.string().min(1, t('validation.firstNameRequired')),
     lastName: z.string().optional().or(z.literal('')),
     userType: z.nativeEnum(UserType),
     organizationName: z.string().optional().or(z.literal('')),
@@ -47,7 +49,7 @@ export default function ProfilePage() {
     }
     return true;
   }, {
-    message: 'لطفا اطلاعات حقوقی را کامل کنید',
+    message: t('validation.legalDetailsRequired'),
     path: ['organizationName'],
   });
 
@@ -93,10 +95,10 @@ export default function ProfilePage() {
       });
       await refreshProfile();
       reset(data);
-      toast.success('تغییرات ذخیره شد');
+      toast.success(t('saveSuccess'));
     } catch (err) {
       console.error('Error updating profile:', err);
-      toast.error('خطا در ذخیره تغییرات');
+      toast.error(t('saveError'));
     }
   };
 
@@ -137,17 +139,17 @@ export default function ProfilePage() {
             {/* Header */}
             <div className="flex items-center justify-between mb-4 py-4 bg-white z-10 sticky top-0">
               <div>
-                <h1 className="text-2xl font-bold text-slate-900">پروفایل کاربری</h1>
-                <p className="text-slate-600 mt-1">اطلاعات حساب کاربری خود را مدیریت کنید</p>
+                <h1 className="text-2xl font-bold text-slate-900">{t('title')}</h1>
+                <p className="text-slate-600 mt-1">{t('description')}</p>
               </div>
               <div className="flex gap-2 items-center">
                 {isDirty && <Button variant="outline" onClick={handleCancel} size="sm" disabled={isUpdating} type="button">
                   <IconX className="size-4" />
-                  لغو
+                  {t('cancel')}
                 </Button>}
                 <Button type="submit" size="sm" disabled={!isDirty || isUpdating}>
                   <IconCheck className="size-4" />
-                  {isUpdating ? 'در حال ذخیره...' : 'ذخیره'}
+                  {isUpdating ? t('saving') : t('save')}
                 </Button>
               </div>
             </div>
@@ -161,7 +163,7 @@ export default function ProfilePage() {
                   {user?.profilePicture ? (
                     <img
                       src={user.profilePicture}
-                      alt="Profile"
+                      alt={t('pictureAlt')}
                       width={128}
                       height={128}
                       className="w-full h-full object-cover"
@@ -186,14 +188,14 @@ export default function ProfilePage() {
                 />
               </div>
               {isUploadingImage && (
-                <p className="text-sm text-slate-600 mt-3">در حال آپلود...</p>
+                <p className="text-sm text-slate-600 mt-3">{t('uploading')}</p>
               )}
             </div>
 
             {/* User Type Toggle */}
             <div className="mb-8">
               <label className="block text-sm font-semibold text-slate-700 mb-3">
-                نوع کاربری
+                {t('userType.label')}
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <button
@@ -223,7 +225,7 @@ export default function ProfilePage() {
                       watch('userType') === UserType.INDIVIDUAL ? 'text-primary-700' : 'text-slate-600'
                     )}
                   >
-                    حقیقی
+                    {t('userType.individual')}
                   </span>
                 </button>
                 <button
@@ -247,7 +249,7 @@ export default function ProfilePage() {
                       watch('userType') === UserType.LEGAL ? 'text-primary-700' : 'text-slate-600'
                     )}
                   >
-                    حقوقی
+                    {t('userType.legal')}
                   </span>
                 </button>
               </div>
@@ -257,24 +259,24 @@ export default function ProfilePage() {
             {/* Organization Details for LEGAL users */}
             {watch('userType') === UserType.LEGAL && (
               <div className="space-y-6 mb-8">
-                <h2 className="text-lg font-bold text-slate-900">اطلاعات حقوقی</h2>
+                <h2 className="text-lg font-bold text-slate-900">{t('organization.title')}</h2>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-2">
-                      نام سازمان
+                      {t('organization.name.label')}
                     </label>
                     <Input
-                      placeholder="نام سازمان را وارد کنید"
+                      placeholder={t('organization.name.placeholder')}
                       {...register('organizationName')}
                       error={errors.organizationName?.message}
                     />
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-2">
-                      شماره ثبت
+                      {t('organization.registrationNumber.label')}
                     </label>
                     <Input
-                      placeholder="شماره ثبت سازمان"
+                      placeholder={t('organization.registrationNumber.placeholder')}
                       {...register('organizationRegistrationNumber')}
                       error={errors.organizationRegistrationNumber?.message}
                     />
@@ -283,20 +285,20 @@ export default function ProfilePage() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-2">
-                      شناسه ملی سازمان
+                      {t('organization.nationalId.label')}
                     </label>
                     <Input
-                      placeholder="شناسه ملی سازمان"
+                      placeholder={t('organization.nationalId.placeholder')}
                       {...register('organizationNationalId')}
                       error={errors.organizationNationalId?.message}
                     />
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-2">
-                      نماینده حقوقی
+                      {t('organization.representative.label')}
                     </label>
                     <Input
-                      placeholder="نام نماینده قانونی"
+                      placeholder={t('organization.representative.placeholder')}
                       {...register('organizationRepresentative')}
                       error={errors.organizationRepresentative?.message}
                     />
@@ -307,15 +309,15 @@ export default function ProfilePage() {
 
             {/* Personal Information */}
             <div className="space-y-6">
-              <h2 className="text-lg font-bold text-slate-900">اطلاعات شخصی</h2>
+              <h2 className="text-lg font-bold text-slate-900">{t('personal.title')}</h2>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    نام
+                    {t('personal.firstName.label')}
                   </label>
                   <Input
-                    placeholder="نام خود را وارد کنید"
+                    placeholder={t('personal.firstName.placeholder')}
                     {...register('firstName')}
                     error={errors.firstName?.message}
                   />
@@ -323,10 +325,10 @@ export default function ProfilePage() {
 
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-2">
-                    نام خانوادگی
+                    {t('personal.lastName.label')}
                   </label>
                   <Input
-                    placeholder="نام خانوادگی خود را وارد کنید"
+                    placeholder={t('personal.lastName.placeholder')}
                     {...register('lastName')}
                     error={errors.lastName?.message}
                   />
@@ -335,12 +337,12 @@ export default function ProfilePage() {
 
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-2">
-                  شماره تلفن
+                  {t('personal.phone.label')}
                 </label>
                 <div className="flex gap-3">
                   <Input
                     disabled
-                    placeholder="شماره تلفن"
+                    placeholder={t('personal.phone.placeholder')}
                     value={user?.phone || ''}
                     className="flex-1 font-mono"
                   />
@@ -350,7 +352,7 @@ export default function ProfilePage() {
                     className="shrink-0"
                   >
                     <IconPhone className="size-4" />
-                    تغییر
+                    {t('personal.phone.change')}
                   </Button>
                 </div>
               </div>

@@ -447,6 +447,79 @@
       "profile": "حساب کاربری",
       "notifications": "اعلان ها"
     },
+    "profile": {
+      "title": "پروفایل کاربری",
+      "description": "اطلاعات حساب کاربری خود را مدیریت کنید",
+      "save": "ذخیره",
+      "saving": "در حال ذخیره…",
+      "cancel": "لغو",
+      "saveSuccess": "تغییرات ذخیره شد",
+      "saveError": "خطا در ذخیرهٔ تغییرات",
+      "uploading": "در حال بارگذاری…",
+      "pictureAlt": "تصویر پروفایل",
+      "validation": {
+        "firstNameRequired": "نام را وارد کنید",
+        "legalDetailsRequired": "لطفاً اطلاعات حقوقی را کامل کنید"
+      },
+      "userType": { "label": "نوع کاربری", "individual": "حقیقی", "legal": "حقوقی" },
+      "organization": {
+        "title": "اطلاعات حقوقی",
+        "name": { "label": "نام سازمان", "placeholder": "نام سازمان را وارد کنید" },
+        "registrationNumber": { "label": "شمارهٔ ثبت", "placeholder": "شمارهٔ ثبت سازمان" },
+        "nationalId": { "label": "شناسهٔ ملی سازمان", "placeholder": "شناسهٔ ملی سازمان" },
+        "representative": { "label": "نمایندهٔ حقوقی", "placeholder": "نام نمایندهٔ قانونی" }
+      },
+      "personal": {
+        "title": "اطلاعات شخصی",
+        "firstName": { "label": "نام", "placeholder": "نام خود را وارد کنید" },
+        "lastName": { "label": "نام خانوادگی", "placeholder": "نام خانوادگی خود را وارد کنید" },
+        "phone": { "label": "شمارهٔ تلفن", "placeholder": "شمارهٔ تلفن", "change": "تغییر" }
+      },
+      "phoneModal": {
+        "title": "تغییر شمارهٔ تلفن",
+        "phoneStepDescription": "شمارهٔ تلفن جدید خود را وارد کنید",
+        "otpStepDescription": "کد تأیید ارسال‌شده را وارد کنید",
+        "currentPhone": "شمارهٔ تلفن فعلی",
+        "newPhone": "شمارهٔ تلفن جدید",
+        "otp": "کد تأیید",
+        "sendOtp": "ارسال کد تأیید",
+        "sending": "در حال ارسال…",
+        "verify": "تأیید",
+        "verifying": "در حال تأیید…",
+        "back": "بازگشت",
+        "sendError": "خطا در ارسال کد تأیید",
+        "verifyError": "کد تأیید نادرست است"
+      }
+    },
+    "notifications": {
+      "title": "مرکز اعلان‌ها",
+      "newCount": "{count} جدید",
+      "markAllRead": "همه خوانده شده",
+      "preferencesLink": "تنظیمات کانال‌ها و ترجیحات",
+      "searchPlaceholder": "جستجو در متن، وضعیت یا دسته‌بندی اعلان‌ها",
+      "allCategories": "همهٔ دسته‌بندی‌ها",
+      "list": "فهرست اعلان‌ها",
+      "newestFirst": "مرتب‌سازی: جدیدترین",
+      "eventCount": "{count} رویداد",
+      "noData": "بدون داده",
+      "empty": "اعلانی در این بازه وجود ندارد. به‌محض رخ دادن رویدادهای جدید در حساب، اینجا نمایش داده می‌شود.",
+      "markRead": "علامت‌گذاری به‌عنوان خوانده‌شده",
+      "markUnread": "علامت‌گذاری به‌عنوان خوانده‌نشده",
+      "new": "تازه",
+      "channel": "کانال",
+      "categories": { "all": "همه", "system": "سیستم", "general": "عمومی" },
+      "channels": { "sms": "پیامک", "email": "ایمیل", "app_push": "اعلان اپلیکیشن", "telegram_bot": "تلگرام", "system": "سیستم" },
+      "columns": { "notification": "اعلان", "channelAndTime": "کانال و زمان", "status": "وضعیت" },
+      "statuses": { "pending": "در انتظار", "sent": "ارسال‌شده", "delivered": "دریافت‌شده", "failed": "ناموفق", "canceled": "لغوشده" },
+      "preferences": {
+        "title": "تنظیمات اعلان‌ها",
+        "description": "نحوهٔ دریافت اعلان‌های مختلف را مدیریت کنید",
+        "empty": "هیچ تنظیماتی برای اعلان‌ها وجود ندارد.",
+        "channelsTitle": "کانال‌های دریافت اعلان:",
+        "categories": { "system": "سیستم", "general": "عمومی", "systemDescription": "اعلان‌های سیستمی و به‌روزرسانی‌ها", "generalDescription": "اعلان‌های عمومی و اطلاعیه‌ها" },
+        "channels": { "sms": "پیامک", "email": "ایمیل", "appPush": "اعلان اپلیکیشن", "telegram": "تلگرام" }
+      }
+    },
     "setup": {
       "readyTitle": "حساب شما آمادهٔ کار است",
       "progressTitle": "راه‌اندازی حساب",
