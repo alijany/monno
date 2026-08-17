@@ -448,6 +448,7 @@ agency through `findByOwner(user.id)`, in 24 places.
 | `/dashboard/agency` | Identity: name, phone, licence. One form for create + edit; website **address** field on create only (§2.4) |
 | `/dashboard/agency/instagram` | Connect / reconnect / disconnect, health, expiry, scopes; handles `?result=` |
 | `/dashboard/agency/website` | Website channel: add/edit address, toggle crawl consent, review state |
+| `/dashboard/profile` | The signed-in operator's personal name, avatar, and sign-in phone. It never collects agency or legal-entity identity; that belongs to `/dashboard/agency`. |
 | `/dashboard/my-tours` | «تورهای من» — operational views over crawled + hand-entered tours; capacity, add/edit/duplicate, and website correction (E4-4) |
 | `/dashboard/agencies` (admin) | Two queues — agencies awaiting activation, and websites awaiting review. Each row carries both decisions; each decision has its own footer |
 | `/dashboard/inquiries` (admin) | Demo/contact requests from `/for-agencies`, with reversible follow-up status and one internal note (E7-6) |

@@ -427,6 +427,23 @@
     "dataDeletion": "حذف اطلاعات"
   },
   "dashboard": {
+    "shell": {
+      "openMenu": "باز کردن منو",
+      "closeMenu": "بستن منو",
+      "logoAlt": "نشان Veravoy",
+      "support": "پشتیبانی",
+      "supportBody": "برای ارتباط با پشتیبانی، با ما تماس بگیرید.",
+      "close": "بستن",
+      "selectRole": "انتخاب نقش",
+      "logout": "خروج",
+      "betaNotice": "نسخهٔ آزمایشی · انتشار عمومی"
+    },
+    "roles": {
+      "admin": "مدیر",
+      "user": "کاربر",
+      "agency_owner": "مالک آژانس",
+      "agency_member": "عضو آژانس"
+    },
     "groups": {
       "yourAgency": "آژانس شما",
       "administration": "مدیریت",
@@ -447,7 +464,7 @@
     },
     "profile": {
       "title": "پروفایل کاربری",
-      "description": "اطلاعات حساب کاربری خود را مدیریت کنید",
+      "description": "اطلاعات شخصی و شمارهٔ ورود خود را مدیریت کنید",
       "save": "ذخیره",
       "saving": "در حال ذخیره…",
       "cancel": "لغو",
@@ -455,17 +472,12 @@
       "saveError": "خطا در ذخیرهٔ تغییرات",
       "uploading": "در حال بارگذاری…",
       "pictureAlt": "تصویر پروفایل",
+      "changePicture": "تغییر تصویر پروفایل",
+      "pictureUpdated": "تصویر پروفایل به‌روزرسانی شد",
+      "pictureError": "بارگذاری تصویر پروفایل انجام نشد",
+      "phoneChanged": "شمارهٔ ورود شما تغییر کرد",
       "validation": {
-        "firstNameRequired": "نام را وارد کنید",
-        "legalDetailsRequired": "لطفاً اطلاعات حقوقی را کامل کنید"
-      },
-      "userType": { "label": "نوع کاربری", "individual": "حقیقی", "legal": "حقوقی" },
-      "organization": {
-        "title": "اطلاعات حقوقی",
-        "name": { "label": "نام سازمان", "placeholder": "نام سازمان را وارد کنید" },
-        "registrationNumber": { "label": "شمارهٔ ثبت", "placeholder": "شمارهٔ ثبت سازمان" },
-        "nationalId": { "label": "شناسهٔ ملی سازمان", "placeholder": "شناسهٔ ملی سازمان" },
-        "representative": { "label": "نمایندهٔ حقوقی", "placeholder": "نام نمایندهٔ قانونی" }
+        "firstNameRequired": "نام را وارد کنید"
       },
       "personal": {
         "title": "اطلاعات شخصی",
@@ -485,6 +497,10 @@
         "verify": "تأیید",
         "verifying": "در حال تأیید…",
         "back": "بازگشت",
+        "close": "بستن",
+        "phonePlaceholder": "۰۹۱۲۱۲۳۴۵۶۷",
+        "phoneFormat": "شمارهٔ موبایل را با الگوی ۰۹xxxxxxxxx وارد کنید.",
+        "otpPlaceholder": "کد ۴ رقمی",
         "sendError": "خطا در ارسال کد تأیید",
         "verifyError": "کد تأیید نادرست است"
       }

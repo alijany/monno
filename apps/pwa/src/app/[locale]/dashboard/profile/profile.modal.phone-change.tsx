@@ -29,6 +29,10 @@ export function PhoneChangeModal({
 
   const handleSendOtp = async () => {
     setError('');
+    if (!/^0\d{9,10}$/.test(phoneNumber)) {
+      setError(t('phoneFormat'));
+      return;
+    }
     setIsLoading(true);
     try {
       await onSendOtp(phoneNumber);
@@ -66,8 +70,10 @@ export function PhoneChangeModal({
       <div className="bg-white rounded-3xl p-6 lg:p-8 w-full max-w-md mx-auto relative">
         {/* Close button */}
         <button
+          type="button"
+          aria-label={t('close')}
           onClick={handleClose}
-          className="absolute left-4 top-4 p-2 rounded-xl hover:bg-slate-100 transition-colors"
+          className="absolute start-4 top-4 p-2 rounded-xl hover:bg-slate-100 transition-colors"
         >
           <IconX className="size-5 text-slate-600" />
         </button>
@@ -88,7 +94,7 @@ export function PhoneChangeModal({
         {/* Current phone display */}
         <div className="mb-6 p-4 rounded-2xl bg-slate-50">
           <div className="text-sm text-slate-600 mb-1">{t('currentPhone')}</div>
-          <div className="font-semibold text-slate-900 font-mono">{currentPhone}</div>
+          <div dir="ltr" className="font-semibold text-slate-900 font-mono">{currentPhone}</div>
         </div>
 
         {/* Form */}
@@ -101,7 +107,9 @@ export function PhoneChangeModal({
                 </label>
                 <Input
                   type="tel"
-                  placeholder="09123456789"
+                  inputMode="numeric"
+                  dir="ltr"
+                  placeholder={t('phonePlaceholder')}
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   className="font-mono"
@@ -131,7 +139,9 @@ export function PhoneChangeModal({
                 </label>
                 <Input
                   type="text"
-                  placeholder="****"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  placeholder={t('otpPlaceholder')}
                   value={otp}
                   onChange={(e) => setOtp(e.target.value)}
                   className="font-mono text-center text-2xl tracking-widest"
@@ -148,12 +158,14 @@ export function PhoneChangeModal({
               <div className="flex gap-3">
                 <Button
                   variant="outline"
+                  type="button"
                   onClick={() => setStep('phone')}
                   className="flex-1"
                 >
                   {t('back')}
                 </Button>
                 <Button
+                  type="button"
                   onClick={handleVerifyOtp}
                   disabled={!otp || isLoading}
                   className="flex-1"

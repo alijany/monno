@@ -1,4 +1,5 @@
 import {
+  Check,
   Entity,
   Enum,
   Index,
@@ -25,6 +26,11 @@ export enum InvitationStatus {
  * pending invitation is that same row with `invitationStatus = PENDING`.
  */
 @Entity()
+@Check({
+  name: 'roles_entity_scope_check',
+  expression:
+    "((role = ANY (ARRAY['agency_owner'::text, 'agency_member'::text])) AND (agency_id IS NOT NULL)) OR ((role = ANY (ARRAY['admin'::text, 'user'::text])) AND (agency_id IS NULL))",
+})
 /**
  * One role per user per agency. Postgres treats NULLs as distinct, so this
  * constrains agency rows without touching platform rows — a user still holds

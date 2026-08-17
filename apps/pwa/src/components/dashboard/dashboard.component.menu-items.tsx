@@ -5,7 +5,7 @@ import { IconLogout, IconPhone, IconReplace, IconUserFilled } from "@tabler/icon
 import { Link, usePathname } from "@/i18n/i18n.navigation";
 import { useTranslations } from "next-intl";
 import React from "react";
-import { getRoleName, isPlatformRole } from "../auth/auth.constants.roles";
+import { isPlatformRole } from "../auth/auth.constants.roles";
 import { useAuth } from "../auth/auth.context.provider";
 import { routeGroups } from "./dashboard.constants.route-groups";
 
@@ -20,13 +20,15 @@ export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps)
   // comparisons below keep working in every language.
   const pathname = usePathname();
   const t = useTranslations('dashboard.routes');
+  const tRoles = useTranslations('dashboard.roles');
+  const tShell = useTranslations('dashboard.shell');
   const { logout, hasAnyRole, user, selectedRole, setSelectedRole } = useAuth();
 
   // Platform roles only: the switcher is about who you are on the platform,
   // and an agency membership is not one of those hats — the agency panel is
   // where that identity shows up.
   const userRoles = user?.roles?.filter(isPlatformRole).map(r => ({
-    label: getRoleName(r.role),
+    label: tRoles(r.role),
     value: r
   })) || [];
 
@@ -48,7 +50,7 @@ export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps)
             <div className="flex flex-col items-start grow">
               <div dir="ltr">{user?.phone}</div>
               <div className="text-xs text-neutral-400 max-w-28 truncate">
-                {`${getRoleName(selectedRole.role)}`}
+                {tRoles(selectedRole.role)}
               </div>
             </div>
             <Button variant="white" className="!px-2">
@@ -56,7 +58,7 @@ export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps)
             </Button>
           </div>
         )}
-        placeholder="انتخاب نقش"
+        placeholder={tShell('selectRole')}
         variant="outline"
         className="w-full"
         buttonClassName="text-right"
@@ -95,6 +97,7 @@ export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps)
         })}
 
         <button
+          type="button"
           onClick={() => {
             logout();
             onClose?.();
@@ -102,7 +105,7 @@ export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps)
           className={`${itemClassName} flex gap-2 items-center text-red-500 p-2 rounded-lg w-full text-right hover:bg-slate-50`}
         >
           <IconLogout className="size-5" />
-          <div>خروج</div>
+          <div>{tShell('logout')}</div>
         </button>
       </div>
 

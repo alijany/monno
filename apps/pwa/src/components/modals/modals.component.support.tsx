@@ -2,6 +2,7 @@
 
 import { Button, Modal } from '@/ui/atoms';
 import { IconX } from '@tabler/icons-react';
+import { useTranslations } from 'next-intl';
 
 interface SupportModalProps {
   isOpen: boolean;
@@ -9,6 +10,8 @@ interface SupportModalProps {
 }
 
 export function SupportModal({ isOpen, onClose }: SupportModalProps) {
+  const t = useTranslations('dashboard.shell');
+
   return (
     <Modal
       isOpen={isOpen}
@@ -16,18 +19,18 @@ export function SupportModal({ isOpen, onClose }: SupportModalProps) {
       className='px-4 py-6 lg:px-6 bg-white lg:rounded-2xl flex flex-col gap-6 lg:min-w-[480px]'
     >
       <div className='flex justify-between items-center'>
-        <div className='font-bold text-lg lg:text-xl text-slate-700'>پشتیبانی</div>
-        <Button variant='outline' className='!px-2' onClick={onClose}>
+        <div className='font-bold text-lg lg:text-xl text-slate-700'>{t('support')}</div>
+        <Button variant='outline' className='!px-2' onClick={onClose} aria-label={t('close')}>
           <IconX className='size-5' />
         </Button>
       </div>
 
       <div className='text-slate-600 text-sm'>
-        برای ارتباط با پشتیبانی لطفا با ما تماس بگیرید.
+        {t('supportBody')}
       </div>
 
       <div className='flex justify-end'>
-        <Button variant='secondary' onClick={onClose}>بستن</Button>
+        <Button variant='secondary' onClick={onClose}>{t('close')}</Button>
       </div>
     </Modal>
   );
