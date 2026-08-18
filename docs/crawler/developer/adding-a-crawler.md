@@ -103,6 +103,12 @@ for (const provider of [this.acme /* , ... */]) {
 If your provider feeds a **different** domain, register its own `CrawlResultSink` for that
 site key instead.
 
+If the domain can decide that a target must not be read right now — consent withdrawn, the
+account suspended, the address rejected — register a `CrawlGate` for the same site key
+(`this.gates.register(provider.metadata.siteKey, this.gate)`). The engine asks it at enqueue
+and again before the worker starts, so a stop lands on runs already in the queue. See
+[overview.md](../architecture/overview.md#key-abstractions-the-extension-points).
+
 ## 5. Create a target row
 
 Either add it to the domain's `*.bootstrap.service.ts` defaults or `POST /crawler/targets`

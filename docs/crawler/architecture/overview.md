@@ -30,6 +30,7 @@ flowchart TB
         PROC["CrawlJobProcessor\n(+ CrawlDebugRecorder)"]
         PREG["CrawlerProviderRegistry"]
         SREG["CrawlResultSinkRegistry"]
+        GREG["CrawlGateRegistry"]
         GW["CamofoxBrowserGateway"]
         S3[("Object storage\n(debug screenshots)")]
     end
@@ -37,6 +38,7 @@ flowchart TB
     subgraph DOMAIN["your domain module (not included)"]
         PROV["YourCrawlerProvider"]
         SINK["YourResultSink"]
+        GATE["YourCrawlGate (optional)"]
         DB[(Postgres)]
     end
 
@@ -47,12 +49,14 @@ flowchart TB
     SVC -->|enqueue| QUEUE --> PROC
     PROC -->|"resolve(siteKey)"| PREG --> PROV
     PROC -->|"resolve(siteKey)"| SREG --> SINK
+    SVC -->|"blockReason(target)"| GREG --> GATE
     PROV -->|BrowserGateway| GW -->|HTTP| CAM
     PROC -->|"crawl() → RawCrawlItem[]"| SINK
     SINK --> DB
     PROC -->|"debug-mode screenshots"| S3
     PROV -. registers with .-> PREG
     SINK -. registers with .-> SREG
+    GATE -. registers with .-> GREG
 ```
 
 The engine resolves a **provider** and a **sink** by the target's `siteKey`, runs
@@ -73,6 +77,7 @@ providers can call into via `ctx.recordStep()` — see [crawler-lifecycle.md](./
 | Scheduling | `scheduling/` | `CrawlScheduleEntity` + service (cron via `SchedulerRegistry`) + admin API |
 | Providers | `providers/` | `CrawlerProvider`/`CrawlerAuthProvider` interfaces + registry (no concrete impls) |
 | Sink | `sink/` | `CrawlResultSink` interface + registry (the domain seam) |
+| Gate | `gate/` | `CrawlGate` interface + registry — the domain's answer to "may this target be read right now?" |
 | Browser | `browser/` | `BrowserGateway` interface + `CamofoxBrowserGateway` HTTP client |
 | Metrics | `metrics/` | `ResourceMetricsService` (capacity model) + `CadvisorClient` + `GET /crawler/metrics` |
 
@@ -85,7 +90,8 @@ A domain module (e.g. `products/`) owns:
 | Entity/API | Your persisted record + search API |
 | Sink | `CrawlResultSink` impl: interpret `RawCrawlItem.data` and upsert |
 | Providers | `CrawlerProvider` (+ `CrawlerAuthProvider` if the site needs login) per site |
-| Wiring | A `*.registration.ts` (`OnModuleInit`) that registers providers/sink with the engine's registries; optionally a `*.bootstrap.service.ts` to seed default targets |
+| Gate | Optional `CrawlGate` impl: refuse runs the domain's own records forbid |
+| Wiring | A `*.registration.ts` (`OnModuleInit`) that registers providers/sink/gate with the engine's registries; optionally a `*.bootstrap.service.ts` to seed default targets |
 
 See [adding-a-website-integration.md](../developer/adding-a-website-integration.md) for the
 full checklist.
@@ -103,27 +109,37 @@ full checklist.
    The domain seam. Consumes a provider's `RawCrawlItem[]` and persists them into a domain
    store. A domain module registers one sink for all of its site keys.
 
-4. **`BrowserGateway`** (`crawler/browser/browser-gateway.interface.ts`)
+4. **`CrawlGate`** (`crawler/gate/crawl-gate.interface.ts`)
+   The other domain seam: whether a target may be read *at all* right now. The engine knows
+   a target; only the domain knows whether the business behind it still consents, still
+   exists and is still allowed to be read. Asked at both doors a run enters — when a job is
+   enqueued, and again by the worker before it opens a browser, so a stop recorded while a
+   job sat in the queue cancels that job. A gate answers with a *reason* rather than a
+   boolean, which is why a site with no registered gate is simply not blocked. Registered
+   per `siteKey`, like a sink; see `e4-agency-shell.md` §2.10 for the shipped implementation
+   (an agency's suspension or a rejected website stopping its crawl).
+
+5. **`BrowserGateway`** (`crawler/browser/browser-gateway.interface.ts`)
    A transport-agnostic browser. The shipped impl talks to the Camoufox stealth-browser
    sidecar over HTTP; swap the `BROWSER_GATEWAY` provider to change backends. Also exposes
    `screenshot()`, used by debug mode.
 
-5. **`CrawlDebugRecorder`** (`crawler/jobs/crawl-debug.recorder.ts`)
+6. **`CrawlDebugRecorder`** (`crawler/jobs/crawl-debug.recorder.ts`)
    Created by the processor when a job runs with `debug: true`. Providers call
    `ctx.recordStep({ name, info, url, screenshot })` to leave a breadcrumb; screenshots are
    uploaded to object storage and the trace is persisted onto the job for the dashboard.
 
-6. **`saveSession` / `resetSession`** (`CrawlContext.saveSession`, `CrawlSessionService`)
+7. **`saveSession` / `resetSession`** (`CrawlContext.saveSession`, `CrawlSessionService`)
    Lets a provider persist or hard-reset session material without an interactive OTP flow or
    any DB access of its own — see
    [authentication-lifecycle.md](./authentication-lifecycle.md#session-persistence--reset).
 
-7. **`ResourceMetricsService`** (`crawler/metrics/resource-metrics.service.ts`)
+8. **`ResourceMetricsService`** (`crawler/metrics/resource-metrics.service.ts`)
    Samples CPU/RAM continuously and accounts per-job cost (`beginJob`/`endJob`), powering
    `GET /crawler/metrics` and the dashboard's live gauges — see
    [scaling-strategy.md](./scaling-strategy.md#resource-metrics--capacity-model).
 
-8. **`CheerioCrawlerProvider`** (`crawler/providers/cheerio/cheerio-crawler.provider.ts`)
+9. **`CheerioCrawlerProvider`** (`crawler/providers/cheerio/cheerio-crawler.provider.ts`)
    An optional abstract base for public, SSR-rendered sites — a lightweight alternative to a
    `BrowserGateway`-driven provider. Handles HTTP fetch (with retry/backoff), pagination, and
    debug-step recording generically; a subclass only implements selector-based parsing. See
@@ -132,7 +148,7 @@ full checklist.
 ## Why this shape
 
 - **Engine vs domain.** The engine never imports domain code; domain modules register
-  providers + sinks against the engine's registries (`*.registration.ts`). Onboarding a new
+  providers, sinks and gates against the engine's registries (`*.registration.ts`). Onboarding a new
   vertical is a new module + entity + sink — no engine changes.
 - **Two provider styles, one engine.** A provider can drive a real browser
   (`BrowserGateway`/Camoufox) or fetch plain HTML (`CheerioCrawlerProvider`) — the engine

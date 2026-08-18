@@ -12,6 +12,7 @@ import { CrawlJobController } from './jobs/crawl-job.controller';
 import { CrawlJobEntity } from './jobs/crawl-job.entity';
 import { CrawlJobProcessor } from './jobs/crawl-job.processor';
 import { CrawlJobService } from './jobs/crawl-job.service';
+import { CrawlGateRegistry } from './gate/crawl-gate.registry';
 import { CrawlerProviderRegistry } from './providers/crawler-provider.registry';
 import { CrawlScheduleController } from './scheduling/crawl-schedule.controller';
 import { CrawlScheduleEntity } from './scheduling/crawl-schedule.entity';
@@ -34,6 +35,7 @@ import { CrawlTargetService } from './targets/crawl-target.service';
  * Extension points:
  *  - add a website   -> implement CrawlerProvider in a domain module + register
  *  - persist a domain -> implement CrawlResultSink in a domain module + register
+ *  - stop a target    -> implement CrawlGate in a domain module + register
  *  - swap the browser -> change the BROWSER_GATEWAY useClass
  */
 @Module({
@@ -73,6 +75,7 @@ import { CrawlTargetService } from './targets/crawl-target.service';
     // registries (domain modules register providers/sinks here)
     CrawlerProviderRegistry,
     CrawlResultSinkRegistry,
+    CrawlGateRegistry,
     // resource metrics (capacity model)
     CadvisorClient,
     ResourceMetricsService,
@@ -86,6 +89,7 @@ import { CrawlTargetService } from './targets/crawl-target.service';
     CrawlScheduleService,
     CrawlerProviderRegistry,
     CrawlResultSinkRegistry,
+    CrawlGateRegistry,
     ResourceMetricsService,
     BROWSER_GATEWAY,
   ],

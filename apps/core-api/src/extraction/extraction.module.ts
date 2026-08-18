@@ -9,6 +9,7 @@ import { S3StorageModule } from 'src/storage/s3-storage.module';
 import { EXTRACTION_AI_QUEUE } from './extraction.constants';
 import { ExtractionCrawlRegistration } from './extraction.registration';
 import { RecipeCrawlerProvider } from './executor/recipe-crawler.provider';
+import { AgencySiteCrawlGate } from './provisioning/agency-site.crawl-gate';
 import { AgencyWebsiteSetupController } from './provisioning/agency-website-setup.controller';
 import { AgencyWebsiteSetupService } from './provisioning/agency-website-setup.service';
 import { ExtractionRecipeController } from './recipe/recipe.controller';
@@ -46,6 +47,7 @@ import { RecipeValidationService } from './validation/validation.service';
   providers: [
     ExtractionRecipeService,
     AgencyWebsiteSetupService,
+    AgencySiteCrawlGate,
     RecipeCrawlerProvider,
     ExtractionCrawlRegistration,
     RecipeValidationService,

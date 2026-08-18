@@ -236,10 +236,12 @@ export class AgencyWebsiteSetupService {
     }
 
     // What exists outranks what blocks. Withdrawing consent or rejecting an
-    // already-linked address does not unlink it (E4-10) — the crawl keeps
-    // running — so reporting the blocker *instead of* the target would hide a
-    // live crawl from the only person who can stop it. `crawlConsent` and
-    // `reviewStatus` travel on every view, so the surface can say both.
+    // already-linked address does not unlink it (E4-10), so reporting the
+    // blocker *instead of* the target would hide the crawl from the only person
+    // who can stop it — and a rejection now stops the runs (§2.10) without
+    // removing the link, which is still the thing to decide about.
+    // `crawlConsent` and `reviewStatus` travel on every view, so the surface can
+    // say both.
     if (!target) {
       if (!channel.optIn) {
         return { ...base, state: AgencyWebsiteSetupState.NO_CONSENT };

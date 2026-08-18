@@ -18,6 +18,7 @@ export type PublishFailureReason =
   | 'media_unreachable'
   | 'container_failed'
   | 'publish_rejected'
+  | 'agency_suspended'
   | 'interrupted'
   | 'unknown';
 

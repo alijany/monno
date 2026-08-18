@@ -8,6 +8,7 @@ import {
   CrawlTargetStatus,
 } from '../crawler.constants';
 import { ResourceMetricsService } from '../metrics/resource-metrics.service';
+import { CrawlGateRegistry } from '../gate/crawl-gate.registry';
 import { CrawlerProviderRegistry } from '../providers/crawler-provider.registry';
 import { CrawlResultSinkRegistry } from '../sink/crawl-sink.registry';
 import { CrawlSessionService } from '../sessions/crawl-session.service';
@@ -41,6 +42,7 @@ export class CrawlJobProcessor {
     private readonly sessionService: CrawlSessionService,
     private readonly registry: CrawlerProviderRegistry,
     private readonly sinks: CrawlResultSinkRegistry,
+    private readonly gates: CrawlGateRegistry,
     private readonly metrics: ResourceMetricsService,
     private readonly s3: S3StorageService,
   ) {}
@@ -59,6 +61,21 @@ export class CrawlJobProcessor {
     }
     if (crawlJob.status === CrawlJobStatus.CANCELED) {
       this.logger.log(`Crawl job ${jobId} was canceled; skipping.`);
+      return;
+    }
+
+    // Asked again here, not only at enqueue: a job can sit in the queue while
+    // the domain stops the target under it (an agency suspended, an address
+    // rejected), and the run that matters is the one about to open a browser.
+    // Canceled rather than failed — nothing was attempted, and a stop is not an
+    // error the operator should be chasing.
+    const blocked = await this.gates.blockReason(crawlJob.target);
+    if (blocked) {
+      crawlJob.status = CrawlJobStatus.CANCELED;
+      crawlJob.error = blocked;
+      crawlJob.finishedAt = new Date();
+      await this.jobService.persistAndFlush(crawlJob);
+      this.logger.warn(`Crawl job ${jobId} blocked: ${blocked}`);
       return;
     }
 

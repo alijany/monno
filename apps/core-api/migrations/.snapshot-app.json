@@ -5611,6 +5611,7 @@
             "container_failed",
             "publish_rejected",
             "interrupted",
+            "agency_suspended",
             "unknown"
           ],
           "mappedType": "enum"

@@ -20,10 +20,13 @@ interactive OTP flow — see [authentication-lifecycle.md](./authentication-life
 
 `POST /crawler/targets/:id/jobs` → `CrawlJobService.enqueue`:
 
-1. Creates a `CrawlJobEntity` in `PENDING` with the request's free-form `params`
+1. Asks the target's `CrawlGate`, if its domain registered one, whether the target may be
+   read right now; a reason means `409` and no job row — every run enters here, so the
+   domain's stop is enforced once rather than at each caller.
+2. Creates a `CrawlJobEntity` in `PENDING` with the request's free-form `params`
    (queries, filters, pagination, `debug`, ... — whatever the provider expects).
-2. Adds a minimal payload (`{ jobId }`) to the Bull `crawl-jobs` queue.
-3. Moves the job to `QUEUED`.
+3. Adds a minimal payload (`{ jobId }`) to the Bull `crawl-jobs` queue.
+4. Moves the job to `QUEUED`.
 
 Job status (`CrawlJobStatus`): `PENDING → QUEUED → RUNNING → COMPLETED | FAILED | CANCELED`
 
@@ -34,6 +37,9 @@ Job status (`CrawlJobStatus`): `PENDING → QUEUED → RUNNING → COMPLETED | F
 
 ```mermaid
 flowchart TD
+    A0([QUEUED]) --> A1{CrawlGate\nblockReason?}
+    A1 -->|reason| A2([CANCELED\nreason persisted as error])
+    A1 -->|null| A
     A([RUNNING]) --> B[Resolve provider\nCrawlerProviderRegistry.get\(target.siteKey\)]
     B --> C[Load stored session]
     C --> D[provider.crawl\(ctx\)]
@@ -42,6 +48,10 @@ flowchart TD
     F -->|success| G([COMPLETED\nstats + debug trace persisted])
     F -->|error| H([FAILED\nerror + debug trace persisted])
 ```
+
+The gate is asked again here, not only at enqueue: a job can sit in the queue while its
+domain stops the target under it. That outcome is `CANCELED` rather than `FAILED` — nothing
+was attempted, and a stop is not an error to chase.
 
 On success the target is set back to `READY` and `lastCrawledAt` is stamped. On failure the
 target goes to `ERROR` with `lastError`.

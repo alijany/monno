@@ -7,6 +7,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { CrawlScheduleService } from 'src/crawler/scheduling/crawl-schedule.service';
 import { CrawlTargetEntity } from 'src/crawler/targets/crawl-target.entity';
 import { InstagramAccountEntity } from 'src/instagram/instagram-account.entity';
 import { InstagramAccountStatus } from 'src/instagram/instagram.constants';
@@ -54,6 +55,12 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
     private readonly tourRepository: EntityRepository<TourEntity>,
     /** Who may act for an agency — the answer that used to be an `owner` FK. */
     private readonly members: AgencyMemberService,
+    /**
+     * The recurring half of a crawl, so a stop decided here (§2.10) also stops
+     * the cron. One-way: nothing under crawler/ knows about agencies — the
+     * engine asks the domain through the gate registry instead.
+     */
+    private readonly schedules: CrawlScheduleService,
   ) {
     super(repository);
   }
@@ -184,6 +191,15 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
 
     await this.em.flush();
 
+    // Suspension is a platform stop (§2.10), so the recurring half of it stops
+    // with the decision rather than erroring every six hours against the gate.
+    // Reactivation deliberately does not switch schedules back on: a paused
+    // schedule may be an operator's own setting, and restarting a crawl is an
+    // act someone performs on the crawler page, where they can see it.
+    if (dto.status === AgencyStatus.SUSPENDED) {
+      await this.stopAgencyCrawls(agencyId);
+    }
+
     this.logger.log(
       `Agency ${agencyId} -> ${dto.status} by user ${actor.id}: ${agency.statusReason}`,
     );
@@ -230,11 +246,74 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
 
     await this.em.persistAndFlush(channel);
 
+    // Rejecting an address that is already linked stops its crawl (§2.10):
+    // ingestion continuing after the operator said no contradicts the decision
+    // they just recorded. The link itself is left in place — unlinking is an
+    // operational act (§2.4), and the crawler page is where it is undone or the
+    // schedule switched back on once a new address has been accepted.
+    if (dto.decision === WebsiteReviewStatus.REJECTED) {
+      await this.stopChannelCrawl(channel);
+    }
+
     this.logger.log(
       `Website channel ${channelId} (agency ${channel.agency.id}) -> ${dto.decision} by user ${actor.id}`,
     );
 
     return channel;
+  }
+
+  /**
+   * Why a crawl target must not be read right now, as far as the agency behind
+   * it is concerned — or `null`. The engine asks this through the crawl gate
+   * registered for `agency-site`, at enqueue and again before a worker opens a
+   * browser, so a stop recorded here lands on runs already in flight.
+   *
+   * Derived from the live records rather than mirrored onto the target: a
+   * status column the crawler had to be told about is a second answer to
+   * "may we read this site?", and the first time the two disagree it is the
+   * crawler's copy that decides — silently, and in the wrong direction.
+   */
+  async crawlBlockReason(targetId: number): Promise<string | null> {
+    const channel = await this.channelRepository.findOne(
+      { crawlTarget: targetId },
+      { populate: ['agency'] },
+    );
+    // Not an agency's site at all (a test target, or one linked by hand): the
+    // agency rules have nothing to say about it. `TourSink` still refuses to
+    // ingest for a target with no channel behind it.
+    if (!channel) return null;
+
+    if (channel.agency.status === AgencyStatus.SUSPENDED) {
+      return `Agency ${channel.agency.id} is suspended; crawling is stopped.`;
+    }
+    if (channel.reviewStatus === WebsiteReviewStatus.REJECTED) {
+      return `Website channel ${channel.id} was rejected in review; crawling is stopped.`;
+    }
+    return null;
+  }
+
+  /** Stop the recurring crawl behind one channel, if it has one running. */
+  private async stopChannelCrawl(channel: AgencyChannelEntity): Promise<void> {
+    const target = channel.crawlTarget;
+    if (!target) return;
+
+    const schedule = await this.schedules.getByTarget(target.id);
+    if (!schedule?.enabled) return;
+
+    await this.schedules.setEnabled(target.id, false);
+    this.logger.log(
+      `Disabled crawl schedule for target ${target.id} (channel ${channel.id}).`,
+    );
+  }
+
+  /** Every crawl this agency has running, stopped. */
+  private async stopAgencyCrawls(agencyId: number): Promise<void> {
+    const channels = await this.channelRepository.find(
+      { agency: agencyId, crawlTarget: { $ne: null } },
+      { populate: ['crawlTarget'] },
+    );
+
+    for (const channel of channels) await this.stopChannelCrawl(channel);
   }
 
   // --- self-service (E4-1: the agency's own panel account) ---

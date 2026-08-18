@@ -1,10 +1,15 @@
 import { InjectQueue } from '@nestjs/bull';
 import { EntityRepository, FilterQuery } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
 import { Queue } from 'bull';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
 import { CRAWL_JOBS_QUEUE, CrawlJobStatus } from '../crawler.constants';
+import { CrawlGateRegistry } from '../gate/crawl-gate.registry';
 import { CrawlTargetService } from '../targets/crawl-target.service';
 import { CrawlJobEntity } from './crawl-job.entity';
 import { CrawlJobFilterDto, CreateCrawlJobDto } from './dtos/crawl-job.dto';
@@ -22,16 +27,27 @@ export class CrawlJobService extends BaseRepositoryService<CrawlJobEntity> {
     @InjectQueue(CRAWL_JOBS_QUEUE)
     private readonly queue: Queue<CrawlJobPayload>,
     private readonly targetService: CrawlTargetService,
+    private readonly gates: CrawlGateRegistry,
   ) {
     super(repository);
   }
 
-  /** Create a job record and enqueue it for processing. */
+  /**
+   * Create a job record and enqueue it for processing.
+   *
+   * Every run enters here — the cron tick, the operator's "run now", and any
+   * domain that stands a target up — so the domain's own stop is asked for here
+   * rather than at each caller. Refusing before the row is written keeps a
+   * blocked target's history free of jobs that were never going to run.
+   */
   async enqueue(
     targetId: number,
     dto: CreateCrawlJobDto,
   ): Promise<CrawlJobEntity> {
     const target = await this.targetService.getByIdOrThrow(targetId);
+
+    const blocked = await this.gates.blockReason(target);
+    if (blocked) throw new ConflictException(blocked);
 
     const job = await this.create({
       target,

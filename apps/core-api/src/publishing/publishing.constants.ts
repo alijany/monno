@@ -63,6 +63,13 @@ export enum PublishFailureReason {
   PUBLISH_REJECTED = 'publish_rejected',
   /** The worker died mid-attempt; the outcome is genuinely unknown. */
   INTERRUPTED = 'interrupted',
+  /**
+   * The agency was suspended when the slot came round
+   * (docs/engine/e4-agency-shell.md §2.10). A definite failure rather than a
+   * silent skip: the post stops being due, the calendar says why, and re-arming
+   * it is the agency's own act once the suspension is lifted.
+   */
+  AGENCY_SUSPENDED = 'agency_suspended',
   UNKNOWN = 'unknown',
 }
 

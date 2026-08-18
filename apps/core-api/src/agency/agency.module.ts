@@ -1,5 +1,6 @@
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
+import { CrawlerModule } from 'src/crawler/crawler.module';
 import { InstagramAccountEntity } from 'src/instagram/instagram-account.entity';
 import { NotificationModule } from 'src/notification/notification.module';
 import { RolesEntity } from 'src/roles/roles.entity';
@@ -14,6 +15,7 @@ import { AgencyMembersController } from './agency.members.controller';
 import { AgencyService } from './agency.service';
 import { AgencyContextGuard } from './guards/agency-context.guard';
 import { AgencyPermissionsGuard } from './guards/agency-permissions.guard';
+import { AgencySuspensionGuard } from './guards/agency-suspension.guard';
 
 /**
  * Travel agencies, their content channels (website/telegram/...) with explicit
@@ -42,12 +44,17 @@ import { AgencyPermissionsGuard } from './guards/agency-permissions.guard';
     // For the invitation SMS. One-way: nothing under notification/ knows about
     // agencies.
     NotificationModule,
+    // For the schedule half of a stop (§2.10). One-way as well: the engine
+    // never imports this module — it asks the domain through the crawl gate
+    // that `extraction/` registers for `agency-site`.
+    CrawlerModule,
   ],
   providers: [
     AgencyService,
     AgencyMemberService,
     AgencyContextGuard,
     AgencyPermissionsGuard,
+    AgencySuspensionGuard,
   ],
   // AgencyMeController and the members controller first: `/agencies/me` and
   // `/agencies/me/members` must match before `/agencies/:id`.

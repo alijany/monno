@@ -503,10 +503,12 @@ are derived.
   the mismatch. The target is never re-aimed automatically — §2.4's rule, at a new door.
 - **What exists outranks what blocks, in the GET projection.** Withdrawing consent or
   rejecting an already-linked address does not unlink it, so reporting the blocker *instead
-  of* the target would hide a live crawl from the only person who can stop it.
+  of* the target would hide the crawl from the only person who can stop it.
   `crawlConsent`/`reviewStatus` travel on every response, and the review modal renders the
-  warning beside the summary rather than in place of it. This describes the current
-  implementation until §2.10's automatic stop rule lands.
+  warning beside the summary rather than in place of it. Since §2.10 landed the rejected
+  case is also *stopped* — schedule disabled, runs refused by the gate — but the target is
+  still shown, because it is still linked and still the thing an operator has to decide
+  about.
 - **The crawler page is now operations-only.** `AddTargetModal` lost its registered-agency
   mode and is «افزودن سایت آزمایشی» alone (the §2.4 آژانس آزمایشی path, unchanged and still
   self-accepting). `linkBlocker()` and the `/agencies` picker it fed are gone with it.
@@ -520,9 +522,44 @@ can be explained. These gates are hard-coded initially; configurable per-capabil
 suspension can be considered later if a real case needs it.
 
 Rejecting a website that is already linked must stop its crawl as well. Keeping ingestion
-running after the operator has rejected the address contradicts the review decision. Both
-rules are agreed product behavior but are not yet enforced by the current implementation;
-they are the first code follow-up in §6.
+running after the operator has rejected the address contradicts the review decision.
+
+**Enforced (2026-08-18) at four points, each in the layer that owns the act:**
+
+- **Public listing** — already covered before this slice: `tour.visibility.ts` selects
+  `agency.status = active`, in the list *and* the detail query, so a suspended agency's
+  tours 404 by id rather than merely disappearing from browse.
+- **Agency writes** — `AgencySuspensionGuard`, third in the `@AgencyScoped()` chain. The
+  route's own capability list decides: `SUSPENSION_SAFE_PERMISSIONS` names the read
+  capabilities that survive, and everything else is refused with 403. An **allow-list**, so
+  a capability added later and forgotten is refused while suspended — a stop whose
+  block-list can go stale is not a stop. Routes requiring *no* capability (signup, "leave
+  this agency") are not acts performed for the agency and are untouched.
+  No exemption is made for the agency's own off switches (withdrawing crawl consent,
+  disconnecting Instagram): while suspended nothing is crawled, published or auto-replied
+  anyway, so an exemption would protect nothing and would be a second, weaker definition of
+  what suspension means.
+- **Crawling** — a `CrawlGate` registered per `siteKey`, the third engine extension point
+  beside providers and sinks. The engine asks "may this target be read?" at both doors a run
+  can come through — `CrawlJobService.enqueue` (cron tick, "run now", provisioning) and the
+  worker before it opens a browser, so a stop recorded while a job sat in the queue cancels
+  that job instead of crawling. `extraction/provisioning/agency-site.crawl-gate.ts`
+  registers the `agency-site` answer and delegates to `AgencyService.crawlBlockReason`,
+  which reads the live agency status and review status rather than a flag mirrored onto the
+  target: a copy the crawler holds is a second answer to "may we read this site?", and the
+  first time the two disagree it is the copy that wins, silently.
+- **Publishing** — `PublishingProcessor` fails a claimed post with the new
+  `PublishFailureReason.AGENCY_SUSPENDED` before it touches a token, and
+  `CommentAutoReplyProcessor` refuses before matching a keyword or writing a claim row. A
+  definite failure, not a silent skip: the post stops being due, the planner says why, and
+  re-arming it is the agency's act once the suspension is lifted.
+
+The recurring half stops with the decision as well: suspending an agency and rejecting a
+linked address both disable the target's schedule, so the cron is unregistered rather than
+erroring against the gate every six hours. Neither **unlinks** the target — unlinking is an
+operational act (§2.4) — and neither reverse re-enables a schedule: reactivating an agency
+or accepting a new address leaves restarting the crawl to a person on the crawler page, who
+can see what they are starting. A paused schedule may equally be an operator's own setting.
 
 ## 3. Surfaces
 
@@ -705,7 +742,6 @@ Deployment proofs and provider operations belong in state/release documents, not
 
 | Work | Status / trigger |
 |---|---|
-| **Enforce suspension and website-rejection stops** | Required next code task: block public listing, agency writes, crawling and publishing for suspended agencies; stop a linked crawl when its website is rejected (§2.10). |
 | **Select among multiple agency memberships** | Membership and `X-Agency-Id` already exist in the API; connect a nav selector to that context. The existing platform-role switcher is not this selector. |
 | **Notification model and delivery channels** | Define recipients, in-app notifications, delivery channels and preferences. Publish failures may continue going to the owner until that contract is approved. |
 | **Structured website follow-up** | Add assignment, timing and completion records only when the manual support path no longer scales; the MVP makes no outbound-contact promise. |
@@ -731,6 +767,15 @@ Implemented E4 slices have type-check/lint and focused development coverage for:
   visibility, and confirmed capacity surviving recrawls at tour and variant level;
 - variant merge preserving IDs/capacity, owned image storage and deletion boundaries,
   mirrored-image reuse/failure isolation.
+
+The §2.10 stops were verified against the running dev API rather than by tests
+(2026-08-18): reads answered while writes returned 403 across agency, tour, planner and
+Instagram routes; a suspended agency's tour 404'd publicly by id; enqueue refused at both
+crawler doors with the reason, and jobs already queued when the suspension landed were
+canceled carrying it; rejecting a linked address disabled its schedule and refused the next
+run. The publishing and auto-reply stops are covered by type-check and inspection only — a
+published post cannot be deleted on this API variant, so that path is not exercised against
+a real account.
 
 ## 8. Remaining discovery
 

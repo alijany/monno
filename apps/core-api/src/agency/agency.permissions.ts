@@ -47,3 +47,27 @@ export const AGENCY_ROLE_PERMISSIONS: Partial<
 
 export const permissionsForRole = (role: Role): readonly AgencyPermission[] =>
   AGENCY_ROLE_PERMISSIONS[role] ?? [];
+
+/**
+ * The capabilities that survive a suspension (docs/engine/e4-agency-shell.md
+ * §2.10). A suspended agency keeps authentication and read-only panel access,
+ * so it can be told what happened and how to recover; everything that *changes*
+ * something is refused.
+ *
+ * Stated as an allow-list rather than a block-list on purpose: a capability
+ * added later and forgotten here is refused while suspended, which is the safe
+ * direction for a stop. The unsafe direction — a new write act silently
+ * exempted — is the failure this list cannot have.
+ */
+export const SUSPENSION_SAFE_PERMISSIONS: readonly AgencyPermission[] = [
+  AgencyPermission.AGENCY_READ,
+  AgencyPermission.MEMBER_READ,
+];
+
+/** Whether a route asking for these capabilities may run while suspended. */
+export const isSuspensionSafe = (
+  permissions: readonly AgencyPermission[],
+): boolean =>
+  permissions.every((permission) =>
+    SUSPENSION_SAFE_PERMISSIONS.includes(permission),
+  );

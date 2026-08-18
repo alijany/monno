@@ -1642,6 +1642,10 @@
           "title": "Instagram refused to publish this post",
           "hint": "Review the caption and send it again."
         },
+        "agency_suspended": {
+          "title": "Your agency account was suspended when the post was due",
+          "hint": "Contact support to lift the suspension, then send this post again."
+        },
         "interrupted": {
           "title": "Publishing was left half-finished",
           "hint": "Check your Instagram page first — the post may already be there. Only send it again if it is not."

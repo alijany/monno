@@ -3,6 +3,7 @@ import { Process, Processor } from '@nestjs/bull';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bull';
 import { AgencyMemberService } from 'src/agency/agency.member.service';
+import { AgencyStatus } from 'src/agency/agency.constants';
 import { InstagramAccountStatus } from 'src/instagram/instagram.constants';
 import { InstagramAccountService } from 'src/instagram/instagram.account.service';
 import {
@@ -73,6 +74,19 @@ export class PublishingProcessor {
     if (post.status !== ScheduledPostStatus.PUBLISHING) {
       this.logger.warn(
         `Post ${postId} is ${post.status}, not a live claim; skipping.`,
+      );
+      return;
+    }
+
+    // A suspended agency does not publish (§2.10). Checked here rather than in
+    // the dispatcher's query so the post reaches a definite `failed` state with
+    // a reason the planner can explain, instead of silently staying due and
+    // being reconsidered every minute for the length of the suspension.
+    if (post.agency.status === AgencyStatus.SUSPENDED) {
+      await this.fail(
+        post.id,
+        PublishFailureReason.AGENCY_SUSPENDED,
+        `Agency ${post.agency.id} is suspended.`,
       );
       return;
     }

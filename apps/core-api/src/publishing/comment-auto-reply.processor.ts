@@ -2,6 +2,7 @@ import { CreateRequestContext, MikroORM } from '@mikro-orm/core';
 import { Process, Processor } from '@nestjs/bull';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bull';
+import { AgencyStatus } from 'src/agency/agency.constants';
 import { InstagramAccountService } from 'src/instagram/instagram.account.service';
 import {
   InstagramAccountStatus,
@@ -59,6 +60,17 @@ export class CommentAutoReplyProcessor {
       (event.commenterId === post.account.igUserId ||
         event.commenterId === post.account.appScopedId)
     ) {
+      return;
+    }
+
+    // A suspended agency sends nothing on its own behalf (§2.10). Refused
+    // before the keyword is even matched and without a claim row, so nothing
+    // records an answer that was never sent — and a comment left during a
+    // suspension can still be answered by hand afterwards.
+    if (post.agency.status === AgencyStatus.SUSPENDED) {
+      this.logger.warn(
+        `Post ${post.id}: agency ${post.agency.id} is suspended; not replying.`,
+      );
       return;
     }
 

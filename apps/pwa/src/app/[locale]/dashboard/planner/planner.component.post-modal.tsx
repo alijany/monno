@@ -146,7 +146,8 @@ export function PostModal({
   const publishNowIsPrimary = !(
     post.failureReason === 'no_connection' ||
     post.failureReason === 'token_invalid' ||
-    post.failureReason === 'quota_exceeded'
+    post.failureReason === 'quota_exceeded' ||
+    post.failureReason === 'agency_suspended'
   );
   const issue = autoReplyIssue(autoReply);
   const autoReplyDirty =
