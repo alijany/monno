@@ -46,7 +46,9 @@ export interface CrawlDebugStep {
  */
 @Entity()
 export class CrawlJobEntity extends BaseEntity {
-  @ManyToOne(() => CrawlTargetEntity)
+  // Owned by the target: a run history with no target to read it against is
+  // nothing, so the rows go with it instead of blocking its deletion.
+  @ManyToOne(() => CrawlTargetEntity, { deleteRule: 'cascade' })
   target: CrawlTargetEntity;
 
   @Enum({ items: () => CrawlJobStatus, default: CrawlJobStatus.PENDING })

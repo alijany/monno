@@ -1,5 +1,6 @@
 'use client';
 
+import { brand } from '@/config/brand.config';
 import { Link } from '@/i18n/i18n.navigation';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button, Input, ToggleSwitch } from '@/ui/atoms';
@@ -8,6 +9,7 @@ import {
   IconAlertTriangle,
   IconClockPlay,
   IconInfoCircle,
+  IconMail,
   IconPencil,
   IconPlaneDeparture,
   IconRefresh,
@@ -159,6 +161,27 @@ export function WebsiteCard({
         <p className="mt-5 border-t border-slate-100 pt-4 text-sm leading-6 text-slate-600">
           {tState(`${state}.body`)}
         </p>
+
+        {state === 'needs-coordination' && (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Link href="/dashboard/my-tours">
+              <Button size="sm" variant="outline">
+                {tState('needs-coordination.manualTours')}
+              </Button>
+            </Link>
+            <a
+              href={`mailto:${brand.contact.email}?subject=${encodeURIComponent(
+                tState('needs-coordination.supportSubject'),
+              )}`}
+              rel="noreferrer"
+            >
+              <Button size="sm" variant="outline" className="gap-1.5">
+                <IconMail className="size-4" />
+                {tState('needs-coordination.contactSupport')}
+              </Button>
+            </a>
+          </div>
+        )}
 
         {website.linked && <CrawlState website={website} />}
 

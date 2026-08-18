@@ -1,8 +1,9 @@
 # E4 Agency Shell — Architecture & Decisions of Record
 
-Scope: **E4-1** (signup/login, profile, Instagram connect), **E4-8** (website channel),
-**E4-9** (admin review & activation). Companion to `docs/product/mvp.md` §3 (E4 backlog)
-and `docs/README.md` (phase-0a ordering). Living status: `docs/e2-state.md`.
+Scope: **E4-1** (signup/login, profile, Instagram connect), **E4-4** (own tours),
+**E4-8** (website channel), **E4-9/10** (admin activation and website review),
+**E4-11** (shell UX), team membership, and real-agency crawl provisioning. Companion to
+`docs/product/mvp.md` §3 (E4 backlog). Living status: `docs/e2-state.md`.
 
 The shell is the planner's infrastructure: the planner is a screen inside a logged-in
 agency dashboard with a connected account. This doc records how that dashboard, the
@@ -49,6 +50,8 @@ activated, and on what evidence.
 - `GET /agencies` (admin) carries the review projection — website + Instagram connection
   state per agency, optional `?status=` filter — but stays **additive**: the tour and
   crawler dashboards read the same route for their agency pickers.
+- Instagram connection and licence are review evidence, not activation gates. The operator
+  decides whether that evidence is sufficient; neither field is required by the API.
 
 ### 2.2 Instagram connection
 
@@ -64,8 +67,9 @@ activated, and on what evidence.
 - **Tokens are encrypted, and the system fails closed without a key.**
   `TokenCipherService` (`src/libs/crypto/`, AES-256-GCM, `TOKEN_ENCRYPTION_KEY`).
   `authorize-url` refuses **before** sending anyone to Meta if the key is unusable —
-  coming back with a token we can't store would burn the grant. Rotating the key forces
-  every agency to reconnect, surfaced as an expired connection.
+  coming back with a token we can't store would burn the grant. Rotating the key makes
+  stored credentials unreadable and therefore requires every agency to reconnect; this is
+  a deployment migration, not token expiry.
 - **One connected account per agency — a safety property.** This API variant has no
   delete-media endpoint, so publishing to the wrong account can't be undone. Connecting a
   different account revokes the previous link; an account already live under *another*
@@ -106,11 +110,12 @@ never change above the work the agency came to do. Done collapses it to one line
 
 ### 2.4 Website channel (E4-8)
 
-A website URL collapses three things that must stay separate: (1) we know the address —
-channel `address`; (2) we may read tours from it — `optIn`/`consentAt`, granted by the
-agency as **its own act**; (3) we actually crawl it — Tier-0 pass + hand-written recipe +
-schedule, ours, later, maybe never. Unlike Instagram, typing an address is not a consent
-ceremony, so (2) is never bundled into (1).
+A website channel carries three separate facts: (1) its address; (2) whether the agency
+currently permits reading it (`optIn`/`consentAt`); and (3) whether we configured a crawler
+after review. During signup, supplying the optional address after the in-place terms
+disclosure grants (2). After signup, address and consent remain separate controls, and
+withdrawing consent is always available. Each agency has one website channel and represents
+one brand in the current product.
 
 - **The address is asked at signup; consent is disclosed, not asked (revised E4-11).** The
   agency-creation form carries an optional site URL and no toggle. Supplying an address
@@ -239,8 +244,13 @@ indexed) + `reviewedAt`/`reviewedBy`/`reviewNote`. `review` (Tier-0 JSON) stays 
   (consent is the only fact the agency can act on; `linked` describes what's actually
   happening to their data, which outranks the review — a rejected-but-still-crawling site is
   our internal inconsistency, not something the agency's card should surface). `approved`
-  promises nothing about timing — recipe authoring is still manual (§9.2);
-  `needs-coordination` names a next step, never the checklist.
+  promises nothing about timing — recipe authoring is still manual (§2.9).
+  `needs-coordination` is the agency-facing form of a rejected review: «نیاز به پیگیری»,
+  not a promise that the team will initiate contact. The card keeps address editing visible
+  and offers manual tour entry plus the configured support email. Editing the address resets
+  the review to `pending`; after resolving a problem on the same address, an operator can
+  review and approve it again. `reviewNote` remains internal — exposing it would change how
+  operators must write it and is not part of the current product.
 - **`CrawlTargetStatus.NOT_CONFIGURED` → `READY` on first recipe activation**
   (`recipe.service.ts#activate`, adjacent fix). Previously nothing ever cleared the
   default, so a recipeless linked target looked identical to a working one until a crawl
@@ -296,9 +306,10 @@ sink's, at either level. Two consequences that are now structural rather than in
   would replace any local content change and, when `sourceUrl` exists, links directly to
   «اصلاح در وب‌سایت». The agency changes fields, hotel options and photos on its own site;
   Veravoy reads the result on a later crawl. Capacity remains editable here because it is
-  agency-owned and protected from subsequent crawls. Notification of a later detected
-  content update is explicitly deferred; the current product promises neither alerts nor
-  a crawl-completion message.
+  agency-owned and protected from subsequent crawls. The current correction path is
+  deliberate: the agency reports a wrong extraction and the team fixes the recipe. A future
+  task may surface a defined **extraction discrepancy**; generic change notifications and a
+  per-field override layer are not the chosen model.
 
 - **The bug that made the flip a lie, at both levels.** `tour.sink.ts` overwrote
   `capacityStatus` on every crawl — for the tour (found 2026-08-09) and for each variant
@@ -323,6 +334,9 @@ sink's, at either level. Two consequences that are now structural rather than in
   options are part of that description, so an option claiming unknown beside an available
   tour would be a gap nobody created. Stating it is a confirmation, so it is stamped as one.
   (This is not the same as inferring a *missing* value — Invariant 4 governs extraction.)
+- **Manual capacity and website-derived capacity stay distinct.** Once an agency confirms
+  capacity, the crawler no longer owns that value. There is no action to hand it back to the
+  site; add one only if the product later introduces an explicit ownership transition.
 - **Public visibility is reported per row, and both forms of that rule live in one file.**
   `tour.visibility.ts` holds the public-listing rule as the query the public listing runs
   *and* as `tourListingBlocker(tour)` for this projection — the same arrangement as
@@ -422,8 +436,10 @@ agency through `findByOwner(user.id)`, in 24 places.
   half-applied, and handlers take `@CurrentAgency()`. The agency is resolved from the
   caller's membership rows — which `jwt.strategy` has already loaded — never from a body
   field or path parameter: §2.1's "different door" guarantee only holds if a route that
-  forgets a guard fails closed. `X-Agency-Id` disambiguates a user who belongs to more
-  than one agency; with one membership nothing changes.
+  forgets a guard fails closed. A user may belong to multiple agencies; `X-Agency-Id`
+  disambiguates them and a single membership needs no header. The current frontend role
+  switcher selects platform roles, not agency memberships, and does not send that header;
+  agency selection therefore remains a frontend integration task (§6).
 - **`RolesGuard` answers platform questions only.** It now ignores scoped rows (`!agency`)
   and throws if a route passes an agency role to `@Roles()`. Without that, a route written
   `@Roles(Role.AGENCY_OWNER)` would admit the owner of *any* agency — a cross-tenant hole
@@ -489,10 +505,24 @@ are derived.
   rejecting an already-linked address does not unlink it, so reporting the blocker *instead
   of* the target would hide a live crawl from the only person who can stop it.
   `crawlConsent`/`reviewStatus` travel on every response, and the review modal renders the
-  warning beside the summary rather than in place of it.
+  warning beside the summary rather than in place of it. This describes the current
+  implementation until §2.10's automatic stop rule lands.
 - **The crawler page is now operations-only.** `AddTargetModal` lost its registered-agency
   mode and is «افزودن سایت آزمایشی» alone (the §2.4 آژانس آزمایشی path, unchanged and still
   self-accepting). `linkBlocker()` and the `/agencies` picker it fed are gone with it.
+
+### 2.10 Suspension and stop semantics
+
+Suspension is a platform stop, not only a public-listing state. A suspended agency must not
+be publicly listed, crawled, publish to Instagram, or perform agency-scoped write actions.
+Authentication and read-only panel access remain available so the state and recovery path
+can be explained. These gates are hard-coded initially; configurable per-capability
+suspension can be considered later if a real case needs it.
+
+Rejecting a website that is already linked must stop its crawl as well. Keeping ingestion
+running after the operator has rejected the address contradicts the review decision. Both
+rules are agreed product behavior but are not yet enforced by the current implementation;
+they are the first code follow-up in §6.
 
 ## 3. Surfaces
 
@@ -541,14 +571,14 @@ in the five.
 
 - `src/libs/crypto/` — `TokenCipherService` + global `CryptoModule`.
 - `src/agency/` —
-  - `agency.entity.ts`: `owner`, `status`, `statusReason`/`statusChangedAt`/`statusChangedBy`,
+  - `agency.entity.ts`: `status`, `statusReason`/`statusChangedAt`/`statusChangedBy`,
     `websiteDeclinedAt` (E4-11).
   - `agency-channel.entity.ts`: `optIn`/`consentAt`/`crawlTarget`, `review` (JSON, Tier-0),
     `reviewStatus` (indexed enum) + `reviewedAt`/`reviewedBy`/`reviewNote`.
   - `agency.website-url.ts` — `normalizeWebsiteUrl` + `IsWebsiteUrl` validator.
-  - `agency.service.ts` — self-service: `findByOwner`/`createForOwner`/`updateForOwner`/
+  - `agency.service.ts` — self-service: `findForUser`/`findForUserSingle`/`createForOwner`/`updateIdentity`/
     `recordInstagramChannel`/`setWebsiteChannel`/`clearWebsiteChannel`/`countChannelTours`;
-    admin: `listForReview` (3 queries, not N+1; `created_at, id` order so ties don't
+    admin: `listForReview` (4 bounded queries, not N+1; `created_at, id` order so ties don't
     reshuffle the queue; a `websiteReview` filter resolves channels first and narrows the
     agency query), `findInstagramAccount`, `changeStatus`, `reviewWebsiteChannel`.
     `resetWebsiteReview` is private and is the single place the "a review belongs to an
@@ -654,6 +684,7 @@ render only their own content.
   The registered-agency mode, its `/agencies` picker, and `linkBlocker()` are gone; a real
   agency is configured from its own review row, where the consent and acceptance records
   live. The form states that it creates test data, in place, before it creates any.
+
 - `crawler/page.tsx` — one header plus one result panel with Websites / Recent runs /
   System health tabs, and targets as the dashboard row list rather than equal-height cards.
   Browser health is quiet in the header; resource gauges moved under System health. The
@@ -667,37 +698,29 @@ render only their own content.
   button, beside the gate result that should inform it. Not the deferred code editor or
   diff UI: a textarea, a JSON formatter, and the schema's per-path errors.
 
-## 6. Deferred, in pick-up order
+## 6. Remaining product work
 
-| Deferred | Why safe to defer | Pick up when |
-|---|---|---|
-| Token refresh job | Panel surfaces expiry honestly; reconnect works | Before connected agencies rely on unattended schedules beyond token expiry |
-| Deauthorize + data-deletion callbacks | No conversation records exist yet to delete | E2-M1, alongside the conversation store |
-| ~~Team members / invites~~ | — | **Done 2026-08-14 (§2.8)** |
-| E4-5 leads report | Separate backlog item; no leads exist until E2-M4 | With the lead seam |
-| **Deleting a hand-entered tour** | `ScheduledPost.tour` FKs to it, so deletion needs a rule (refuse? unlink?) rather than a button | When an agency has actually mis-entered one |
-| **Editing crawled rows (a per-field override layer)** | Needs per-field provenance so a crawl knows what not to touch. §2.7's read-only rule is honest without it | First agency whose site we read wrongly and can't fix by recipe |
-| **Notify an agency when a crawled tour changes** | Read-only ownership is already explicit; no reliable notification preference or actionable change summary exists yet | When agencies ask to monitor crawl changes rather than checking the list |
-| **Reordering photos / picking the cover** | The first upload is the cover; changing it is remove-and-re-add. Drag-to-reorder is a real interaction, not a flag | If an agency uploads enough photos to care about their order |
-| **Resizing / transcoding uploads (`sharp`)** | Same call as the planner made: no native dependency until something is actually refused. A 5MB cap keeps the page honest meanwhile | If agencies upload photos that make the listing slow |
-| **Agency-uploaded overrides on a crawled gallery** | The crawl owns mirrored gallery content; an upload needs the per-field override layer, not a special case | With the override layer |
-| **Variant-level currency, price basis and flight type in the agency form** | Inherited from the tour; four fields per row is the ceiling for a form used on a phone | If an agency prices one hotel option in a different currency |
-| Tier-1 scorecard | "Waived at start" in `agency-site-standards.md`; no repair loop yet to feed it | With M5's repair loop |
-| **Admin notification when a website enters review** | §6's own rule: 3–5 agencies is a phone call. The queue is the inbox for now | With more agencies, alongside the token-refresh job |
-| **Re-queuing a linked site whose review is withdrawn** | Rejecting an already-linked site is allowed and does not unlink it — the crawl keeps running. Rare, and unlinking is a deliberate operational act we don't want automated | If a rejection ever needs to stop ingest, decide it with §8's suspension question |
-| **Expiring an approval** | A site redesign silently invalidates a Tier-0 pass; only a changed *address* re-queues. Wants a real failure signal, not a timer | With M5's repair loop |
-| Showing the agency its Tier-0 result | A failure is "a lead, not a dead end" (standards doc) — wording is a sales decision. `needs-coordination` names a next step instead; the checklist itself stays internal | If an agency asks *which* check failed |
-| Notifying an agency of activation, or of their first successful crawl | No event to fire on; 3–5 agencies is a phone call | Phase 1, with more agencies |
-| Crawl *health* on the website card (failures, staleness) | Last-crawl time + tour count answer the agency's actual question; a failing crawl is an operator problem, and `lastError` is our internal detail | If agencies start asking why a count stopped moving |
-| ~~Auto-creating a `CrawlTarget` on submit~~ | — | **Answered 2026-08-17 (§2.9)**: not on submit, but on approval *plus* a supplied recipe — which is what removed the "recipeless target is noise" objection |
-| Editing `notes` from the review modal | Read-only there; generic `PATCH /agencies/:id` already edits it | If the queue becomes where notes get written |
-| Separate authentication/signup mechanism | Contextual OTP entry + first-profile redirect + the checklist are onboarding | Probably never — only with real drop-off data showing the shared mechanism still blocks completion |
-| Pagination on the review queue | Five agencies | Well past phase 1 |
+This table is intentionally limited to product/code work that changes the agency shell.
+Deployment proofs and provider operations belong in state/release documents, not here.
+
+| Work | Status / trigger |
+|---|---|
+| **Enforce suspension and website-rejection stops** | Required next code task: block public listing, agency writes, crawling and publishing for suspended agencies; stop a linked crawl when its website is rejected (§2.10). |
+| **Select among multiple agency memberships** | Membership and `X-Agency-Id` already exist in the API; connect a nav selector to that context. The existing platform-role switcher is not this selector. |
+| **Notification model and delivery channels** | Define recipients, in-app notifications, delivery channels and preferences. Publish failures may continue going to the owner until that contract is approved. |
+| **Structured website follow-up** | Add assignment, timing and completion records only when the manual support path no longer scales; the MVP makes no outbound-contact promise. |
+| **Extraction discrepancy reporting** | Define what counts as a discrepancy and who acts on it. The current path—agency reports it, team fixes the recipe—remains correct meanwhile. |
+| Token refresh job | Before agencies depend on unattended publishing beyond token expiry. |
+| Deauthorize + data-deletion callbacks | With E2-M1 and the conversation store. |
+| E4-5 leads report | With E2-M4 and the lead seam. |
+| Deleting a hand-entered tour | When needed; first decide how existing `ScheduledPost.tour` references behave. |
+| Photo cover/reordering and upload transcoding | When real uploads show the current first-photo/5MB constraints are insufficient. |
+| Variant-level currency, price basis and flight type | Only when an agency has an option that cannot inherit the tour-level values. |
+| Tier-1 scorecard, approval expiry and crawl health | With the extraction repair loop and observed failure signals. |
 
 ## 7. Verification status
 
-All E4 slices are type-check/lint clean and were exercised against the development database
-and object store. The enduring verification coverage is:
+Implemented E4 slices have type-check/lint and focused development coverage for:
 
 - owner/admin isolation, route ordering, required activation reasons, and single-use OAuth
   state/callback outcomes;
@@ -709,52 +732,13 @@ and object store. The enduring verification coverage is:
 - variant merge preserving IDs/capacity, owned image storage and deletion boundaries,
   mirrored-image reuse/failure isolation.
 
-The live Instagram authorization exchange and browser presentation still require manual
-verification. `S3_DOMAIN` must be a genuinely public base; development's localhost MinIO
-URL is intentionally unsuitable for browser or Meta fetches.
+## 8. Remaining discovery
 
-**Found in passing, not fixed:** `DELETE /crawler/targets/:id` 500s when a recipe still
-references the target (FK violation surfacing raw). It should be a 409 with a message, the
-way the linked-website delete guard already is.
+The previous product questions are resolved in §§2.1, 2.4, 2.6–2.8 and 2.10. Two
+follow-ups still need evidence before they can become implementation briefs:
 
-## 8. Open questions
+- the notification model: recipients, channels, preferences and which events merit an alert;
+- the definition and response workflow for an extraction discrepancy.
 
-- ~~**Does the agency owner need a distinct role?**~~ Answered by §2.8: a distinct
-  *agency-scoped* role (`agency_owner`), not a platform one. The role-switching problem is
-  still avoided — agency roles never appear in the platform role switcher.
-- **Is a user in more than one agency real?** The role table supports it and the guard
-  reads `X-Agency-Id`, but no panel switcher was built and no dev account has two
-  memberships. Build the switcher when someone actually holds two, or refuse the case.
-- **Who gets a publish failure notice now?** Still the owner alone
-  (`publishing.processor.ts` → `findOwner`). "Whoever scheduled it" would be better, but
-  `ScheduledPostEntity` records no author — cheap to add while the table is small,
-  impossible to reconstruct later.
-- **Does an agency ever need more than one website channel?** `findChannel(agencyId,
-  type)` assumes one per type, as Instagram does. Fine at 3–5 agencies; revisit if a
-  founding agency arrives with two brands.
-- **Does a suspended agency's data stop flowing?** Suspension blocks public listing, but a
-  linked crawl keeps ingesting and a connected Instagram keeps publishing. Probably
-  right — suspension is commercial, consent is not — but untested; decide before the
-  first real suspension.
-- **Should activation require an Instagram connection or a licence?** Neither is enforced
-  today; both are shown as chips and left to the operator's judgement. Correct at 3–5
-  agencies; a hard rule would need a real reason to add it.
-- **Does `needs-coordination` actually get followed up?** The copy promises a call
-  («همکاران ما تماس می‌گیرند») and nothing in the system schedules one — the rejection note
-  is the only trace, and it is admin-only. Honest today at 3–5 agencies; it becomes a lie
-  the first time nobody calls.
-- **Is `reviewNote` ever agency-facing?** Internal today, and the agency reads
-  `needs-coordination` instead. If that note ever becomes the message, operators need
-  telling *before* they write the first one — they are currently writing for colleagues.
-- **What does an agency do about a wrongly-extracted price?** Today: tell us, and we fix
-  the recipe. §2.7 makes the wrong value *visible*, which is the improvement; it does not
-  give them a fix. Correct at 3–5 agencies where that is a phone call — the first agency
-  who can't reach us for a day is when the override layer (§6) stops being deferrable.
-- **Does the capacity guard ever need releasing?** Once an agency confirms capacity on a
-  crawled tour, the site never drives that field again. Deliberate and explainable, but
-  there is no "let the site take it back" action. Add one only if an agency asks; a reset
-  nobody requested would silently undo the thing they were promised.
-- **Should rejecting a linked site stop the crawl?** It does not: rejection leaves
-  `crawlTarget` in place and ingestion continues. Deliberate (unlinking is an operational
-  act), and the same shape as §8's unresolved suspension question — worth deciding both at
-  once, before the first real rejection of a live site.
+Do not infer these answers in code or UI copy. Once product/operations supplies them, record
+the decision in the owning section and write an atomic task brief.

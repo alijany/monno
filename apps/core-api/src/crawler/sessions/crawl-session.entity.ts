@@ -10,7 +10,9 @@ import { CrawlTargetEntity } from '../targets/crawl-target.entity';
  */
 @Entity()
 export class CrawlSessionEntity extends BaseEntity {
-  @ManyToOne(() => CrawlTargetEntity)
+  // Owned by the target: login state for a target that no longer exists is
+  // nothing, so the row goes with it instead of blocking its deletion.
+  @ManyToOne(() => CrawlTargetEntity, { deleteRule: 'cascade' })
   target: CrawlTargetEntity;
 
   @Enum({
