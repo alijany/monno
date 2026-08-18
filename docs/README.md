@@ -37,6 +37,7 @@ read the queue and brief first, then only the additional sources the brief names
 | UX, copy, bidi, dates, numbers, translations | `engine/localization.md` | Owning screen's engine doc |
 | Instagram planner, publishing, comments/DMs | `e2-state.md` | `engine/e2-engagement-agent.md` |
 | Agency onboarding, profile, channels, own tours | `e2-state.md` | `engine/e4-agency-shell.md` |
+| Notifications: which events alert, recipients, channels | `engine/notifications.md` | `engine/e4-agency-shell.md` for the agency surfaces |
 | Crawling, recipes, validation, tour ingestion | `e1-state.md` | `engine/e1-extraction-engine.md`, crawler docs |
 | Public tour/agency/legal pages | This file | `engine/e7-public-site.md`, `engine/localization.md` |
 | Locations or destination resolution | Relevant engine doc | `engine/locations.md`, `engine/tour-destination-resolution.md` |

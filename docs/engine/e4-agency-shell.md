@@ -743,7 +743,7 @@ Deployment proofs and provider operations belong in state/release documents, not
 | Work | Status / trigger |
 |---|---|
 | **Select among multiple agency memberships** | Membership and `X-Agency-Id` already exist in the API; connect a nav selector to that context. The existing platform-role switcher is not this selector. |
-| **Notification model and delivery channels** | Define recipients, in-app notifications, delivery channels and preferences. Publish failures may continue going to the owner until that contract is approved. |
+| **Notification model and delivery channels** | Decided 2026-08-18 and owned by `engine/notifications.md`: which agency events notify, their recipients, SMS escalation, and no user-facing preferences at MVP. Implementation is queued in `docs/tasks/`. |
 | **Structured website follow-up** | Add assignment, timing and completion records only when the manual support path no longer scales; the MVP makes no outbound-contact promise. |
 | **Extraction discrepancy reporting** | Define what counts as a discrepancy and who acts on it. The current path—agency reports it, team fixes the recipe—remains correct meanwhile. |
 | Token refresh job | Before agencies depend on unattended publishing beyond token expiry. |
@@ -779,11 +779,12 @@ a real account.
 
 ## 8. Remaining discovery
 
-The previous product questions are resolved in §§2.1, 2.4, 2.6–2.8 and 2.10. Two
-follow-ups still need evidence before they can become implementation briefs:
+The previous product questions are resolved in §§2.1, 2.4, 2.6–2.8 and 2.10. The
+notification model — recipients, channels, preferences and which events merit an alert —
+was the second follow-up and is decided in `engine/notifications.md` (2026-08-18). One
+remains:
 
-- the notification model: recipients, channels, preferences and which events merit an alert;
 - the definition and response workflow for an extraction discrepancy.
 
-Do not infer these answers in code or UI copy. Once product/operations supplies them, record
+Do not infer that answer in code or UI copy. Once product/operations supplies it, record
 the decision in the owning section and write an atomic task brief.

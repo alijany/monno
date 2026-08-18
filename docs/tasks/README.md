@@ -21,13 +21,29 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| — | _(empty)_ | — | — | — |
+| 1 | [List the agencies the caller belongs to, by name](agency-memberships-endpoint.md) | ready | — | none |
+| 2 | [Let a member of several agencies choose which one they are working in](agency-context-switcher.md) | ready | — | none — needs #1 landed for agency names |
+| 3 | [Make the shared Dropdown's custom trigger a real button](dropdown-trigger-accessibility.md) | ready | — | none — #2 removes the nav consumer, so land it after #2 to avoid re-touching `menu-items.tsx` |
+| 4 | [Make the in-app notification the record, with SMS as an escalation](notification-in-app-record.md) | ready | — | none — shares `agency.module.ts` and `agency.member.service.ts` with #1 but touches different symbols; merge, do not serialize |
+| 5 | [Tell an agency when its access, its website decision, or its first import changes](agency-lifecycle-notifications.md) | ready | — | needs #4 landed for `AgencyNotifier`; touches `agency.service.ts` and `tour.sink.ts`, which nothing else in the queue edits |
+| 6 | [Show agencies what happened, not how it was delivered](notification-centre-rebuild.md) | ready | — | **#3** — it deletes that brief's last `renderButton` consumer, so #3 must land first or lose its verification bar. Needs #4 landed for `event`/`link` |
+
+Briefs 1–3 come from the approved agency-selection design pass (2026-08-18) and close the
+`e4-agency-shell.md` §6 row "Select among multiple agency memberships". Take them in order:
+#2 renders the names #1 returns, and #3 is independent but cheapest once #2 has removed the
+nav's use of the shared `Dropdown`.
+
+Briefs 4–6 implement the notification contract decided on 2026-08-18 in
+`docs/engine/notifications.md`, which closes the `e4-agency-shell.md` §6 row "Notification
+model and delivery channels" and its §8 discovery item. #4 is the contract and unblocks
+both others; #5 and #6 are then independent of each other — one is backend events, the
+other the two in-app surfaces. #6 is the one queue collision worth watching: it deletes the
+category filter that #3 exists to fix, so #3 goes first.
 
 Every brief from the approved `/dashboard/planner` UX audit (2026-08-15) landed on
 2026-08-16: the compose flow, calendar readability, the list view, failed-post recovery,
 pick-time image validation, and the role-specific mobile bottom bar. Configuring
 real-agency crawlers from website review landed on 2026-08-17 (`e4-agency-shell.md` §2.9).
-The queue is empty; the next task comes from an approved decision, not from this file.
 
 ## The loop
 

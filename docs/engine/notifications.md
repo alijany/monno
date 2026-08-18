@@ -1,0 +1,142 @@
+# Notifications
+
+**Status:** contract decided 2026-08-18; partially built. This document owns the
+notification model — what is notified, who receives it, through which channels, and what
+the in-app surfaces are for. It replaces the open decision that was
+`e4-agency-shell.md` §6 "Notification model and delivery channels" and its §8 discovery
+item; that document now links here.
+
+Scope is the MVP: agency owners and members. Admin and operator notifications keep working
+as they do (`sendToAdmins`, `sendToLog`) and are not redesigned here.
+
+## The distinction the current build is missing
+
+There are two different things in this system and today they are the same row:
+
+- **a notification** — a durable statement to a person that something happened, which
+  they read in the panel and act on;
+- **a delivery** — one attempt to reach that person off-platform, over SMS.
+
+The existing module only models the second. `sendToUser` sets `autoDetectChannels: true`,
+`getAvailableChannels` returns SMS for anyone with a phone, and every user signs in by
+phone — so every notification ever created is a row of `type: sms`. Nothing is ever
+written as `SYSTEM`. In-app notifications exist only as a side effect of persisting the
+SMS attempt, which is why the notification centre renders «کانال» and «وضعیت» columns:
+it is a delivery ledger with a bell on top.
+
+That has a real consequence, not just an aesthetic one. If a user is unreachable by SMS
+the notification does not exist *in the panel either*, and the panel is the surface that
+is always available and costs nothing to write to.
+
+**The decision: the in-app notification is the record. SMS is an optional escalation on
+top of it.** Every notified event writes exactly one `SYSTEM` row for each recipient.
+Events in the escalation tier additionally create their SMS delivery row. The two are
+recorded separately and a failed SMS never removes the in-app record.
+
+## What is notified
+
+An event earns a notification when a person must know something they cannot see from
+where they already are, and can do something about it — or must stop expecting something.
+Everything else belongs on the screen that owns it, not in a bell.
+
+| Event | Recipients | SMS too | Why it qualifies |
+|---|---|---|---|
+| Invited to an agency | the invited user | yes | They cannot discover the invitation from inside the product |
+| Agency ownership transferred | the new owner | yes | Their permissions changed without their action |
+| Agency activated | every accepted member | yes | The panel becomes usable; otherwise they must keep checking |
+| Agency suspended | every accepted member | yes | Writes 403 and crawling and publishing stop (§2.10, `e4-agency-shell.md`). The reason is already recorded in `statusReason`; not sending it makes the whole panel look broken |
+| Scheduled post failed to publish | the agency owner | yes | The planner's promise is that you can stop watching it |
+| Website review decided | the agency owner | no | Approval starts crawling; rejection carries a note they must act on |
+| First tour import completed | the agency owner | no | The moment their catalogue exists, on a schedule they do not control |
+
+The escalation tier is "events that change whether you can work, plus publish failure".
+It is deliberately small: SMS costs money, arrives without context, and cannot be
+un-sent.
+
+**Recipient rule: notify whoever must act; when the whole agency is affected, notify
+every accepted member.** Membership and ownership events are personal. Status changes are
+agency-wide. Delegated-work events (publishing, website review, imports) go to the owner,
+who is the one who granted the consent or owns the connection — and a scheduled post does
+not record who scheduled it, so there is nobody more specific to tell.
+
+### Deliberately not notified
+
+| Event | Why not |
+|---|---|
+| Scheduled post published successfully | The calendar already shows it. Success notifications are the fastest way to teach people to ignore the bell |
+| Crawl run health, recipe failures | Operator-owned. The agency's path for bad data is the discrepancy report (`e4-agency-shell.md` §6), not an alert |
+| Instagram token expiry / revocation | The refresh job does not exist yet. Add the notification with the job, not before |
+| Lead delivered (E3-2, P0) | The lead entity is not built. The model below must be able to carry it unchanged when it is |
+| Member removed from an agency, role changed | Real but not MVP-essential; revisit if support requests show people are confused by losing access |
+| Anything an admin does that an agency cannot act on | Notification volume is a budget, and it is spent on things that change behaviour |
+
+## The model
+
+Three things must be true of every notification the platform sends.
+
+**It is typed.** Free-form message strings at the call site are why the current rows carry
+no structure: nothing downstream can tell a membership invitation from an ownership
+transfer, which is why every row renders with the same icon. Each event above is a named
+type. Presentation — icon, label, urgency — is derived from the type in the frontend, not
+guessed from a sentence.
+
+**It links to where the action is.** `link` already exists on the entity and both surfaces
+render it, but no call site can set it — the `sendToUser` options object has no `link`
+field, so every row in the database has an empty one and every notification is a dead end.
+A notification without a destination is a rumour. Every type declares its destination.
+
+**Its audience is resolved from the domain, not the call site.** Agency-wide events fan
+out to accepted members; the resolution belongs next to membership, so a new event cannot
+invent its own idea of who a member is.
+
+`category` stays on the entity but stops being a product axis. Every row ever written is
+`general`, and neither category name describes anything an agency user can distinguish, so
+it must not be used as a filter, a preference dimension, or a badge.
+
+## Channels
+
+**SMS is the only real off-platform channel.** Telegram delivery is implemented but needs
+`chatId`, which is null for every user and has no connect flow. Email and push are
+`console.log` stubs, and `UserEntity` has no email field at all. The MVP ships SMS and
+in-app, and does not offer the other two anywhere in the interface.
+
+**There are no user-facing notification preferences at MVP.** The preferences screen
+offered ten toggles across two meaningless categories and four channels, and none of them
+were consulted by the dispatcher — `isNotificationEnabled` is never called — so every
+control on it was inert. With seven events, all of them consequential, and one working
+channel, a preference centre is a promise the product cannot keep. The entity, endpoints
+and service stay; the screen and its navigation entry go. Re-introduce preferences when
+there is a channel worth choosing between or an event worth muting.
+
+## The in-app surfaces
+
+Two surfaces, one job each, and they must agree.
+
+**The bell dropdown** answers *is there anything I need to deal with right now?* It shows
+unread items only, newest first, each one a link to the place the work is done. Its badge
+is the authoritative unread count from `/notifications/unread-count`.
+
+**`/dashboard/notifications`** answers *what has happened to my agency, and what did I
+miss?* It is the same records in a scannable, paginated list.
+
+Both present the **event**, not its delivery: what happened, when (relative time — an
+absolute Jalali timestamp makes the reader do arithmetic to answer "is this new?"), and
+where to go. Delivery channel and delivery status are not shown to agency users. They stay
+in the database for support and admin diagnosis; an agency has no use for the news that
+their own SMS was marked `sent`.
+
+The two surfaces share one type→icon→label mapping. They previously disagreed — the list
+rendered emoji while the dropdown had already been corrected to Tabler icons — and a
+notification that looks like one thing in the bell and another in the list reads as two
+different systems.
+
+## Build status
+
+Landed: the entity, dispatcher, delivery, SMS channel, read/unread/all-read endpoints,
+the unread-count endpoint, and both in-app surfaces.
+
+Decided here and not yet built: the SYSTEM-record-plus-escalation split, typed events with
+links, agency-wide audience resolution, the four missing events, presenting the event
+rather than the delivery, and removing the preferences screen. Each is an atomic brief in
+`docs/tasks/`; this section is the contract they implement, not a status board — check the
+queue for state.
