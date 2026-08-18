@@ -652,8 +652,11 @@
         "body": "Your website was reviewed and approved. The next step is setting up automatic tour reading, which is our work and is in the queue. Until then tours are not read automatically and you can add them by hand."
       },
       "needs-coordination": {
-        "label": "Needs coordination",
-        "body": "Setting up automatic tour reading from this site needs a conversation with you, and our team will be in touch. This does not block you — adding tours by hand and publishing to Instagram work as before."
+        "label": "Follow-up needed",
+        "body": "Automatic tour reading cannot be set up for this site yet. If the address is incorrect, edit it; you can also contact support for a closer look. Adding tours by hand and publishing to Instagram remain available.",
+        "manualTours": "Add a tour manually",
+        "contactSupport": "Email support",
+        "supportSubject": "Follow up on agency website setup"
       },
       "linked": {
         "label": "Connected",

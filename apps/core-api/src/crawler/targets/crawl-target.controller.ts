@@ -91,9 +91,13 @@ export class CrawlTargetController {
     return this.targetService.updateOne({ id }, dto);
   }
 
+  /**
+   * Deletes the target along with its sessions and job history. Refuses with
+   * 409 while a recipe, sample set or schedule still references it.
+   */
   @Delete(':id')
   async remove(@Param('id', ParseIntPipe) id: number) {
-    await this.targetService.remove({ id });
+    await this.targetService.deleteOrThrow(id);
     return { success: true };
   }
 

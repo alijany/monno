@@ -9,7 +9,7 @@ import { AgencyWebsite } from '../agency.types';
  * of a crawl target wearing the name of a review, while nothing anywhere was
  * actually queued. It now reads the operator's real decision (E4-10), which is
  * what splits the old single waiting state into three: still queued, accepted
- * and waiting on us, or needing a conversation.
+ * and waiting on us, or needing follow-up.
  */
 export type WebsiteState =
   | 'none'
