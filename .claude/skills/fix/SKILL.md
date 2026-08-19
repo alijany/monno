@@ -21,8 +21,25 @@ missing state, stub it and follow `AGENTS.md`'s ban on irreversible outward veri
 
 ## Fix the root cause
 
-Make the smallest coherent change that removes the cause. Do not refactor, rename, or clean
-up unrelated code on the way past. Stop and propose the approach before editing when the fix
+Once the root cause and affected callers are known, choose the first option below that fully
+restores the expected behavior:
+
+1. No code change because correcting current configuration, data, or composition removes the
+   cause.
+2. Reuse or correct the shared repository implementation through which the affected paths
+   already flow.
+3. Use the language or runtime standard library.
+4. Use a native framework, browser, database, or platform capability.
+5. Use an already-installed dependency.
+6. Write the minimum custom code needed at the root-cause location.
+
+Stop at the first sufficient option; do not turn the ladder into a research exercise. Prefer
+one correction at the shared cause over patches at individual symptoms, but do not force a
+new shared abstraction where none exists. Never simplify away trust-boundary validation,
+security, accessibility, data-loss protection, or required error handling.
+
+Make the resulting smallest coherent change without refactoring, renaming, or cleaning up
+unrelated code on the way past. Stop and propose the approach before editing when the fix
 changes a product contract, crosses a meaningful system boundary, or has uncertain blast
 radius.
 

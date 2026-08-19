@@ -45,6 +45,22 @@ does not fit, propose atomic slices and wait for approval before `/write-brief` 
 - Check an engine decision only when the change could contradict a durable recorded
   contract; do not load an engine doc as a default task tracker.
 
+After understanding that flow, choose the first option below that fully satisfies the
+approved behavior:
+
+1. No implementation change because the behavior already exists or a current configuration
+   or composition change covers it.
+2. Reuse or extend an existing repository implementation or pattern.
+3. Use the language or runtime standard library.
+4. Use a native framework, browser, database, or platform capability.
+5. Use an already-installed dependency.
+6. Write the minimum custom code needed.
+
+Stop at the first sufficient option; do not evaluate every rung as a research exercise. The
+ladder chooses how to implement the approved scope, not whether to omit it. Never simplify
+away acceptance criteria, trust-boundary validation, security, accessibility, data-loss
+protection, localization, or required error handling.
+
 ## Implement and verify
 
 Implement the complete approved scope without speculative preparation or unrelated cleanup.
