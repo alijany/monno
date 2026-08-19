@@ -125,7 +125,14 @@ where to go. Delivery channel and delivery status are not shown to agency users.
 in the database for support and admin diagnosis; an agency has no use for the news that
 their own SMS was marked `sent`.
 
-The two surfaces share one type→icon→label mapping. They previously disagreed — the list
+Both read `SYSTEM` rows only. An escalated event writes an SMS row beside its record, and
+counting or listing both would report one invitation as two — so `/notifications` and
+`/notifications/unread-count` filter on the type, and the list DTO's `type` filter is not
+applied. Channel is not a product axis for an agency user.
+
+The two surfaces share one event→icon→label mapping
+(`notifications.presentation.tsx`), and an event they do not know falls back to the bell
+so a row written before typed events still renders. They previously disagreed — the list
 rendered emoji while the dropdown had already been corrected to Tabler icons — and a
 notification that looks like one thing in the bell and another in the list reads as two
 different systems.
@@ -133,10 +140,20 @@ different systems.
 ## Build status
 
 Landed: the entity, dispatcher, delivery, SMS channel, read/unread/all-read endpoints,
-the unread-count endpoint, and both in-app surfaces.
+the unread-count endpoint, both in-app surfaces, and — on 2026-08-19 — the
+SYSTEM-record-plus-escalation split, typed events with links
+(`NotificationService.sendEvent`, the `SYSTEM` channel, `NotificationEvent` and the `event`
+column), and agency-side audience resolution in `src/agency/agency.notifier.ts`
+(`notifyUser` / `notifyOwner` / `notifyMembers`). The three existing events — invitation,
+ownership transfer, publish failure — now write a record plus an SMS escalation. Every
+event in the table above is now sent: activation, suspension, the website decision and the
+first import landed on 2026-08-19.
 
-Decided here and not yet built: the SYSTEM-record-plus-escalation split, typed events with
-links, agency-wide audience resolution, the four missing events, presenting the event
-rather than the delivery, and removing the preferences screen. Each is an atomic brief in
-`docs/tasks/`; this section is the contract they implement, not a status board — check the
-queue for state.
+Also on 2026-08-19 the two in-app surfaces began presenting the event rather than the
+delivery, and the preferences screen was removed. Channel, delivery status and category no
+longer appear in either surface; the list filters on read state instead of category, both
+read their unread count from `/notifications/unread-count`, and times are relative.
+
+Nothing from this document is outstanding. The `events.*` labels exist in the shared map
+and both catalogs but neither surface renders one yet — the message is the primary line —
+so they are available for a surface that needs a short event name.

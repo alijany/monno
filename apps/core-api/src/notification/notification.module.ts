@@ -20,6 +20,7 @@ import { SmsNotificationChannel } from './channels/sms-notification.channel';
 import { TelegramNotificationChannel } from './channels/telegram-notification.channel';
 import { EmailNotificationChannel } from './channels/email-notification.channel';
 import { AppPushNotificationChannel } from './channels/app-push-notification.channel';
+import { SystemNotificationChannel } from './channels/system-notification.channel';
 
 // Factory
 import { UserModule } from 'src/user/user.module';
@@ -53,6 +54,7 @@ import { UserModule } from 'src/user/user.module';
     TelegramNotificationChannel,
     EmailNotificationChannel,
     AppPushNotificationChannel,
+    SystemNotificationChannel,
 
     // Delivery service with channel injection
     NotificationDeliveryService,

@@ -3,7 +3,10 @@ import { InjectRepository } from '@mikro-orm/nestjs';
 import { EntityRepository, FilterQuery } from '@mikro-orm/core';
 import { NotificationEntity } from '../notification.entity';
 import { NotificationGetDto } from '../dtos/notification.get.dto';
-import { NotificationStatus } from '../notification.constants';
+import {
+  NotificationStatus,
+  NotificationType,
+} from '../notification.constants';
 import { INotificationRepository } from '../types/notification-repository.interface';
 import { BaseRepositoryService } from '../../libs/orm/orm.repository.service.base';
 
@@ -57,26 +60,19 @@ export class NotificationRepository
       pageCount: number;
     };
   }> {
-    const {
-      page = 0,
-      limit = 10,
-      text,
-      status,
-      type,
-      category,
-      isRead,
-    } = filterDto;
+    const { page = 0, limit = 10, text, status, category, isRead } = filterDto;
 
+    // The in-app list shows records, not deliveries: an escalated event writes
+    // an SMS row beside its SYSTEM row, and showing both would render one
+    // invitation twice. The DTO's `type` filter is deliberately not applied —
+    // channel is not a product axis for an agency user.
     const where: FilterQuery<NotificationEntity> = {
       user: userId,
+      type: NotificationType.SYSTEM,
     };
 
     if (status) {
       where.status = status;
-    }
-
-    if (type) {
-      where.type = type;
     }
 
     if (category) {

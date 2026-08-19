@@ -561,12 +561,9 @@
         "open": "اعلان‌ها",
         "unread": "{count} اعلان خوانده‌نشده",
         "viewAll": "مشاهدهٔ همه",
-        "viewAllLong": "مشاهدهٔ تمام اعلان‌ها",
         "empty": "اعلان جدیدی وجود ندارد"
       },
-      "preferencesLink": "تنظیمات کانال‌ها و ترجیحات",
-      "searchPlaceholder": "جستجو در متن، وضعیت یا دسته‌بندی اعلان‌ها",
-      "allCategories": "همهٔ دسته‌بندی‌ها",
+      "searchPlaceholder": "جستجو در متن اعلان‌ها",
       "list": "فهرست اعلان‌ها",
       "newestFirst": "مرتب‌سازی: جدیدترین",
       "eventCount": "{count} رویداد",
@@ -574,49 +571,19 @@
       "empty": "اعلانی در این بازه وجود ندارد. به‌محض رخ دادن رویدادهای جدید در حساب، اینجا نمایش داده می‌شود.",
       "markRead": "علامت‌گذاری به‌عنوان خوانده‌شده",
       "markUnread": "علامت‌گذاری به‌عنوان خوانده‌نشده",
-      "new": "تازه",
-      "channel": "کانال",
-      "categories": {
+      "events": {
+        "agency_invitation": "دعوت به آژانس",
+        "agency_ownership_transferred": "انتقال مالکیت آژانس",
+        "scheduled_post_failed": "ناموفق بودن انتشار زمان‌بندی‌شده",
+        "agency_activated": "فعال‌سازی آژانس",
+        "agency_suspended": "تعلیق آژانس",
+        "website_review_decided": "نتیجهٔ بررسی وب‌سایت",
+        "tours_imported": "ورود تورها"
+      },
+      "filters": {
+        "label": "فیلتر اعلان‌ها",
         "all": "همه",
-        "system": "سیستم",
-        "general": "عمومی"
-      },
-      "channels": {
-        "sms": "پیامک",
-        "email": "ایمیل",
-        "app_push": "اعلان اپلیکیشن",
-        "telegram_bot": "تلگرام",
-        "system": "سیستم"
-      },
-      "columns": {
-        "notification": "اعلان",
-        "channelAndTime": "کانال و زمان",
-        "status": "وضعیت"
-      },
-      "statuses": {
-        "pending": "در انتظار",
-        "sent": "ارسال‌شده",
-        "delivered": "دریافت‌شده",
-        "failed": "ناموفق",
-        "canceled": "لغوشده"
-      },
-      "preferences": {
-        "title": "تنظیمات اعلان‌ها",
-        "description": "نحوهٔ دریافت اعلان‌های مختلف را مدیریت کنید",
-        "empty": "هیچ تنظیماتی برای اعلان‌ها وجود ندارد.",
-        "channelsTitle": "کانال‌های دریافت اعلان:",
-        "categories": {
-          "system": "سیستم",
-          "general": "عمومی",
-          "systemDescription": "اعلان‌های سیستمی و به‌روزرسانی‌ها",
-          "generalDescription": "اعلان‌های عمومی و اطلاعیه‌ها"
-        },
-        "channels": {
-          "sms": "پیامک",
-          "email": "ایمیل",
-          "appPush": "اعلان اپلیکیشن",
-          "telegram": "تلگرام"
-        }
+        "unread": "خوانده‌نشده"
       }
     },
     "setup": {

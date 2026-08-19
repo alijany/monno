@@ -2,7 +2,7 @@ import { CreateRequestContext, MikroORM } from '@mikro-orm/core';
 import { Process, Processor } from '@nestjs/bull';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bull';
-import { AgencyMemberService } from 'src/agency/agency.member.service';
+import { AgencyNotifier } from 'src/agency/agency.notifier';
 import { AgencyStatus } from 'src/agency/agency.constants';
 import { InstagramAccountStatus } from 'src/instagram/instagram.constants';
 import { InstagramAccountService } from 'src/instagram/instagram.account.service';
@@ -11,7 +11,7 @@ import {
   InstagramPublishService,
   PublishStage,
 } from 'src/instagram/instagram.publish.service';
-import { NotificationService } from 'src/notification/services/notification.service';
+import { NotificationEvent } from 'src/notification/notification.constants';
 import { PublishPostJob } from './publishing.dispatcher';
 import {
   PUBLISH_DAILY_CAP,
@@ -48,9 +48,11 @@ export class PublishingProcessor {
     private readonly posts: PublishingService,
     private readonly accounts: InstagramAccountService,
     private readonly publisher: InstagramPublishService,
-    private readonly notifications: NotificationService,
-    /** For the agency's owner, which is a membership row rather than a column. */
-    private readonly members: AgencyMemberService,
+    /**
+     * Resolves the agency's audience — the owner is a membership row rather
+     * than a column — and swallows its own failures.
+     */
+    private readonly notifier: AgencyNotifier,
   ) {}
 
   @Process()
@@ -196,26 +198,21 @@ export class PublishingProcessor {
 
     await this.posts.markFailed(post, reason, detail);
 
-    // The owner is a membership row now, not a column on the agency. Still the
-    // owner alone: a member can see the failure on the calendar, and posts do
-    // not record who scheduled them, so there is nobody more specific to tell.
-    const owner = await this.members.findOwner(post.agency.id);
-    const ownerId = owner?.id;
-    if (!ownerId) return;
-
-    try {
-      await this.notifications.sendToUser(
-        ownerId,
-        'انتشار پست برنامه‌ریزی‌شدهٔ شما در اینستاگرام انجام نشد. برای دیدن دلیل و تلاش دوباره به تقویم انتشار مراجعه کنید.',
-        { priority: 'high', metadata: { postId, reason } },
-      );
-    } catch (err) {
-      // A failed notification must not mask the failure it was reporting.
-      this.logger.error(
-        `Could not notify owner ${ownerId} about post ${postId}: ${
-          (err as Error).message
-        }`,
-      );
-    }
+    // The owner alone: a member can see the failure on the calendar, and posts
+    // do not record who scheduled them, so there is nobody more specific to
+    // tell. The notifier owns resolving them and never throws — a failed
+    // notification must not mask the failure it was reporting.
+    await this.notifier.notifyOwner(
+      post.agency.id,
+      NotificationEvent.SCHEDULED_POST_FAILED,
+      {
+        message:
+          'انتشار پست برنامه‌ریزی‌شدهٔ شما در اینستاگرام انجام نشد. برای دیدن دلیل و تلاش دوباره به تقویم انتشار مراجعه کنید.',
+        link: '/dashboard/planner',
+        escalate: true,
+        priority: 'high',
+        metadata: { postId, reason },
+      },
+    );
   }
 }

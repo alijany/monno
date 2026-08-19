@@ -3,6 +3,7 @@ import { OnEvent } from '@nestjs/event-emitter';
 import { EventTypes } from '../../events/types';
 import { NotificationGetDto } from '../dtos/notification.get.dto';
 import {
+  NotificationEvent,
   NotificationStatus,
   NotificationType,
 } from '../notification.constants';
@@ -11,6 +12,7 @@ import { NotificationRepository } from '../repositories/notification.repository'
 import {
   AdminNotificationRequest,
   DirectNotificationRequest,
+  EventNotificationRequest,
   LogNotificationRequest,
   NotificationChannelRequest,
   NotificationRequest,
@@ -48,6 +50,29 @@ export class NotificationService {
     request: NotificationRequest,
   ): Promise<NotificationEntity[]> {
     return this.notificationDispatcher.dispatch(request);
+  }
+
+  /**
+   * Notify one user that something happened.
+   *
+   * The in-app record is the notification; `escalate` adds an SMS on top of it
+   * rather than instead of it. Prefer this over `sendToUser` for anything a
+   * person reads — `sendToUser` auto-detects channels, which means SMS or
+   * nothing, and leaves no typed record behind.
+   */
+  async sendEvent(request: {
+    userId: number;
+    event: NotificationEvent;
+    message: string;
+    link?: string;
+    escalate?: boolean;
+    smsMessage?: string;
+    priority?: 'low' | 'normal' | 'high';
+    metadata?: Record<string, any>;
+  }): Promise<NotificationEntity[]> {
+    const eventRequest: EventNotificationRequest = { ...request };
+
+    return this.notificationDispatcher.dispatch(eventRequest);
   }
 
   async sendToUser(
@@ -142,9 +167,14 @@ export class NotificationService {
     return this.notificationRepository.findById(id);
   }
 
+  /**
+   * The bell badge. SYSTEM rows only: an escalated event writes an SMS row
+   * beside its record, and counting both would report one invitation as two.
+   */
   async getUnreadCount(userId: number): Promise<{ count: number }> {
     const count = await this.notificationRepository.count({
       user: userId,
+      type: NotificationType.SYSTEM,
       isRead: false,
     });
     return { count };

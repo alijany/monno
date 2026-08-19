@@ -7,6 +7,7 @@ import { SmsNotificationChannel } from '../channels/sms-notification.channel';
 import { TelegramNotificationChannel } from '../channels/telegram-notification.channel';
 import { EmailNotificationChannel } from '../channels/email-notification.channel';
 import { AppPushNotificationChannel } from '../channels/app-push-notification.channel';
+import { SystemNotificationChannel } from '../channels/system-notification.channel';
 import { NotificationRepository } from '../repositories/notification.repository';
 import { NotificationStatus } from '../notification.constants';
 
@@ -23,6 +24,7 @@ export class NotificationDeliveryService {
     private telegramChannel: TelegramNotificationChannel,
     private emailChannel: EmailNotificationChannel,
     private appPushChannel: AppPushNotificationChannel,
+    private systemChannel: SystemNotificationChannel,
     private readonly notificationRepository: NotificationRepository,
   ) {
     const allChannels: INotificationChannel[] = [
@@ -30,6 +32,7 @@ export class NotificationDeliveryService {
       this.telegramChannel,
       this.emailChannel,
       this.appPushChannel,
+      this.systemChannel,
     ];
 
     // Group channels by type for efficient lookup

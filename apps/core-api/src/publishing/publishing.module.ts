@@ -3,7 +3,6 @@ import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
 import { AgencyModule } from 'src/agency/agency.module';
 import { InstagramModule } from 'src/instagram/instagram.module';
-import { NotificationModule } from 'src/notification/notification.module';
 import { S3StorageModule } from 'src/storage/s3-storage.module';
 import { TourEntity } from 'src/tour/tour.entity';
 import { CommentAutoReplyEntity } from './comment-auto-reply.entity';
@@ -50,7 +49,6 @@ import { ScheduledPostEntity } from './scheduled-post.entity';
     ]),
     AgencyModule,
     InstagramModule,
-    NotificationModule,
     S3StorageModule,
   ],
   controllers: [PublishingController],

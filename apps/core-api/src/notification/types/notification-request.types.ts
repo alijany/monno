@@ -1,4 +1,4 @@
-import { NotificationType } from '../notification.constants';
+import { NotificationEvent, NotificationType } from '../notification.constants';
 
 /**
  * Base interface for notification requests
@@ -25,6 +25,20 @@ export interface UserNotificationRequest extends BaseNotificationRequest {
   userId: number;
   autoDetectChannels?: boolean;
   preferredChannels?: NotificationType[];
+  smsMessage?: string; // Optional shorter message for SMS
+}
+
+/**
+ * A typed event: one durable in-app record, optionally escalated to SMS.
+ *
+ * This is the only user-facing shape. `UserNotificationRequest` remains for the
+ * untyped admin/log fan-out that auto-detects channels.
+ */
+export interface EventNotificationRequest extends BaseNotificationRequest {
+  userId: number;
+  event: NotificationEvent;
+  /** Also send an SMS. Off by default — SMS costs money and cannot be un-sent. */
+  escalate?: boolean;
   smsMessage?: string; // Optional shorter message for SMS
 }
 
@@ -57,6 +71,7 @@ export interface NotificationChannelRequest {
  */
 export type NotificationRequest =
   | DirectNotificationRequest
+  | EventNotificationRequest
   | UserNotificationRequest
   | AdminNotificationRequest
   | LogNotificationRequest;
@@ -67,6 +82,12 @@ export const isDirectNotificationRequest = (
   req: NotificationRequest,
 ): req is DirectNotificationRequest => {
   return 'channels' in req && Array.isArray(req.channels);
+};
+
+export const isEventNotificationRequest = (
+  req: NotificationRequest,
+): req is EventNotificationRequest => {
+  return 'event' in req && !!req.event;
 };
 
 export const isUserNotificationRequest = (

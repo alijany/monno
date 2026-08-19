@@ -2,15 +2,14 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { IconBell, IconCircle, IconPinned, IconSpeakerphone } from '@tabler/icons-react';
+import { IconBell, IconCircle } from '@tabler/icons-react';
 import { Button } from '@/ui/atoms/ui.button';
 import { Card, CardHeader, CardContent } from '@/ui/atoms/ui.card';
-// Avatar intentionally not used for now: emojis are rendered directly; remove Avatar if unused in future
 import { Spinner } from '@/ui/atoms/ui.atoms.spinner';
-import Link from 'next/link';
-import { useNotifications, useUnreadCount, markAsRead, getNotificationsCacheKey } from '@/app/[locale]/dashboard/notifications/notifications.api';
-import { NotificationResponse, NotificationCategory } from '@/app/[locale]/dashboard/notifications/notifications.types';
-import { mutate } from 'swr';
+import { Link } from '@/i18n/i18n.navigation';
+import { useNotifications, useUnreadCount, markAsRead, refreshNotifications } from '@/app/[locale]/dashboard/notifications/notifications.api';
+import { renderEventIcon } from '@/app/[locale]/dashboard/notifications/notifications.presentation';
+import { NotificationResponse } from '@/app/[locale]/dashboard/notifications/notifications.types';
 
 export function NotificationDropdown() {
     const t = useTranslations('dashboard.notifications.dropdown');
@@ -41,26 +40,12 @@ export function NotificationDropdown() {
         if (!isRead) {
             try {
                 await markAsRead(notificationId);
-                mutate('/notifications/unread-count');
-                mutate(getNotificationsCacheKey(notificationFilters));
+                await refreshNotifications();
             } catch (error) {
                 console.error('Failed to mark as read:', error);
             }
         }
         setIsOpen(false);
-    };
-
-    // Tabler glyphs rather than emoji: emoji render per-platform, carry no
-    // stroke or size contract, and are not interface icons.
-    const getCategoryIcon = (category: NotificationCategory) => {
-        switch (category) {
-            case NotificationCategory.SYSTEM:
-                return <IconBell className="size-5" />;
-            case NotificationCategory.GENERAL:
-                return <IconSpeakerphone className="size-5" />;
-            default:
-                return <IconPinned className="size-5" />;
-        }
     };
 
     const unreadCount = unreadData?.count || 0;
@@ -108,7 +93,10 @@ export function NotificationDropdown() {
                                         >
                                             <div className="flex gap-3">
                                                 <div className="flex-shrink-0">
-                                                    <div className="rounded-full w-10 h-10 bg-slate-100 text-slate-500 flex items-center justify-center" aria-hidden="true">{getCategoryIcon(notification.category)}</div>
+                                                    <div className="rounded-full w-10 h-10 bg-slate-100 text-slate-500 flex items-center justify-center" aria-hidden="true">
+                                                        {/* Same map as the notifications page: one event, one glyph, wherever it is rendered. */}
+                                                        {renderEventIcon(notification.event, { className: 'size-5' })}
+                                                    </div>
                                                 </div>
                                                 <div className="flex-1 min-w-0">
                                                     <div className="flex items-start justify-between gap-2">
@@ -119,14 +107,9 @@ export function NotificationDropdown() {
                                                             <IconCircle size={12} fill="currentColor" className="text-primary-700 flex-shrink-0" />
                                                         )}
                                                     </div>
-                                                    <p className="text-[12px] text-slate-500 mt-1">
-                                                        {format.dateTime(new Date(notification.created_at), {
-                                                            month: 'short',
-                                                            day: 'numeric',
-                                                            hour: '2-digit',
-                                                            minute: '2-digit',
-                                                        })}
-                                                    </p>
+                                                    <time dateTime={notification.created_at} className="block text-[12px] text-slate-500 mt-1">
+                                                        {format.relativeTime(new Date(notification.created_at), new Date())}
+                                                    </time>
                                                 </div>
                                             </div>
                                         </Link>
@@ -143,19 +126,6 @@ export function NotificationDropdown() {
                                         <p className="text-[13px]">{t('empty')}</p>
                                     </div>
                                 )
-                            )}
-
-
-                            {notificationsData?.items && notificationsData.items.length > 0 && (
-                                <div className="p-3 border-t border-line bg-canvas">
-                                    <Link
-                                        href="/dashboard/notifications"
-                                        className="block text-center text-sm text-primary-700 hover:text-primary-800"
-                                        onClick={() => setIsOpen(false)}
-                                    >
-                                        {t('viewAllLong')}
-                                    </Link>
-                                </div>
                             )}
                         </CardContent>
                     </Card>

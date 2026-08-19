@@ -5,6 +5,7 @@ import {
   NotificationType,
   NotificationStatus,
   NotificationCategory,
+  NotificationEvent,
 } from './notification.constants';
 
 @Entity()
@@ -26,6 +27,13 @@ export class NotificationEntity extends BaseEntity {
     default: NotificationCategory.GENERAL,
   })
   category: NotificationCategory;
+
+  /**
+   * What happened. Null on rows written before typed events existed and on
+   * anything sent through the untyped `sendToUser`/`sendToAdmins` paths.
+   */
+  @Enum({ items: () => NotificationEvent, nullable: true })
+  event?: NotificationEvent;
 
   @Property()
   message: string;

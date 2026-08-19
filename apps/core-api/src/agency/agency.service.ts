@@ -12,6 +12,7 @@ import { CrawlTargetEntity } from 'src/crawler/targets/crawl-target.entity';
 import { InstagramAccountEntity } from 'src/instagram/instagram-account.entity';
 import { InstagramAccountStatus } from 'src/instagram/instagram.constants';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
+import { NotificationEvent } from 'src/notification/notification.constants';
 import { TourEntity } from 'src/tour/tour.entity';
 import { UserEntity } from 'src/user/user.entity';
 import { AgencyChannelEntity } from './agency-channel.entity';
@@ -22,6 +23,7 @@ import {
 } from './agency.constants';
 import { AgencyEntity } from './agency.entity';
 import { AgencyMemberService } from './agency.member.service';
+import { AgencyNotifier } from './agency.notifier';
 import { normalizeWebsiteUrl } from './agency.website-url';
 import { CreateMyAgencyDto, UpsertMyAgencyDto } from './dtos/agency-me.dto';
 import {
@@ -61,6 +63,12 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
      * engine asks the domain through the gate registry instead.
      */
     private readonly schedules: CrawlScheduleService,
+    /**
+     * The domain's single way of telling people what was decided here. It
+     * swallows its own failures, so a decision that succeeded is never undone
+     * by an unreachable recipient.
+     */
+    private readonly notifier: AgencyNotifier,
   ) {
     super(repository);
   }
@@ -184,6 +192,11 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
   ): Promise<AgencyEntity> {
     const agency = await this.getByIdOrThrow(agencyId);
 
+    // Captured before assignment: `changeStatus` is called on every operator
+    // decision, including re-recording the status an agency already has. Only a
+    // transition is news to a member.
+    const previousStatus = agency.status;
+
     agency.status = dto.status;
     agency.statusReason = dto.reason.trim();
     agency.statusChangedAt = new Date();
@@ -204,7 +217,49 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
       `Agency ${agencyId} -> ${dto.status} by user ${actor.id}: ${agency.statusReason}`,
     );
 
+    // After the flush, and only on a real transition: the decision is already
+    // recorded, so telling people about it is a report, never a step that can
+    // fail it.
+    if (previousStatus !== dto.status) {
+      await this.announceStatusChange(agency);
+    }
+
     return agency;
+  }
+
+  /**
+   * Both halves of a status decision change whether the agency can work at all
+   * (§2.10), which is what `escalate` is reserved for. The suspension reason is
+   * already required and trimmed, so it travels with the message — "your access
+   * stopped" without a why is indistinguishable from a broken panel.
+   */
+  private async announceStatusChange(agency: AgencyEntity): Promise<void> {
+    if (agency.status === AgencyStatus.ACTIVE) {
+      await this.notifier.notifyMembers(
+        agency.id,
+        NotificationEvent.AGENCY_ACTIVATED,
+        {
+          message: `آژانس «${agency.name}» فعال شد. حالا می‌توانید تورها و تقویم انتشار را مدیریت کنید.`,
+          link: '/dashboard',
+          escalate: true,
+          metadata: { agencyId: agency.id },
+        },
+      );
+      return;
+    }
+
+    if (agency.status === AgencyStatus.SUSPENDED) {
+      await this.notifier.notifyMembers(
+        agency.id,
+        NotificationEvent.AGENCY_SUSPENDED,
+        {
+          message: `دسترسی آژانس «${agency.name}» موقتاً متوقف شد. دلیل: ${agency.statusReason}`,
+          link: '/dashboard/agency',
+          escalate: true,
+          metadata: { agencyId: agency.id },
+        },
+      );
+    }
   }
 
   /**
@@ -254,6 +309,31 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
     if (dto.decision === WebsiteReviewStatus.REJECTED) {
       await this.stopChannelCrawl(channel);
     }
+
+    // `getChannelOrThrow` leaves the relation uninitialized and the message
+    // names the agency, so load it the way the queries above load what they
+    // read.
+    await this.em.populate(channel, ['agency']);
+
+    // The owner only: a website decision is the agency's to act on, and the
+    // rejection note exists precisely so someone can. No SMS — nothing stops
+    // working because of it, so it waits in the panel.
+    const approved = dto.decision === WebsiteReviewStatus.APPROVED;
+    const rejectionNote = channel.reviewNote
+      ? ` دلیل: ${channel.reviewNote}`
+      : '';
+
+    await this.notifier.notifyOwner(
+      channel.agency.id,
+      NotificationEvent.WEBSITE_REVIEW_DECIDED,
+      {
+        message: approved
+          ? `وب‌سایت آژانس «${channel.agency.name}» تأیید شد. به‌زودی تورهای سایت شما وارد پنل می‌شود.`
+          : `وب‌سایت آژانس «${channel.agency.name}» تأیید نشد.${rejectionNote}`,
+        link: '/dashboard/agency/website',
+        metadata: { agencyId: channel.agency.id, channelId: channel.id },
+      },
+    );
 
     this.logger.log(
       `Website channel ${channelId} (agency ${channel.agency.id}) -> ${dto.decision} by user ${actor.id}`,

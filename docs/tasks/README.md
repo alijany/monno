@@ -21,15 +21,15 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| 1 | [Make the in-app notification the record, with SMS as an escalation](notification-in-app-record.md) | ready | — | none |
-| 2 | [Tell an agency when its access, its website decision, or its first import changes](agency-lifecycle-notifications.md) | ready | — | needs #1 landed for `AgencyNotifier`; touches `agency.service.ts` and `tour.sink.ts`, which nothing else in the queue edits |
-| 3 | [Show agencies what happened, not how it was delivered](notification-centre-rebuild.md) | ready | — | needs #1 landed for `event`/`link` |
+| — | _(queue empty)_ | — | — | — |
 
-Briefs 1–3 implement the notification contract decided on 2026-08-18 in
-`docs/engine/notifications.md`, which closes the `e4-agency-shell.md` §6 row "Notification
-model and delivery channels" and its §8 discovery item. #1 is the contract and unblocks
-both others; #2 and #3 are then independent of each other — one is backend events, the
-other the two in-app surfaces.
+The notification contract decided on 2026-08-18 in `docs/engine/notifications.md` is fully
+landed as of 2026-08-19, closing the `e4-agency-shell.md` §6 row "Notification model and
+delivery channels" and its §8 discovery item. The foundation (record-plus-escalation split,
+typed events with links, `AgencyNotifier`), the backend half (activation, suspension, the
+website decision and the first import all send typed events) and the in-app half (both
+surfaces present the event rather than its delivery; the preferences screen is gone) landed
+together.
 
 The approved agency-selection design pass (2026-08-18) is fully landed: the memberships
 endpoint and the shell's role/agency switcher closed the `e4-agency-shell.md` §6 row

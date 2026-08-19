@@ -561,12 +561,9 @@
         "open": "Notifications",
         "unread": "{count} unread notifications",
         "viewAll": "View all",
-        "viewAllLong": "View all notifications",
         "empty": "No new notifications"
       },
-      "preferencesLink": "Channel and preference settings",
-      "searchPlaceholder": "Search notification text, status, or category",
-      "allCategories": "All categories",
+      "searchPlaceholder": "Search notification text",
       "list": "Notifications",
       "newestFirst": "Newest first",
       "eventCount": "{count} events",
@@ -574,49 +571,19 @@
       "empty": "There are no notifications in this period. New account activity will appear here.",
       "markRead": "Mark as read",
       "markUnread": "Mark as unread",
-      "new": "New",
-      "channel": "Channel",
-      "categories": {
+      "events": {
+        "agency_invitation": "Agency invitation",
+        "agency_ownership_transferred": "Agency ownership transferred",
+        "scheduled_post_failed": "Scheduled post failed",
+        "agency_activated": "Agency activated",
+        "agency_suspended": "Agency suspended",
+        "website_review_decided": "Website review decided",
+        "tours_imported": "Tours imported"
+      },
+      "filters": {
+        "label": "Filter notifications",
         "all": "All",
-        "system": "System",
-        "general": "General"
-      },
-      "channels": {
-        "sms": "SMS",
-        "email": "Email",
-        "app_push": "App notification",
-        "telegram_bot": "Telegram",
-        "system": "System"
-      },
-      "columns": {
-        "notification": "Notification",
-        "channelAndTime": "Channel and time",
-        "status": "Status"
-      },
-      "statuses": {
-        "pending": "Pending",
-        "sent": "Sent",
-        "delivered": "Delivered",
-        "failed": "Failed",
-        "canceled": "Canceled"
-      },
-      "preferences": {
-        "title": "Notification settings",
-        "description": "Manage how you receive different notifications",
-        "empty": "There are no notification settings.",
-        "channelsTitle": "Notification delivery channels:",
-        "categories": {
-          "system": "System",
-          "general": "General",
-          "systemDescription": "System notifications and updates",
-          "generalDescription": "General notifications and announcements"
-        },
-        "channels": {
-          "sms": "SMS",
-          "email": "Email",
-          "appPush": "App notification",
-          "telegram": "Telegram"
-        }
+        "unread": "Unread"
       }
     },
     "setup": {

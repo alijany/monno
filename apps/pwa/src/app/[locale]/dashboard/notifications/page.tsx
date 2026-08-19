@@ -2,39 +2,33 @@
 
 import ProtectedRoute from '@/components/auth/auth.component.protected-route';
 import { DashboardLayout } from '@/components/dashboard/dashboard.layout';
-import { Dropdown, Input } from '@/ui/atoms';
+import { Input } from '@/ui/atoms';
 import { Pagination } from '@/ui/molecules';
 import { DataView } from '@/ui/molecules/dataView/ui.data-view';
-import {
-    IconBellRinging,
-    IconCheck,
-    IconFilter,
-    IconSearch
-} from '@tabler/icons-react';
+import { IconBellRinging, IconCheck, IconSearch } from '@tabler/icons-react';
 import { debounce } from 'lodash';
 import { Link } from '@/i18n/i18n.navigation';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useCallback, useMemo, useState } from 'react';
-import { mutate } from 'swr';
+import { useCallback, useState } from 'react';
 import {
-    getNotificationsCacheKey,
     markAllAsRead,
     markAsRead,
     markAsUnread,
+    refreshNotifications,
     useNotifications,
+    useUnreadCount,
 } from './notifications.api';
-import {
-    NotificationCategory,
-    NotificationResponse,
-    NotificationStatus,
-    NotificationsFilters,
-} from './notifications.types';
+import { renderEventIcon } from './notifications.presentation';
+import { NotificationResponse, NotificationsFilters } from './notifications.types';
+
+/** The two states the data actually supports, unlike the category it replaced. */
+type ReadFilter = 'all' | 'unread';
 
 export default function NotificationsPage() {
     const t = useTranslations('dashboard.notifications');
     const format = useFormatter();
     const [searchText, setSearchText] = useState<string | undefined>();
-    const [selectedCategory, setSelectedCategory] = useState<'all' | NotificationCategory>('all');
+    const [readFilter, setReadFilter] = useState<ReadFilter>('all');
 
     const [filters, setFilters] = useState<NotificationsFilters>({
         limit: 10,
@@ -50,16 +44,24 @@ export default function NotificationsPage() {
     );
 
     const { data, error, isLoading } = useNotifications(filters);
-    const categoryFilters: { id: 'all' | NotificationCategory; label: string }[] = [
-        { id: 'all', label: t('categories.all') },
-        { id: NotificationCategory.SYSTEM, label: t('categories.system') },
-        { id: NotificationCategory.GENERAL, label: t('categories.general') },
-    ];
+    // One number for one concept: the header and the bell badge read the same
+    // endpoint, so they cannot diverge past the first page.
+    const { data: unreadData } = useUnreadCount();
+    const unreadCount = unreadData?.count ?? 0;
 
     const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value || undefined;
         setSearchText(value);
         debouncedSearch(value);
+    };
+
+    const handleReadFilterChange = (next: ReadFilter) => {
+        setReadFilter(next);
+        setFilters(prev => ({
+            ...prev,
+            isRead: next === 'unread' ? false : undefined,
+            page: 0,
+        }));
     };
 
     const handlePageChange = (page: number) => {
@@ -73,8 +75,7 @@ export default function NotificationsPage() {
             } else {
                 await markAsRead(notificationId);
             }
-            mutate(getNotificationsCacheKey(filters));
-            mutate('/notifications/unread-count');
+            await refreshNotifications();
         } catch (error) {
             console.error('Failed to update notification:', error);
         }
@@ -83,51 +84,18 @@ export default function NotificationsPage() {
     const handleMarkAllAsRead = async () => {
         try {
             await markAllAsRead();
-            mutate(getNotificationsCacheKey(filters));
-            mutate('/notifications/unread-count');
+            await refreshNotifications();
         } catch (error) {
             console.error('Failed to mark all as read:', error);
         }
     };
 
-    const getNotificationIcon = (type: string) => {
-        switch (type) {
-            case 'sms':
-                return '📱';
-            case 'email':
-                return '📧';
-            case 'app_push':
-                return '📲';
-            case 'telegram_bot':
-                return '📬';
-            case 'system':
-                return '🔔';
-            default:
-                return '📌';
-        }
-    };
+    const readFilters: { id: ReadFilter; label: string }[] = [
+        { id: 'all', label: t('filters.all') },
+        { id: 'unread', label: t('filters.unread') },
+    ];
 
-    const getCategoryText = (category: NotificationCategory) => {
-        switch (category) {
-            case NotificationCategory.SYSTEM:
-                return t('categories.system');
-            case NotificationCategory.GENERAL:
-                return t('categories.general');
-            default:
-                return category;
-        }
-    };
-
-    const categoryFilteredItems = useMemo(() => {
-        if (!data?.items) return [];
-        if (selectedCategory === 'all') return data.items;
-        return data.items.filter(item => item.category === selectedCategory);
-    }, [data?.items, selectedCategory]);
-
-    const unreadCount = useMemo(
-        () => categoryFilteredItems.filter(item => !item.isRead).length,
-        [categoryFilteredItems]
-    );
+    const items = data?.items ?? [];
 
     return (
         <ProtectedRoute>
@@ -137,33 +105,26 @@ export default function NotificationsPage() {
                     <div className='rounded-2xl border border-slate-200/80 bg-gradient-to-b from-slate-50 to-white px-4 py-3 lg:px-6 lg:py-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between shadow-[0_18px_45px_rgba(15,23,42,0.06)]'>
                         <div className='flex items-center gap-3'>
                             <div className='mt-0.5 flex h-9 w-9 items-center justify-center rounded-full bg-slate-900 text-slate-50 shadow-sm'>
-                                <IconBellRinging size={18} />
+                                <IconBellRinging size={18} aria-hidden='true' />
                             </div>
 
                             <div className='flex flex-wrap items-center gap-2'>
                                 <h1 className='text-sm font-semibold text-slate-900 lg:text-base'>{t('title')}</h1>
-                                {typeof unreadCount === 'number' && unreadCount > 0 && (
+                                {unreadCount > 0 && (
                                     <span className='rounded-full bg-slate-900 px-2 py-0.5 text-[11px] font-medium text-white/90'>
                                         {t('newCount', { count: format.number(unreadCount) })}
                                     </span>
                                 )}
                             </div>
-
                         </div>
                         <div className='flex flex-col-reverse items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end'>
                             <button
                                 onClick={handleMarkAllAsRead}
                                 className='inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 active:bg-slate-100'
                             >
-                                <IconCheck size={14} className='text-emerald-500' />
+                                <IconCheck size={14} className='text-emerald-500' aria-hidden='true' />
                                 {t('markAllRead')}
                             </button>
-                            <Link
-                                href='/dashboard/notifications/preferences'
-                                className='inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-1.5 text-[11px] font-medium text-slate-50 shadow-sm transition hover:bg-black'
-                            >
-                                {t('preferencesLink')}
-                            </Link>
                         </div>
                     </div>
 
@@ -177,27 +138,24 @@ export default function NotificationsPage() {
                                 onChange={handleSearchChange}
                             />
                         </div>
-                        <div className='flex items-center justify-between gap-2 lg:justify-end'>
-                            <div className='w-40 sm:w-48'>
-                                <Dropdown<'all' | NotificationCategory>
-                                    items={categoryFilters.map(item => ({
-                                        label: item.label,
-                                        value: item.id,
-                                    }))}
-                                    value={selectedCategory}
-                                    onChange={value => setSelectedCategory(value ?? 'all')}
-                                    placeholder={t('allCategories')}
-                                    variant='outline'
-                                    size='sm'
-                                    buttonClassName='flex w-full items-center justify-between gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60'
-                                    renderButton={label => (
-                                        <>
-                                            <span className='truncate'>{label}</span>
-                                            <IconFilter size={14} className='shrink-0 text-slate-400' />
-                                        </>
-                                    )}
-                                />
-                            </div>
+                        <div className='flex items-center gap-1.5 lg:justify-end' role='group' aria-label={t('filters.label')}>
+                            {readFilters.map(item => {
+                                const isActive = readFilter === item.id;
+                                return (
+                                    <button
+                                        key={item.id}
+                                        type='button'
+                                        onClick={() => handleReadFilterChange(item.id)}
+                                        aria-pressed={isActive}
+                                        className={`rounded-full border px-3 py-1.5 text-[11px] font-medium shadow-sm transition ${isActive
+                                            ? 'border-slate-900 bg-slate-900 text-slate-50'
+                                            : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                                            }`}
+                                    >
+                                        {item.label}
+                                    </button>
+                                );
+                            })}
                         </div>
                     </div>
 
@@ -217,120 +175,23 @@ export default function NotificationsPage() {
                         </div>
 
                         <DataView
-                            data={categoryFilteredItems}
+                            data={items}
                             error={error}
                             isLoading={isLoading}
                             className='flex grow flex-col overflow-hidden'
-                            isEmpty={items => !items || items.length === 0}
+                            isEmpty={list => !list || list.length === 0}
                             emptyMessage={t('empty')}
                             variant='inline'
                         >
                             <div className='flex grow flex-col overflow-hidden'>
-                                <div className='hidden border-b border-slate-100 px-4 py-2 text-[11px] text-slate-400 md:grid md:grid-cols-[minmax(0,1.9fr)_minmax(0,1.1fr)_90px] md:items-center'>
-                                    <span className='pr-9'>{t('columns.notification')}</span>
-                                    <span>{t('columns.channelAndTime')}</span>
-                                    <span className='text-left'>{t('columns.status')}</span>
-                                </div>
-
                                 <div className='flex min-h-0 grow flex-col gap-1.5 overflow-auto px-2 py-2.5 lg:px-3 lg:py-3'>
-                                    {categoryFilteredItems.map((notification: NotificationResponse) => {
-                                        const created = new Date(notification.created_at);
-                                        const dateLabel = format.dateTime(created, 'short');
-                                        const timeLabel = format.dateTime(created, 'time');
-
-                                        return (
-                                            <article
-                                                key={notification.id}
-                                                className={`group rounded-2xl border px-3 py-2.5 text-[13px] transition-all md:grid md:grid-cols-[minmax(0,1.9fr)_minmax(0,1.1fr)_90px] md:items-center md:gap-3 ${notification.isRead
-                                                    ? 'border-slate-100 bg-white hover:border-slate-200 hover:bg-slate-50/60'
-                                                    : 'border-slate-900/10 bg-slate-900/[0.01] hover:border-slate-900/20 hover:bg-slate-900/[0.03]'
-                                                    }`}
-                                            >
-                                                {/* Message & meta */}
-                                                <div className='flex items-start gap-3 pr-0.5 md:pr-2'>
-                                                    <button
-                                                        onClick={() => handleMarkAsRead(notification.id, notification.isRead)}
-                                                        className={`mt-0.5 flex h-5 w-5 items-center justify-center rounded-full border text-slate-400 transition ${notification.isRead
-                                                            ? 'border-slate-200 bg-white hover:border-slate-300 hover:text-slate-600'
-                                                            : 'border-slate-900/20 bg-slate-900 text-white hover:border-slate-900 hover:bg-black'
-                                                            }`}
-                                                        title={
-                                                            notification.isRead
-                                                                ? t('markUnread')
-                                                                : t('markRead')
-                                                        }
-                                                    >
-
-                                                    </button>
-
-                                                    <div className='flex-1 space-y-1.5'>
-                                                        <div className='flex flex-wrap items-center gap-1.5'>
-                                                            <span className='text-lg leading-none'>{getNotificationIcon(notification.type)}</span>
-                                                            <span
-                                                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${notification.isRead
-                                                                    ? 'bg-slate-50 text-slate-600'
-                                                                    : 'bg-slate-900 text-slate-50'
-                                                                    }`}
-                                                            >
-                                                                {getCategoryText(notification.category)}
-                                                                {!notification.isRead && (
-                                                                    <span className='h-1 w-1 rounded-full bg-emerald-400' />
-                                                                )}
-                                                            </span>
-                                                            {!notification.isRead && (
-                                                                <span className='inline-flex items-center rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700'>
-                                                                    {t('new')}
-                                                                </span>
-                                                            )}
-                                                        </div>
-
-                                                        <div
-                                                            className={`leading-snug ${notification.isRead
-                                                                ? 'font-normal text-slate-700'
-                                                                : 'font-medium text-slate-900'
-                                                                }`}
-                                                        >
-                                                            {notification.link ? (
-                                                                <Link
-                                                                    href={notification.link}
-                                                                    className='transition-colors hover:text-slate-900 hover:underline hover:underline-offset-4'
-                                                                >
-                                                                    {notification.message}
-                                                                </Link>
-                                                            ) : (
-                                                                notification.message
-                                                            )}
-                                                        </div>
-
-                                                        {notification.errorMessage && (
-                                                            <div className='text-[11px] text-rose-500'>
-                                                                {notification.errorMessage}
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-
-                                                {/* Channel & time */}
-                                                <div className='mt-2 flex items-baseline justify-between gap-2 text-[11px] text-slate-500 md:mt-0 md:justify-start'>
-                                                    <div className='inline-flex items-center gap-1 rounded-full bg-slate-50 px-2 py-0.5'>
-                                                        <span className='text-xs'>{t('channel')}</span>
-                                                        <span className='h-1 w-1 rounded-full bg-slate-300' />
-                                                        <span className='font-medium'>{t(`channels.${notification.type}`)}</span>
-                                                    </div>
-                                                    <div className='flex items-center gap-1.5 text-[11px] text-slate-400'>
-                                                        <span>{dateLabel}</span>
-                                                        <span className='h-1 w-1 rounded-full bg-slate-300' />
-                                                        <span>{timeLabel}</span>
-                                                    </div>
-                                                </div>
-
-                                                {/* Status */}
-                                                <div className='mt-2 flex items-center justify-end text-left text-[11px] md:mt-0'>
-                                                    <StatusPill status={notification.status} />
-                                                </div>
-                                            </article>
-                                        );
-                                    })}
+                                    {items.map((notification: NotificationResponse) => (
+                                        <NotificationRow
+                                            key={notification.id}
+                                            notification={notification}
+                                            onToggleRead={handleMarkAsRead}
+                                        />
+                                    ))}
                                 </div>
                             </div>
 
@@ -355,69 +216,73 @@ export default function NotificationsPage() {
     );
 }
 
-function StatusPill({ status }: { status: NotificationStatus }) {
-    const t = useTranslations('dashboard.notifications.statuses');
-    const label = getStatusText(status, t);
-
-    const tone = (() => {
-        switch (status) {
-            case NotificationStatus.DELIVERED:
-                return {
-                    bg: 'bg-emerald-50',
-                    text: 'text-emerald-700',
-                    dot: 'bg-emerald-500',
-                };
-            case NotificationStatus.SENT:
-                return {
-                    bg: 'bg-sky-50',
-                    text: 'text-sky-700',
-                    dot: 'bg-sky-500',
-                };
-            case NotificationStatus.PENDING:
-                return {
-                    bg: 'bg-amber-50',
-                    text: 'text-amber-700',
-                    dot: 'bg-amber-400',
-                };
-            case NotificationStatus.FAILED:
-                return {
-                    bg: 'bg-rose-50',
-                    text: 'text-rose-700',
-                    dot: 'bg-rose-500',
-                };
-            case NotificationStatus.CANCELED:
-            default:
-                return {
-                    bg: 'bg-slate-50',
-                    text: 'text-slate-600',
-                    dot: 'bg-slate-400',
-                };
-        }
-    })();
+function NotificationRow({
+    notification,
+    onToggleRead,
+}: {
+    notification: NotificationResponse;
+    onToggleRead: (id: number, isRead: boolean) => void;
+}) {
+    const t = useTranslations('dashboard.notifications');
+    const format = useFormatter();
+    const created = new Date(notification.created_at);
+    const toggleLabel = notification.isRead ? t('markUnread') : t('markRead');
 
     return (
-        <span
-            className={`inline-flex items-center justify-end gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${tone.bg} ${tone.text}`}
+        <article
+            className={`group flex items-start gap-3 rounded-2xl border px-3 py-2.5 text-[13px] transition-all ${notification.isRead
+                ? 'border-slate-100 bg-white hover:border-slate-200 hover:bg-slate-50/60'
+                : 'border-slate-900/10 bg-slate-900/[0.01] hover:border-slate-900/20 hover:bg-slate-900/[0.03]'
+                }`}
         >
-            <span className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />
-            {label}
-        </span>
-    );
-}
+            <div
+                className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${notification.isRead ? 'bg-slate-50 text-slate-400' : 'bg-slate-900/5 text-slate-700'
+                    }`}
+                aria-hidden='true'
+            >
+                {renderEventIcon(notification.event, { size: 18 })}
+            </div>
 
-function getStatusText(status: NotificationStatus, t: ReturnType<typeof useTranslations>) {
-    switch (status) {
-        case NotificationStatus.PENDING:
-            return t('pending');
-        case NotificationStatus.SENT:
-            return t('sent');
-        case NotificationStatus.DELIVERED:
-            return t('delivered');
-        case NotificationStatus.FAILED:
-            return t('failed');
-        case NotificationStatus.CANCELED:
-            return t('canceled');
-        default:
-            return status;
-    }
+            <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
+                <div
+                    className={`leading-snug ${notification.isRead ? 'font-normal text-slate-700' : 'font-medium text-slate-900'
+                        }`}
+                >
+                    {notification.link ? (
+                        <Link
+                            href={notification.link}
+                            onClick={() => {
+                                if (!notification.isRead) onToggleRead(notification.id, false);
+                            }}
+                            className='transition-colors hover:text-slate-900 hover:underline hover:underline-offset-4'
+                        >
+                            {notification.message}
+                        </Link>
+                    ) : (
+                        notification.message
+                    )}
+                </div>
+                <time dateTime={notification.created_at} className='text-[11px] text-slate-400'>
+                    {format.relativeTime(created, new Date())}
+                </time>
+            </div>
+
+            <button
+                type='button'
+                onClick={() => onToggleRead(notification.id, notification.isRead)}
+                aria-label={toggleLabel}
+                title={toggleLabel}
+                className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition ${notification.isRead
+                    ? 'border-slate-200 bg-white text-slate-400 hover:border-slate-300 hover:text-slate-600'
+                    : 'border-slate-900/20 bg-slate-900 text-white hover:border-slate-900 hover:bg-black'
+                    }`}
+            >
+                {notification.isRead ? (
+                    <IconCheck size={14} aria-hidden='true' />
+                ) : (
+                    <span className='h-2.5 w-2.5 rounded-full border border-current' aria-hidden='true' />
+                )}
+            </button>
+        </article>
+    );
 }

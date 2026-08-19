@@ -1,14 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { EventTypes } from '../../events/types';
-import { NotificationType } from '../notification.constants';
+import {
+  NotificationEvent,
+  NotificationStatus,
+  NotificationType,
+} from '../notification.constants';
 import { NotificationEntity } from '../notification.entity';
 import { NotificationRepository } from '../repositories/notification.repository';
 import {
   AdminNotificationRequest,
   DirectNotificationRequest,
+  EventNotificationRequest,
   isAdminNotificationRequest,
   isDirectNotificationRequest,
+  isEventNotificationRequest,
   isLogNotificationRequest,
   isUserNotificationRequest,
   LogNotificationRequest,
@@ -40,6 +46,13 @@ export class NotificationDispatcherService {
     try {
       if (isDirectNotificationRequest(request)) {
         return this.handleDirectRequest(request);
+      }
+
+      // Before the user check: an event request also carries `userId`, but it
+      // must not be routed into channel auto-detection, which is what turns
+      // every user-facing notification into an SMS-only row.
+      if (isEventNotificationRequest(request)) {
+        return this.handleEventRequest(request);
       }
 
       if (isUserNotificationRequest(request)) {
@@ -86,6 +99,82 @@ export class NotificationDispatcherService {
     }
 
     return notifications;
+  }
+
+  /**
+   * Handle a typed event: the in-app record first, SMS only as an escalation.
+   *
+   * The two rows are independent by design. The SYSTEM row is created and
+   * emitted before anything SMS-related is attempted, and the escalation is
+   * wrapped so that a missing phone, an unreachable provider or a failed send
+   * can never remove the record the user reads in the panel.
+   */
+  private async handleEventRequest(
+    request: EventNotificationRequest,
+  ): Promise<NotificationEntity[]> {
+    const user = await this.userResolver.getUserById(request.userId);
+
+    if (!user) {
+      throw new Error(`User with ID ${request.userId} not found`);
+    }
+
+    const record = await this.createNotification({
+      type: NotificationType.SYSTEM,
+      event: request.event,
+      message: request.message,
+      user: user.id,
+      link: request.link,
+      metadata: request.metadata || {},
+      priority: request.priority || 'normal',
+    });
+
+    await this.emitForDelivery(record);
+
+    if (!request.escalate) return [record];
+
+    if (!user.phone) {
+      console.warn(
+        `No phone to escalate event ${request.event} to for user ${user.id}`,
+      );
+      return [record];
+    }
+
+    try {
+      const sms = await this.createNotification({
+        type: NotificationType.SMS,
+        event: request.event,
+        message: request.smsMessage ?? request.message,
+        user: user.id,
+        recipientPhone: user.phone,
+        link: request.link,
+        metadata: request.metadata || {},
+        priority: request.priority || 'normal',
+      });
+
+      await this.emitForDelivery(sms);
+
+      // Delivery reports failure by marking the row, not by throwing — the
+      // channel pipeline swallows its own errors. Read it back so an
+      // undelivered escalation is visible in the log next to who it was for.
+      const delivered = await this.notificationRepository.findOne({
+        id: sms.id,
+      });
+      if (delivered?.status === NotificationStatus.FAILED) {
+        console.warn(
+          `SMS escalation failed for user ${user.id}, event ${request.event}: ${
+            delivered.errorMessage ?? 'unknown error'
+          }`,
+        );
+      }
+
+      return [record, sms];
+    } catch (error) {
+      console.error(
+        `Failed to escalate event ${request.event} for user ${user.id}:`,
+        error,
+      );
+      return [record];
+    }
   }
 
   /**
@@ -256,6 +345,7 @@ export class NotificationDispatcherService {
    */
   private async createNotification(data: {
     type: NotificationType;
+    event?: NotificationEvent;
     message: string;
     user?: number;
     recipientPhone?: string;

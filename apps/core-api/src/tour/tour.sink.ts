@@ -2,6 +2,7 @@ import { EntityRepository } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
 import { Injectable, Logger } from '@nestjs/common';
 import { AgencyChannelEntity } from 'src/agency/agency-channel.entity';
+import { AgencyNotifier } from 'src/agency/agency.notifier';
 import { RawCrawlItem } from 'src/crawler/providers/crawler-provider.interface';
 import {
   CrawlResultSink,
@@ -10,6 +11,7 @@ import {
 } from 'src/crawler/sink/crawl-sink.interface';
 import { CrawlFieldHealth } from 'src/crawler/jobs/crawl-health.types';
 import { normalizeNumbers } from 'src/libs/utils/pipe.normalizeNumbers';
+import { NotificationEvent } from 'src/notification/notification.constants';
 import {
   LocationResolutionStatus,
   LocationResolverService,
@@ -105,6 +107,11 @@ export class TourSink implements CrawlResultSink {
     private readonly channelRepository: EntityRepository<AgencyChannelEntity>,
     private readonly locationResolver: LocationResolverService,
     private readonly imageMirror: TourImageMirrorService,
+    /**
+     * Only for the first import (below). One-way, through the edge
+     * `TourModule` already has onto `AgencyModule`.
+     */
+    private readonly notifier: AgencyNotifier,
   ) {}
 
   async consume(
@@ -126,6 +133,12 @@ export class TourSink implements CrawlResultSink {
         `Agency channel ${channel.id} has no recorded opt-in consent — refusing to ingest.`,
       );
     }
+
+    // Counted before the loop so "this agency had no tours" is a fact about the
+    // state the run started from, not about what it just wrote.
+    const toursBeforeRun = await this.tourRepository.count({
+      agency: channel.agency.id,
+    });
 
     const result: CrawlSinkResult = { created: 0, updated: 0, skipped: 0 };
     const resolutionHealth = emptyFieldHealth();
@@ -221,6 +234,22 @@ export class TourSink implements CrawlResultSink {
     this.logger.log(
       `Target ${ctx.target.id} (job ${ctx.job.id}): ${result.created} created, ${result.updated} updated, ${result.skipped} skipped`,
     );
+
+    // The arrival of an agency's content is worth one message, once. Every
+    // later run is silent: a recurring "12 tours updated" is the noisiest thing
+    // this product could send, and the panel already shows the tours.
+    if (toursBeforeRun === 0 && result.created > 0) {
+      await this.notifier.notifyOwner(
+        channel.agency.id,
+        NotificationEvent.TOURS_IMPORTED,
+        {
+          message: `${result.created} تور از وب‌سایت شما وارد پنل شد.`,
+          link: '/dashboard/my-tours',
+          metadata: { agencyId: channel.agency.id, count: result.created },
+        },
+      );
+    }
+
     return result;
   }
 

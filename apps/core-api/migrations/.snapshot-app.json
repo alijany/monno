@@ -4518,6 +4518,30 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "string"
+        },
+        "event": {
+          "name": "event",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [
+            "agency_invitation",
+            "agency_ownership_transferred",
+            "scheduled_post_failed",
+            "agency_activated",
+            "agency_suspended",
+            "website_review_decided",
+            "tours_imported"
+          ],
+          "mappedType": "enum"
         }
       },
       "name": "notification_entity",
@@ -5273,7 +5297,7 @@
       "checks": [
         {
           "name": "roles_entity_scope_check",
-          "columnName": "agency_id",
+          "columnName": "role",
           "definition": "CHECK ((((role = ANY (ARRAY['agency_owner'::text, 'agency_member'::text])) AND (agency_id IS NOT NULL)) OR ((role = ANY (ARRAY['admin'::text, 'user'::text])) AND (agency_id IS NULL))))",
           "expression": "((role = ANY (ARRAY['agency_owner'::text, 'agency_member'::text])) AND (agency_id IS NOT NULL)) OR ((role = ANY (ARRAY['admin'::text, 'user'::text])) AND (agency_id IS NULL))"
         }

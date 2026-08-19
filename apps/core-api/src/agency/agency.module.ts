@@ -13,6 +13,7 @@ import { AgencyMeController } from './agency.me.controller';
 import { AgencyMemberService } from './agency.member.service';
 import { AgencyMembersController } from './agency.members.controller';
 import { AgencyMembershipsController } from './agency.memberships.controller';
+import { AgencyNotifier } from './agency.notifier';
 import { AgencyService } from './agency.service';
 import { AgencyContextGuard } from './guards/agency-context.guard';
 import { AgencyPermissionsGuard } from './guards/agency-permissions.guard';
@@ -42,8 +43,8 @@ import { AgencySuspensionGuard } from './guards/agency-suspension.guard';
       RolesEntity,
       UserEntity,
     ]),
-    // For the invitation SMS. One-way: nothing under notification/ knows about
-    // agencies.
+    // For `AgencyNotifier`, the domain's single entry point for telling people
+    // what happened. One-way: nothing under notification/ knows about agencies.
     NotificationModule,
     // For the schedule half of a stop (§2.10). One-way as well: the engine
     // never imports this module — it asks the domain through the crawl gate
@@ -53,6 +54,7 @@ import { AgencySuspensionGuard } from './guards/agency-suspension.guard';
   providers: [
     AgencyService,
     AgencyMemberService,
+    AgencyNotifier,
     AgencyContextGuard,
     AgencyPermissionsGuard,
     AgencySuspensionGuard,
@@ -67,6 +69,6 @@ import { AgencySuspensionGuard } from './guards/agency-suspension.guard';
     AgencyMembershipsController,
     AgencyController,
   ],
-  exports: [AgencyService, AgencyMemberService],
+  exports: [AgencyService, AgencyMemberService, AgencyNotifier],
 })
 export class AgencyModule {}

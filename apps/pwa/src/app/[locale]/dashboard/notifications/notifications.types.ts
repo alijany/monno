@@ -19,11 +19,28 @@ export enum NotificationCategory {
     GENERAL = 'general',
 }
 
+/**
+ * What happened, which is what the surfaces render. Presentation is derived
+ * from this field alone — never parsed out of `message`, which is free-form
+ * copy. Rows written before typed events existed have no `event`, so every
+ * consumer must handle its absence.
+ */
+export enum NotificationEvent {
+    AGENCY_INVITATION = 'agency_invitation',
+    AGENCY_OWNERSHIP_TRANSFERRED = 'agency_ownership_transferred',
+    SCHEDULED_POST_FAILED = 'scheduled_post_failed',
+    AGENCY_ACTIVATED = 'agency_activated',
+    AGENCY_SUSPENDED = 'agency_suspended',
+    WEBSITE_REVIEW_DECIDED = 'website_review_decided',
+    TOURS_IMPORTED = 'tours_imported',
+}
+
 export interface NotificationResponse {
     id: number;
     created_at: string;
     updated_at: string;
     message: string;
+    event?: NotificationEvent | null;
     type: NotificationType;
     category: NotificationCategory;
     status: NotificationStatus;
@@ -57,24 +74,4 @@ export interface GetNotificationsResponse {
         total: number;
         pageCount: number;
     };
-}
-
-export interface NotificationPreference {
-    id: number;
-    category: NotificationCategory;
-    enabled: boolean;
-    smsEnabled: boolean;
-    emailEnabled: boolean;
-    appPushEnabled: boolean;
-    telegramEnabled: boolean;
-    created_at: string;
-    updated_at: string;
-}
-
-export interface UpdateNotificationPreferenceDto {
-    enabled?: boolean;
-    smsEnabled?: boolean;
-    emailEnabled?: boolean;
-    appPushEnabled?: boolean;
-    telegramEnabled?: boolean;
 }

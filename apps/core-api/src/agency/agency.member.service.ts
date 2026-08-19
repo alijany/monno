@@ -4,17 +4,20 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  forwardRef,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
 import parsePhoneNumberFromString from 'libphonenumber-js';
-import { NotificationService } from 'src/notification/services/notification.service';
+import { NotificationEvent } from 'src/notification/notification.constants';
 import { AGENCY_ROLES, isAgencyRole, Role } from 'src/roles/roles.constants';
 import { InvitationStatus, RolesEntity } from 'src/roles/roles.entity';
 import { UserEntity } from 'src/user/user.entity';
 import { AgencyEntity } from './agency.entity';
 import { AGENCY_MEMBER_LIMIT } from './agency.constants';
+import { AgencyNotifier } from './agency.notifier';
 import { InviteAgencyMemberDto } from './dtos/agency-member.dto';
 
 /**
@@ -40,7 +43,14 @@ export class AgencyMemberService {
      */
     @InjectRepository(UserEntity)
     private readonly users: EntityRepository<UserEntity>,
-    private readonly notifications: NotificationService,
+    /**
+     * Circular by nature and deliberately so: the notifier resolves an agency's
+     * audience through this service, and this service reports membership events
+     * through the notifier. Keeping both directions is what stops a second
+     * definition of "who is a member" from appearing beside this one.
+     */
+    @Inject(forwardRef(() => AgencyNotifier))
+    private readonly notifier: AgencyNotifier,
   ) {}
 
   private get em() {
@@ -230,10 +240,12 @@ export class AgencyMemberService {
 
     await this.em.persistAndFlush(membership);
 
-    await this.notify(
-      user,
-      `شما به پنل آژانس «${agency.name}» دعوت شده‌اید. برای پیوستن، با همین شماره وارد شوید.`,
-    );
+    await this.notifier.notifyUser(user, NotificationEvent.AGENCY_INVITATION, {
+      message: `شما به پنل آژانس «${agency.name}» دعوت شده‌اید. برای پیوستن، با همین شماره وارد شوید.`,
+      link: '/dashboard',
+      escalate: true,
+      metadata: { agencyId: agency.id, role: dto.role },
+    });
 
     this.logger.log(
       `Agency ${agency.id}: invited user ${user.id} as ${dto.role} by user ${actor.id}`,
@@ -343,9 +355,15 @@ export class AgencyMemberService {
       await em.flush();
     });
 
-    await this.notify(
+    await this.notifier.notifyUser(
       target.user,
-      `مالکیت آژانس «${agency.name}» به شما منتقل شد.`,
+      NotificationEvent.AGENCY_OWNERSHIP_TRANSFERRED,
+      {
+        message: `مالکیت آژانس «${agency.name}» به شما منتقل شد.`,
+        link: '/dashboard/agency/members',
+        escalate: true,
+        metadata: { agencyId: agency.id },
+      },
     );
 
     this.logger.log(
@@ -371,18 +389,5 @@ export class AgencyMemberService {
     }
 
     return membership;
-  }
-
-  /** Never let a failed SMS undo a membership change that already happened. */
-  private async notify(user: UserEntity, message: string): Promise<void> {
-    try {
-      await this.notifications.sendToUser(user.id, message);
-    } catch (error) {
-      this.logger.warn(
-        `Could not notify user ${user.id}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
-    }
   }
 }
