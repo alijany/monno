@@ -312,8 +312,9 @@ pnpm --filter pwa type-check   # TypeScript check
 
 ## Runtime and browser validation
 
-Follow the devcontainer workflow in the root `AGENTS.md`. For UI or journey
-changes, linting and HTTP status checks are necessary but not sufficient:
+Follow the repository-root `.devcontainer/README.md`; it owns the runtime,
+Playwright, login, and container-network procedures. For UI or journey changes,
+linting and HTTP status checks are necessary but not sufficient:
 
 1. Start `pnpm dev:back` when the page reads API data, then `pnpm dev:front`.
 2. Load the changed route through nginx on `http://127.0.0.1/` and verify its
@@ -328,13 +329,9 @@ changes, linting and HTTP status checks are necessary but not sufficient:
 5. Check both `fa` (RTL) and `en` when layout or localized copy can differ, then
    close the tab (`browser_close`).
 
-For dashboard or admin-only routes, sign in with the OTP flow described under
-"Logging in and reaching admin-only routes" in the root `AGENTS.md`; never add
-an auth bypass for validation. Playwright is the default browser path for frontend QA
-here, via the server registered in the repository-root `.mcp.json` — it is
-baked into the devcontainer image, so no install step is needed. This is
-unrelated to the Camoufox sidecar, which remains `core-api`'s crawler browser
-gateway.
+For dashboard or admin-only routes, sign in with the OTP flow in
+`.devcontainer/README.md`; never add an auth bypass for validation. Playwright
+is the default browser path for frontend QA here.
 
 ## Troubleshooting
 
