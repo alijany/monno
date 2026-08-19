@@ -16,6 +16,10 @@ export const brand = {
   contact: {
     email: 'support@veravoy.com',
     privacyEmail: 'privacy@veravoy.com',
+    /** Dialable form, for `tel:` links. */
+    supportPhone: '+989104007068',
+    /** Grouped for reading; always rendered `dir="ltr"`. */
+    supportPhoneDisplay: '0910 400 7068',
     /** Legal entity, per docs/product/overview.md (Canadian company). */
     entity: 'Veravoy',
     jurisdiction: 'ایران',

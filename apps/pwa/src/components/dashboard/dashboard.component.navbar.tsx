@@ -7,7 +7,7 @@ import { IconMenu4, IconX } from "@tabler/icons-react";
 import { Link } from "@/i18n/i18n.navigation";
 import { useTranslations } from "next-intl";
 import React, { Fragment } from "react";
-import { SupportModal } from "../modals/modals.component.support";
+import { SupportModal } from "../support/support.component.modal";
 import { MenuItems } from "./dashboard.component.menu-items";
 import { NotificationDropdown } from "./dashboard.component.notification-dropdown";
 

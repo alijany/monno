@@ -12,6 +12,7 @@ import {
   AgencyInquiryKind,
   AgencyInquiryLocale,
   AgencyInquiryStatus,
+  PUBLIC_AGENCY_INQUIRY_KINDS,
 } from '../agency-inquiry.constants';
 import { AgencyInquiryEntity } from '../agency-inquiry.entity';
 
@@ -19,7 +20,7 @@ const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
 export class CreateAgencyInquiryDto {
-  @IsIn(Object.values(AgencyInquiryKind))
+  @IsIn(PUBLIC_AGENCY_INQUIRY_KINDS)
   kind: AgencyInquiryKind;
 
   @Transform(trim)
@@ -42,6 +43,29 @@ export class CreateAgencyInquiryDto {
   @IsString()
   @Length(3, 1000)
   message?: string;
+
+  @IsIn(Object.values(AgencyInquiryLocale))
+  locale: AgencyInquiryLocale;
+}
+
+/**
+ * What a signed-in member supplies. Deliberately carries no `kind`,
+ * `agencyName` or `contactName`: those are identity, and the caller has already
+ * proven it — the handler derives them from the session. `phone` stays a field
+ * because it is the number they are *choosing* for the callback, not a claim
+ * about who they are.
+ */
+export class CreateSupportInquiryDto {
+  /** Required, unlike a demo request: a support row with no message says nothing. */
+  @Transform(trim)
+  @IsString()
+  @Length(3, 1000)
+  message: string;
+
+  @Transform(trim)
+  @IsString()
+  @Matches(/^09\d{9}$/)
+  phone: string;
 
   @IsIn(Object.values(AgencyInquiryLocale))
   locale: AgencyInquiryLocale;

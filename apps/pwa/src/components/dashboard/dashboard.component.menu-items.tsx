@@ -1,7 +1,6 @@
 'use client';
 
-import { Button } from "@/ui/atoms";
-import { IconLogout, IconPhone } from "@tabler/icons-react";
+import { IconLogout } from "@tabler/icons-react";
 import { Link, usePathname } from "@/i18n/i18n.navigation";
 import { useTranslations } from "next-intl";
 import React from "react";
@@ -76,15 +75,6 @@ export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps)
           <IconLogout className="size-5" />
           <div>{tShell('logout')}</div>
         </button>
-      </div>
-
-      <div className="grow flex items-end">
-        <a href="tel:+989104007068" className="block w-full">
-          <Button variant="outline" className="w-full gap-2">
-            <span dir="ltr">0910 400 7068</span>
-            <IconPhone size={20} />
-          </Button>
-        </a>
       </div>
     </nav>
   );

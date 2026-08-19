@@ -124,7 +124,7 @@ contract.
 | E7-5 | ✅ Privacy policy, data-deletion instructions/callback, and terms; legal review/contact replacement remain operational | P0 |
 | E7-1 | ✅ Searchable B2C directory at `/`, traveler `/about`, and read-only tour detail from the public API | P0 |
 | E7-2 | ✅ Agency landing `/for-agencies` → panel login | P0 |
-| E7-6 | ✅ Agency demo/contact form → persisted admin inquiry queue with reversible follow-up states | P0 |
+| E7-6 | ✅ Agency demo/contact form and the panel's support request → one persisted admin inquiry queue with reversible follow-up states | P0 |
 | E7-3/4 | Site-order landing, index placeholder shell | 🅿 — E7-1's listing supersedes the placeholder-shell idea |
 
 ## 4. Phases and gates

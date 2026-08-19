@@ -3,10 +3,14 @@ import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
 import { UserEntity } from 'src/user/user.entity';
-import { AgencyInquiryStatus } from './agency-inquiry.constants';
+import {
+  AgencyInquiryKind,
+  AgencyInquiryStatus,
+} from './agency-inquiry.constants';
 import { AgencyInquiryEntity } from './agency-inquiry.entity';
 import {
   CreateAgencyInquiryDto,
+  CreateSupportInquiryDto,
   UpdateAgencyInquiryDto,
 } from './dtos/agency-inquiry.dto';
 
@@ -24,6 +28,25 @@ export class AgencyInquiryService extends BaseRepositoryService<AgencyInquiryEnt
       kind: dto.kind,
       agencyName: dto.agencyName,
       contactName: dto.contactName,
+      phone: dto.phone,
+      message: dto.message,
+      locale: dto.locale,
+    });
+  }
+
+  /**
+   * The panel's door (E7-6). Identity is passed in already resolved from the
+   * session — never from the body — and truncated to the columns' widths,
+   * since a user's full name and an agency's name are both unbounded upstream.
+   */
+  createSupportInquiry(
+    dto: CreateSupportInquiryDto,
+    identity: { agencyName: string; contactName: string },
+  ) {
+    return this.create({
+      kind: AgencyInquiryKind.SUPPORT,
+      agencyName: identity.agencyName.slice(0, 120),
+      contactName: identity.contactName.slice(0, 100),
       phone: dto.phone,
       message: dto.message,
       locale: dto.locale,

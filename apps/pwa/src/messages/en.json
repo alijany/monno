@@ -465,7 +465,6 @@
       "closeMenu": "Close menu",
       "logoAlt": "Veravoy logo",
       "support": "Support",
-      "supportBody": "Contact us for support.",
       "close": "Close",
       "logout": "Sign out",
       "betaNotice": "Beta version · Public release",
@@ -474,6 +473,29 @@
       "sectionRole": "Role",
       "sectionAgency": "Agency",
       "agencyAccessRemoved": "You no longer have access to the previous agency."
+    },
+    "support": {
+      "intro": "Describe the problem or request. Support will call you on the number below.",
+      "agencyLabel": "Agency:",
+      "contactLabel": "Requested by:",
+      "messageLabel": "What is the problem or request?",
+      "messagePlaceholder": "What happened, and where in the panel?",
+      "phoneLabel": "Callback number",
+      "phoneHint": "Replace it if another number is better for this call.",
+      "contactNotice": "This number is used only to follow up on this request.",
+      "urgentLine": "Urgent? Call:",
+      "submit": "Send request",
+      "submitting": "Sending…",
+      "requestError": "The request was not sent. Try again.",
+      "validation": {
+        "messageRequired": "Describe the problem.",
+        "messageTooLong": "Keep the description under 1000 characters.",
+        "phone": "Enter a mobile number as 09xxxxxxxxx."
+      },
+      "success": {
+        "title": "Your request is logged",
+        "body": "Support will call <phone></phone>."
+      }
     },
     "roles": {
       "admin": "Administrator",
@@ -1028,7 +1050,8 @@
       },
       "kinds": {
         "demo": "Demo",
-        "contact": "Question or partnership"
+        "contact": "Question or partnership",
+        "support": "Support"
       },
       "statuses": {
         "new": "New",

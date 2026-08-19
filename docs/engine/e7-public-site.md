@@ -64,12 +64,27 @@ full comparison index remains E8 and stays parked.
   agency sees.** Real tours (crawled from a consented site, or entered manually through
   the panel) must replace the seed before the stage-1 screencast and before the site is
   linked from the Meta app settings.
-- **Demo and contact share one small inquiry model.** The public form asks only for the
-  request kind, agency name, contact name, Iranian mobile, locale, and an optional
+- **Demo, contact and support share one small inquiry model.** The public form asks only
+  for the request kind, agency name, contact name, Iranian mobile, locale, and an optional
   message. It states that the number will be used to answer that request. Operators work
   an oldest-first, admin-only inbox with reversible `new → contacted → closed` states and
   one internal note. There is no deletion, assignment, notification automation, response
   time promise, or CRM abstraction at founding-agency scale.
+- **A signed-in member enters the same pipeline through a second door.** `support` is a
+  third kind, posted to an authenticated `POST /agency-inquiries/support` rather than
+  through the public route, because identity sent through an anonymous door is only a
+  claim. On that route `agencyName` and `contactName` are derived from the session and
+  refused in the body; `phone` stays editable, since it is the number the member is
+  choosing for the callback rather than an assertion about who they are. `message` is
+  required there — a support row with nothing in it is not actionable — and the kind
+  carries its own badge tone so an existing customer's fault is never worked as a lead.
+  The public door's accepted kinds are pinned to `demo` and `contact` so that adding a
+  panel-only kind never widens what an anonymous caller can badge itself as.
+- **The support route requires no capability, by design.** That keeps it outside
+  `AgencySuspensionGuard` and `AgencyPermissionsGuard`, so a suspended agency — whose
+  refusal message tells the reader to contact support — and a member who has not created
+  an agency yet can both still reach it. The handler therefore tolerates a null agency
+  context and falls back to the caller's own name, or their phone, as the row's label.
 
 ## 3. Surfaces
 
@@ -79,7 +94,7 @@ full comparison index remains E8 and stays parked.
 | `/tours/[id]` | The decision page | Full tour data, hotel-option (variant) table with stars / room basis / per-option price and availability, services, freshness stamp, agency card + phone-first contact actions, followed by the tour's own agency-site page and Instagram when recorded. |
 | `/about` | Traveler explanation | How the directory works, evidence-bounded trust principles, limits before payment, traveler FAQ, and a return to search. |
 | `/for-agencies` | Agency landing (B2B) | Open, compact hero + self-service setup as the primary CTA, state-labelled current capabilities, onboarding steps, account-safety band, focused agency FAQ, persisted demo/contact form, and returning-agency login. Server component with localized metadata and a route-scoped client catalog for the form. |
-| `/dashboard/inquiries` | Admin follow-up inbox | Filter by new/contacted/closed/all, call the submitted number, read the request, keep one internal note, and move the request through reversible follow-up states. |
+| `/dashboard/inquiries` | Admin follow-up inbox | Filter by new/contacted/closed/all, call the submitted number, read the request, keep one internal note, and move the request through reversible follow-up states. Carries public demo/contact requests and panel-raised `support` requests in one oldest-first list, separated by the kind badge's tone rather than by a filter axis. |
 | `/privacy`, `/terms`, `/data-deletion` | Compliance | Stable URLs registered in the Meta app settings; shared shell in `src/components/legal/`. |
 
 **Rendering invariant (same rule as the DM agent, third home):** a null price or capacity

@@ -23,6 +23,11 @@ region. Merely touching the same translation file is not a conflict when keys ar
 |---|---|---|---|---|
 | — | _(queue empty)_ | — | — | — |
 
+The dashboard support channel landed on 2026-08-19: a signed-in member raises a
+`support` inquiry from the navbar modal with identity derived server-side, the operator
+inbox badges that kind distinctly, and the nav's hardcoded phone number moved into
+`brand.config.ts` and the modal. Recorded in `docs/engine/e7-public-site.md` §2–§3.
+
 The notification contract decided on 2026-08-18 in `docs/engine/notifications.md` is fully
 landed as of 2026-08-19, closing the `e4-agency-shell.md` §6 row "Notification model and
 delivery channels" and its §8 discovery item. The foundation (record-plus-escalation split,

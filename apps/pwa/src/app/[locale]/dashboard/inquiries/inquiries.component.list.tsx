@@ -17,6 +17,7 @@ import { useUpdateAgencyInquiry } from './inquiries.api';
 import {
   AgencyInquiry,
   AgencyInquiryStatus,
+  inquiryKindTone,
   inquiryStatusTone,
 } from './inquiries.types';
 
@@ -75,7 +76,12 @@ function InquiryCard({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-bold text-slate-900">{inquiry.agencyName}</h2>
-            <span className="rounded-full bg-primary-50 px-2.5 py-0.5 text-[11px] font-medium text-primary-700 ring-1 ring-primary-200">
+            <span
+              className={cn(
+                'rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1',
+                inquiryKindTone[inquiry.kind],
+              )}
+            >
               {t(`kinds.${inquiry.kind}`)}
             </span>
             <span

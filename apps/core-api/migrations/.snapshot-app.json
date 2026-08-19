@@ -617,7 +617,8 @@
           "comment": null,
           "enumItems": [
             "demo",
-            "contact"
+            "contact",
+            "support"
           ],
           "mappedType": "enum"
         },
