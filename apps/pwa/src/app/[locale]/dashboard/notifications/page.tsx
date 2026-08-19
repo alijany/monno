@@ -189,15 +189,12 @@ export default function NotificationsPage() {
                                     placeholder={t('allCategories')}
                                     variant='outline'
                                     size='sm'
-                                    renderButton={(label, disabled) => (
-                                        <button
-                                            type='button'
-                                            disabled={disabled}
-                                            className='flex w-full items-center justify-between gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60'
-                                        >
+                                    buttonClassName='flex w-full items-center justify-between gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60'
+                                    renderButton={label => (
+                                        <>
                                             <span className='truncate'>{label}</span>
                                             <IconFilter size={14} className='shrink-0 text-slate-400' />
-                                        </button>
+                                        </>
                                     )}
                                 />
                             </div>

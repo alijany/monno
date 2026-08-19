@@ -1,6 +1,7 @@
 import { IsIn, IsOptional, IsString, Length } from 'class-validator';
 import { AGENCY_ROLES, Role } from 'src/roles/roles.constants';
 import { InvitationStatus, RolesEntity } from 'src/roles/roles.entity';
+import { AgencyStatus } from '../agency.constants';
 import { AgencyPermission } from '../agency.permissions';
 
 /**
@@ -50,6 +51,22 @@ export interface MyMembershipResponse {
   permissions: AgencyPermission[];
 }
 
+/**
+ * One agency the caller may act for, as the chooser has to render it: a name to
+ * show, the id to send back as `X-Agency-Id`, and the status so a suspended
+ * agency is marked rather than silently offered.
+ *
+ * Whitelisted for the same reason `MyAgencyResponse` is — `notes` and the
+ * status trail are our internal record about the agency, not theirs.
+ */
+export interface AgencyMembershipResponse {
+  agencyId: number;
+  name: string;
+  status: AgencyStatus;
+  /** The caller's role in *this* agency: `agency_owner` or `agency_member`. */
+  role: Role;
+}
+
 export function toAgencyMemberResponse(
   membership: RolesEntity,
   currentUserId: number,
@@ -66,5 +83,20 @@ export function toAgencyMemberResponse(
     status: membership.invitationStatus,
     isSelf: membership.user.id === currentUserId,
     joinedAt: membership.created_at,
+  };
+}
+
+/**
+ * The membership row's agency is guaranteed present here: only agency roles are
+ * queried, and `roles_entity_scope_check` refuses one without an agency.
+ */
+export function toAgencyMembershipResponse(
+  membership: RolesEntity,
+): AgencyMembershipResponse {
+  return {
+    agencyId: membership.agency.id,
+    name: membership.agency.name,
+    status: membership.agency.status,
+    role: membership.role,
   };
 }

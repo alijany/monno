@@ -467,9 +467,13 @@
       "support": "پشتیبانی",
       "supportBody": "برای ارتباط با پشتیبانی، با ما تماس بگیرید.",
       "close": "بستن",
-      "selectRole": "انتخاب نقش",
       "logout": "خروج",
-      "betaNotice": "نسخهٔ آزمایشی · انتشار عمومی"
+      "betaNotice": "نسخهٔ آزمایشی · انتشار عمومی",
+      "switchContext": "تغییر نقش یا آژانس",
+      "accountMenu": "حساب کاربری",
+      "sectionRole": "نقش",
+      "sectionAgency": "آژانس",
+      "agencyAccessRemoved": "دسترسی شما به آژانس قبلی برقرار نیست."
     },
     "roles": {
       "admin": "مدیر",

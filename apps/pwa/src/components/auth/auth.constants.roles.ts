@@ -57,4 +57,12 @@ export const isPlatformRole = (role: RoleType) => !role.agency;
 export const isActivePlatformRole = (role: RoleType) =>
   isPlatformRole(role) && role.invitationStatus === InvitationStatus.ACCEPTED;
 
+/**
+ * An agency the user may actually act for. Only accepted rows count:
+ * `AgencyContextGuard` refuses anything else, so a pending invitation offered
+ * as a choice is a `404` waiting to happen.
+ */
+export const isActiveAgencyMembership = (role: RoleType) =>
+  !!role.agency && role.invitationStatus === InvitationStatus.ACCEPTED;
+
 export const Roles = Object.values(Role);

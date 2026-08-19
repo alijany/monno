@@ -467,9 +467,13 @@
       "support": "Support",
       "supportBody": "Contact us for support.",
       "close": "Close",
-      "selectRole": "Select role",
       "logout": "Sign out",
-      "betaNotice": "Beta version · Public release"
+      "betaNotice": "Beta version · Public release",
+      "switchContext": "Switch role or agency",
+      "accountMenu": "Account",
+      "sectionRole": "Role",
+      "sectionAgency": "Agency",
+      "agencyAccessRemoved": "You no longer have access to the previous agency."
     },
     "roles": {
       "admin": "Administrator",

@@ -1,3 +1,4 @@
+import { getSelectedAgencyId } from '@/components/agency/agency.utils.selection';
 import { getToken, refreshTokens } from '@/components/auth/auth.utils.tokens';
 import { API_URL } from '../../../constants';
 import { ApiError } from './api.types.error';
@@ -8,14 +9,21 @@ export async function fetcher<T>(url: string, init?: RequestInit): Promise<T> {
   // Internal function to make the actual request
   const makeRequest = async (token: string | null): Promise<Response> => {
     const requestInit = { ...init };
-    
+    const headers: Record<string, string> = { ...(requestInit.headers as Record<string, string> ?? {}) };
+
     if (token) {
-      const headers = requestInit?.headers ?? {};
-      requestInit.headers = {
-        ...headers,
-        'Authorization': `Bearer ${token}`
-      };
+      headers['Authorization'] = `Bearer ${token}`;
     }
+
+    // Sent on every call, not only the agency-scoped ones: routes without
+    // `AgencyContextGuard` ignore it, and a per-URL allowlist here would be a
+    // second copy of the backend's route map, going stale on its own schedule.
+    const agencyId = getSelectedAgencyId();
+    if (agencyId) {
+      headers['X-Agency-Id'] = agencyId.toString();
+    }
+
+    requestInit.headers = headers;
 
     return fetch(`${baseUrl}${url}`, requestInit);
   };

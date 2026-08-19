@@ -64,6 +64,22 @@ export class AgencyMemberService {
     );
   }
 
+  /**
+   * The same memberships, ordered for a chooser: by agency name, so the panel's
+   * list does not reshuffle between loads the way creation order would once a
+   * membership is added or removed.
+   *
+   * Sorted in memory rather than in SQL because a user holds a handful of
+   * memberships at most, and Persian names collate correctly here.
+   */
+  async listMyMemberships(userId: number): Promise<RolesEntity[]> {
+    const memberships = await this.activeMemberships(userId);
+
+    return memberships.sort((a, b) =>
+      a.agency.name.localeCompare(b.agency.name, 'fa'),
+    );
+  }
+
   /** What this user is inside one agency, or null if they are not a member. */
   async getUserRole(userId: number, agencyId: number): Promise<Role | null> {
     const membership = await this.roles.findOne({

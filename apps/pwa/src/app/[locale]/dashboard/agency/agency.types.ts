@@ -72,6 +72,22 @@ export const can = (
   permission: AgencyPermission,
 ) => !!membership?.permissions.includes(permission);
 
+/**
+ * One agency the caller may act for, as the shell's switcher renders it. The
+ * ids are already on `/auth/profile`; this endpoint supplies the names, so it
+ * is never on the critical path of the first paint.
+ */
+export interface AgencyMembership {
+  agencyId: number;
+  name: string;
+  status: AgencyStatus;
+  role: AgencyRole;
+}
+
+export interface AgencyMembershipsResponse {
+  items: AgencyMembership[];
+}
+
 export interface UpsertAgencyPayload {
   name: string;
   phone?: string;

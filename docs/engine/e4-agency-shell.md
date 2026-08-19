@@ -437,9 +437,30 @@ agency through `findByOwner(user.id)`, in 24 places.
   caller's membership rows — which `jwt.strategy` has already loaded — never from a body
   field or path parameter: §2.1's "different door" guarantee only holds if a route that
   forgets a guard fails closed. A user may belong to multiple agencies; `X-Agency-Id`
-  disambiguates them and a single membership needs no header. The current frontend role
-  switcher selects platform roles, not agency memberships, and does not send that header;
-  agency selection therefore remains a frontend integration task (§6).
+  disambiguates them and a single membership needs no header.
+- **The panel carries both axes, separately** (2026-08-18). The shell's one control holds a
+  role section and an agency section, and the two states never touch: `selectedRole` still
+  gates navigation and stays platform-only, while `selected-agency` (localStorage, read by
+  the fetcher at request time because `fetcher` is not a hook) decides only whose data the
+  routes return. Choosing an agency cannot change the visible routes, which is the same
+  rule §2.8 states for `RolesGuard` — an agency role that could gate navigation would hand
+  the owner of any agency whatever a platform role unlocks. A section renders only when it
+  has two or more options, so an account with nothing to switch sees an identity panel.
+  The selection is resolved from the role rows the login response and the profile already
+  carry, so it is stored before the first agency-scoped request. Switching purges every
+  agency-scoped SWR entry and revalidates it — the keys are bare URLs with nothing in them
+  to distinguish two agencies — and lands on `/dashboard`, because a detail route addresses
+  a row the new agency cannot see. `/auth/profile` and `/agencies/memberships` are exempt:
+  they answer *who am I* and *which agencies*, not *what does this agency have*.
+- **Membership is readable by name** (2026-08-18). `GET /agencies/memberships` returns the
+  caller's accepted memberships as `{ agencyId, name, status, role }`, sorted by name, so a
+  chooser can label the agencies whose ids `/auth/profile` already carries. It is the one
+  agency route deliberately outside `@AgencyScoped()`: that chain's `AgencyContextGuard`
+  asks a caller with several memberships to name one, which is exactly the caller this
+  endpoint exists to serve — `JwtAuthGuard` alone, reading only the caller's own rows.
+  Pending invitations stay out: the context guard rejects them, so offering one as a choice
+  would be offering a `404`. Enriching `/auth/profile` instead was rejected — that response
+  is unwhitelisted and reshaping it would leak our internal agency fields.
 - **`RolesGuard` answers platform questions only.** It now ignores scoped rows (`!agency`)
   and throws if a route passes an agency role to `@Roles()`. Without that, a route written
   `@Roles(Role.AGENCY_OWNER)` would admit the owner of *any* agency — a cross-tenant hole
@@ -742,7 +763,6 @@ Deployment proofs and provider operations belong in state/release documents, not
 
 | Work | Status / trigger |
 |---|---|
-| **Select among multiple agency memberships** | Membership and `X-Agency-Id` already exist in the API; connect a nav selector to that context. The existing platform-role switcher is not this selector. |
 | **Notification model and delivery channels** | Decided 2026-08-18 and owned by `engine/notifications.md`: which agency events notify, their recipients, SMS escalation, and no user-facing preferences at MVP. Implementation is queued in `docs/tasks/`. |
 | **Structured website follow-up** | Add assignment, timing and completion records only when the manual support path no longer scales; the MVP makes no outbound-contact promise. |
 | **Extraction discrepancy reporting** | Define what counts as a discrepancy and who acts on it. The current path—agency reports it, team fixes the recipe—remains correct meanwhile. |

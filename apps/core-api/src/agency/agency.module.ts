@@ -12,6 +12,7 @@ import { AgencyEntity } from './agency.entity';
 import { AgencyMeController } from './agency.me.controller';
 import { AgencyMemberService } from './agency.member.service';
 import { AgencyMembersController } from './agency.members.controller';
+import { AgencyMembershipsController } from './agency.memberships.controller';
 import { AgencyService } from './agency.service';
 import { AgencyContextGuard } from './guards/agency-context.guard';
 import { AgencyPermissionsGuard } from './guards/agency-permissions.guard';
@@ -56,9 +57,16 @@ import { AgencySuspensionGuard } from './guards/agency-suspension.guard';
     AgencyPermissionsGuard,
     AgencySuspensionGuard,
   ],
-  // AgencyMeController and the members controller first: `/agencies/me` and
-  // `/agencies/me/members` must match before `/agencies/:id`.
-  controllers: [AgencyMeController, AgencyMembersController, AgencyController],
+  // Everything with a literal first segment before the admin controller:
+  // `/agencies/me`, `/agencies/me/members` and `/agencies/memberships` must
+  // match before `/agencies/:id`, which would otherwise swallow them and fail
+  // them through `ParseIntPipe`.
+  controllers: [
+    AgencyMeController,
+    AgencyMembersController,
+    AgencyMembershipsController,
+    AgencyController,
+  ],
   exports: [AgencyService, AgencyMemberService],
 })
 export class AgencyModule {}

@@ -22,6 +22,8 @@ interface DropdownProps<T> {
     buttonClassName?: string;
     itemsClassName?: string;
     error?: string;
+    /** Accessible name for the trigger, when its visible content is not enough. */
+    buttonLabel?: string;
     renderButton?: (buttonLabel: string, isDisabled: boolean) => ReactNode;
 }
 
@@ -38,19 +40,27 @@ export function Dropdown<T>({
     buttonClassName,
     itemsClassName,
     error,
+    buttonLabel,
     renderButton,
 }: DropdownProps<T>) {
     // Find the currently selected item's label
     const selectedItem = items.find((item) => item.value === value);
-    const buttonLabel = selectedItem ? selectedItem.label : placeholder;
+    const selectedLabel = selectedItem ? selectedItem.label : placeholder;
 
     return (
         <div className="w-full">
             <Menu as="div" className={cn("relative inline-block text-left w-full", className)}>
                 <div>
                     {renderButton ? (
-                        <MenuButton as="div" disabled={disabled}>
-                            {renderButton(buttonLabel, disabled)}
+                        <MenuButton
+                            className={cn(
+                                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
+                                buttonClassName
+                            )}
+                            disabled={disabled}
+                            aria-label={buttonLabel}
+                        >
+                            {renderButton(selectedLabel, disabled)}
                         </MenuButton>
                     ) : (
                         <MenuButton
@@ -70,7 +80,7 @@ export function Dropdown<T>({
                             )}
                             disabled={disabled}
                         >
-                            {buttonLabel}
+                            {selectedLabel}
                             <IconArrowDown className="ms-2 -me-1 h-5 w-5" aria-hidden="true" />
                         </MenuButton>
                     )}

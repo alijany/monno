@@ -1,5 +1,6 @@
 'use client';
 
+import { getSelectedAgencyId } from '@/components/agency/agency.utils.selection';
 import { getToken, refreshTokens } from '@/components/auth/auth.utils.tokens';
 import { API_URL } from '../../../constants';
 
@@ -15,6 +16,8 @@ export async function* streamFetcher(
   const makeRequest = async (token: string | null): Promise<Response> => {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = `Bearer ${token}`;
+    const agencyId = getSelectedAgencyId();
+    if (agencyId) headers['X-Agency-Id'] = agencyId.toString();
     return fetch(`${API_URL}${url}`, {
       method: 'POST',
       headers,
