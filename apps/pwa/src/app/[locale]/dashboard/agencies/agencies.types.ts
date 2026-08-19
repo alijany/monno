@@ -154,8 +154,8 @@ export type StatusFilter = AgencyStatus | 'all';
 
 /**
  * Admin-facing status wording. Not the same strings the agency sees
- * (`agencyStatusMeta`): that copy explains consequences to the agency, this
- * names a queue position for whoever is working through it.
+ * (`dashboard.agencyStatus`): that copy explains consequences to the agency,
+ * this names a queue position for whoever is working through it.
  */
 export const reviewStatusMeta: Record<
   AgencyStatus,

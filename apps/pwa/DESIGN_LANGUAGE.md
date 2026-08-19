@@ -430,8 +430,7 @@ states.
 - Verify changes in both `/` and `/en`, including mixed Latin names, long labels,
   numbers, dates, prices, image overlays, and empty/error copy.
 - Add Persian message keys before English because Persian is the catalog type source.
-  Dashboard strings live under `dashboard.*` and are never hardcoded in a component —
-  several existing domains still hardcode Persian labels; see below.
+  Dashboard strings live under `dashboard.*` and are never hardcoded in a component.
 
 # Drift register
 
@@ -453,23 +452,6 @@ files first when you need an example of a rule in practice. Domain pages under
 | Dashboard pages (~42 uses) | `rose` used for failure states alongside `red` | `red` family |
 | Dashboard pages (~15 uses) | Stray `gray-*` and `blue-*` utilities | `slate` for ink, the semantic tone set for status |
 | `tours/`, `planner/` (3 uses) | Residual `orange-*` gradient stops | Primary ramp or a neutral surface |
-
-## Deferred: hardcoded Persian in dashboard pages
-
-The shared primitives, the dashboard shell, and the crawler status pills were localized
-on 2026-08-17 — they now default to `common.*` / `dashboard.*` catalog keys, and callers
-may still override with explicit copy. Two domains still hold Persian string literals
-in page-level components and need `fa.json`/`en.json` keys before they read correctly
-under `/en`:
-
-- `tours/` — ~137 Persian tokens.
-- `agency/` — ~103 Persian tokens.
-
-`crawler/`, `users/`, `agencies/`, `planner/`, `my-tours/`, `inquiries/`,
-`notifications/`, `website/`, `profile/`, and `instagram/` are clean. `crawler/` was
-converted on 2026-08-17 with the crawl-provisioning task; its page, rows, and every modal
-now read from `dashboard.crawler`, with next-intl formatting for dates, counts, and
-percentages.
 
 # Do / don't review gallery
 

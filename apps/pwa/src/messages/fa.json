@@ -795,7 +795,45 @@
         "ambiguous": "این نام به بیش از یک مکان واقعی می‌خورد و نیازمند بررسی است.",
         "unmatched": "این متن به هیچ مکان شناخته‌شده‌ای نخورده است."
       },
-      "resolutionCandidates": "مقصدهای احتمالی: {candidates}"
+      "resolutionCandidates": "مقصدهای احتمالی: {candidates}",
+      "createModal": {
+        "title": "ثبت تور جدید",
+        "agencyLabel": "آژانس",
+        "agencyPlaceholder": "انتخاب کنید…",
+        "titleLabel": "عنوان تور",
+        "titlePlaceholder": "تور کیش ۳ شب",
+        "destinationLabel": "مقصد",
+        "destinationPlaceholder": "جستجوی شهر — مثلاً کیش",
+        "hotelLabel": "هتل",
+        "hotelLabelWithVariants": "هتل (در صورت نبود گزینه هتل)",
+        "hotelStarsLabel": "ستاره هتل",
+        "nightsLabel": "تعداد شب",
+        "priceLabel": "قیمت (تومان)",
+        "priceLabelWithVariants": "قیمت (از روی هتل‌ها محاسبه می‌شود)",
+        "departureLabel": "تاریخ رفت",
+        "returnLabel": "تاریخ برگشت",
+        "variantsTitle": "گزینه‌های هتل (اختیاری)",
+        "variantsHelp": "اگر تور چند گزینه هتل دارد اینجا اضافه کنید — قیمت تور به صورت «از … تا …» از روی این گزینه‌ها محاسبه می‌شود.",
+        "capacityLabel": "وضعیت ظرفیت",
+        "cancel": "انصراف",
+        "submit": "ثبت تور",
+        "agencyRequired": "انتخاب آژانس الزامی است.",
+        "submitError": "ثبت تور ناموفق بود؛ دوباره تلاش کنید."
+      },
+      "variantFields": {
+        "hotelName": "نام هتل",
+        "stars": "ستاره",
+        "roomType": "نوع اتاق",
+        "roomTypePlaceholder": "دو تخته",
+        "price": "قیمت (تومان)",
+        "addHotel": "افزودن هتل"
+      },
+      "variantEditor": {
+        "cancel": "انصراف",
+        "save": "ذخیره",
+        "saving": "در حال ذخیره...",
+        "saveError": "ذخیره تغییرات ناموفق بود؛ دوباره تلاش کنید."
+      }
     },
     "users": {
       "title": "دسترسی کاربران",

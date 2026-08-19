@@ -795,7 +795,45 @@
         "ambiguous": "This name matches more than one real place and needs review.",
         "unmatched": "This text does not match a known place."
       },
-      "resolutionCandidates": "Possible destinations: {candidates}"
+      "resolutionCandidates": "Possible destinations: {candidates}",
+      "createModal": {
+        "title": "New tour",
+        "agencyLabel": "Agency",
+        "agencyPlaceholder": "Select…",
+        "titleLabel": "Tour title",
+        "titlePlaceholder": "Kish 3-night tour",
+        "destinationLabel": "Destination",
+        "destinationPlaceholder": "Search a city — e.g. Kish",
+        "hotelLabel": "Hotel",
+        "hotelLabelWithVariants": "Hotel (if no hotel option)",
+        "hotelStarsLabel": "Hotel stars",
+        "nightsLabel": "Number of nights",
+        "priceLabel": "Price (Toman)",
+        "priceLabelWithVariants": "Price (calculated from hotel options)",
+        "departureLabel": "Departure date",
+        "returnLabel": "Return date",
+        "variantsTitle": "Hotel options (optional)",
+        "variantsHelp": "Add these if the tour has more than one hotel option — the tour price is calculated as \"from … to …\" from these options.",
+        "capacityLabel": "Capacity status",
+        "cancel": "Cancel",
+        "submit": "Submit tour",
+        "agencyRequired": "Selecting an agency is required.",
+        "submitError": "Submitting the tour failed; try again."
+      },
+      "variantFields": {
+        "hotelName": "Hotel name",
+        "stars": "Stars",
+        "roomType": "Room type",
+        "roomTypePlaceholder": "Double room",
+        "price": "Price (Toman)",
+        "addHotel": "Add hotel"
+      },
+      "variantEditor": {
+        "cancel": "Cancel",
+        "save": "Save",
+        "saving": "Saving...",
+        "saveError": "Saving changes failed; try again."
+      }
     },
     "users": {
       "title": "User access",

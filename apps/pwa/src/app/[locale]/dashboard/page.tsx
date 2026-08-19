@@ -21,7 +21,7 @@ import {
 import { useTranslations } from 'next-intl';
 import { toast } from 'react-toastify';
 import { useMyAgency } from './agency/agency.api';
-import { agencyStatusMeta, AgencyWebsite } from './agency/agency.types';
+import { agencyStatusTone, AgencyWebsite } from './agency/agency.types';
 import { useInstagramConnection } from './agency/instagram/instagram.api';
 import { InstagramAccount } from './agency/instagram/instagram.types';
 import { useSetWebsiteDeclined } from './agency/website/website.api';
@@ -109,7 +109,7 @@ export default function DashboardPage() {
                   <span
                     className={cn(
                       'rounded-full px-3 py-1 text-xs font-medium ring-1',
-                      agencyStatusMeta[agency.status].tone,
+                      agencyStatusTone[agency.status],
                     )}
                   >
                     {tStatus(`${agency.status}.label`)}

@@ -2,6 +2,7 @@
 
 import { Button, Input } from '@/ui/atoms';
 import { IconDeviceFloppy, IconPlus, IconTrash, IconX } from '@tabler/icons-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useUpdateTour } from './tours.api';
 import { CreateTourVariantDto, Tour, TourVariant } from './tours.types';
@@ -38,6 +39,8 @@ interface VariantEditorProps {
  * just the one being touched.
  */
 export function VariantEditor({ tour, onDone }: VariantEditorProps) {
+  const t = useTranslations('dashboard.tours.variantEditor');
+  const tVariant = useTranslations('dashboard.tours.variantFields');
   const updateTour = useUpdateTour(tour.id);
   const [rows, setRows] = useState<EditRow[]>(() =>
     toEditRows(tour.variants ?? []),
@@ -64,7 +67,7 @@ export function VariantEditor({ tour, onDone }: VariantEditorProps) {
       await updateTour.submit({ variants });
       onDone(true);
     } catch {
-      setHint('ذخیره تغییرات ناموفق بود؛ دوباره تلاش کنید.');
+      setHint(t('saveError'));
     }
   };
 
@@ -76,12 +79,12 @@ export function VariantEditor({ tour, onDone }: VariantEditorProps) {
           className="grid grid-cols-1 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] gap-2 items-end"
         >
           <Input
-            label="نام هتل"
+            label={tVariant('hotelName')}
             value={row.hotelName ?? ''}
             onChange={(e) => updateRow(row.key, { hotelName: e.target.value })}
           />
           <Input
-            label="ستاره"
+            label={tVariant('stars')}
             type="number"
             dir="ltr"
             value={row.hotelStars ?? ''}
@@ -92,13 +95,13 @@ export function VariantEditor({ tour, onDone }: VariantEditorProps) {
             }
           />
           <Input
-            label="نوع اتاق"
+            label={tVariant('roomType')}
             value={row.roomBasis ?? ''}
             onChange={(e) => updateRow(row.key, { roomBasis: e.target.value })}
-            placeholder="دو تخته"
+            placeholder={tVariant('roomTypePlaceholder')}
           />
           <Input
-            label="قیمت (تومان)"
+            label={tVariant('price')}
             type="number"
             dir="ltr"
             value={row.priceAmount ?? ''}
@@ -122,16 +125,16 @@ export function VariantEditor({ tour, onDone }: VariantEditorProps) {
       <div className="flex items-center justify-between pt-1">
         <Button variant="outline" size="sm" onClick={addRow}>
           <IconPlus className="size-4 ml-1" />
-          افزودن هتل
+          {tVariant('addHotel')}
         </Button>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => onDone(false)}>
             <IconX className="size-4 ml-1" />
-            انصراف
+            {t('cancel')}
           </Button>
           <Button size="sm" onClick={save} disabled={updateTour.isLoading}>
             <IconDeviceFloppy className="size-4 ml-1" />
-            {updateTour.isLoading ? 'در حال ذخیره...' : 'ذخیره'}
+            {updateTour.isLoading ? t('saving') : t('save')}
           </Button>
         </div>
       </div>

@@ -29,29 +29,3 @@ export type ConnectResult =
   | 'invalid_state'
   | 'account_taken'
   | 'exchange_failed';
-
-export const connectResultMessages: Record<
-  ConnectResult,
-  { tone: 'success' | 'error'; text: string }
-> = {
-  connected: {
-    tone: 'success',
-    text: 'حساب اینستاگرام با موفقیت متصل شد.',
-  },
-  denied: {
-    tone: 'error',
-    text: 'دسترسی در اینستاگرام تأیید نشد. برای اتصال، باید همهٔ دسترسی‌های درخواستی را بپذیرید.',
-  },
-  invalid_state: {
-    tone: 'error',
-    text: 'زمان این درخواست اتصال به پایان رسیده است. دوباره تلاش کنید.',
-  },
-  account_taken: {
-    tone: 'error',
-    text: 'این حساب اینستاگرام قبلاً به آژانس دیگری متصل شده است. با پشتیبانی تماس بگیرید.',
-  },
-  exchange_failed: {
-    tone: 'error',
-    text: 'اتصال کامل نشد. چند لحظه دیگر دوباره تلاش کنید.',
-  },
-};

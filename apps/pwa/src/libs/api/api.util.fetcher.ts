@@ -3,6 +3,20 @@ import { getToken, refreshTokens } from '@/components/auth/auth.utils.tokens';
 import { API_URL } from '../../../constants';
 import { ApiError } from './api.types.error';
 
+// Matches `common.unknownError` in fa.json/en.json. `fetcher` is a plain
+// function called from SWR hooks, not a component, so it has no
+// `useTranslations` access — the `<html lang>` the locale layout sets is the
+// only locale signal available here.
+const UNKNOWN_ERROR_MESSAGE: Record<'fa' | 'en', string> = {
+  fa: 'خطای ناشناخته',
+  en: 'Something went wrong',
+};
+
+function unknownErrorMessage(): string {
+  const lang = typeof document !== 'undefined' ? document.documentElement.lang : 'fa';
+  return UNKNOWN_ERROR_MESSAGE[lang === 'en' ? 'en' : 'fa'];
+}
+
 export async function fetcher<T>(url: string, init?: RequestInit): Promise<T> {
   const baseUrl = API_URL;
   
@@ -48,7 +62,7 @@ export async function fetcher<T>(url: string, init?: RequestInit): Promise<T> {
     // structured detail the API sends — validation issues, error codes — was
     // discarded before any caller could see it.
     const payload = await response.json().catch(() => null);
-    const error = new ApiError(payload?.message || 'خطای ناشناخته');
+    const error = new ApiError(payload?.message || unknownErrorMessage());
     error.status = response.status;
     error.info = payload ?? { message: response.statusText };
     throw error;

@@ -5,6 +5,7 @@ import { LocationCity } from '@/libs/locations/locations.types';
 import { Button, Input } from '@/ui/atoms';
 import { Modal } from '@/ui/atoms/ui.modal';
 import { IconPlus, IconTrash, IconX } from '@tabler/icons-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useAgencies, useCreateTour } from './tours.api';
 import {
@@ -28,12 +29,15 @@ interface CreateTourModalProps {
 const selectClass =
   'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-200';
 
-/** Manual tour entry (E1-6 groundwork). Empty fields stay "نامشخص". */
+/** Manual tour entry (E1-6 groundwork). Empty fields stay the "unknown" copy. */
 export function CreateTourModal({
   isOpen,
   onClose,
   onCreated,
 }: CreateTourModalProps) {
+  const t = useTranslations('dashboard.tours.createModal');
+  const tVariant = useTranslations('dashboard.tours.variantFields');
+  const tCapacity = useTranslations('dashboard.tours.capacity');
   const { data: agencies } = useAgencies();
   const createTour = useCreateTour();
 
@@ -64,7 +68,7 @@ export function CreateTourModal({
 
   const submit = async () => {
     if (!agencyId) {
-      setHint('انتخاب آژانس الزامی است.');
+      setHint(t('agencyRequired'));
       return;
     }
     const variantDtos: CreateTourVariantDto[] = variants
@@ -100,7 +104,7 @@ export function CreateTourModal({
       onCreated?.();
       onClose();
     } catch {
-      setHint('ثبت تور ناموفق بود؛ دوباره تلاش کنید.');
+      setHint(t('submitError'));
     }
   };
 
@@ -112,20 +116,20 @@ export function CreateTourModal({
     >
       <div className="p-6 flex flex-col gap-4 overflow-auto">
         <div className="flex justify-between items-center">
-          <div className="font-bold text-lg text-slate-700">ثبت تور جدید</div>
+          <div className="font-bold text-lg text-slate-700">{t('title')}</div>
           <Button variant="outline" className="!px-2" onClick={onClose}>
             <IconX className="size-4" />
           </Button>
         </div>
 
         <div>
-          <div className="text-sm text-slate-500 mb-1">آژانس</div>
+          <div className="text-sm text-slate-500 mb-1">{t('agencyLabel')}</div>
           <select
             className={selectClass}
             value={agencyId}
             onChange={(e) => setAgencyId(e.target.value)}
           >
-            <option value="">انتخاب کنید…</option>
+            <option value="">{t('agencyPlaceholder')}</option>
             {agencies?.items?.map((agency) => (
               <option key={agency.id} value={agency.id}>
                 {agency.name}
@@ -136,29 +140,29 @@ export function CreateTourModal({
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           <Input
-            label="عنوان تور"
+            label={t('titleLabel')}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="تور کیش ۳ شب"
+            placeholder={t('titlePlaceholder')}
           />
           <div className="w-full">
             <label className="mb-2 flex items-center gap-2 font-medium text-slate-700">
-              مقصد
+              {t('destinationLabel')}
             </label>
             <CitySelect
               value={destinationCity}
               onChange={setDestinationCity}
-              placeholder="جستجوی شهر — مثلاً کیش"
+              placeholder={t('destinationPlaceholder')}
             />
           </div>
           <Input
-            label={variants.length ? 'هتل (در صورت نبود گزینه هتل)' : 'هتل'}
+            label={variants.length ? t('hotelLabelWithVariants') : t('hotelLabel')}
             value={hotelName}
             onChange={(e) => setHotelName(e.target.value)}
             disabled={variants.length > 0}
           />
           <Input
-            label="ستاره هتل"
+            label={t('hotelStarsLabel')}
             type="number"
             value={hotelStars}
             onChange={(e) => setHotelStars(e.target.value)}
@@ -166,7 +170,7 @@ export function CreateTourModal({
             disabled={variants.length > 0}
           />
           <Input
-            label="تعداد شب"
+            label={t('nightsLabel')}
             type="number"
             value={nights}
             onChange={(e) => setNights(e.target.value)}
@@ -174,7 +178,7 @@ export function CreateTourModal({
           />
           <Input
             label={
-              variants.length ? 'قیمت (از روی هتل‌ها محاسبه می‌شود)' : 'قیمت (تومان)'
+              variants.length ? t('priceLabelWithVariants') : t('priceLabel')
             }
             type="number"
             value={priceAmount}
@@ -183,14 +187,14 @@ export function CreateTourModal({
             disabled={variants.length > 0}
           />
           <Input
-            label="تاریخ رفت"
+            label={t('departureLabel')}
             type="date"
             value={departureDate}
             onChange={(e) => setDepartureDate(e.target.value)}
             dir="ltr"
           />
           <Input
-            label="تاریخ برگشت"
+            label={t('returnLabel')}
             type="date"
             value={returnDate}
             onChange={(e) => setReturnDate(e.target.value)}
@@ -202,16 +206,15 @@ export function CreateTourModal({
           <div className="flex items-center justify-between">
             <div>
               <div className="text-sm font-medium text-slate-700">
-                گزینه‌های هتل (اختیاری)
+                {t('variantsTitle')}
               </div>
               <div className="text-[11px] text-slate-400">
-                اگر تور چند گزینه هتل دارد اینجا اضافه کنید — قیمت تور به
-                صورت «از … تا …» از روی این گزینه‌ها محاسبه می‌شود.
+                {t('variantsHelp')}
               </div>
             </div>
             <Button variant="outline" size="sm" onClick={addVariant}>
               <IconPlus className="size-4 ml-1" />
-              افزودن هتل
+              {tVariant('addHotel')}
             </Button>
           </div>
 
@@ -221,14 +224,14 @@ export function CreateTourModal({
               className="grid grid-cols-1 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] gap-2 items-end"
             >
               <Input
-                label="نام هتل"
+                label={tVariant('hotelName')}
                 value={row.hotelName ?? ''}
                 onChange={(e) =>
                   updateVariant(row.key, { hotelName: e.target.value })
                 }
               />
               <Input
-                label="ستاره"
+                label={tVariant('stars')}
                 type="number"
                 dir="ltr"
                 value={row.hotelStars ?? ''}
@@ -239,15 +242,15 @@ export function CreateTourModal({
                 }
               />
               <Input
-                label="نوع اتاق"
+                label={tVariant('roomType')}
                 value={row.roomBasis ?? ''}
                 onChange={(e) =>
                   updateVariant(row.key, { roomBasis: e.target.value })
                 }
-                placeholder="دو تخته"
+                placeholder={tVariant('roomTypePlaceholder')}
               />
               <Input
-                label="قیمت (تومان)"
+                label={tVariant('price')}
                 type="number"
                 dir="ltr"
                 value={row.priceAmount ?? ''}
@@ -270,7 +273,7 @@ export function CreateTourModal({
         </div>
 
         <div>
-          <div className="text-sm text-slate-500 mb-1">وضعیت ظرفیت</div>
+          <div className="text-sm text-slate-500 mb-1">{t('capacityLabel')}</div>
           <select
             className={selectClass}
             value={capacityStatus}
@@ -278,9 +281,9 @@ export function CreateTourModal({
               setCapacityStatus(e.target.value as TourCapacityStatus)
             }
           >
-            <option value="available">موجود</option>
-            <option value="filled">تکمیل</option>
-            <option value="unknown">نامشخص</option>
+            <option value="available">{tCapacity('available')}</option>
+            <option value="filled">{tCapacity('filled')}</option>
+            <option value="unknown">{tCapacity('unknown')}</option>
           </select>
         </div>
 
@@ -288,10 +291,10 @@ export function CreateTourModal({
 
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose}>
-            انصراف
+            {t('cancel')}
           </Button>
           <Button onClick={submit} disabled={createTour.isLoading}>
-            ثبت تور
+            {t('submit')}
           </Button>
         </div>
       </div>

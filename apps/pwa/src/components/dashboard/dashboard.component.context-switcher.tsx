@@ -1,7 +1,6 @@
 'use client';
 
 import { useMyAgencyMemberships } from '@/app/[locale]/dashboard/agency/agency.api';
-import { agencyStatusMeta } from '@/app/[locale]/dashboard/agency/agency.types';
 import { cn } from '@/libs/style/style.util.helpers';
 import {
     Menu,
@@ -40,6 +39,7 @@ import { useAuth } from '../auth/auth.context.provider';
 export function ContextSwitcher({ onSelect }: { onSelect?: () => void }) {
     const t = useTranslations('dashboard.shell');
     const tRoles = useTranslations('dashboard.roles');
+    const tAgencyStatus = useTranslations('dashboard.agencyStatus');
     const {
         user,
         selectedRole,
@@ -181,7 +181,7 @@ export function ContextSwitcher({ onSelect }: { onSelect?: () => void }) {
                                                             <>
                                                                 {' · '}
                                                                 <span className="text-red-600">
-                                                                    {agencyStatusMeta.suspended.label}
+                                                                    {tAgencyStatus('suspended.label')}
                                                                 </span>
                                                             </>
                                                         )}

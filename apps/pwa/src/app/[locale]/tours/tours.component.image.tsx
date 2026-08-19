@@ -2,6 +2,7 @@
 
 import { cn } from '@/libs/style/style.util.helpers';
 import { IconPlane } from '@tabler/icons-react';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 /**
@@ -35,6 +36,7 @@ export function TourImage({
   className?: string;
   iconClassName?: string;
 }) {
+  const t = useTranslations('tours.card');
   const [failed, setFailed] = useState(false);
 
   // A new tour (different src) deserves a fresh attempt at loading.
@@ -45,7 +47,7 @@ export function TourImage({
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={src}
-        alt={alt ?? destination ?? 'تور'}
+        alt={alt ?? destination ?? t('tour')}
         loading="lazy"
         onError={() => setFailed(true)}
         className={cn('h-full w-full object-cover', className)}

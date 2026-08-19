@@ -21,7 +21,7 @@ import {
   websiteStateTone,
 } from './website/website.types';
 import { useCreateMyAgency, useUpdateMyAgency } from './agency.api';
-import { agencyStatusMeta, MyAgency } from './agency.types';
+import { agencyStatusTone, MyAgency } from './agency.types';
 
 interface AgencyFormData {
   name: string;
@@ -117,7 +117,7 @@ export function AgencyForm({
     }
   };
 
-  const status = agency ? agencyStatusMeta[agency.status] : null;
+  const statusTone = agency ? agencyStatusTone[agency.status] : null;
 
   return (
     <form
@@ -145,13 +145,13 @@ export function AgencyForm({
         </Button>
       </div>
 
-      {status && (
+      {statusTone && (
         <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-slate-50 px-4 py-3">
           <span className="text-sm text-slate-500">{t('status')}</span>
           <span
             className={cn(
               'rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1',
-              status.tone,
+              statusTone,
             )}
           >
             {tStatus(`${agency!.status}.label`)}
