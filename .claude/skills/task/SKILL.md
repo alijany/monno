@@ -77,7 +77,8 @@ Update documentation only when its owned fact changed:
 - product scope, priority, or gate → product doc.
 
 Do not add routine implementation or completion narration. For a fully completed brief,
-delete the brief and its queue row together. If any acceptance criterion remains, keep it
-`in-progress` or replace it with approved successor briefs; never discard unfinished scope.
+delete the brief and its queue row together without replacing them with a completion note
+in the queue. If any acceptance criterion remains, keep it `in-progress` or replace it with
+approved successor briefs; never discard unfinished scope.
 
 Report changed files, verification performed, remaining scope, and any unresolved risk.

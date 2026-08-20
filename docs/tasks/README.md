@@ -23,28 +23,9 @@ region. Merely touching the same translation file is not a conflict when keys ar
 |---|---|---|---|---|
 | — | _(queue empty)_ | — | — | — |
 
-The dashboard support channel landed on 2026-08-19: a signed-in member raises a
-`support` inquiry from the navbar modal with identity derived server-side, the operator
-inbox badges that kind distinctly, and the nav's hardcoded phone number moved into
-`brand.config.ts` and the modal. Recorded in `docs/engine/e7-public-site.md` §2–§3.
-
-The notification contract decided on 2026-08-18 in `docs/engine/notifications.md` is fully
-landed as of 2026-08-19, closing the `e4-agency-shell.md` §6 row "Notification model and
-delivery channels" and its §8 discovery item. The foundation (record-plus-escalation split,
-typed events with links, `AgencyNotifier`), the backend half (activation, suspension, the
-website decision and the first import all send typed events) and the in-app half (both
-surfaces present the event rather than its delivery; the preferences screen is gone) landed
-together.
-
-The approved agency-selection design pass (2026-08-18) is fully landed: the memberships
-endpoint and the shell's role/agency switcher closed the `e4-agency-shell.md` §6 row
-"Select among multiple agency memberships" (recorded in §2.8), and the shared `Dropdown`'s
-custom-trigger accessibility defect was fixed on 2026-08-19.
-
-Every brief from the approved `/dashboard/planner` UX audit (2026-08-15) landed on
-2026-08-16: the compose flow, calendar readability, the list view, failed-post recovery,
-pick-time image validation, and the role-specific mobile bottom bar. Configuring
-real-agency crawlers from website review landed on 2026-08-17 (`e4-agency-shell.md` §2.9).
+When closing work, delete its queue row without replacing it with a completion summary.
+Record only changed durable facts in their owning engine, state, or product document; Git
+history preserves the queue's chronology.
 
 ## The loop
 
@@ -63,9 +44,10 @@ real-agency crawlers from website review landed on 2026-08-17 (`e4-agency-shell.
 5. **Update durable facts conditionally.** Update an engine doc only for a changed durable
    contract or decision, a state file only for changed status/blocker/next step, and product
    docs only for changed scope or priority. Do not record routine implementation history.
-6. **Close atomically.** Delete the completed brief and its queue row together. If any
-   acceptance criterion remains, keep the brief `in-progress` or replace it with approved
-   successor briefs; never discard unfinished scope.
+6. **Close atomically.** Delete the completed brief and its queue row together; do not
+   replace either with completion narration. If any acceptance criterion remains, keep the
+   brief `in-progress` or replace it with approved successor briefs; never discard
+   unfinished scope.
 
 ## What a brief owes its agent
 

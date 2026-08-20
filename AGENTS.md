@@ -112,3 +112,11 @@ auth bypass or weaken roles for validation.
 
 When a correction should persist for future agents, update the closest
 `AGENTS.md` rather than expanding a one-off prompt or duplicating it elsewhere.
+
+## Agent harness feedback
+
+If repository-induced friction materially affects a task, append a factual observation to
+`docs/agent-friction-log.md`. Log the event only when it caused a concrete execution cost,
+such as a wrong implementation, failed verification, substantial avoidable search, a retry,
+or human intervention. Do not log routine exploration or infer a harness change from the
+event; the `agent-harness-review` skill owns that decision.

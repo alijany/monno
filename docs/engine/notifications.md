@@ -1,6 +1,6 @@
 # Notifications
 
-**Status:** contract decided 2026-08-18; partially built. This document owns the
+**Status:** built. This document owns the
 notification model — what is notified, who receives it, through which channels, and what
 the in-app surfaces are for. It replaces the open decision that was
 `e4-agency-shell.md` §6 "Notification model and delivery channels" and its §8 discovery
@@ -9,29 +9,21 @@ item; that document now links here.
 Scope is the MVP: agency owners and members. Admin and operator notifications keep working
 as they do (`sendToAdmins`, `sendToLog`) and are not redesigned here.
 
-## The distinction the current build is missing
+## Notifications and deliveries are separate records
 
-There are two different things in this system and today they are the same row:
+There are two different records in this system:
 
 - **a notification** — a durable statement to a person that something happened, which
   they read in the panel and act on;
 - **a delivery** — one attempt to reach that person off-platform, over SMS.
 
-The existing module only models the second. `sendToUser` sets `autoDetectChannels: true`,
-`getAvailableChannels` returns SMS for anyone with a phone, and every user signs in by
-phone — so every notification ever created is a row of `type: sms`. Nothing is ever
-written as `SYSTEM`. In-app notifications exist only as a side effect of persisting the
-SMS attempt, which is why the notification centre renders «کانال» and «وضعیت» columns:
-it is a delivery ledger with a bell on top.
-
-That has a real consequence, not just an aesthetic one. If a user is unreachable by SMS
-the notification does not exist *in the panel either*, and the panel is the surface that
-is always available and costs nothing to write to.
-
-**The decision: the in-app notification is the record. SMS is an optional escalation on
-top of it.** Every notified event writes exactly one `SYSTEM` row for each recipient.
+**The in-app notification is the record. SMS is an optional escalation on top of it.**
+Every notified event writes exactly one `SYSTEM` row for each recipient.
 Events in the escalation tier additionally create their SMS delivery row. The two are
 recorded separately and a failed SMS never removes the in-app record.
+
+This separation replaced the earlier delivery-ledger behavior, where an SMS attempt was
+also the only in-app row and an unreachable user could therefore lose both channels.
 
 ## What is notified
 
@@ -74,16 +66,12 @@ not record who scheduled it, so there is nobody more specific to tell.
 
 Three things must be true of every notification the platform sends.
 
-**It is typed.** Free-form message strings at the call site are why the current rows carry
-no structure: nothing downstream can tell a membership invitation from an ownership
-transfer, which is why every row renders with the same icon. Each event above is a named
-type. Presentation — icon, label, urgency — is derived from the type in the frontend, not
-guessed from a sentence.
+**It is typed.** Each event above is a named type. Presentation — icon, label, urgency — is
+derived from the type in the frontend, not guessed from a sentence. Legacy untyped rows use
+the neutral fallback presentation.
 
-**It links to where the action is.** `link` already exists on the entity and both surfaces
-render it, but no call site can set it — the `sendToUser` options object has no `link`
-field, so every row in the database has an empty one and every notification is a dead end.
-A notification without a destination is a rumour. Every type declares its destination.
+**It links to where the action is.** Every typed event declares its destination, stores it
+in the entity's `link`, and both in-app surfaces render it.
 
 **Its audience is resolved from the domain, not the call site.** Agency-wide events fan
 out to accepted members; the resolution belongs next to membership, so a new event cannot
@@ -100,13 +88,11 @@ it must not be used as a filter, a preference dimension, or a badge.
 `console.log` stubs, and `UserEntity` has no email field at all. The MVP ships SMS and
 in-app, and does not offer the other two anywhere in the interface.
 
-**There are no user-facing notification preferences at MVP.** The preferences screen
-offered ten toggles across two meaningless categories and four channels, and none of them
-were consulted by the dispatcher — `isNotificationEnabled` is never called — so every
-control on it was inert. With seven events, all of them consequential, and one working
-channel, a preference centre is a promise the product cannot keep. The entity, endpoints
-and service stay; the screen and its navigation entry go. Re-introduce preferences when
-there is a channel worth choosing between or an event worth muting.
+**There are no user-facing notification preferences at MVP.** The former preferences
+screen offered ten inert toggles across two meaningless categories and four channels; it
+and its navigation entry were removed. The entity, endpoints, and service remain for now.
+Re-introduce the screen when there is a channel worth choosing between or an event worth
+muting.
 
 ## The in-app surfaces
 
