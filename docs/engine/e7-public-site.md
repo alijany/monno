@@ -55,9 +55,15 @@ full comparison index remains E8 and stays parked.
   *different use* than the ingestion opt-in recorded on `AgencyChannelEntity`. Agency
   activation is the deliberate onboarding moment, so only `ACTIVE` agencies' tours are
   listed. Recheck the consent wording before founding agencies onboard.
-- **Client-rendered in v1.** Matches every other page in the app (SWR helpers +
-  `DataView`). SEO is an explicit MVP non-goal; because the endpoint is unauthenticated,
-  an SSR upgrade later is cheap.
+- **Client-rendered in v1; organic search is in scope from 2026-08-20 (founder).**
+  Matches every other page in the app (SWR helpers + `DataView`). This supersedes the
+  original "SEO is an explicit MVP non-goal" clause — scope now lives in
+  `product/mvp.md` E7-7/E7-8. Client rendering keeps tour content out of the initial
+  HTML and leaves `/tours/[id]` inheriting the root layout's homepage canonical; treat
+  both as the known tradeoff to resolve under E7-7/E7-8, not as incidental cleanup
+  inside an unrelated task. Because the endpoint is unauthenticated, an SSR upgrade
+  stays cheap, and page-level metadata can be corrected ahead of it from a server
+  `layout.tsx` under `tours/[id]/`.
 - **Seed data for building; real tours before launch.** The DB is empty (0 tours, 0
   agencies as of 2026-08-04), so a realistic dev seed unblocks frontend work.
   ⚠️ **Launch gate: seeded tours must never be what a Meta reviewer or a prospective

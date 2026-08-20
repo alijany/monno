@@ -60,6 +60,7 @@ procedure; this table is only the map.
 | Diagnose and fix broken behavior | `/fix` |
 | Turn an approved decision or finding into a hand-off | `/write-brief` |
 | Audit or redesign a user-facing surface | `/design-ux-ui-copy` |
+| Create, modify, or review search-facing public pages | `/seo` |
 
 Planning is conversational until the user approves it. After approval, `/write-brief`
 creates the durable hand-off; `/task` executes it. `/task` also owns "continue" and "start
