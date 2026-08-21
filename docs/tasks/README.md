@@ -21,7 +21,8 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| — | _(queue empty)_ | — | — | — |
+| 1 | [`2026-08-21-localized-domain-routing.md`](2026-08-21-localized-domain-routing.md) | ready | — | — |
+| 2 | [`2026-08-21-instagram-oauth-domain-return.md`](2026-08-21-instagram-oauth-domain-return.md) | blocked | `2026-08-21-localized-domain-routing.md` must land | — |
 
 When closing work, delete its queue row without replacing it with a completion summary.
 Record only changed durable facts in their owning engine, state, or product document; Git
