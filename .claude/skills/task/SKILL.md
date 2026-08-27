@@ -15,14 +15,16 @@ queue state. Do not create a second plan inside a decision-complete brief.
    matching `in-progress` brief. If no brief is active, use the user-named state-doc item or
    ask which approved work they mean; do not infer a deferred item from an engine doc.
 3. When explicitly told to **start** the next task, read `docs/tasks/README.md` and choose
-   the top non-conflicting `ready` brief. Mark it `in-progress` after the scope-integrity
-   check passes and before editing code.
+   the top non-conflicting `ready` brief **from the Queue**. Mark it `in-progress` after the
+   scope-integrity check passes and before editing code. Never select from the Backlog: if
+   the Queue holds nothing claimable, report that and ask which backlog brief to promote.
 4. For a direct approved task with no brief, read the nearest app guide and relevant code.
    Use `docs/README.md` to add only a state, product, or engine section needed to settle a
    current fact or durable contract.
 
-If the user only asks what is next, report the top ready candidate and blockers without
-claiming or implementing it.
+If the user only asks what is next, report the top ready Queue candidate and blockers
+without claiming or implementing it. When the Queue is empty, say so and name the backlog
+briefs available for promotion.
 
 ## Check scope integrity before code
 

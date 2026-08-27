@@ -14,7 +14,7 @@ using `/task` directly instead of creating another artifact.
 
 Read:
 
-1. `docs/tasks/README.md` for queue state and lifecycle;
+1. `docs/tasks/README.md` for queue and backlog state and the lifecycle;
 2. `docs/tasks/_TEMPLATE.md` for the format;
 3. the approved source artifact and nearest relevant code/app guide;
 4. only the state, product, or engine section needed to verify current status, scope, or a
@@ -56,9 +56,11 @@ queue. Change it to `ready` only after recording the decision in the brief.
 
 ## Publish the hand-off
 
-Create each brief from `_TEMPLATE.md` and add one queue row with status, dependency, and true
-collision information. The queue alone owns task status; do not duplicate status or owner in
-the brief.
+Create each brief from `_TEMPLATE.md` and add exactly one row for it in
+`docs/tasks/README.md`, with status, dependency, and true collision information. Put the row
+in the **Queue** when the user is scheduling the work now, and in the **Backlog** when the
+work is approved but deferred; ask which when the approval did not settle it. Those tables
+alone own task status; do not duplicate status or owner in the brief.
 
 Report the resulting order, blockers, and any approved input that became no brief and where
 it was routed. Do not implement the work in the same session.

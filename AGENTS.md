@@ -106,7 +106,8 @@ auth bypass or weaken roles for validation.
 - `docs/product/mvp.md`: authoritative scope and stable backlog IDs.
 - `docs/e1-state.md`, `docs/e2-state.md`: current epic status and next steps.
 - `docs/engine/`: architecture and implementation decisions.
-- `docs/tasks/`: approved, not-yet-completed hand-off briefs.
+- `docs/tasks/`: approved, not-yet-completed hand-off briefs; its `README.md` owns both
+  the scheduled queue and the deferred backlog.
 - `docs/crawler/`: reusable crawler architecture and developer guides.
 - `docs/archive/`: provenance only, never a planning source.
 

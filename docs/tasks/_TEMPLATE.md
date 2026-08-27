@@ -1,11 +1,12 @@
 # Task — <verb-first user outcome>
 
-**Written:** <YYYY-MM-DD> · **Backlog:** <ID + owning product doc, or "none">
+**Written:** <YYYY-MM-DD> · **Product backlog:** <ID + owning product doc, or "none">
 **Depends on:** <landed prerequisite, or "nothing">
 **Source:** <approved audit finding, plan, founder decision, or state-doc next step>
 
-This brief is one approved, reviewable change. `docs/tasks/README.md` alone owns its queue
-status. A `ready` brief is decision-complete; unresolved choices make it `blocked`.
+This brief is one approved, reviewable change. `docs/tasks/README.md` alone owns whether it
+is queued or in the backlog. A `ready`/`decision-complete` brief has no unresolved choice;
+unresolved choices make it `blocked`.
 
 ## 0. Working set
 

@@ -42,7 +42,7 @@ read the queue and brief first, then only the additional sources the brief names
 | Public tour/agency/legal pages | This file | `engine/e7-public-site.md`, `engine/localization.md` |
 | Locations or destination resolution | Relevant engine doc | `engine/locations.md`, `engine/tour-destination-resolution.md` |
 | Scope or priority decision | `product/mvp.md` | `product/overview.md` for strategy/invariants |
-| Approved or in-progress hand-off | `tasks/README.md` for the queue, then the brief | Only the app/code/docs paths named by the brief |
+| Approved or in-progress hand-off | `tasks/README.md` for the queue and backlog, then the brief | Only the app/code/docs paths named by the brief |
 | Starting or handing off a session | The matching skill below | The active brief, if one exists |
 | Reviewing recurring agent friction or agent-facing structure | `agent-harness-review` skill | `agent-friction-log.md` and only the evidence named there |
 
@@ -89,7 +89,7 @@ point it at the relevant `SKILL.md`.
 | `product/overview.md` | Stable strategy, invariants, glossary |
 | `product/mvp.md` | Authoritative scope, backlog IDs, phases, gates, live product questions |
 | `engine/` | Durable architecture and decisions of record; one capability per file |
-| `tasks/` | Atomic briefs for approved work; `README.md` alone owns queue state and `_TEMPLATE.md` owns the format |
+| `tasks/` | Atomic briefs for approved work; `README.md` alone owns queue and backlog state and `_TEMPLATE.md` owns the format |
 | `.claude/skills/` (repo root) | Procedures: design, brief authoring, task execution, bug fixing, and agent-harness review |
 | `agent-friction-log.md` | Significant observed execution friction; evidence, not an improvement backlog |
 | `crawler/` | Reusable crawler architecture and developer procedures |

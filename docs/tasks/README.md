@@ -7,10 +7,14 @@ the next session.
 
 `_TEMPLATE.md` is the format and is never deleted.
 
+Two tables own task state. The **Queue** is scheduled work an agent may claim now; the
+**Backlog** is approved work that is written but deliberately not scheduled. A brief file
+lives in this directory either way — only its row moves.
+
 ## Queue
 
-Ordered by pick-up value. This table alone owns task state; do not duplicate status or owner
-inside briefs.
+Ordered by pick-up value. This table alone owns claimable task state; do not duplicate
+status or owner inside briefs.
 
 - `ready` — approved, decision-complete, and safe to claim.
 - `in-progress` — claimed by a session; other agents must not start it.
@@ -21,21 +25,43 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| 1 | [`2026-08-21-localized-domain-routing.md`](2026-08-21-localized-domain-routing.md) | ready | — | — |
-| 2 | [`2026-08-21-instagram-oauth-domain-return.md`](2026-08-21-instagram-oauth-domain-return.md) | blocked | `2026-08-21-localized-domain-routing.md` must land | — |
+| — | *(empty)* | — | — | — |
 
 When closing work, delete its queue row without replacing it with a completion summary.
 Record only changed durable facts in their owning engine, state, or product document; Git
 history preserves the queue's chronology.
 
+## Backlog
+
+Approved briefs that are not scheduled. A backlog row is **not claimable**: an agent told to
+"start the next task" reads the Queue only, and stops to ask when the Queue is empty rather
+than promoting a row on its own judgement.
+
+`Readiness` describes the brief, not its schedule:
+
+- `decision-complete` — nothing unresolved; promoting it makes it `ready`.
+- `blocked` — `Blocked on` names the missing decision or dependency; resolve that first.
+
+To promote, the user schedules the work: move the row into the Queue with the matching
+status, then claim it as usual. To park scheduled work, move its row back here unchanged —
+never delete a brief that still has unfinished scope.
+
+| Brief | Readiness | Blocked on | Parked because |
+|---|---|---|---|
+| [`2026-08-21-localized-domain-routing.md`](2026-08-21-localized-domain-routing.md) | decision-complete | — | Deprioritized behind the current UX/localization direction; needs the production hostnames decided operationally |
+| [`2026-08-21-instagram-oauth-domain-return.md`](2026-08-21-instagram-oauth-domain-return.md) | blocked | `2026-08-21-localized-domain-routing.md` must land | Depends on the parked routing brief |
+
 ## The loop
 
 1. **Approve, then write.** Planning and audits remain review artifacts until the user
    approves a coherent change. `/write-brief` then creates an atomic brief from
-   `_TEMPLATE.md` and adds its queue row.
+   `_TEMPLATE.md` and adds its row — to the Queue when the work is being scheduled now, to
+   the Backlog when it is approved but deferred.
 2. **Select and check scope integrity.** `/task` selects an explicit brief, the existing
-   `in-progress` brief for "continue", or the top `ready` brief when explicitly told to
-   start the next task. The brief is already the slice. If it is contradictory,
+   `in-progress` brief for "continue", or the top `ready` **Queue** brief when explicitly
+   told to start the next task. A Backlog row is never selected this way; if the Queue holds
+   nothing claimable, report that and ask which backlog brief to promote. The brief is
+   already the slice. If it is contradictory,
    decision-incomplete, or too large for one quality pass, stop and propose a split or
    correction before implementation; do not silently choose a smaller subset.
 3. **Claim.** After the integrity check passes, change a ready row to `in-progress` before
@@ -45,10 +71,10 @@ history preserves the queue's chronology.
 5. **Update durable facts conditionally.** Update an engine doc only for a changed durable
    contract or decision, a state file only for changed status/blocker/next step, and product
    docs only for changed scope or priority. Do not record routine implementation history.
-6. **Close atomically.** Delete the completed brief and its queue row together; do not
+6. **Close atomically.** Delete the completed brief and its row together; do not
    replace either with completion narration. If any acceptance criterion remains, keep the
-   brief `in-progress` or replace it with approved successor briefs; never discard
-   unfinished scope.
+   brief `in-progress`, park it back in the Backlog, or replace it with approved successor
+   briefs; never discard unfinished scope.
 
 ## What a brief owes its agent
 
@@ -64,7 +90,7 @@ history preserves the queue's chronology.
   it was not asked to touch.
 - **Be decision-complete when ready.** A `ready` brief contains no question that changes
   its prescribed behavior. Put unresolved decisions in the brief with a recommendation and
-  mark its queue row `blocked`; move it to `ready` only after recording the answer.
+  mark its row `blocked`; move it to `ready` only after recording the answer.
 - **State the bar as observable behavior.** "Zero day cells in the DOM 600ms after the
   click" can be proven; "works correctly" cannot.
 - **Name true collisions.** Record shared components, symbols, migrations, or semantic

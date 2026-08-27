@@ -1,11 +1,12 @@
 # Task — Serve Persian and English on dedicated domains
 
-**Written:** 2026-08-21 · **Backlog:** none
+**Written:** 2026-08-21 · **Product backlog:** none
 **Depends on:** nothing
 **Source:** Founder-approved domain architecture from the 2026-08-21 Instagram integration discussion
 
-This brief is one approved, reviewable change. `docs/tasks/README.md` alone owns its queue
-status. A `ready` brief is decision-complete; unresolved choices make it `blocked`.
+This brief is one approved, reviewable change. `docs/tasks/README.md` alone owns whether it
+is queued or in the backlog. A `ready`/`decision-complete` brief has no unresolved choice;
+unresolved choices make it `blocked`.
 
 ## 0. Working set
 
