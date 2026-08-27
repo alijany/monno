@@ -141,3 +141,7 @@ apps/core-api/src/locations/tools/.geonames-tmp/
 
 # Untracked dev fixtures for browser verification
 .dev-fixtures/
+
+# Local-only credential scratch: SSH keys and the mail-server reference.
+# Never commit — contains private keys and admin passwords.
+temp/

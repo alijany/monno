@@ -1,7 +1,8 @@
 # Task — Escalate notifications by email when the recipient has one, instead of by SMS
 
 **Written:** 2026-08-27 · **Product backlog:** none
-**Depends on:** `2026-08-27-email-transport-and-email-otp-signin.md` landed
+**Depends on:** the mail transport and email template catalog — landed 2026-08-27
+(`apps/core-api/src/mail/`, `src/libs/i18n/i18n.templates.email.ts`); its brief is closed
 **Source:** Founder decision, 2026-08-27 email/Google authentication study — "email replaces SMS (cheaper)"
 
 This brief is one approved, reviewable change. `docs/tasks/README.md` alone owns whether it

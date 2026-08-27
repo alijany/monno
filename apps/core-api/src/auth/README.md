@@ -29,8 +29,12 @@ The authentication system is designed to provide secure, user-friendly access to
 #### Controller (`auth.controller.ts`)
 Handles HTTP requests for authentication-related operations:
 - **`GET /auth/profile`**: Retrieves authenticated user profile
-- **`POST /auth/otp/send`**: Sends OTP to user's phone number
-- **`POST /auth/otp/verify`**: Verifies OTP and returns JWT token
+- **`POST /auth/otp/send`**: Sends a 4-digit OTP to a phone number
+- **`POST /auth/otp/verify`**: Verifies the phone OTP and returns JWT tokens
+- **`POST /auth/email/otp/send`**: Sends a 6-digit OTP to an email address
+- **`POST /auth/email/otp/verify`**: Verifies the email OTP and returns JWT tokens
+- **`POST /auth/refresh`**: Exchanges a refresh token for a new pair
+- **`PATCH /auth/profile/phone`**: Changes the caller's phone number
 
 #### Service (`auth.service.ts`)
 Contains the business logic for authentication operations:
@@ -46,13 +50,18 @@ Configures the authentication module with necessary dependencies and providers.
 
 ### 1. OTP Authentication Flow
 
-The system uses a passwordless authentication approach with SMS-based OTP verification:
+The system uses a passwordless approach with OTP verification over **two independent
+channels**: a phone number by SMS, and an email address by mail. Neither is linked to the
+other — a verified email that matches no row creates its own account (founder decision
+2026-08-27: no account linking in v1). Both verify paths share one sign-in tail
+(`completeOtpSignIn`), which is what guarantees a person arriving by either channel claims
+their pending agency invitations.
 
 1. **Send OTP** (`/auth/otp/send`)
    - Validates phone number format (Iranian format)
    - Generates secure 4-digit OTP using crypto.randomInt
    - Stores OTP in Redis cache with 5-minute TTL
-   - Sends OTP via SMS service
+   - Sends OTP via SMS service. In development the code is logged instead
 
 2. **Verify OTP** (`/auth/otp/verify`)
    - Validates phone number and OTP
@@ -64,6 +73,17 @@ The system uses a passwordless authentication approach with SMS-based OTP verifi
    - Returns JWT access token, refresh token and user profile
    - Supports optional device fingerprinting
 
+3. **Send email OTP** (`/auth/email/otp/send`)
+   - Normalises the address by lowercasing and trimming, nothing else
+   - Generates a secure **6-digit** OTP and caches it at `otp:email:<address>`
+   - Renders subject and both bodies from `src/libs/i18n/i18n.templates.email.ts`
+     in the locale the client reported, and sends it through `MailService`
+   - Development logs the code *and* still sends, whenever SMTP is configured
+
+4. **Verify email OTP** (`/auth/email/otp/verify`)
+   - Same tail as the phone flow: find-or-create, `Role.USER`, invitation claim, tokens
+   - Sets `emailVerifiedAt` the first time an address is confirmed
+
 ### 2. JWT Token Management
 
 - **Access Token Structure**: Contains user ID, phone number, and admin status
@@ -73,7 +93,7 @@ The system uses a passwordless authentication approach with SMS-based OTP verifi
 
 ```typescript
 interface JwtPayload {
-  username: string;  // Phone number
+  username: string;  // Phone, else email, else the user id — never undefined
   sub: string;       // User ID
   isAdmin: boolean;  // Admin role flag
   iat?: number;      // Issued at
@@ -122,13 +142,13 @@ src/auth/
 │   ├── public.decorator.ts          # Mark endpoints as public
 │   └── roles.decorator.ts           # Role-based access control
 ├── dtos/
-│   └── otp.dto.ts          # Data transfer objects for OTP operations
+│   ├── otp.dto.ts          # Phone OTP and refresh-token DTOs
+│   └── email-otp.dto.ts    # Email OTP DTOs (6-digit code)
 ├── guards/
 │   ├── jwt-auth.guard.ts   # JWT authentication guard
 │   └── roles.guard.ts      # Role-based authorization guard
 ├── strategies/
-│   ├── jwt.strategy.ts     # JWT passport strategy
-│   └── local.strategy.ts   # Local authentication strategy
+│   └── jwt.strategy.ts     # JWT passport strategy
 └── types/
     └── jwt-payload.interface.ts  # JWT payload type definitions
 ```
@@ -234,6 +254,32 @@ Content-Type: application/json
 }
 ```
 
+### Send Email OTP
+```http
+POST /api/v1/auth/email/otp/send
+Content-Type: application/json
+
+{
+  "email": "person@example.com",
+  "locale": "fa"
+}
+```
+
+### Verify Email OTP
+```http
+POST /api/v1/auth/email/otp/verify
+Content-Type: application/json
+
+{
+  "email": "person@example.com",
+  "otp": "123456",
+  "deviceId": "optional-device-fingerprint"
+}
+```
+
+Returns the same `access_token` / `refresh_token` / `isNewUser` / `user` shape as the phone
+verify endpoint. The created row carries the lowercased address and `emailVerifiedAt`.
+
 ### Refresh Token
 ```http
 POST /api/v1/auth/refresh
@@ -282,17 +328,26 @@ REDIS_HOST=localhost
 REDIS_PORT=6379
 REDIS_PASSWORD=optional-password
 
-# SMS Service Configuration
-SMS_PROVIDER_API_KEY=your-sms-api-key
-SMS_PROVIDER_URL=https://api.sms-provider.com
+# SMS and mail delivery — see apps/core-api/.env.example for the full blocks
+ASANAK_API_USER=...
+ASANAK_API_PASS=...
+SMTP_HOST=...
+SMTP_USER=...
+SMTP_PASS=...
+SMTP_FROM=...
 ```
+
+`SMTP_FROM` must resolve to `SMTP_USER` or one of its aliases; the server rejects any other
+sender with `501 5.5.4`. With no SMTP credentials configured, mail sends report failure
+instead of opening a connection, so the API still runs.
 
 ## Security Considerations
 
 1. **OTP Security**:
-   - 4-digit OTP with cryptographically secure generation
+   - 4-digit phone OTP and 6-digit email OTP, both cryptographically generated
    - 5-minute expiration time
    - Single-use tokens (deleted after verification)
+   - Both send endpoints are throttled at 5/minute, both verify endpoints at 10/minute
 
 2. **JWT Security**:
    - Separate secrets for access and refresh tokens
@@ -348,7 +403,7 @@ The authentication module should be tested with:
 
 Potential improvements for the authentication system:
 - Multi-factor authentication (MFA)
-- Social media login integration
+- Google sign-in (`docs/tasks/`)
 - Biometric authentication support
 - Session management and refresh tokens
 - Rate limiting for OTP requests

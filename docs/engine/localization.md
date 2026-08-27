@@ -278,14 +278,15 @@ uncacheable.
 
 ## Out-of-band messages
 
-**SMS is the one place the backend renders a sentence itself**, and therefore the only backend
-copy catalog: `apps/core-api/src/libs/i18n/`. Everything else stays where the reader's
-language is known — in-app notification bodies render client-side from `event` + `metadata`
+**SMS and email are the two places the backend renders a sentence itself**, and therefore the
+only backend copy catalogs: `apps/core-api/src/libs/i18n/i18n.templates.sms.ts` and
+`i18n.templates.email.ts`. Everything else stays where the reader's language is known —
+in-app notification bodies render client-side from `event` + `metadata`
 (`notifications.md` §"The model"), and HTTP failures travel as codes.
 
-An SMS has no request behind it: no `Accept-Language`, no URL prefix, no browser — only a
-phone number, often days after the person was last on the site. The language cannot be
-negotiated at delivery; it must have been **recorded**.
+Neither has a request behind it: no `Accept-Language`, no URL prefix, no browser — only a
+phone number or an address, often days after the person was last on the site. The language
+cannot be negotiated at delivery; it must have been **recorded**.
 
 - `UserEntity.locale` is that record, written at OTP verification from the locale the client
   reported and read by nothing except message rendering. Null means `fa`, which is why no
@@ -296,7 +297,11 @@ negotiated at delivery; it must have been **recorded**.
   to exist, so `SendOtpDto` carries an optional `locale` and the send parks it beside the code
   for the verify half to persist. A send reporting nothing — or a language we do not ship —
   parks nothing, so a client that never learned to send it cannot reset an English reader to
-  Persian.
+  Persian. Email sign-in reuses the same park-and-consume pair, keyed `email:<address>`.
+- **Email is the same catalog shape with one addition: a subject.** Each entry renders
+  `{ subject, text, html }`, and both bodies are mandatory — a client that receives no
+  `text/plain` part shows nothing. Persian bodies carry `dir="rtl"` and `lang="fa"` on the
+  HTML root, because a mail client has no page around the message to inherit direction from.
 - The locale rides on the OTP request only, never as a global header — that would make every
   response vary by language and cost the public endpoints their cacheability.
 - Persian is the fallback at every step. `resolveLocale()` renders `fa` for anything

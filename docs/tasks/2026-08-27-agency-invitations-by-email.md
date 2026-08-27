@@ -1,7 +1,8 @@
 # Task — Let an agency invite a colleague by email address
 
 **Written:** 2026-08-27 · **Product backlog:** none
-**Depends on:** `2026-08-27-email-transport-and-email-otp-signin.md` and `2026-08-27-email-escalation-replaces-sms.md` landed
+**Depends on:** the mail transport — landed 2026-08-27, its brief closed — and
+`2026-08-27-email-escalation-replaces-sms.md`
 **Source:** Founder decision, 2026-08-27 email/Google authentication study — "We need to have invitations by email"
 
 This brief is one approved, reviewable change. `docs/tasks/README.md` alone owns whether it

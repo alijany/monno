@@ -5,6 +5,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config'; // Import ConfigMo
 import { JwtModule } from '@nestjs/jwt';
 import { AgencyModule } from 'src/agency/agency.module';
 import { NormalizeNumbersPipe } from 'src/libs/utils/pipe.normalizeNumbers';
+import { MailModule } from 'src/mail/mail.module';
 import { SmsModule } from 'src/sms/sms.module';
 import { RolesModule } from '../roles/roles.module';
 import { UserModule } from '../user/user.module';
@@ -41,6 +42,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     }),
     UserModule,
     SmsModule,
+    MailModule,
     RolesModule,
     // For claiming agency invitations at OTP verification. One-way: nothing
     // under agency/ imports this module — its guards reference JwtAuthGuard as

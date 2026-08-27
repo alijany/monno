@@ -26,6 +26,18 @@ export interface OtpVerify {
   deviceId?: string;
 }
 
+export interface EmailOtpRequest {
+  email: string;
+  /** Same contract as {@link OtpRequest.locale}, for the same reason. */
+  locale?: string;
+}
+
+export interface EmailOtpVerify {
+  email: string;
+  otp: string;
+  deviceId?: string;
+}
+
 export interface RefreshTokenRequest {
   refresh_token: string;
   deviceId?: string;
@@ -40,7 +52,9 @@ export interface AuthResponse {
     name?: string;
     firstName?: string;
     lastName?: string;
-    phone: string;
+    /** Absent on an account created by email sign-in. */
+    phone?: string;
+    email?: string;
     profilePicture?: string;
     roles: RoleType[];
     createdAt: string;
@@ -85,6 +99,46 @@ export function useRequestOtpMutation() {
 
   return {
     requestOtp,
+    data,
+    error,
+    isLoading,
+    reset
+  };
+}
+
+export function useRequestEmailOtpMutation() {
+  const locale = useLocale();
+  const { submit, data, error, isLoading, reset } = useSwrMutationHelper<
+    OtpSendResponse,
+    Error,
+    EmailOtpRequest
+  >(useSWRMutation('/auth/email/otp/send', postFetcher<EmailOtpRequest, OtpSendResponse>));
+
+  // Attached here for the same reason as the phone hook: the code is written by
+  // the backend, which has no request of its own to read a language from.
+  const requestEmailOtp = useCallback(
+    (arg: { email: string }) => submit({ ...arg, locale }),
+    [submit, locale],
+  );
+
+  return {
+    requestEmailOtp,
+    data,
+    error,
+    isLoading,
+    reset
+  };
+}
+
+export function useVerifyEmailOtpMutation() {
+  const { submit, data, error, isLoading, reset } = useSwrMutationHelper<
+    AuthResponse,
+    Error,
+    { email: string, otp: string, deviceId?: string }
+  >(useSWRMutation('/auth/email/otp/verify', postFetcher<EmailOtpVerify, AuthResponse>));
+
+  return {
+    verifyEmailOtp: submit,
     data,
     error,
     isLoading,

@@ -54,8 +54,20 @@ function toLocalPhone(phone?: string) {
  * compose it from the two stored fields; with neither set, the phone is the
  * truthful answer and the one the row carries.
  */
-function displayName(user: { firstName?: string; lastName?: string; phone: string }) {
-  return `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || user.phone;
+function displayName(user: {
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  email?: string;
+}) {
+  // An account created by email sign-in has no phone, so the identifier it was
+  // created with is the last resort rather than the phone alone.
+  return (
+    `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() ||
+    user.phone ||
+    user.email ||
+    ''
+  );
 }
 
 /**

@@ -25,11 +25,9 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| 1 | [`2026-08-27-email-transport-and-email-otp-signin.md`](2026-08-27-email-transport-and-email-otp-signin.md) | in-progress | — | — |
-| 2 | [`2026-08-27-email-signin-login-panel.md`](2026-08-27-email-signin-login-panel.md) | blocked | Brief 1 must land | — (serialized by its dependency) |
-| 3 | [`2026-08-27-email-escalation-replaces-sms.md`](2026-08-27-email-escalation-replaces-sms.md) | blocked | Brief 1 must land | — (serialized by its dependency) |
-| 4 | [`2026-08-27-google-signin.md`](2026-08-27-google-signin.md) | blocked | A Google Cloud OAuth client: `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` and the registered redirect URI. Founder-owned. Briefs 1 and 2 must also land | — (serialized by its dependency) |
-| 5 | [`2026-08-27-agency-invitations-by-email.md`](2026-08-27-agency-invitations-by-email.md) | blocked | Briefs 1 and 3 must land | — |
+| 1 | [`2026-08-27-email-escalation-replaces-sms.md`](2026-08-27-email-escalation-replaces-sms.md) | ready | — | — |
+| 2 | [`2026-08-27-google-signin.md`](2026-08-27-google-signin.md) | blocked | A Google Cloud OAuth client: `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` and the registered redirect URI. Founder-owned | — |
+| 3 | [`2026-08-27-agency-invitations-by-email.md`](2026-08-27-agency-invitations-by-email.md) | blocked | Brief 1 must land | — |
 
 When closing work, delete its queue row without replacing it with a completion summary.
 Record only changed durable facts in their owning engine, state, or product document; Git

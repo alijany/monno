@@ -12,7 +12,9 @@ import {
   isSupportedLocale,
   resolveLocale,
 } from 'src/libs/i18n/i18n.constants';
+import { EmailTemplate, renderEmail } from 'src/libs/i18n/i18n.templates.email';
 import { renderSms, SmsTemplate } from 'src/libs/i18n/i18n.templates.sms';
+import { MailService } from 'src/mail/mail.service';
 import { SmsService } from 'src/sms/sms.service';
 import { UserEntity } from '../user/user.entity';
 import { UserService } from '../user/user.service';
@@ -30,6 +32,7 @@ export class AuthService {
     private readonly userService: UserService,
     private readonly jwtService: JwtService,
     private readonly smsService: SmsService,
+    private readonly mailService: MailService,
     private readonly configService: ConfigService,
     /** Pending agency invitations are claimed at login — see {@link verifyOtp}. */
     private readonly members: AgencyMemberService,
@@ -41,7 +44,10 @@ export class AuthService {
    */
   private generateTokens(user: UserEntity, deviceId?: string) {
     const accessPayload: JwtPayload = {
-      username: user.phone,
+      // Nothing reads this claim — `jwt.strategy.ts` validates on `sub` alone —
+      // but an email-only account has no phone, and a token carrying
+      // `username: undefined` is worth not minting.
+      username: user.phone ?? user.email ?? String(user.id),
       sub: user.id.toString(),
       isAdmin: user.roles.exists(
         (role) =>
@@ -226,21 +232,24 @@ export class AuthService {
    * A second key rather than a richer cached value: the code itself is read
    * back as a bare string by the phone-change flow too, and a shape change
    * there would break a login for the length of one TTL.
+   *
+   * `identity` is whatever the code was sent to — a phone number, or
+   * `email:<address>` — so the two channels cannot collide on one key.
    */
-  private otpLocaleCacheKey(phoneNumber: string): string {
-    return `otp-locale:${phoneNumber}`;
+  private otpLocaleCacheKey(identity: string): string {
+    return `otp-locale:${identity}`;
   }
 
   /**
-   * Take the locale parked by {@link sendOtp}, clearing it so it cannot be
-   * read a second time by a later exchange. Undefined means the client never
-   * reported one — which is not the same as reporting Persian, and must leave
-   * whatever is already on the user alone.
+   * Take the locale parked by {@link sendOtp} or {@link sendEmailOtp},
+   * clearing it so it cannot be read a second time by a later exchange.
+   * Undefined means the client never reported one — which is not the same as
+   * reporting Persian, and must leave whatever is already on the user alone.
    */
   private async consumeOtpLocale(
-    phoneNumber: string,
+    identity: string,
   ): Promise<AppLocale | undefined> {
-    const cacheKey = this.otpLocaleCacheKey(phoneNumber);
+    const cacheKey = this.otpLocaleCacheKey(identity);
     const stored = await this.cacheManager.get<string>(cacheKey);
     await this.cacheManager.del(cacheKey);
 
@@ -378,13 +387,38 @@ export class AuthService {
 
     const locale = await this.consumeOtpLocale(validatedPhone.number);
 
-    // Find or create user by phone number
-    let user = await this.userService.findOne(
+    return this.completeOtpSignIn(
       { phone: validatedPhone.number },
-      {
-        populate: ['roles'] as never,
-      },
+      locale,
+      deviceId,
     );
+  }
+
+  /**
+   * Everything a verified one-time code earns, whatever it was sent to.
+   *
+   * Find or create the account, record the language the exchange was conducted
+   * in, claim any pending agency invitation, and mint the pair of tokens. It
+   * lives in one place because *claiming an invitation is part of signing in*:
+   * a second sign-in method that re-derived this tail would silently drop
+   * invitations for everyone who arrived through it.
+   */
+  private async completeOtpSignIn(
+    identity: { phone: string } | { email: string },
+    locale: AppLocale | undefined,
+    deviceId?: string,
+  ): Promise<{
+    access_token: string;
+    refresh_token: string;
+    user: Omit<UserEntity, 'password'>;
+    isNewUser?: boolean;
+  }> {
+    const phone = 'phone' in identity ? identity.phone : undefined;
+    const email = 'email' in identity ? identity.email : undefined;
+
+    let user = await this.userService.findOne(identity, {
+      populate: ['roles'] as never,
+    });
 
     let isNewUser = false;
     if (!user) {
@@ -392,7 +426,11 @@ export class AuthService {
       // You might want more details or a different flow here.
       try {
         user = await this.userService.create({
-          phone: validatedPhone.number,
+          phone,
+          email,
+          // The code that just verified is what proves the address; there is
+          // no second confirmation step to wait for.
+          emailVerifiedAt: email ? new Date() : undefined,
           locale,
           roles: [
             {
@@ -416,8 +454,18 @@ export class AuthService {
     // verification rather than only at creation: it is a running record of how
     // this person actually reads the product, and the escalation SMS — sent
     // with no request to negotiate from — is the only thing that reads it.
+    let changed = false;
     if (locale && user.locale !== locale) {
       user.locale = locale;
+      changed = true;
+    }
+
+    if (email && !user.emailVerifiedAt) {
+      user.emailVerifiedAt = new Date();
+      changed = true;
+    }
+
+    if (changed) {
       try {
         await this.userService.persistAndFlush(user);
       } catch (error) {
@@ -444,5 +492,87 @@ export class AuthService {
       user,
       isNewUser, // Flag for first-time user message
     };
+  }
+
+  /**
+   * Lowercase and trim, and nothing else. Stripping plus-addressing or dots
+   * would merge `a+x@` and `a@` — which can be two different people — into one
+   * account.
+   */
+  private normaliseEmail(email: string): string {
+    return email.trim().toLowerCase();
+  }
+
+  /**
+   * Send a six-digit code to an email address.
+   *
+   * The locale travels with the send for the same reason it does on the phone
+   * flow: the recipient may have no user row yet to have stored one.
+   *
+   * Unlike the phone flow, development still attempts delivery whenever SMTP
+   * is configured — the log line is an addition, not a substitute. An email
+   * costs nothing to send, and this is what makes the transport verifiable
+   * without changing `NODE_ENV`.
+   */
+  async sendEmailOtp(email: string, locale?: AppLocale) {
+    const normalisedEmail = this.normaliseEmail(email);
+    const cacheKey = `otp:email:${normalisedEmail}`;
+    const otp = this.generateOtp(6);
+    const ttl = +this.configService.get('OTP_EXPIRATION', 300); // 5 minutes
+
+    try {
+      await this.cacheManager.set(cacheKey, otp, ttl * 1000);
+
+      const localeCacheKey = this.otpLocaleCacheKey(`email:${normalisedEmail}`);
+      if (isSupportedLocale(locale)) {
+        await this.cacheManager.set(localeCacheKey, locale, ttl * 1000);
+      } else {
+        await this.cacheManager.del(localeCacheKey);
+      }
+
+      if (process.env.NODE_ENV === 'development') {
+        console.log(`Email OTP for ${normalisedEmail}: ${otp}`);
+      }
+
+      const message = renderEmail(EmailTemplate.OTP, locale, { otp });
+      const result = await this.mailService.sendMail({
+        to: normalisedEmail,
+        ...message,
+      });
+
+      if (!result.success) {
+        throw Error();
+      }
+    } catch (error) {
+      console.error('Error sending email OTP:', error);
+      throw new CodedInternalServerErrorException(
+        'auth.otp.send_failed',
+        'Could not send the one-time password.',
+      );
+    }
+  }
+
+  /**
+   * Verify a code sent by email and sign the person in. An address that
+   * matches no row creates a new account: email is a second, independent
+   * identity, never a link to an existing phone account.
+   */
+  async verifyEmailOtp(
+    email: string,
+    otp: string,
+    deviceId?: string,
+  ): Promise<{
+    access_token: string;
+    refresh_token: string;
+    user: Omit<UserEntity, 'password'>;
+    isNewUser?: boolean;
+  }> {
+    const normalisedEmail = this.normaliseEmail(email);
+
+    await this.verifyOtpFromCache(`otp:email:${normalisedEmail}`, otp);
+
+    const locale = await this.consumeOtpLocale(`email:${normalisedEmail}`);
+
+    return this.completeOtpSignIn({ email: normalisedEmail }, locale, deviceId);
   }
 }

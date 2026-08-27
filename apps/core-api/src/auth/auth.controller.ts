@@ -4,6 +4,7 @@ import { CodedThrottlerGuard } from 'src/libs/error/error.guard.throttler';
 import { UserEntity } from '../user/user.entity';
 import { AuthService } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
+import { SendEmailOtpDto, VerifyEmailOtpDto } from './dtos/email-otp.dto';
 import { RefreshTokenDto, SendOtpDto, VerifyOtpDto } from './dtos/otp.dto'; // Import OTP DTOs and RefreshTokenDto
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { UpdatePhoneDto } from 'src/user/dtos/update-profile.dto';
@@ -49,6 +50,41 @@ export class AuthController {
     );
 
     // Return access token, refresh token and user info
+    return {
+      access_token: result.access_token,
+      refresh_token: result.refresh_token,
+      isNewUser: result.isNewUser,
+      user: result.user,
+    };
+  }
+
+  // --- Email OTP Endpoints ---
+  //
+  // The same front door for someone who has no phone number to give us.
+  // Throttled like the phone pair: one spends a send, the other guesses a code.
+
+  @Post('email/otp/send')
+  @UseGuards(CodedThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  async sendEmailOtp(@Body(...formPipes) sendEmailOtpDto: SendEmailOtpDto) {
+    return this.authService.sendEmailOtp(
+      sendEmailOtpDto.email,
+      sendEmailOtpDto.locale,
+    );
+  }
+
+  @Post('email/otp/verify')
+  @UseGuards(CodedThrottlerGuard)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  async verifyEmailOtp(
+    @Body(...formPipes) verifyEmailOtpDto: VerifyEmailOtpDto,
+  ) {
+    const result = await this.authService.verifyEmailOtp(
+      verifyEmailOtpDto.email,
+      verifyEmailOtpDto.otp,
+      verifyEmailOtpDto.deviceId,
+    );
+
     return {
       access_token: result.access_token,
       refresh_token: result.refresh_token,

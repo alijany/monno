@@ -695,18 +695,23 @@
       "shared": {
         "eyebrow": "Agency panel",
         "title": "Sign in or create an account in {brand}",
-        "intro": "Enter your mobile number. If no account exists for this number, you can add your agency profile after verifying the code."
+        "intro": "Enter your mobile number or email address. If no account exists for it, you can add your agency profile after verifying the code."
       },
       "signup": {
         "eyebrow": "Agency setup",
         "title": "Create an agency account in {brand}",
-        "intro": "Enter the agency manager’s mobile number. After verifying the code, you’ll add the agency profile."
+        "intro": "Enter the agency manager’s mobile number or email address. After verifying the code, you’ll add the agency profile."
       },
       "login": {
         "eyebrow": "Agency panel",
         "title": "Sign in to {brand}",
-        "intro": "Enter the mobile number you previously used to create the account. We’ll text a one-time code to that number."
+        "intro": "Enter the mobile number or email address you previously used to create the account. We’ll send a one-time code to it."
       }
+    },
+    "channel": {
+      "groupLabel": "Sign-in method",
+      "phone": "Mobile number",
+      "email": "Email"
     },
     "phone": {
       "label": "Mobile number",
@@ -717,6 +722,15 @@
       "minError": "The mobile number must be 11 digits.",
       "formatError": "Enter a mobile number in the 09xxxxxxxxx format.",
       "requestError": "We couldn’t send the code. Check the number and try again."
+    },
+    "email": {
+      "label": "Email address",
+      "placeholder": "name@example.com",
+      "hint": "We’ll email the verification code to this address.",
+      "submit": "Get verification code",
+      "submitting": "Sending code…",
+      "formatError": "Enter a valid email address.",
+      "requestError": "We couldn’t send the code. Check the address and try again."
     },
     "otp": {
       "title": "Enter the code we texted you",
@@ -729,10 +743,15 @@
       "resend": "Send a new code",
       "resending": "Sending…",
       "resent": "A new code was sent.",
-      "minError": "The code must be at least 4 digits.",
+      "minError": "The code must be 4 digits.",
       "formatError": "The code can contain numbers only.",
       "verifyError": "We couldn’t verify that code. Check it or request a new one.",
-      "resendError": "We couldn’t send a new code. Try again in a moment."
+      "resendError": "We couldn’t send a new code. Try again in a moment.",
+      "descriptionEmail": "We sent a verification code to <address>{email}</address>.",
+      "titleEmail": "Enter the code we emailed you",
+      "placeholderEmail": "6-digit code",
+      "changeEmail": "Change email",
+      "minErrorEmail": "The code must be 6 digits."
     },
     "switch": {
       "toLoginPrompt": "Already have an account?",

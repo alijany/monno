@@ -36,6 +36,7 @@ src/<feature>/
 - **`storage/`**: S3-compatible file storage with presigned URLs
 - **`roles/`**: Role definitions and permission management
 - **`sms/`**: SMS provider integration
+- **`mail/`**: SMTP transport (nodemailer); bodies come from `src/libs/i18n/i18n.templates.email.ts`
 
 ### Shared Libraries (`src/libs/orm/`)
 

@@ -9,7 +9,14 @@ import {
     getSelectedAgencyId,
     setSelectedAgencyId,
 } from '@/components/agency/agency.utils.selection';
-import { AuthResponse, useProfile, useRequestOtpMutation, useVerifyOtpMutation } from './auth.api.client';
+import {
+    AuthResponse,
+    useProfile,
+    useRequestEmailOtpMutation,
+    useRequestOtpMutation,
+    useVerifyEmailOtpMutation,
+    useVerifyOtpMutation,
+} from './auth.api.client';
 import { InvitationStatus, isActiveAgencyMembership, isActivePlatformRole, Role, RoleType } from './auth.constants.roles';
 import { logout as logoutUtil, storeAuthTokens } from './auth.utils.tokens';
 
@@ -51,6 +58,13 @@ interface AuthContextType {
     isAuthenticated: boolean;
     sendOtp: (phoneNumber: string) => Promise<{ message: string }>;
     verifyOtpAndLogin: (phoneNumber: string, otp: string) => Promise<{ isNewUser: boolean }>;
+    /**
+     * The email pair, kept beside the phone pair rather than widening it: a
+     * single `sendOtp(identifier)` would leave every call site ambiguous about
+     * which channel it is addressing, and the two endpoints differ.
+     */
+    sendEmailOtp: (email: string) => Promise<{ message: string }>;
+    verifyEmailOtpAndLogin: (email: string, otp: string) => Promise<{ isNewUser: boolean }>;
     logout: () => void;
     error: string | null;
     refreshProfile: () => void;
@@ -97,9 +111,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const { requestOtp: requestOtpMutation, isLoading: isOtpLoading } = useRequestOtpMutation();
     const { verifyOtp: verifyOtpMutation, isLoading: isVerifyLoading } = useVerifyOtpMutation();
+    const { requestEmailOtp: requestEmailOtpMutation, isLoading: isEmailOtpLoading } =
+        useRequestEmailOtpMutation();
+    const { verifyEmailOtp: verifyEmailOtpMutation, isLoading: isEmailVerifyLoading } =
+        useVerifyEmailOtpMutation();
     const { data: profileData, isLoading: isProfileLoading, error: profileError, mutate, reset } = useProfile();
 
-    const isLoading = isOtpLoading || isVerifyLoading || isProfileLoading || !profileChecked;
+    const isLoading =
+        isOtpLoading ||
+        isVerifyLoading ||
+        isEmailOtpLoading ||
+        isEmailVerifyLoading ||
+        isProfileLoading ||
+        !profileChecked;
     const isAuthenticated = profileChecked && !!profileData && !!selectedRole;
 
     // Set the default selected role when user data is loaded, checking local storage first.
@@ -257,6 +281,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
     };
 
+    const sendEmailOtp = async (email: string) => {
+        try {
+            setError(null);
+            const response = await requestEmailOtpMutation({ email });
+            return response;
+        } catch (error: unknown) {
+            setError((error as ApiError).message || 'Failed to send OTP');
+            throw error;
+        }
+    };
+
+    /**
+     * The same tail as {@link verifyOtpAndLogin} — tokens, then the agency
+     * selection resolved from the login response before anything can fetch.
+     */
+    const verifyEmailOtpAndLogin = async (email: string, otp: string) => {
+        try {
+            setError(null);
+            const response = await verifyEmailOtpMutation({ email, otp });
+            if (!response) throw new Error('Empty authentication response');
+
+            storeAuthTokens(response);
+            persistAgencySelection(resolveAgencySelection(response.user?.roles).next);
+            mutate();
+            return { isNewUser: response.isNewUser === true };
+        } catch (error: unknown) {
+            setError((error as ApiError).message || 'Invalid OTP');
+            throw error;
+        }
+    };
+
     const logout = () => {
         setSelectedRole(null);
         localStorage.removeItem('selected-role');
@@ -275,6 +330,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAuthenticated,
         sendOtp,
         verifyOtpAndLogin,
+        sendEmailOtp,
+        verifyEmailOtpAndLogin,
         logout,
         refreshProfile: mutate,
         hasRole,

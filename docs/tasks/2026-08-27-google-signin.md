@@ -1,7 +1,8 @@
 # Task — Let a person sign in with their Google account
 
 **Written:** 2026-08-27 · **Product backlog:** none
-**Depends on:** `2026-08-27-email-transport-and-email-otp-signin.md` and `2026-08-27-email-signin-login-panel.md` landed
+**Depends on:** email OTP sign-in (backend transport and endpoints) and the login panel's
+channel control — both landed 2026-08-27; their briefs are closed and deleted
 **Source:** Founder decision, 2026-08-27 email/Google authentication study
 
 This brief is one approved, reviewable change. `docs/tasks/README.md` alone owns whether it

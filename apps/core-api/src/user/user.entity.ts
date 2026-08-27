@@ -30,6 +30,21 @@ export class UserEntity extends BaseEntity {
   @Unique()
   phone?: string;
 
+  /**
+   * A second, independent identity — not a link to {@link UserEntity.phone}.
+   * A verified address that matches no row creates its own account (founder
+   * decision 2026-08-27: no account linking in v1). Stored lowercased and
+   * trimmed; plus-addressing and dots are preserved, because `a+x@` and `a@`
+   * can be two different people and collapsing them would merge accounts.
+   */
+  @Property({ nullable: true })
+  @Unique()
+  email?: string;
+
+  /** Set the first time a one-time code sent to {@link UserEntity.email} verifies. */
+  @Property({ nullable: true })
+  emailVerifiedAt?: Date;
+
   @Property({ nullable: true })
   profilePicture?: string;
 

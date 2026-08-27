@@ -3,6 +3,7 @@
 import { useAuth } from '@/components/auth/auth.context.provider';
 import { brand } from '@/config/brand.config';
 import { Link, useRouter } from '@/i18n/i18n.navigation';
+import { cn } from '@/libs/style/style.util.helpers';
 import { Button, Input } from '@/ui/atoms';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -19,9 +20,13 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 type PhoneFormData = { phoneNumber: string };
+type EmailFormData = { email: string };
 type OtpFormData = { otp: string };
 type PendingAction = 'send' | 'verify' | 'resend' | null;
 type LoginIntent = 'shared' | 'signup' | 'login';
+/** Which identity the visitor is signing in with. Phone is the default. */
+type Channel = 'phone' | 'email';
+const CHANNELS: Channel[] = ['phone', 'email'];
 
 function normalizeDigits(value: string) {
   return value
@@ -37,10 +42,16 @@ export default function LoginPanel() {
   const {
     sendOtp,
     verifyOtpAndLogin,
+    sendEmailOtp,
+    verifyEmailOtpAndLogin,
     isAuthenticated,
   } = useAuth();
-  const [step, setStep] = useState<'phone' | 'otp'>('phone');
-  const [phoneNumber, setPhoneNumber] = useState('');
+  const [step, setStep] = useState<'identifier' | 'otp'>('identifier');
+  const [channel, setChannel] = useState<Channel>('phone');
+  // The identifier the code was actually sent to — a normalised phone number or
+  // an address. One field rather than two, because from the code step on there
+  // is only ever one of them in play, and `channel` says which.
+  const [identifier, setIdentifier] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
@@ -80,22 +91,45 @@ export default function LoginPanel() {
       }),
     [t],
   );
-  const otpSchema = useMemo(
+  const emailSchema = useMemo(
     () =>
       z.object({
-        otp: z
-          .string()
-          .min(4, { message: t('otp.minError') })
-          .regex(/^\d+$/, { message: t('otp.formatError') }),
+        email: z.string().email({ message: t('email.formatError') }),
       }),
     [t],
+  );
+  // Each channel validates its own code length: the email code is six digits,
+  // the phone code four, and neither may accept the other's.
+  const otpSchema = useMemo(
+    () =>
+      channel === 'email'
+        ? z.object({
+            otp: z
+              .string()
+              .length(6, { message: t('otp.minErrorEmail') })
+              .regex(/^\d+$/, { message: t('otp.formatError') }),
+          })
+        : z.object({
+            otp: z
+              .string()
+              .length(4, { message: t('otp.minError') })
+              .regex(/^\d+$/, { message: t('otp.formatError') }),
+          }),
+    [t, channel],
   );
 
   const {
     register: registerPhone,
     handleSubmit: handlePhoneSubmit,
     formState: { errors: phoneErrors },
+    reset: resetPhone,
   } = useForm<PhoneFormData>({ resolver: zodResolver(phoneSchema) });
+  const {
+    register: registerEmail,
+    handleSubmit: handleEmailSubmit,
+    formState: { errors: emailErrors },
+    reset: resetEmail,
+  } = useForm<EmailFormData>({ resolver: zodResolver(emailSchema) });
   const {
     register: registerOtp,
     handleSubmit: handleOtpSubmit,
@@ -119,7 +153,7 @@ export default function LoginPanel() {
 
     try {
       await sendOtp(normalizedPhone);
-      setPhoneNumber(normalizedPhone);
+      setIdentifier(normalizedPhone);
       setStep('otp');
     } catch {
       setRequestError(t('phone.requestError'));
@@ -128,13 +162,53 @@ export default function LoginPanel() {
     }
   };
 
+  // Deliberately not run through `normalizeDigits`: it strips whitespace and
+  // rewrites Persian numerals, neither of which an address wants.
+  const onEmailSubmit = async (data: EmailFormData) => {
+    const email = data.email.trim();
+    setPendingAction('send');
+    setRequestError(null);
+    setNotice(null);
+
+    try {
+      await sendEmailOtp(email);
+      setIdentifier(email);
+      setStep('otp');
+    } catch {
+      setRequestError(t('email.requestError'));
+    } finally {
+      setPendingAction(null);
+    }
+  };
+
+  /**
+   * Switching channel returns to a clean identifier step. The forms are reset
+   * so a half-typed number does not sit behind the email field, and any error
+   * or notice belongs to the channel that is being left.
+   */
+  const handleChannelChange = (next: Channel) => {
+    if (next === channel) return;
+
+    setChannel(next);
+    setStep('identifier');
+    setNotice(null);
+    setRequestError(null);
+    resetPhone();
+    resetEmail();
+    resetOtp();
+  };
+
   const onOtpSubmit = async (data: OtpFormData) => {
     setPendingAction('verify');
     setRequestError(null);
     setNotice(null);
 
     try {
-      const result = await verifyOtpAndLogin(phoneNumber, normalizeDigits(data.otp));
+      const otp = normalizeDigits(data.otp);
+      const result =
+        channel === 'email'
+          ? await verifyEmailOtpAndLogin(identifier, otp)
+          : await verifyOtpAndLogin(identifier, otp);
       setPostLoginDestination(
         safeRedirectPath(searchParams.get('redirect')) ??
           (result.isNewUser ? '/dashboard/agency' : '/dashboard'),
@@ -146,8 +220,8 @@ export default function LoginPanel() {
     }
   };
 
-  const handleBackToPhone = () => {
-    setStep('phone');
+  const handleBackToIdentifier = () => {
+    setStep('identifier');
     setNotice(null);
     setRequestError(null);
     resetOtp();
@@ -159,7 +233,8 @@ export default function LoginPanel() {
     setNotice(null);
 
     try {
-      await sendOtp(phoneNumber);
+      if (channel === 'email') await sendEmailOtp(identifier);
+      else await sendOtp(identifier);
       setNotice(t('otp.resent'));
     } catch {
       setRequestError(t('otp.resendError'));
@@ -183,19 +258,34 @@ export default function LoginPanel() {
             </div>
 
             <h1 className="mt-3 text-2xl font-black tracking-[-0.025em] text-brand-ink sm:text-[2rem]">
-              {step === 'phone' ? modeCopy.title : t('otp.title')}
+              {step === 'identifier'
+                ? modeCopy.title
+                : channel === 'email'
+                  ? t('otp.titleEmail')
+                  : t('otp.title')}
             </h1>
             <p className="mt-3 text-[13px] leading-7 text-slate-500 sm:text-sm">
-              {step === 'phone'
+              {step === 'identifier'
                 ? modeCopy.intro
-                : t.rich('otp.description', {
-                    phoneNumber,
-                    phone: (chunks) => (
-                      <bdi dir="ltr" className="font-medium text-slate-600">
-                        {chunks}
-                      </bdi>
-                    ),
-                  })}
+                : channel === 'email'
+                  ? t.rich('otp.descriptionEmail', {
+                      email: identifier,
+                      // An address is Latin text inside a Persian sentence: without
+                      // its own direction the surrounding RTL run reorders it.
+                      address: (chunks) => (
+                        <bdi dir="ltr" className="font-medium text-slate-600">
+                          {chunks}
+                        </bdi>
+                      ),
+                    })
+                  : t.rich('otp.description', {
+                      phoneNumber: identifier,
+                      phone: (chunks) => (
+                        <bdi dir="ltr" className="font-medium text-slate-600">
+                          {chunks}
+                        </bdi>
+                      ),
+                    })}
             </p>
 
             {requestError && (
@@ -217,10 +307,69 @@ export default function LoginPanel() {
               </div>
             )}
 
-            {step === 'phone' ? (
+            {step === 'identifier' && (
+              <fieldset className="mt-6">
+                <legend className="sr-only">{t('channel.groupLabel')}</legend>
+                <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-canvas p-1">
+                  {CHANNELS.map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      aria-pressed={channel === option}
+                      onClick={() => handleChannelChange(option)}
+                      disabled={isBusy}
+                      className={cn(
+                        'rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+                        channel === option
+                          ? 'bg-primary text-primary-ink shadow-sm'
+                          : 'text-slate-600 hover:text-brand-ink',
+                      )}
+                    >
+                      {t(`channel.${option}`)}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+
+            {step === 'identifier' && channel === 'email' ? (
+              <form
+                key="email-step"
+                className="mt-4"
+                onSubmit={handleEmailSubmit(onEmailSubmit)}
+                noValidate
+              >
+                <Input
+                  packageId="login-email"
+                  label={t('email.label')}
+                  placeholder={t('email.placeholder')}
+                  className="text-start"
+                  dir="ltr"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  aria-describedby="login-email-hint"
+                  {...registerEmail('email')}
+                  error={emailErrors.email?.message}
+                  disabled={isBusy}
+                />
+                <p id="login-email-hint" className="mt-2 text-[11px] text-slate-400">
+                  {t('email.hint')}
+                </p>
+                <Button
+                  variant="primary"
+                  type="submit"
+                  size="lg"
+                  className="mt-5 w-full"
+                  disabled={isBusy}
+                >
+                  {pendingAction === 'send' ? t('email.submitting') : t('email.submit')}
+                </Button>
+              </form>
+            ) : step === 'identifier' ? (
               <form
                 key="phone-step"
-                className="mt-6"
+                className="mt-4"
                 onSubmit={handlePhoneSubmit(onPhoneSubmit)}
                 noValidate
               >
@@ -260,7 +409,9 @@ export default function LoginPanel() {
                 <Input
                   packageId="login-otp"
                   label={t('otp.label')}
-                  placeholder={t('otp.placeholder')}
+                  placeholder={
+                    channel === 'email' ? t('otp.placeholderEmail') : t('otp.placeholder')
+                  }
                   className="text-start tabular-nums tracking-[0.2em]"
                   dir="ltr"
                   inputMode="numeric"
@@ -283,10 +434,10 @@ export default function LoginPanel() {
                   <button
                     type="button"
                     className="rounded-md px-1 py-1 text-[12px] font-semibold text-slate-600 transition-colors hover:text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                    onClick={handleBackToPhone}
+                    onClick={handleBackToIdentifier}
                     disabled={isBusy}
                   >
-                    {t('otp.changePhone')}
+                    {channel === 'email' ? t('otp.changeEmail') : t('otp.changePhone')}
                   </button>
                   <button
                     type="button"
@@ -300,7 +451,7 @@ export default function LoginPanel() {
               </form>
             )}
 
-            {step === 'phone' && intent !== 'shared' && (
+            {step === 'identifier' && intent !== 'shared' && (
               <p className="mt-5 text-[12px] text-slate-500">
                 {intent === 'signup'
                   ? t('switch.toLoginPrompt')
