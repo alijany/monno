@@ -15,12 +15,13 @@ There are two different records in this system:
 
 - **a notification** — a durable statement to a person that something happened, which
   they read in the panel and act on;
-- **a delivery** — one attempt to reach that person off-platform, over SMS.
+- **a delivery** — one attempt to reach that person off-platform, by email or SMS.
 
-**The in-app notification is the record. SMS is an optional escalation on top of it.**
-Every notified event writes exactly one `SYSTEM` row for each recipient.
-Events in the escalation tier additionally create their SMS delivery row. The two are
-recorded separately and a failed SMS never removes the in-app record.
+**The in-app notification is the record. The off-platform copy is an optional escalation on
+top of it.** Every notified event writes exactly one `SYSTEM` row for each recipient.
+Events in the escalation tier additionally create exactly one delivery row — never one per
+channel. The two are recorded separately and a failed delivery never removes the in-app
+record.
 
 This separation replaced the earlier delivery-ledger behavior, where an SMS attempt was
 also the only in-app row and an unreachable user could therefore lose both channels.
@@ -31,7 +32,7 @@ An event earns a notification when a person must know something they cannot see 
 where they already are, and can do something about it — or must stop expecting something.
 Everything else belongs on the screen that owns it, not in a bell.
 
-| Event | Recipients | SMS too | Why it qualifies |
+| Event | Recipients | Escalated | Why it qualifies |
 |---|---|---|---|
 | Invited to an agency | the invited user | yes | They cannot discover the invitation from inside the product |
 | Agency ownership transferred | the new owner | yes | Their permissions changed without their action |
@@ -42,8 +43,9 @@ Everything else belongs on the screen that owns it, not in a bell.
 | First tour import completed | the agency owner | no | The moment their catalogue exists, on a schedule they do not control |
 
 The escalation tier is "events that change whether you can work, plus publish failure".
-It is deliberately small: SMS costs money, arrives without context, and cannot be
-un-sent.
+It stays deliberately small now that email has made the per-message cost negligible: an
+out-of-band message arrives without context and cannot be un-sent, and the budget it spends
+is attention. Widening the tier is a product decision, not an implementation one.
 
 **Recipient rule: notify whoever must act; when the whole agency is affected, notify
 every accepted member.** Membership and ownership events are personal. Status changes are
@@ -98,28 +100,57 @@ it must not be used as a filter, a preference dimension, or a badge.
 
 ## Channels
 
-**SMS is the only real off-platform channel.** Telegram delivery is implemented but needs
-`chatId`, which is null for every user and has no connect flow. Email and push are
-`console.log` stubs, and `UserEntity` has no email field at all. The MVP ships SMS and
-in-app, and does not offer the other two anywhere in the interface.
+**Email is the off-platform channel whenever the recipient has an address; SMS is the
+fallback when they do not.** Email replaced SMS rather than joining it (founder decision
+2026-08-27: it costs a fraction of an SMS for the same message), and *replaced* is the
+operative word — an escalated event writes exactly one delivery row. Sending both would
+bill twice and, more importantly, would report one invitation as two in any support view.
 
-**The escalation SMS is written in the recipient's language.** It is the only copy this
-backend renders itself, because it is the only one with no request behind it to read a
-language from. Call sites hand the notifier a template reference and its values —
-`sms: { template, params }` — and the dispatcher renders it against `UserEntity.locale`
-as it writes the SMS row, so nothing on the agency side has to know what language anyone
-reads. A call site that escalates without an `sms` falls back to the English `message`,
-which is what every row written before this contract carries. The catalog and the reason
-the locale is stored rather than negotiated are in `localization.md`
-§"Out-of-band messages".
+The choice is made in `NotificationDispatcherService.handleEventRequest`, immediately after
+the `SYSTEM` record is written: address first, phone second, and a logged warning when the
+recipient has neither. That is the first point that knows who the recipient is, and
+therefore the only point that can know which channel to use and what language to write in.
+Call sites name what to say and supply its values; they pick neither.
+`UserResolverService.getAvailableChannels` orders `EMAIL` ahead of `SMS` for the same
+reason. The escalation stays inside its own try/catch: a missing address, an unreachable
+provider or a rejected message can never remove the record the reader acts on, and never
+makes the action that triggered it appear to fail.
+
+Telegram delivery is implemented but needs `chatId`, which is null for every user and has
+no connect flow. Push is still a `console.log` stub. The MVP ships email, SMS and in-app,
+and does not offer the other two anywhere in the interface.
+
+**The escalation is written in the recipient's language.** It is the only copy this backend
+renders itself, because it is the only one with no request behind it to read a language
+from. Call sites hand the notifier a template reference and its values —
+`sms: { template, params }` — and the dispatcher renders it against `UserEntity.locale` as
+it writes the delivery row. A call site that escalates without one falls back to the
+English `message`, which is what every row written before this contract carries. The
+catalogs and the reason the locale is stored rather than negotiated are in
+`localization.md` §"Out-of-band messages".
+
+**One template reference renders either channel.** `renderEscalationEmail` in
+`i18n.templates.email.ts` is keyed by the same `SmsTemplate` members and
+`SmsTemplateParams` types the SMS catalog uses, so the channel changed without a single
+call site changing with it. An email adds a subject and an HTML body: the plain text lives
+in the entity's one `message` column, the subject and HTML ride in `metadata`, and the
+address is a `recipientEmail` column beside `recipientPhone` — a column and not a metadata
+key, because the channel reads it to decide it can handle the row. Bodies carry the
+sentence, one line of context and a labelled link to the event's own destination as an
+absolute URL, and nothing else: no logo and no unsubscribe footer, because every message in
+this tier is transactional and an unsubscribe link on "your access has been suspended" is
+an offer the product cannot honour.
+
+*Naming debt:* `SmsTemplate`, `SmsContent` and `EventNotificationRequest.sms` now name copy
+that is usually delivered by email. Renaming them is mechanical but touches every escalating
+call site, so it was deliberately left out of the change that made email the default.
 
 **There are no user-facing notification preferences at MVP.** The preferences screen
 offered ten toggles across two meaningless categories and four channels, and none of them
 were consulted by the dispatcher — `isNotificationEnabled` is never called — so every
-control on it was inert. With seven events, all of them consequential, and one working
-channel, a preference centre is a promise the product cannot keep. The entity, endpoints
-and service stay; the screen and its navigation entry go. Re-introduce preferences when
-there is a channel worth choosing between or an event worth muting.
+control on it was inert. With seven events, all of them consequential, a preference centre
+is a promise the product cannot keep. The entity, endpoints and service stay; the screen
+and its navigation entry go. Re-introduce preferences when there is an event worth muting.
 
 ## The in-app surfaces
 
@@ -138,8 +169,8 @@ where to go. Delivery channel and delivery status are not shown to agency users.
 in the database for support and admin diagnosis; an agency has no use for the news that
 their own SMS was marked `sent`.
 
-Both read `SYSTEM` rows only. An escalated event writes an SMS row beside its record, and
-counting or listing both would report one invitation as two — so `/notifications` and
+Both read `SYSTEM` rows only. An escalated event writes a delivery row beside its record,
+and counting or listing both would report one invitation as two — so `/notifications` and
 `/notifications/unread-count` filter on the type, and the list DTO's `type` filter is not
 applied. Channel is not a product axis for an agency user.
 
@@ -177,6 +208,13 @@ The SMS half followed on the same day: the five escalating call sites pass a tem
 reference instead of relying on the `message`, and the dispatcher renders it in the
 recipient's recorded language.
 
-Nothing from this document is outstanding. The `events.*` labels exist in the shared map
+On 2026-08-27 email became that escalation wherever the recipient has an address, with SMS
+kept as the fallback: `NotificationEntity.recipientEmail`, a real `EmailNotificationChannel`
+over `MailService`, the escalation catalog in `i18n.templates.email.ts`, and the
+address-then-phone choice in the dispatcher. Exactly one delivery row per escalated event
+is the contract; the five call sites did not change.
+
+Nothing from this document is outstanding beyond the naming debt recorded under
+"Channels". The `events.*` labels exist in the shared map
 and both catalogs but neither surface renders one yet — the body is the primary line — so
 they are available for a surface that needs a short event name.

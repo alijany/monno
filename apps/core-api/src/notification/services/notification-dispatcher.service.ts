@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { EventTypes } from '../../events/types';
+import {
+  renderEscalationEmail,
+  renderFallbackEmail,
+} from '../../libs/i18n/i18n.templates.email';
 import { renderSmsContent } from '../../libs/i18n/i18n.templates.sms';
 import {
   NotificationEvent,
@@ -23,6 +27,7 @@ import {
   NotificationRequest,
   UserNotificationRequest,
 } from '../types/notification-request.types';
+import { UserEntity } from '../../user/user.entity';
 import { UserResolverService } from './user-resolver.service';
 import { ConfigService } from '@nestjs/config';
 
@@ -103,12 +108,18 @@ export class NotificationDispatcherService {
   }
 
   /**
-   * Handle a typed event: the in-app record first, SMS only as an escalation.
+   * Handle a typed event: the in-app record first, one off-platform copy only
+   * as an escalation.
    *
    * The two rows are independent by design. The SYSTEM row is created and
-   * emitted before anything SMS-related is attempted, and the escalation is
-   * wrapped so that a missing phone, an unreachable provider or a failed send
-   * can never remove the record the user reads in the panel.
+   * emitted before any escalation is attempted, and the escalation is wrapped
+   * so that a missing address, an unreachable provider or a failed send can
+   * never remove the record the user reads in the panel.
+   *
+   * Exactly one escalation row is written, never both channels: email when the
+   * recipient has an address, SMS otherwise (founder decision 2026-08-27 —
+   * email replaces SMS). Two rows would bill twice and double-count the same
+   * event in any support view.
    */
   private async handleEventRequest(
     request: EventNotificationRequest,
@@ -133,47 +144,38 @@ export class NotificationDispatcherService {
 
     if (!request.escalate) return [record];
 
-    if (!user.phone) {
+    if (!user.email && !user.phone) {
       console.warn(
-        `No phone to escalate event ${request.event} to for user ${user.id}`,
+        `No channel to escalate event ${request.event} to for user ${user.id}`,
       );
       return [record];
     }
 
     try {
-      const sms = await this.createNotification({
-        type: NotificationType.SMS,
-        event: request.event,
-        // Rendered here, not at the call site: this is the first point that
-        // knows who the recipient is, and therefore the only point that knows
-        // what language to write in.
-        message: request.sms
-          ? renderSmsContent(request.sms, user.locale)
-          : request.message,
-        user: user.id,
-        recipientPhone: user.phone,
-        link: request.link,
-        metadata: request.metadata || {},
-        priority: request.priority || 'normal',
-      });
+      // Rendered here, not at the call site: this is the first point that
+      // knows who the recipient is, and therefore the only point that knows
+      // both what channel to reach them on and what language to write in.
+      const escalation = user.email
+        ? await this.createEmailEscalation(request, user)
+        : await this.createSmsEscalation(request, user);
 
-      await this.emitForDelivery(sms);
+      await this.emitForDelivery(escalation);
 
       // Delivery reports failure by marking the row, not by throwing — the
       // channel pipeline swallows its own errors. Read it back so an
       // undelivered escalation is visible in the log next to who it was for.
       const delivered = await this.notificationRepository.findOne({
-        id: sms.id,
+        id: escalation.id,
       });
       if (delivered?.status === NotificationStatus.FAILED) {
         console.warn(
-          `SMS escalation failed for user ${user.id}, event ${request.event}: ${
-            delivered.errorMessage ?? 'unknown error'
-          }`,
+          `${escalation.type} escalation failed for user ${user.id}, event ${
+            request.event
+          }: ${delivered.errorMessage ?? 'unknown error'}`,
         );
       }
 
-      return [record, sms];
+      return [record, escalation];
     } catch (error) {
       console.error(
         `Failed to escalate event ${request.event} for user ${user.id}:`,
@@ -181,6 +183,74 @@ export class NotificationDispatcherService {
       );
       return [record];
     }
+  }
+
+  /**
+   * One EMAIL row, rendered in the recipient's recorded language.
+   *
+   * The entity has a single `message` column, so the plain-text body lives
+   * there and the subject and HTML part ride in `metadata` for the channel to
+   * read. `metadata` is not shown to agency users on an EMAIL row — the
+   * surfaces read SYSTEM rows only.
+   */
+  private async createEmailEscalation(
+    request: EventNotificationRequest,
+    user: UserEntity,
+  ): Promise<NotificationEntity> {
+    const link = this.absoluteLink(request.link);
+    const email = request.sms
+      ? renderEscalationEmail(request.sms, user.locale, link)
+      : renderFallbackEmail(request.message, link);
+
+    return this.createNotification({
+      type: NotificationType.EMAIL,
+      event: request.event,
+      message: email.text,
+      user: user.id,
+      recipientEmail: user.email,
+      link: request.link,
+      metadata: {
+        ...(request.metadata || {}),
+        emailSubject: email.subject,
+        emailHtml: email.html,
+      },
+      priority: request.priority || 'normal',
+    });
+  }
+
+  /** One SMS row, for a recipient with a phone number and no address. */
+  private async createSmsEscalation(
+    request: EventNotificationRequest,
+    user: UserEntity,
+  ): Promise<NotificationEntity> {
+    return this.createNotification({
+      type: NotificationType.SMS,
+      event: request.event,
+      message: request.sms
+        ? renderSmsContent(request.sms, user.locale)
+        : request.message,
+      user: user.id,
+      recipientPhone: user.phone,
+      link: request.link,
+      metadata: request.metadata || {},
+      priority: request.priority || 'normal',
+    });
+  }
+
+  /**
+   * An event's `link` is a panel path. A mail client has no origin to resolve
+   * it against, so the escalation email carries the absolute URL — same base
+   * the Instagram OAuth callback redirects to.
+   */
+  private absoluteLink(link?: string): string | undefined {
+    if (!link) return undefined;
+    if (/^https?:\/\//i.test(link)) return link;
+
+    const base = this.configService
+      .get<string>('APP_PUBLIC_URL', 'http://localhost:8000')
+      .replace(/\/$/, '');
+
+    return `${base}${link.startsWith('/') ? link : `/${link}`}`;
   }
 
   /**
@@ -355,6 +425,7 @@ export class NotificationDispatcherService {
     message: string;
     user?: number;
     recipientPhone?: string;
+    recipientEmail?: string;
     link?: string;
     recipientChatId?: number;
     metadata: Record<string, any>;

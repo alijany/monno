@@ -39,6 +39,12 @@ export class UserResolverService implements IUserResolver {
   async getAvailableChannels(user: UserEntity): Promise<NotificationType[]> {
     const channels: NotificationType[] = [];
 
+    // Before SMS: email replaced SMS as the off-platform channel wherever the
+    // recipient has an address (`docs/engine/notifications.md`, "Channels").
+    if (user.email) {
+      channels.push(NotificationType.EMAIL);
+    }
+
     if (user.phone) {
       channels.push(NotificationType.SMS);
     }

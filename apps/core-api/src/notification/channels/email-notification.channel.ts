@@ -3,10 +3,15 @@ import { BaseNotificationChannel } from './base-notification.channel';
 import { NotificationEntity } from '../notification.entity';
 import { NotificationType } from '../notification.constants';
 import { NotificationRepository } from '../repositories/notification.repository';
+import { MailService } from '../../mail/mail.service';
 
 /**
- * Email notification channel
- * This is a placeholder implementation - you'll need to integrate with your email service
+ * Email delivery for an escalated event.
+ *
+ * Shaped like `sms-notification.channel.ts`: `canHandle` reads the recipient
+ * column, `send` calls one transport. The entity has a single `message`
+ * column, which holds the plain-text body; the subject and the HTML part
+ * travel in `metadata`, written by the dispatcher when it rendered them.
  */
 @Injectable()
 export class EmailNotificationChannel extends BaseNotificationChannel {
@@ -15,30 +20,41 @@ export class EmailNotificationChannel extends BaseNotificationChannel {
     return NotificationType.EMAIL;
   }
 
-  constructor(protected notificationRepository: NotificationRepository) {
+  constructor(
+    protected notificationRepository: NotificationRepository,
+    private mailService: MailService,
+  ) {
     super(notificationRepository);
   }
 
   canHandle(notification: NotificationEntity): boolean {
     return (
       notification.type === NotificationType.EMAIL &&
-      !!notification.metadata?.recipientEmail
+      !!notification.recipientEmail
     );
   }
 
   async send(notification: NotificationEntity): Promise<void> {
-    const recipientEmail = notification.metadata?.recipientEmail;
-
-    if (!recipientEmail) {
+    if (!notification.recipientEmail) {
       throw new Error('Email notification missing recipient email address');
     }
 
-    // TODO: Implement email sending logic
-    // Example: await this.emailService.sendEmail(recipientEmail, notification.message);
-    console.log(`Sending email to ${recipientEmail}: ${notification.message}`);
+    // `MailService` reports a failed send rather than throwing, so that a
+    // transport error can never break a sign-in. Here the opposite is wanted:
+    // the row must be marked FAILED, which the delivery pipeline does from a
+    // thrown error.
+    const result = await this.mailService.sendMail({
+      to: notification.recipientEmail,
+      subject: notification.metadata?.emailSubject ?? notification.message,
+      text: notification.message,
+      html: notification.metadata?.emailHtml ?? notification.message,
+    });
 
-    // For now, just simulate email sending
-    // Replace this with actual email service integration
+    if (!result.success) {
+      throw new Error(
+        `Mail transport rejected the message to ${notification.recipientEmail}`,
+      );
+    }
   }
 
   getPriority(): number {

@@ -16,6 +16,14 @@ export class NotificationEntity extends BaseEntity {
   @Property({ nullable: true })
   recipientPhone?: string;
 
+  /**
+   * Where an EMAIL row was delivered. A column rather than a metadata key, for
+   * the same reason {@link NotificationEntity.recipientPhone} is one: the
+   * channel reads it to decide it can handle the row.
+   */
+  @Property({ nullable: true })
+  recipientEmail?: string;
+
   @Property({ nullable: true, type: types.bigint })
   recipientChatId?: number;
 
