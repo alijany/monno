@@ -33,12 +33,17 @@ export const TIER0_ITEMS: {
 /** Where the operator's acceptance decision on an address stands (E4-10). */
 export type WebsiteReviewStatus = 'pending' | 'approved' | 'rejected';
 
+/** The language a channel publishes its tours in — mirrors `AppLocale`. */
+export type ChannelContentLanguage = 'fa' | 'en';
+
 export interface AgencyReviewWebsite {
   /** Channel id — what a decision is recorded against. */
   id: number;
   url: string;
   crawlConsent: boolean;
   consentAt?: string;
+  /** What the site publishes in; drives free-text display on the public site. */
+  contentLanguage: ChannelContentLanguage;
   linked: boolean;
   review?: WebsiteReview;
   reviewStatus: WebsiteReviewStatus;
@@ -90,6 +95,8 @@ export interface ReviewWebsitePayload {
   decision: 'approved' | 'rejected';
   tier0?: Tier0Result;
   note?: string;
+  /** Omitted leaves the channel's current answer alone. */
+  contentLanguage?: ChannelContentLanguage;
 }
 
 // --- crawl provisioning (mirrors extraction/provisioning on the API) ---

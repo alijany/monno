@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { AgencyService } from 'src/agency/agency.service';
-import { CrawlGate } from 'src/crawler/gate/crawl-gate.interface';
+import {
+  CrawlBlockReason,
+  CrawlGate,
+} from 'src/crawler/gate/crawl-gate.interface';
 import { CrawlTargetEntity } from 'src/crawler/targets/crawl-target.entity';
 
 /**
@@ -22,7 +25,7 @@ import { CrawlTargetEntity } from 'src/crawler/targets/crawl-target.entity';
 export class AgencySiteCrawlGate implements CrawlGate {
   constructor(private readonly agencies: AgencyService) {}
 
-  blockReason(target: CrawlTargetEntity): Promise<string | null> {
+  blockReason(target: CrawlTargetEntity): Promise<CrawlBlockReason | null> {
     return this.agencies.crawlBlockReason(target.id);
   }
 }

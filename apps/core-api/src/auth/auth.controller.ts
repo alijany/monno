@@ -1,14 +1,6 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Patch,
-  Post,
-  UnauthorizedException,
-  UseGuards,
-} from '@nestjs/common'; // Added UnauthorizedException
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
-import { NormalizeNumbersPipe } from 'src/libs/utils/pipe.normalizeNumbers';
+import { Body, Controller, Get, Patch, Post, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { CodedThrottlerGuard } from 'src/libs/error/error.guard.throttler';
 import { UserEntity } from '../user/user.entity';
 import { AuthService } from './auth.service';
 import { CurrentUser } from './decorators/current-user.decorator';
@@ -16,6 +8,8 @@ import { RefreshTokenDto, SendOtpDto, VerifyOtpDto } from './dtos/otp.dto'; // I
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { UpdatePhoneDto } from 'src/user/dtos/update-profile.dto';
 import { UserService } from 'src/user/user.service';
+import { CodedUnauthorizedException } from 'src/libs/error/error.exception.coded';
+import { formPipes } from 'src/libs/error/error.pipe.validation';
 
 @Controller('auth')
 export class AuthController {
@@ -38,16 +32,16 @@ export class AuthController {
   // E4-1 gave the App Review account a fixed code.
 
   @Post('otp/send')
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(CodedThrottlerGuard)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  async sendOtp(@Body(NormalizeNumbersPipe) sendOtpDto: SendOtpDto) {
-    return this.authService.sendOtp(sendOtpDto.phoneNumber);
+  async sendOtp(@Body(...formPipes) sendOtpDto: SendOtpDto) {
+    return this.authService.sendOtp(sendOtpDto.phoneNumber, sendOtpDto.locale);
   }
 
   @Post('otp/verify')
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(CodedThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
-  async verifyOtp(@Body(NormalizeNumbersPipe) verifyOtpDto: VerifyOtpDto) {
+  async verifyOtp(@Body(...formPipes) verifyOtpDto: VerifyOtpDto) {
     const result = await this.authService.verifyOtp(
       verifyOtpDto.phoneNumber,
       verifyOtpDto.otp,
@@ -64,11 +58,14 @@ export class AuthController {
   }
 
   @Post('refresh')
-  async refreshToken(@Body() refreshTokenDto: RefreshTokenDto) {
+  async refreshToken(@Body(...formPipes) refreshTokenDto: RefreshTokenDto) {
     const refreshToken = refreshTokenDto.refresh_token;
 
     if (!refreshToken) {
-      throw new UnauthorizedException('Refresh token not found');
+      throw new CodedUnauthorizedException(
+        'auth.token.refresh_missing',
+        'Refresh token not found',
+      );
     }
 
     const result = await this.authService.refreshTokens(
@@ -88,7 +85,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   async updatePhoneNumber(
     @CurrentUser() user: UserEntity,
-    @Body() updatePhoneDto: UpdatePhoneDto,
+    @Body(...formPipes) updatePhoneDto: UpdatePhoneDto,
   ) {
     // Verify OTP first
     await this.authService.verifyOtpForPhoneChange(

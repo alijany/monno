@@ -17,6 +17,7 @@ import {
   PlatformAccess,
   User,
 } from './users.types';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
 export function UsersList({
   users,
@@ -141,6 +142,7 @@ function PlatformAccessRow({
   onChanged: () => void;
 }) {
   const t = useTranslations('dashboard.users');
+  const errorMessage = useApiErrorMessage();
   const format = useFormatter();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const { submit: remove, isLoading } = useRemovePlatformAccess(access.id);
@@ -155,9 +157,7 @@ function PlatformAccessRow({
       toast.success(t(isActive ? 'actions.revoked' : 'actions.cancelled'));
     } catch (error) {
       setConfirmOpen(false);
-      toast.error(
-        (error as { message?: string })?.message ?? t('actions.failed'),
-      );
+      toast.error(errorMessage(error, t('actions.failed')));
     }
   };
 

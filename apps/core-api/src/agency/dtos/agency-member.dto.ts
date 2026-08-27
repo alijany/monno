@@ -17,7 +17,7 @@ export class InviteAgencyMemberDto {
   @Length(3, 20)
   phone: string;
 
-  @IsIn(ASSIGNABLE_ROLES, { message: 'نقش انتخاب‌شده معتبر نیست.' })
+  @IsIn(ASSIGNABLE_ROLES)
   role: Role;
 
   /** Optional courtesy: the panel can show a name before the invitee logs in. */

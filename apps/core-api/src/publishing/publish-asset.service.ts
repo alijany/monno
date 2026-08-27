@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { S3StorageService } from 'src/storage/s3-storage.service';
 import { readJpeg } from './publish-image.reader';
@@ -8,6 +8,7 @@ import {
   PUBLISH_ASSET_MAX_BYTES,
   PUBLISH_ASSET_MIME_TYPES,
 } from './publishing.constants';
+import { CodedBadRequestException } from 'src/libs/error/error.exception.coded';
 
 export interface StoredAsset {
   /** Public URL handed to Meta as `image_url`. */
@@ -40,20 +41,26 @@ export class PublishAssetService {
     agencyId: number,
   ): Promise<StoredAsset> {
     if (!file?.buffer?.length) {
-      throw new BadRequestException('تصویری برای پست انتخاب نشده است.');
+      throw new CodedBadRequestException(
+        'publishing.image.missing',
+        'No image was selected for the post.',
+      );
     }
 
     if (!PUBLISH_ASSET_MIME_TYPES.includes(file.mimetype)) {
-      throw new BadRequestException(
-        'فقط تصویر JPG قابل انتشار در اینستاگرام است.',
+      throw new CodedBadRequestException(
+        'publishing.image.invalid_type',
+        'Only JPG images can be published to Instagram.',
       );
     }
 
     if (file.size > PUBLISH_ASSET_MAX_BYTES) {
-      throw new BadRequestException(
-        `حجم تصویر باید کمتر از ${Math.round(
+      throw new CodedBadRequestException(
+        'publishing.image.too_large',
+        `Image size must be under ${Math.round(
           PUBLISH_ASSET_MAX_BYTES / (1024 * 1024),
-        )} مگابایت باشد.`,
+        )} MB.`,
+        { megabytes: Math.round(PUBLISH_ASSET_MAX_BYTES / (1024 * 1024)) },
       );
     }
 
@@ -64,16 +71,22 @@ export class PublishAssetService {
     const image = readJpeg(file.buffer);
 
     if (image.problem) {
-      throw new BadRequestException(
-        image.problem === 'extended_jpeg'
-          ? 'اینستاگرام JPG چندتصویری (MPO یا JPS) را نمی‌پذیرد؛ یک JPG ساده انتخاب کنید.'
-          : 'این فایل یک تصویر JPG سالم نیست.',
+      const extended = image.problem === 'extended_jpeg';
+      throw new CodedBadRequestException(
+        extended
+          ? 'publishing.image.extended_jpeg'
+          : 'publishing.image.corrupt',
+        extended
+          ? 'Instagram does not accept multi-picture JPG files (MPO or JPS); choose a plain JPG.'
+          : 'This file is not a valid JPG image.',
       );
     }
 
     if (!isPublishableRatio(image.width, image.height)) {
-      throw new BadRequestException(
-        `نسبت ابعاد تصویر باید بین ۴:۵ و ۱٫۹۱:۱ باشد؛ این تصویر ${image.width}×${image.height} است.`,
+      throw new CodedBadRequestException(
+        'publishing.image.aspect_ratio',
+        `Image aspect ratio must be between 4:5 and 1.91:1; this image is ${image.width}×${image.height}.`,
+        { width: image.width, height: image.height },
       );
     }
 

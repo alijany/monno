@@ -23,6 +23,7 @@ import { ValidateRecipeJobData } from '../validation/validation.processor';
 import { RecipeValidationService } from '../validation/validation.service';
 import { CreateRecipeDto, ListRecipesQueryDto } from './dtos/recipe.dto';
 import { ExtractionRecipeService } from './recipe.service';
+import { validationPipes } from 'src/libs/error/error.pipe.validation';
 
 /**
  * Admin API over recipe versions: create a draft (M2: hand-written specs
@@ -41,7 +42,7 @@ export class ExtractionRecipeController {
   ) {}
 
   @Get()
-  list(@Query() query: ListRecipesQueryDto) {
+  list(@Query(...validationPipes) query: ListRecipesQueryDto) {
     return this.recipeService.list(query.targetId);
   }
 
@@ -52,7 +53,7 @@ export class ExtractionRecipeController {
 
   /** Validates the spec against the DSL schema; rejects with zod issues. */
   @Post()
-  create(@Body() dto: CreateRecipeDto) {
+  create(@Body(...validationPipes) dto: CreateRecipeDto) {
     return this.recipeService.createDraft(dto.targetId, dto.spec, dto.notes);
   }
 
@@ -70,7 +71,7 @@ export class ExtractionRecipeController {
   @Post(':id/validate')
   async validate(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: ValidateRecipeDto,
+    @Body(...validationPipes) dto: ValidateRecipeDto,
   ) {
     await this.recipeService.getByIdOrThrow(id);
     const data: ValidateRecipeJobData = { recipeId: id, ...dto };

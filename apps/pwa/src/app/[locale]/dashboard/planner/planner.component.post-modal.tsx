@@ -47,6 +47,7 @@ import {
   utcIso,
 } from './planner.types';
 import { useViewerTimeZone } from './planner.hook.timezone';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
 /**
  * One planned post, in full.
@@ -72,6 +73,7 @@ export function PostModal({
 }) {
   const t = useTranslations('dashboard.planner');
   const tCommon = useTranslations('common');
+  const errorMessage = useApiErrorMessage();
   const { statusLabel, autoReplyIssue, imageIssue } = usePlannerText();
   const locale = useLocale();
   const tz = useViewerTimeZone();
@@ -168,10 +170,7 @@ export function PostModal({
       toast.success(t('post.toasts.autoReplySaved'));
       onChanged();
     } catch (error) {
-      toast.error(
-        (error as { message?: string })?.message ??
-          t('post.toasts.autoReplyFailed'),
-      );
+      toast.error(errorMessage(error, t('post.toasts.autoReplyFailed')));
     }
   };
 
@@ -193,9 +192,7 @@ export function PostModal({
       onChanged();
       onClose();
     } catch (error) {
-      toast.error(
-        (error as { message?: string })?.message ?? t('post.toasts.saveFailed'),
-      );
+      toast.error(errorMessage(error, t('post.toasts.saveFailed')));
     }
   };
 
@@ -213,9 +210,7 @@ export function PostModal({
       onChanged();
       onClose();
     } catch (error) {
-      toast.error(
-        (error as { message?: string })?.message ?? t('post.toasts.retryFailed'),
-      );
+      toast.error(errorMessage(error, t('post.toasts.retryFailed')));
     }
   };
 
@@ -240,10 +235,7 @@ export function PostModal({
       toast.success(t('post.toasts.imageReplaced'));
       onChanged();
     } catch (error) {
-      toast.error(
-        (error as { message?: string })?.message ??
-          t('post.toasts.imageReplaceFailed'),
-      );
+      toast.error(errorMessage(error, t('post.toasts.imageReplaceFailed')));
     }
   };
 
@@ -265,10 +257,7 @@ export function PostModal({
       onChanged();
       onClose();
     } catch (error) {
-      toast.error(
-        (error as { message?: string })?.message ??
-          t('post.toasts.removeFailed'),
-      );
+      toast.error(errorMessage(error, t('post.toasts.removeFailed')));
     }
   };
 

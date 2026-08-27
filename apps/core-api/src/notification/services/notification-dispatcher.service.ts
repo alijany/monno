@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { EventTypes } from '../../events/types';
+import { renderSmsContent } from '../../libs/i18n/i18n.templates.sms';
 import {
   NotificationEvent,
   NotificationStatus,
@@ -143,7 +144,12 @@ export class NotificationDispatcherService {
       const sms = await this.createNotification({
         type: NotificationType.SMS,
         event: request.event,
-        message: request.smsMessage ?? request.message,
+        // Rendered here, not at the call site: this is the first point that
+        // knows who the recipient is, and therefore the only point that knows
+        // what language to write in.
+        message: request.sms
+          ? renderSmsContent(request.sms, user.locale)
+          : request.message,
         user: user.id,
         recipientPhone: user.phone,
         link: request.link,

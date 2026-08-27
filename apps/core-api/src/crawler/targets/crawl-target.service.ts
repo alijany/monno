@@ -3,14 +3,14 @@ import {
   ForeignKeyConstraintViolationException,
 } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
 import { CrawlTargetStatus, TargetAccessibility } from '../crawler.constants';
 import { CrawlTargetEntity } from './crawl-target.entity';
+import {
+  CodedConflictException,
+  CodedNotFoundException,
+} from 'src/libs/error/error.exception.coded';
 
 /** `extraction_recipe_entity` -> "extraction recipe", for the refusal message. */
 function describeBlocker(err: ForeignKeyConstraintViolationException): string {
@@ -32,7 +32,11 @@ export class CrawlTargetService extends BaseRepositoryService<CrawlTargetEntity>
   async getByIdOrThrow(id: number): Promise<CrawlTargetEntity> {
     const target = await this.findOne({ id });
     if (!target) {
-      throw new NotFoundException(`Crawl target ${id} not found`);
+      throw new CodedNotFoundException(
+        'crawler.target.not_found',
+        `Crawl target ${id} not found`,
+        { id },
+      );
     }
     return target;
   }
@@ -50,10 +54,12 @@ export class CrawlTargetService extends BaseRepositoryService<CrawlTargetEntity>
       await this.em.remove(target).flush();
     } catch (err) {
       if (err instanceof ForeignKeyConstraintViolationException) {
-        throw new ConflictException(
+        throw new CodedConflictException(
+          'crawler.target.delete_blocked',
           `Crawl target ${id} cannot be deleted while ${describeBlocker(
             err,
           )} records still reference it.`,
+          { id, blocker: describeBlocker(err) },
         );
       }
       throw err;

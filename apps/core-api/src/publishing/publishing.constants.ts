@@ -216,7 +216,8 @@ export const AUTO_REPLY_MESSAGE_MAX_LENGTH = 900;
  * guard is not a prompt: a compliance rule enforced by copy is a rule that is
  * one careless edit away from being gone.
  */
-export const AUTO_REPLY_DISCLOSURE = 'پاسخ خودکار · برای گفت‌وگو پیام بدهید.';
+export const AUTO_REPLY_DISCLOSURE =
+  'Automated reply · message us to talk to a person.';
 
 /**
  * Meta's cap on private replies to posts/reels: 750 per hour per account

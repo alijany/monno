@@ -4,12 +4,14 @@ import {
   IsIn,
   IsNotEmptyObject,
   IsObject,
+  IsOptional,
   IsString,
   Length,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { InstagramAccountEntity } from 'src/instagram/instagram-account.entity';
+import { AppLocale, SUPPORTED_LOCALES } from 'src/libs/i18n/i18n.constants';
 import { InstagramAccountStatus } from 'src/instagram/instagram.constants';
 import { UserEntity } from 'src/user/user.entity';
 import { AgencyChannelEntity } from '../agency-channel.entity';
@@ -45,7 +47,7 @@ export class ChangeAgencyStatusDto {
   status: AgencyStatus.ACTIVE | AgencyStatus.SUSPENDED;
 
   @IsString()
-  @Length(3, 1000, { message: 'دلیل تغییر وضعیت را بنویسید.' })
+  @Length(3, 1000)
   reason: string;
 }
 
@@ -84,8 +86,17 @@ export class ReviewWebsiteDto {
       dto.decision === WebsiteReviewStatus.REJECTED || dto.note !== undefined,
   )
   @IsString()
-  @Length(3, 1000, { message: 'دلیل تصمیم را بنویسید — دست‌کم ۳ نویسه.' })
+  @Length(3, 1000)
   note?: string;
+
+  /**
+   * The language this site publishes in. Optional: an operator who says
+   * nothing leaves the channel's current answer alone, so a decision recorded
+   * from a client that never asked cannot silently relabel a site's tours.
+   */
+  @IsIn([...SUPPORTED_LOCALES])
+  @IsOptional()
+  contentLanguage?: AppLocale;
 }
 
 export interface AgencyReviewWebsite {
@@ -94,6 +105,8 @@ export interface AgencyReviewWebsite {
   url: string;
   crawlConsent: boolean;
   consentAt?: Date;
+  /** What language the site publishes in — drives public-listing display. */
+  contentLanguage: AppLocale;
   linked: boolean;
   review?: WebsiteReview;
   reviewStatus: WebsiteReviewStatus;
@@ -171,6 +184,7 @@ export function toAgencyReviewItem(
           url: website.address,
           crawlConsent: website.optIn,
           consentAt: website.consentAt,
+          contentLanguage: website.contentLanguage,
           linked: !!website.crawlTarget,
           review: website.review,
           reviewStatus: website.reviewStatus,

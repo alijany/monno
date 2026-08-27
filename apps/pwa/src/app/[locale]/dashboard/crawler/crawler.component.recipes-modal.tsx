@@ -30,6 +30,7 @@ import {
   RecipeVersion,
   RegressionRunResult,
 } from './crawler.types';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
 interface RecipesModalProps {
   target: CrawlTarget;
@@ -177,6 +178,7 @@ function RecipeRow({
   onUseAsBase?: () => void;
 }) {
   const t = useTranslations('dashboard.crawler.recipes');
+  const errorMessage = useApiErrorMessage();
   const format = useFormatter();
   const [accuracyOpen, setAccuracyOpen] = useState(false);
   const [samplesOpen, setSamplesOpen] = useState(false);
@@ -195,7 +197,7 @@ function RecipeRow({
       await validate.submit({});
       onChanged?.();
     } catch (err) {
-      setHint((err as { message?: string })?.message ?? t('errors.validate'));
+      setHint(errorMessage(err, t('errors.validate')));
     }
   };
 
@@ -204,7 +206,7 @@ function RecipeRow({
     try {
       setRegressionResult(await regression.submit(undefined));
     } catch (err) {
-      setHint((err as { message?: string })?.message ?? t('errors.regression'));
+      setHint(errorMessage(err, t('errors.regression')));
     }
   };
 
@@ -215,7 +217,7 @@ function RecipeRow({
       await activateRecipe(recipe.id);
       onChanged?.();
     } catch (err) {
-      setHint((err as { message?: string })?.message ?? t('errors.activate'));
+      setHint(errorMessage(err, t('errors.activate')));
     } finally {
       setActivateLoading(false);
     }

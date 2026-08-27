@@ -1,5 +1,10 @@
 import { Entity, Enum, Index, ManyToOne, Property } from '@mikro-orm/core';
 import { CrawlTargetEntity } from 'src/crawler/targets/crawl-target.entity';
+import {
+  AppLocale,
+  DEFAULT_LOCALE,
+  SUPPORTED_LOCALES,
+} from 'src/libs/i18n/i18n.constants';
 import { BaseEntity } from 'src/libs/orm/orm.entity.base';
 import { UserEntity } from 'src/user/user.entity';
 import {
@@ -33,6 +38,16 @@ export class AgencyChannelEntity extends BaseEntity {
   /** When consent was granted (kept for the audit trail). */
   @Property({ type: 'timestamp', nullable: true })
   consentAt?: Date;
+
+  /**
+   * The language this channel publishes its tours in. Not a translation
+   * setting and not detected per tour: one agency site publishes in one
+   * language, and an operator records which
+   * (`docs/engine/localization.md` §"Crawled content"). The public listing
+   * uses it to decide whether a visitor can read the source's own wording.
+   */
+  @Enum({ items: () => [...SUPPORTED_LOCALES], default: DEFAULT_LOCALE })
+  contentLanguage: AppLocale = DEFAULT_LOCALE;
 
   /**
    * For website channels: the crawl target executing this channel's

@@ -26,6 +26,7 @@ import { useInstagramConnection } from './agency/instagram/instagram.api';
 import { InstagramAccount } from './agency/instagram/instagram.types';
 import { useSetWebsiteDeclined } from './agency/website/website.api';
 import { websiteState, websiteStateTone } from './agency/website/website.types';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
 /**
  * The agency's front door (E4-1).
@@ -218,6 +219,7 @@ function WebsiteStatusCard({
 }) {
   const t = useTranslations('dashboard.home.website');
   const tState = useTranslations('dashboard.websiteStates');
+  const errorMessage = useApiErrorMessage();
   const { submit: setDeclined, isLoading } = useSetWebsiteDeclined();
   // `null` rather than the `'none'` member: "no site recorded" is now one of
   // two different answers, and the chip below should render for neither.
@@ -228,9 +230,7 @@ function WebsiteStatusCard({
       await setDeclined({ declined: value });
       onChanged();
     } catch (error) {
-      toast.error(
-        (error as { message?: string })?.message ?? t('answerError'),
-      );
+      toast.error(errorMessage(error, t('answerError')));
     }
   };
 

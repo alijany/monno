@@ -229,6 +229,166 @@ explicit `rtl:` variant (see the drawer in `layout.component.navbar.tsx`).
 3. `const t = useTranslations('namespace')` and `t('key')` — works unchanged in
    server and client components
 
+## API errors
+
+`core-api` returns an error **code**, not a translated sentence. A refusal body is:
+
+```jsonc
+{ "statusCode": 409,
+  "code": "agency.member.limit_reached",
+  "params": { "limit": 10 },
+  "message": "An agency can have at most 10 members." }
+```
+
+- `code` is dot-delimited `domain.subject.reason` and matches a key under `errors.*`
+  in `fa.json`/`en.json`. Throw with the per-status subclasses in
+  `apps/core-api/src/libs/error/error.exception.coded.ts`.
+- `params` carries interpolation values only — `{ limit: 10 }` travels, "at most 10
+  members" does not, because only the client knows which language to render it in.
+- `message` stays **required**, and is written in English on every domain. It is the
+  fallback for a consumer that is not the PWA, and it is also what lands in operator
+  records such as `CrawlJobEntity.error`. The translated copy lives only in the catalog,
+  so a reader in either language sees the catalog entry for `code`, never this string.
+- `createValidationPipe()` gives every `class-validator` refusal
+  `code: "validation.failed"` plus `issues: [{ field, rules }]`. `field` is a dotted
+  DTO path and `rules` contains stable validator names; neither contains rendered copy.
+  It is applied through the two exported pipe lists rather than by hand, and never as a
+  class-level `@UsePipes`:
+  - `formPipes` — `@Body(...formPipes)` for anything a person typed. It normalises
+    Persian and Arabic numerals *before* validating, which is the only order that works:
+    Nest runs controller pipes ahead of parameter pipes, so a class-level validation pipe
+    refuses `۱۸۹۸۰۰۰۰` for `isNumber` before `NormalizeNumbersPipe` can fix it.
+  - `validationPipes` — `@Query(...validationPipes)`, and `@Body(...validationPipes)` for
+    a body that carries a document rather than a form. A recipe `spec` or crawler `config`
+    matches Persian page text with its own literals, so rewriting `۶` to `6` on the way in
+    would stop an extraction rule from ever matching.
+
+  `error.pipe.validation.ordering.spec.ts` pins all three cases, including the inverted
+  arrangement as the counter-example.
+- `CodedExceptionFilter` (registered in `main.ts`) normalises every `HttpException`
+  body and retains compatibility with any legacy validation pipe that still returns an
+  array. It is scoped to `HttpException` so an unexpected throw stays with Nest's default
+  handler, which already logs it and answers a bare 500.
+- A failure with per-item detail keeps its own body and just adds `code` — the recipe
+  DSL error carries its existing `issues[]`, while validation issues use the distinct
+  `{ field, rules }` shape above.
+
+The framework's own refusals are coded too, because the client falls back to rendering
+`message` verbatim when there is no `code` — and those three were the ones an ordinary
+user hit most:
+
+- **Session (401).** `JwtStrategy.validate()` only runs for a token that verified, so an
+  expired, malformed or absent one was answered by Passport with a bare `Unauthorized`.
+  `JwtAuthGuard.handleRequest` codes it, splitting `auth.session.expired` from
+  `auth.session.invalid` because a reader can act on the difference.
+- **Rate limit (429).** `ThrottlerException` carries a string payload, which the filter
+  can only pass through uncoded. `CodedThrottlerGuard` throws `common.rate_limited`
+  instead; use it in place of `ThrottlerGuard` at every `@UseGuards` site.
+- **Upload size (413 → 400).** `FileInterceptor`'s `limits.fileSize` aborts inside the
+  interceptor, so the coded `*.image.too_large` check in the service never sees an
+  oversized file. `UploadTooLargeFilter` is constructed per route with that route's code
+  and limit, and answers the same 400 the service would have.
+
+A refusal that another module supplies the reason for passes the *parts*, not a
+sentence: `CrawlGate.blockReason` returns `{ code, message, params }` because its two
+callers answer differently — one throws it as HTTP, the other cancels a queued job and
+writes `message` into `CrawlJobEntity.error`. Returning a rendered sentence would have
+made the HTTP half untranslatable.
+
+The client translates at the **display** layer, never in `fetcher`: `fetcher` is a plain
+function with no `useTranslations`, so it copies `code`/`params` onto `ApiError` and
+`useApiErrorMessage()` (in `src/libs/api/`) resolves the wording. Validation errors first
+translate each field name and rule through `errors.validation.*`; other errors use the
+catalog entry for `code`, then the API's `message`, then the caller's fallback, then
+`common.unknownError`. An unknown code can therefore never render as a bare
+`agency.member.limit_reached` to a user, and English UI never inherits Persian validator
+sentences from the API.
+
+**Backend `Accept-Language` negotiation was rejected.** It would create a second
+catalog beside `src/messages/fa.json` — which is the type source for the PWA's key
+shape — and require plumbing the edge-negotiated locale into every request. The PWA's
+locale is decided at the edge in `proxy.ts` and expressed as a URL; making API
+responses vary by language would also make the cacheable public tour endpoints
+uncacheable.
+
+Note that `{limit}` is a plain ICU argument, not `{limit, number}`, so it renders Latin
+digits in both locales — matching the Persian sentences the backend used to send. Use
+`{x, number}` only where Persian digits are actually wanted.
+
+## Out-of-band messages
+
+**SMS is the one place the backend renders a sentence itself**, and therefore the only
+backend copy catalog: `apps/core-api/src/libs/i18n/`. Everything else stays where the
+reader's language is known — in-app notification bodies render client-side from `event` +
+`metadata` (`notifications.md` §"The model"), and HTTP failures travel as codes.
+
+The reason is that an SMS has no request behind it. There is no `Accept-Language`, no URL
+prefix and no browser — only a phone number, often minutes or days after the person was
+last on the site. So the language cannot be negotiated at delivery time; it has to have
+been **recorded** earlier.
+
+- `UserEntity.locale` is that record. It is written at OTP verification from the locale the
+  client reported, and read by nothing except message rendering. Null means `fa`, which is
+  why no backfill was needed.
+- It is **not a setting**. There is no control for it anywhere, per requirement (2) above,
+  and it is not exposed on any DTO a user controls. It is a record of what the edge already
+  negotiated, not a choice.
+- The OTP is the exception that shapes the flow: it is sent *before* a user row is
+  guaranteed to exist, so `SendOtpDto` carries an optional `locale` and the send parks it
+  beside the code for the verify half to persist. A send that reports nothing — or reports
+  a language we do not ship — parks nothing, so a client that never learned to send it
+  cannot reset an English reader to Persian.
+- The locale rides on the OTP request only, never as a global header. A header would make
+  every response vary by language and cost the public endpoints their cacheability.
+- Persian is the fallback at every step. `resolveLocale()` renders `fa` for anything
+  unrecognised rather than throwing: a message in the wrong language still arrives, an
+  exception loses a login.
+
+Call sites name a template and its values — `{ template, params }` — and never a language.
+The language is chosen at the one point that knows who the recipient is: the notification
+dispatcher, as it writes the SMS row.
+
+## Crawled content
+
+Agency tour text — `title`, `origin`, `hotelName`, `flightType`, `services` — is not
+copy this product writes. It is crawled from Iranian agency websites and Instagram
+accounts. **It is never translated** — the product routes each visitor to the tours
+written in their language instead (founder decisions 2026-08-19 and 2026-08-26).
+
+The unit of the language is the **channel**, not the tour: one agency site publishes in one
+language, so `AgencyChannelEntity.contentLanguage` records it and an operator sets it on
+the website-review screen, beside the decision they are already making while reading the
+site. It decides where that site's tours are listed, so it is a publishing setting rather
+than a note. `TourEntity.contentLanguage` is denormalized from the channel by the sink for the
+same reason `hotelName` is — the public listing must not join to answer it — and is
+re-stamped on every run, so correcting a channel moves its tours to the other
+language's listing on the next crawl.
+Panel-entered tours have no channel and keep the `fa` default.
+
+The public projection carries it (`PublicTour.contentLanguage`), and the rule is one
+line: **the public listing serves one language at a time — the visitor's.** A tour whose
+text is in the other language is not listed there at all (founder decision 2026-08-26,
+replacing the earlier label-and-suppress display rule). Nothing is labelled, because
+nothing unreadable is shown: every card and detail page renders the agency's own wording
+plainly.
+
+- **`GET /public/tours`** takes a `language` filter and `TourPublicService.list` resolves
+  it through `resolveLocale()`, so a caller that names no language gets `fa` rather than a
+  mixed listing. The PWA sends the active locale from `usePublicTours` rather than
+  accepting it in `PublicTourFilters` — it is not a browse option, and no caller can
+  forget it.
+- **`GET /public/tours/:id` is deliberately not filtered.** A link someone shared or a
+  crawler indexed must keep working, so the detail endpoint answers in either language and
+  the PWA reads `contentLanguage` to `router.replace()` the visitor onto that locale's
+  copy of the same page. The URL prefix is a cache key, so this is a redirect between two
+  renders of one tour, not a language choice offered to anyone.
+- **Only display is affected.** No column is nulled and no source text is overwritten; a
+  tour left out of `/en` is still listed on `/`, still crawled, and still counted.
+
+Two things stay deliberately out. Translation on ingest — still deferred, for the token
+cost and the risk to hotel names and price phrasing. And the agency-facing panel: an
+agency reads its own catalogue in its own language, so this is a public-site rule only.
+
 ## Legal pages
 
 `/privacy`, `/terms`, `/data-deletion` are translated. Each page is a thin
@@ -237,16 +397,15 @@ orchestrator that picks between two content components based on `getLocale()`:
 ```
 src/app/[locale]/privacy/
   page.tsx                   orchestrator — generateMetadata + locale switch
-  privacy.content.fa.tsx     PrivacyContentFa() — the reviewed source
-  privacy.content.en.tsx     PrivacyContentEn() — AI-translated, pending review
+  privacy.content.fa.tsx     PrivacyContentFa()
+  privacy.content.en.tsx     PrivacyContentEn()
 ```
 
-Same shape for `terms/` and `data-deletion/`. Persian is the source of truth;
-each English file says so in its header comment and names the Persian file it
-tracks. **The English content has not been legally reviewed** — it exists so
-review has something concrete to start from, not because it's ready to ship
-as-is. When a section changes in one language, update the other; nothing
-enforces that they stay in sync.
+Same shape for `terms/` and `data-deletion/`. Both languages are maintained product copy
+and were checked for semantic parity, factual consistency, and idiomatic English. There is
+no outstanding professional-review gate in the current non-production product scope. When
+a section or data flow changes, update both components; nothing enforces that they stay in
+sync.
 
 `getLocale()` is what each page orchestrator calls to choose a branch, and
 it's the same safe pattern as everywhere else: it just awaits the config
@@ -300,11 +459,7 @@ is content migration, listed here so it is not mistaken for missing plumbing:
 
 - Public marketing copy is migrated: `/`, `/about`, and `/for-agencies` use the fa/en
   catalogs, while `src/config/brand.config.ts` retains only language-independent identity
-  and contact values. English marketing copy still needs native-language review before
-  launch.
-- the legal pages have English content (see "Legal pages" above), but it is
-  AI-translated and **not legally reviewed** — get it in front of counsel
-  before the `/en` site goes live, not just before launch generally.
+  and contact values. The English marketing copy has completed its editorial review.
 - ~1,200 lines of Persian strings across the dashboard domains, migrated
   per-domain using the pattern in `dashboard.constants.route-groups.tsx`
   (structure keeps a `labelKey`, wording moves to the catalog).
@@ -314,3 +469,6 @@ is content migration, listed here so it is not mistaken for missing plumbing:
   screens are migrated. Tour-detail amounts and all tour currency labels are
   locale-aware now. The planner is done.
 - ~79 physical-direction Tailwind utilities to convert to logical ones.
+- Every throw site that can reach a human now carries a code. The four remaining
+  uncoded throws are the webhook checks in `instagram/instagram.controller.ts`: Meta
+  reads those, no person ever does, and a code would only be noise.

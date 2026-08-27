@@ -1,5 +1,6 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { CrawlerProvider } from './crawler-provider.interface';
+import { CodedNotFoundException } from 'src/libs/error/error.exception.coded';
 
 /**
  * Central lookup of crawler providers by `siteKey`.
@@ -25,8 +26,10 @@ export class CrawlerProviderRegistry {
   get(siteKey: string): CrawlerProvider {
     const provider = this.providers.get(siteKey);
     if (!provider) {
-      throw new NotFoundException(
+      throw new CodedNotFoundException(
+        'crawler.provider.not_registered',
         `No crawler provider registered for site "${siteKey}"`,
+        { site: siteKey },
       );
     }
     return provider;

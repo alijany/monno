@@ -33,6 +33,11 @@ import {
  * Sold-out tours are not hidden (founder decision, 2026-08-04) — they are
  * drained of colour and drop to the end of the grid, so the listing still
  * proves the data is live without wasting the traveler's attention.
+ *
+ * Every card here is written in the visitor's language: the listing itself is
+ * filtered by content language, so the agency's own wording can be rendered
+ * plainly, with no badge and nothing suppressed (docs/engine/localization.md
+ * §"Crawled content").
  */
 export function TourCard({ tour }: { tour: PublicTour }) {
   const t = useTranslations('tours.card');
@@ -64,6 +69,7 @@ export function TourCard({ tour }: { tour: PublicTour }) {
     tour.nights == null ? undefined : t('nights', { count: tour.nights });
   const confirmedAt = formatConfirmedAt(tour.capacityConfirmedAt, format, now);
   const optionCount = tour.variants.length;
+  const { hotelName } = tour;
   const stars = formatStars(tour.hotelStars);
   const priceBasis =
     tour.priceBasis === 'per_person'
@@ -101,14 +107,16 @@ export function TourCard({ tour }: { tour: PublicTour }) {
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent" />
 
-          <span
-            className={cn(
-              'absolute top-3 start-3 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 backdrop-blur',
-              capacityTones[tour.capacityStatus],
-            )}
-          >
-            {t(`capacity.${tour.capacityStatus}`)}
-          </span>
+          <div className="absolute top-3 start-3 flex flex-wrap items-center gap-1.5">
+            <span
+              className={cn(
+                'rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 backdrop-blur',
+                capacityTones[tour.capacityStatus],
+              )}
+            >
+              {t(`capacity.${tour.capacityStatus}`)}
+            </span>
+          </div>
 
           {nights && (
             <span className="absolute top-3 end-3 flex items-center gap-1 rounded-lg border border-white/15 bg-slate-950/50 px-2.5 py-1 text-[11px] text-white backdrop-blur-sm">
@@ -150,7 +158,7 @@ export function TourCard({ tour }: { tour: PublicTour }) {
               </dd>
             </div>
 
-            {(tour.hotelName || optionCount > 0) && (
+            {(hotelName || optionCount > 0) && (
               <div className="flex items-center gap-1.5">
                 <IconBuildingSkyscraper
                   size={15}
@@ -158,9 +166,9 @@ export function TourCard({ tour }: { tour: PublicTour }) {
                   className="shrink-0"
                 />
                 <dd className="truncate text-slate-700">
-                  {tour.hotelName ? (
+                  {hotelName ? (
                     <>
-                      {tour.hotelName}
+                      {hotelName}
                       {stars && <span className="text-amber-500"> {stars}</span>}
                     </>
                   ) : (

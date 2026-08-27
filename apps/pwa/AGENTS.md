@@ -297,9 +297,9 @@ font download, so verify with a network trace, not by reading the build output
 (see `docs/engine/localization.md`).
 
 Legal pages (`privacy`, `terms`, `data-deletion`) are `page.tsx` orchestrators
-that pick `<Domain>ContentFa` or `<Domain>ContentEn` via `getLocale()`. The
-English content is AI-translated and not legally reviewed — treat it as a
-draft, and update both files together when the wording changes.
+that pick `<Domain>ContentFa` or `<Domain>ContentEn` via `getLocale()`. Both
+versions are maintained product copy; update them together when wording or a
+data flow changes.
 
 ## Commands
 

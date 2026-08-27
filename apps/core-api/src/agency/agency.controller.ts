@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -10,8 +9,6 @@ import {
   Post,
   Query,
   UseGuards,
-  UsePipes,
-  ValidationPipe,
 } from '@nestjs/common';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import { Roles } from 'src/auth/decorators/roles.decorator';
@@ -33,6 +30,8 @@ import {
   UpdateAgencyChannelDto,
   UpdateAgencyDto,
 } from './dtos/agency.dto';
+import { CodedBadRequestException } from 'src/libs/error/error.exception.coded';
+import { formPipes } from 'src/libs/error/error.pipe.validation';
 
 @Controller('agencies')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -45,7 +44,7 @@ export class AgencyController {
   ) {}
 
   @Post()
-  create(@Body() dto: CreateAgencyDto) {
+  create(@Body(...formPipes) dto: CreateAgencyDto) {
     return this.agencyService.create(dto);
   }
 
@@ -66,14 +65,20 @@ export class AgencyController {
     @Query('websiteReview') websiteReview?: WebsiteReviewStatus,
   ) {
     if (status && !Object.values(AgencyStatus).includes(status)) {
-      throw new BadRequestException(`Unknown agency status: ${status}`);
+      throw new CodedBadRequestException(
+        'agency.status.unknown',
+        `Unknown agency status: ${status}`,
+        { status },
+      );
     }
     if (
       websiteReview &&
       !Object.values(WebsiteReviewStatus).includes(websiteReview)
     ) {
-      throw new BadRequestException(
+      throw new CodedBadRequestException(
+        'agency.website_review.unknown_status',
         `Unknown website review status: ${websiteReview}`,
+        { status: websiteReview },
       );
     }
 
@@ -95,10 +100,9 @@ export class AgencyController {
    * update DTO could not enforce that.
    */
   @Patch(':id/status')
-  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
   async changeStatus(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: ChangeAgencyStatusDto,
+    @Body(...formPipes) dto: ChangeAgencyStatusDto,
     @CurrentUser() user: UserEntity,
   ) {
     const agency = await this.agencyService.changeStatus(id, dto, user);
@@ -119,7 +123,10 @@ export class AgencyController {
   }
 
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateAgencyDto) {
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body(...formPipes) dto: UpdateAgencyDto,
+  ) {
     return this.agencyService.updateOne({ id }, dto);
   }
 
@@ -139,7 +146,7 @@ export class AgencyController {
   @Post(':id/channels')
   addChannel(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: CreateAgencyChannelDto,
+    @Body(...formPipes) dto: CreateAgencyChannelDto,
     @CurrentUser() user: UserEntity,
   ) {
     return this.agencyService.addChannel(id, dto, user);
@@ -156,10 +163,9 @@ export class AgencyController {
    * flicker the operator would see.
    */
   @Patch('channels/:channelId/review')
-  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
   async reviewWebsite(
     @Param('channelId', ParseIntPipe) channelId: number,
-    @Body() dto: ReviewWebsiteDto,
+    @Body(...formPipes) dto: ReviewWebsiteDto,
     @CurrentUser() user: UserEntity,
   ) {
     const channel = await this.agencyService.reviewWebsiteChannel(
@@ -182,7 +188,7 @@ export class AgencyController {
   @Patch('channels/:channelId')
   updateChannel(
     @Param('channelId', ParseIntPipe) channelId: number,
-    @Body() dto: UpdateAgencyChannelDto,
+    @Body(...formPipes) dto: UpdateAgencyChannelDto,
   ) {
     return this.agencyService.updateChannel(channelId, dto);
   }

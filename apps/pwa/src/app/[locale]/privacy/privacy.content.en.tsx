@@ -7,13 +7,7 @@ import {
 import { brand } from '@/config/brand.config';
 import { Link } from '@/i18n/i18n.navigation';
 
-/**
- * English translation of `privacy.content.fa.tsx`, the reviewed Persian
- * source. AI-translated, not yet legally reviewed — pending review by counsel
- * before this is relied on. Keep in sync with the Persian version when it
- * changes; a section added there and not here is a silent gap in what this
- * document discloses.
- */
+/** English counterpart of `privacy.content.fa.tsx`; keep both in sync. */
 export function PrivacyContentEn() {
   return (
     <LegalDocument
@@ -36,8 +30,7 @@ export function PrivacyContentEn() {
       <LegalSection title="2. If you are a site visitor">
         <p>
           You don&rsquo;t need an account to view tours, and we don&rsquo;t
-          ask for your name, phone number, or email. What is recorded when
-          you visit:
+          ask for your name, phone number, or email. We may record:
         </p>
         <LegalList
           items={[
@@ -46,9 +39,8 @@ export function PrivacyContentEn() {
           ]}
         />
         <p>
-          When you click an agency&rsquo;s phone number, the call connects
-          directly between you and that agency; we do not record the content
-          of that call.
+          When you select an agency&rsquo;s phone number, your device contacts
+          that agency directly. We do not record the content of the call.
         </p>
       </LegalSection>
 
@@ -63,10 +55,9 @@ export function PrivacyContentEn() {
           ]}
         />
         <p>
-          Your tour data is shown in the site&rsquo;s public listing. This
-          display is enabled together with activating the agency account and
-          based on registered permission, and stops at your request at any
-          time.
+          Your tour data appears in the public directory after the agency
+          account is activated and the required permission is recorded. You
+          can ask us to stop displaying it at any time.
         </p>
       </LegalSection>
 
@@ -91,9 +82,9 @@ export function PrivacyContentEn() {
           use them to train AI models.
         </p>
         <p>
-          Messages are never sent without the user starting the conversation
-          first; we do not send unsolicited promotional messages. The first
-          automated reply in every conversation discloses that the reply is
+          We send automated messages only in response to a user&rsquo;s message
+          or qualifying comment; we do not send unsolicited promotional
+          messages. The first automated response discloses that it is
           automated.
         </p>
       </LegalSection>

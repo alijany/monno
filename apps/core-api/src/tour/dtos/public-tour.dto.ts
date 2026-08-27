@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   IsDateString,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -9,6 +10,8 @@ import {
   Min,
 } from 'class-validator';
 
+import { AppLocale, SUPPORTED_LOCALES } from 'src/libs/i18n/i18n.constants';
+
 import { TourCapacityStatus, TourPriceBasis } from '../tour.constants';
 
 /**
@@ -16,6 +19,17 @@ import { TourCapacityStatus, TourPriceBasis } from '../tour.constants';
  * search, compare and ranking belong to the parked B2C index (E8), not here.
  */
 export class PublicToursQueryDto {
+  /**
+   * The language the visitor is browsing in. The listing returns only tours
+   * whose free text is written in it: crawled content is never translated, so
+   * a tour in the other language is left out rather than listed unreadable
+   * (docs/engine/localization.md §"Crawled content"). Absent means `fa`, like
+   * every other locale decision in the product.
+   */
+  @IsIn(SUPPORTED_LOCALES)
+  @IsOptional()
+  language?: AppLocale;
+
   @IsString()
   @MaxLength(80)
   @IsOptional()
@@ -111,6 +125,17 @@ export interface PublicTour {
   /** This tour's page on the agency website, when the agency supplied one. */
   sourceUrl?: string;
   title?: string;
+  /**
+   * The language the free text below (`title`, `destination`, `origin`,
+   * `hotelName`, `flightType`, `services`) is written in. A language tag about
+   * published content, not source metadata — it says nothing about which
+   * channel produced the tour, so it does not weaken the rule above.
+   *
+   * The list is already filtered to one language, so this matters only on the
+   * detail endpoint, which stays language-agnostic so a shared link survives:
+   * the PWA reads it to send the visitor to the locale the tour is written in.
+   */
+  contentLanguage: AppLocale;
   /** The source's own wording — the fallback when `place` is absent. */
   destination?: string;
   origin?: string;

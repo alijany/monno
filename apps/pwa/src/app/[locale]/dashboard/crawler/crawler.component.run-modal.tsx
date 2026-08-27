@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useEnqueueJob } from './crawler.api';
 import { CrawlTarget } from './crawler.types';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
 interface RunCrawlModalProps {
   target: CrawlTarget;
@@ -27,6 +28,7 @@ export function RunCrawlModal({
   onChanged,
 }: RunCrawlModalProps) {
   const t = useTranslations('dashboard.crawler.run');
+  const errorMessage = useApiErrorMessage();
   const enqueue = useEnqueueJob(target.id);
 
   const [maxScrolls, setMaxScrolls] = useState('25');
@@ -52,7 +54,7 @@ export function RunCrawlModal({
       onChanged?.();
       onClose();
     } catch (err) {
-      setHint((err as { message?: string })?.message ?? t('errors.run'));
+      setHint(errorMessage(err, t('errors.run')));
     }
   };
 

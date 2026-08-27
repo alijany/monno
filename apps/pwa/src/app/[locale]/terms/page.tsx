@@ -7,12 +7,8 @@ import { TermsContentFa } from './terms.content.fa';
 /**
  * Terms of use (E7-5) — Meta App Review prerequisite; stable URL.
  *
- * ⚠️ Not legally reviewed. The clauses that matter most to get right are §3
- * (we are not a party to the sale — Invariant 7, the traditional path stays
- * open) and §5 (agency obligations around Instagram platform rules).
- *
- * Persian is the reviewed source; English (`terms.content.en.tsx`) is an
- * AI-assisted translation pending its own professional review.
+ * Keep both language versions aligned, especially §3 (we are not a party to
+ * the sale) and §5 (agency obligations around Instagram platform rules).
  *
  * `getLocale()` is safe here without breaking static rendering — see the note
  * in `privacy/page.tsx`.

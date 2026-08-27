@@ -13,6 +13,7 @@ import {
   useUpsertSchedule,
 } from './crawler.api';
 import { CrawlTarget } from './crawler.types';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
 interface ScheduleModalProps {
   target: CrawlTarget;
@@ -37,6 +38,7 @@ export function ScheduleModal({
   onChanged,
 }: ScheduleModalProps) {
   const t = useTranslations('dashboard.crawler.schedule');
+  const errorMessage = useApiErrorMessage();
   const format = useFormatter();
   const { data, refresh } = useSchedule(isOpen ? target.id : undefined);
   const upsert = useUpsertSchedule(target.id);
@@ -82,7 +84,7 @@ export function ScheduleModal({
       refresh();
       onChanged?.();
     } catch (err) {
-      setHint((err as { message?: string })?.message ?? t('errors.save'));
+      setHint(errorMessage(err, t('errors.save')));
     }
   };
 
@@ -93,7 +95,7 @@ export function ScheduleModal({
       setHint(t('queued', { jobId: format.number(Number(res.jobId)) }));
       onChanged?.();
     } catch (err) {
-      setHint((err as { message?: string })?.message ?? t('errors.run'));
+      setHint(errorMessage(err, t('errors.run')));
     }
   };
 
@@ -106,7 +108,7 @@ export function ScheduleModal({
       refresh();
       onChanged?.();
     } catch (err) {
-      setHint((err as { message?: string })?.message ?? t('errors.delete'));
+      setHint(errorMessage(err, t('errors.delete')));
     }
   };
 

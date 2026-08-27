@@ -5,6 +5,7 @@ import {
   SearchCitiesQueryDto,
 } from './dtos/locations.dto';
 import { LocationsService } from './locations.service';
+import { validationPipes } from 'src/libs/error/error.pipe.validation';
 
 /**
  * Public, unauthenticated reference-data reads (docs/engine/e9-locations.md) —
@@ -16,17 +17,17 @@ export class LocationsController {
   constructor(private readonly locationsService: LocationsService) {}
 
   @Get('countries')
-  listCountries(@Query() query: ListCountriesQueryDto) {
+  listCountries(@Query(...validationPipes) query: ListCountriesQueryDto) {
     return this.locationsService.listCountries(query);
   }
 
   @Get('provinces')
-  listProvinces(@Query() query: ListProvincesQueryDto) {
+  listProvinces(@Query(...validationPipes) query: ListProvincesQueryDto) {
     return this.locationsService.listProvinces(query);
   }
 
   @Get('cities')
-  searchCities(@Query() query: SearchCitiesQueryDto) {
+  searchCities(@Query(...validationPipes) query: SearchCitiesQueryDto) {
     return this.locationsService.searchCities(query);
   }
 }

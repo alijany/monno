@@ -13,6 +13,7 @@ import { RolesGuard } from 'src/auth/guards/roles.guard';
 import { Role } from 'src/roles/roles.constants';
 import { CrawlJobService } from './crawl-job.service';
 import { CrawlJobFilterDto } from './dtos/crawl-job.dto';
+import { validationPipes } from 'src/libs/error/error.pipe.validation';
 
 @Controller('crawler/jobs')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -21,7 +22,7 @@ export class CrawlJobController {
   constructor(private readonly jobService: CrawlJobService) {}
 
   @Get()
-  list(@Query() filters: CrawlJobFilterDto) {
+  list(@Query(...validationPipes) filters: CrawlJobFilterDto) {
     return this.jobService.search(filters);
   }
 

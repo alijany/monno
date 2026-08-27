@@ -1,11 +1,7 @@
 import { InjectQueue } from '@nestjs/bull';
 import { EntityRepository, FilterQuery } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Queue } from 'bull';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
 import { CRAWL_JOBS_QUEUE, CrawlJobStatus } from '../crawler.constants';
@@ -13,6 +9,10 @@ import { CrawlGateRegistry } from '../gate/crawl-gate.registry';
 import { CrawlTargetService } from '../targets/crawl-target.service';
 import { CrawlJobEntity } from './crawl-job.entity';
 import { CrawlJobFilterDto, CreateCrawlJobDto } from './dtos/crawl-job.dto';
+import {
+  CodedBadRequestException,
+  CodedConflictException,
+} from 'src/libs/error/error.exception.coded';
 
 /** Payload pushed onto the Bull queue. Keep it minimal — load the rest by id. */
 export interface CrawlJobPayload {
@@ -47,7 +47,13 @@ export class CrawlJobService extends BaseRepositoryService<CrawlJobEntity> {
     const target = await this.targetService.getByIdOrThrow(targetId);
 
     const blocked = await this.gates.blockReason(target);
-    if (blocked) throw new ConflictException(blocked);
+    if (blocked) {
+      throw new CodedConflictException(
+        blocked.code,
+        blocked.message,
+        blocked.params,
+      );
+    }
 
     const job = await this.create({
       target,
@@ -67,12 +73,21 @@ export class CrawlJobService extends BaseRepositoryService<CrawlJobEntity> {
 
   async cancel(jobId: number): Promise<CrawlJobEntity> {
     const job = await this.findOne({ id: jobId });
-    if (!job) throw new BadRequestException(`Job ${jobId} not found`);
+    if (!job) {
+      throw new CodedBadRequestException(
+        'crawler.job.not_found',
+        `Job ${jobId} not found`,
+        { id: jobId },
+      );
+    }
     if (
       job.status === CrawlJobStatus.COMPLETED ||
       job.status === CrawlJobStatus.FAILED
     ) {
-      throw new BadRequestException('Job already finished');
+      throw new CodedBadRequestException(
+        'crawler.job.already_finished',
+        'Job already finished',
+      );
     }
     job.status = CrawlJobStatus.CANCELED;
     job.finishedAt = new Date();

@@ -1,12 +1,6 @@
 import { EntityRepository } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
-import {
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import parsePhoneNumberFromString from 'libphonenumber-js';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
@@ -16,6 +10,12 @@ import { RolesService } from 'src/roles/roles.service';
 import { InviteUserDto } from './dtos/invitation.dto';
 import { UpdateProfileDto } from './dtos/update-profile.dto';
 import { UserEntity } from './user.entity';
+import {
+  CodedBadRequestException,
+  CodedConflictException,
+  CodedForbiddenException,
+  CodedNotFoundException,
+} from 'src/libs/error/error.exception.coded';
 
 @Injectable()
 export class UserService extends BaseRepositoryService<UserEntity> {
@@ -47,7 +47,7 @@ export class UserService extends BaseRepositoryService<UserEntity> {
     });
 
     if (!role) {
-      throw new NotFoundException('Role not found');
+      throw new CodedNotFoundException('user.role.not_found', 'Role not found');
     }
 
     role.invitationStatus = status;
@@ -59,7 +59,10 @@ export class UserService extends BaseRepositoryService<UserEntity> {
   async inviteUserByRole(dto: InviteUserDto): Promise<RolesEntity> {
     const validatedPhone = parsePhoneNumberFromString(dto.phone, 'IR');
     if (!validatedPhone?.isValid()) {
-      throw new BadRequestException('فرمت شماره تلفن نامعتبر است.');
+      throw new CodedBadRequestException(
+        'auth.phone.invalid_format',
+        'Phone number format is invalid.',
+      );
     }
 
     // Find the user by phone number
@@ -78,8 +81,9 @@ export class UserService extends BaseRepositoryService<UserEntity> {
     // `/agencies/me/members`, which knows which agency the row belongs to — and
     // a scoped role with no agency is refused by the database anyway.
     if (isAgencyRole(finalRole)) {
-      throw new BadRequestException(
-        'عضویت آژانس از بخش «اعضای آژانس» انجام می‌شود.',
+      throw new CodedBadRequestException(
+        'user.role.agency_via_members',
+        'Agency membership is managed from the “Agency members” section.',
       );
     }
 
@@ -97,7 +101,10 @@ export class UserService extends BaseRepositoryService<UserEntity> {
           await this.rolesService.persistAndFlush(existingRole);
           return existingRole;
         }
-        throw new ConflictException('این دسترسی از قبل فعال است.');
+        throw new CodedConflictException(
+          'user.role.already_granted',
+          'This access is already active.',
+        );
       }
     }
 
@@ -126,13 +133,17 @@ export class UserService extends BaseRepositoryService<UserEntity> {
     );
 
     if (!role || isAgencyRole(role.role)) {
-      throw new NotFoundException('دسترسی پلتفرم یافت نشد.');
+      throw new CodedNotFoundException(
+        'user.role.not_found',
+        'Platform access not found.',
+      );
     }
 
     if (role.role === Role.ADMIN) {
       if (role.user.id === actorId) {
-        throw new ForbiddenException(
-          'برای جلوگیری از قطع ناخواستهٔ دسترسی، مدیر نمی‌تواند دسترسی مدیریت خودش را حذف کند.',
+        throw new CodedForbiddenException(
+          'user.role.self_admin_removal',
+          'To prevent an accidental lockout, an admin cannot remove their own admin access.',
         );
       }
 
@@ -143,7 +154,10 @@ export class UserService extends BaseRepositoryService<UserEntity> {
           invitationStatus: InvitationStatus.ACCEPTED,
         });
         if (activeAdminCount <= 1) {
-          throw new ConflictException('آخرین مدیر فعال را نمی‌توان حذف کرد.');
+          throw new CodedConflictException(
+            'user.role.last_admin',
+            'The last active admin cannot be removed.',
+          );
         }
       }
     }
@@ -158,11 +172,17 @@ export class UserService extends BaseRepositoryService<UserEntity> {
     );
 
     if (!role) {
-      throw new NotFoundException('دعوت‌نامه یافت نشد');
+      throw new CodedNotFoundException(
+        'user.invitation.not_found',
+        'Invitation not found',
+      );
     }
 
     if (role.invitationStatus !== InvitationStatus.PENDING) {
-      throw new ConflictException('این دعوت‌نامه قبلا پردازش شده است');
+      throw new CodedConflictException(
+        'user.invitation.already_processed',
+        'This invitation has already been processed',
+      );
     }
 
     role.invitationStatus = InvitationStatus.ACCEPTED;
@@ -178,11 +198,17 @@ export class UserService extends BaseRepositoryService<UserEntity> {
     );
 
     if (!role) {
-      throw new NotFoundException('دعوت‌نامه یافت نشد');
+      throw new CodedNotFoundException(
+        'user.invitation.not_found',
+        'Invitation not found',
+      );
     }
 
     if (role.invitationStatus !== InvitationStatus.PENDING) {
-      throw new ConflictException('این دعوت‌نامه قبلا پردازش شده است');
+      throw new CodedConflictException(
+        'user.invitation.already_processed',
+        'This invitation has already been processed',
+      );
     }
 
     // Remove the invitation role
@@ -213,7 +239,7 @@ export class UserService extends BaseRepositoryService<UserEntity> {
     const user = await this.findOne({ id: userId });
 
     if (!user) {
-      throw new NotFoundException('کاربر یافت نشد');
+      throw new CodedNotFoundException('user.not_found', 'User not found');
     }
 
     // Update the fields
@@ -234,7 +260,7 @@ export class UserService extends BaseRepositoryService<UserEntity> {
     const user = await this.findOne({ id: userId });
 
     if (!user) {
-      throw new NotFoundException('کاربر یافت نشد');
+      throw new CodedNotFoundException('user.not_found', 'User not found');
     }
 
     user.profilePicture = profilePictureUrl;
@@ -249,7 +275,10 @@ export class UserService extends BaseRepositoryService<UserEntity> {
     const validatedPhone = parsePhoneNumberFromString(newPhone, 'IR');
 
     if (!validatedPhone?.isValid()) {
-      throw new BadRequestException('فرمت شماره تلفن نامعتبر است.');
+      throw new CodedBadRequestException(
+        'auth.phone.invalid_format',
+        'Phone number format is invalid.',
+      );
     }
 
     // Check if phone number is already in use by another user
@@ -258,12 +287,15 @@ export class UserService extends BaseRepositoryService<UserEntity> {
     });
 
     if (existingUser && existingUser.id !== userId) {
-      throw new ConflictException('این شماره تلفن قبلا استفاده شده است');
+      throw new CodedConflictException(
+        'user.phone.already_used',
+        'This phone number is already in use',
+      );
     }
 
     const user = await this.findOne({ id: userId });
     if (!user) {
-      throw new NotFoundException('کاربر یافت نشد');
+      throw new CodedNotFoundException('user.not_found', 'User not found');
     }
 
     user.phone = validatedPhone.number;

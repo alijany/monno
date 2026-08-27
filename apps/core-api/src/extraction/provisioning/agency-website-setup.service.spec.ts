@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 import { AgencyChannelEntity } from 'src/agency/agency-channel.entity';
 import {
   AgencyChannelType,
@@ -189,7 +185,7 @@ describe('AgencyWebsiteSetupService', () => {
 
     await expect(
       fixture.service.setup(11, { spec: SPEC }),
-    ).rejects.toBeInstanceOf(ConflictException);
+    ).rejects.toMatchObject({ code: 'extraction.setup.website_not_approved' });
     expectNothingCreated(fixture);
     expect(fixture.row.reviewStatus).toBe(WebsiteReviewStatus.PENDING);
   });
@@ -201,7 +197,7 @@ describe('AgencyWebsiteSetupService', () => {
 
     await expect(
       fixture.service.setup(11, { spec: SPEC }),
-    ).rejects.toBeInstanceOf(ConflictException);
+    ).rejects.toMatchObject({ code: 'extraction.setup.website_not_approved' });
     expectNothingCreated(fixture);
   });
 
@@ -210,7 +206,7 @@ describe('AgencyWebsiteSetupService', () => {
 
     await expect(
       fixture.service.setup(11, { spec: SPEC }),
-    ).rejects.toBeInstanceOf(ConflictException);
+    ).rejects.toMatchObject({ code: 'extraction.setup.no_crawl_consent' });
     expectNothingCreated(fixture);
     expect(fixture.row.optIn).toBe(false);
   });
@@ -222,7 +218,7 @@ describe('AgencyWebsiteSetupService', () => {
 
     await expect(
       fixture.service.setup(11, { spec: SPEC }),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).rejects.toMatchObject({ code: 'extraction.setup.website_channel_only' });
     expectNothingCreated(fixture);
   });
 
@@ -232,7 +228,7 @@ describe('AgencyWebsiteSetupService', () => {
 
     await expect(
       fixture.service.setup(11, { spec: SPEC }),
-    ).rejects.toBeInstanceOf(ConflictException);
+    ).rejects.toMatchObject({ code: 'extraction.setup.address_mismatch' });
     expectNothingCreated(fixture);
     expect(stale.baseUrl).toBe('https://old-address.com');
   });
@@ -249,7 +245,7 @@ describe('AgencyWebsiteSetupService', () => {
     });
 
     await expect(fixture.service.setup(11, { spec: SPEC })).rejects.toThrow(
-      /آدرس دیگر متصل/,
+      /different address/,
     );
     expectNothingCreated(fixture);
   });
@@ -343,8 +339,9 @@ describe('AgencyWebsiteSetupService', () => {
       null as unknown as AgencyChannelEntity,
     );
 
-    await expect(fixture.service.describe(999)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(fixture.service.describe(999)).rejects.toMatchObject({
+      code: 'extraction.channel.not_found',
+      status: 404,
+    });
   });
 });

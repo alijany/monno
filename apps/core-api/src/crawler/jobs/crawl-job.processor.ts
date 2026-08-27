@@ -72,10 +72,10 @@ export class CrawlJobProcessor {
     const blocked = await this.gates.blockReason(crawlJob.target);
     if (blocked) {
       crawlJob.status = CrawlJobStatus.CANCELED;
-      crawlJob.error = blocked;
+      crawlJob.error = blocked.message;
       crawlJob.finishedAt = new Date();
       await this.jobService.persistAndFlush(crawlJob);
-      this.logger.warn(`Crawl job ${jobId} blocked: ${blocked}`);
+      this.logger.warn(`Crawl job ${jobId} blocked: ${blocked.message}`);
       return;
     }
 

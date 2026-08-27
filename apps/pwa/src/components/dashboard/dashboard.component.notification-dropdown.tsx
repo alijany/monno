@@ -8,12 +8,13 @@ import { Card, CardHeader, CardContent } from '@/ui/atoms/ui.card';
 import { Spinner } from '@/ui/atoms/ui.atoms.spinner';
 import { Link } from '@/i18n/i18n.navigation';
 import { useNotifications, useUnreadCount, markAsRead, refreshNotifications } from '@/app/[locale]/dashboard/notifications/notifications.api';
-import { renderEventIcon } from '@/app/[locale]/dashboard/notifications/notifications.presentation';
+import { renderEventIcon, useNotificationBody } from '@/app/[locale]/dashboard/notifications/notifications.presentation';
 import { NotificationResponse } from '@/app/[locale]/dashboard/notifications/notifications.types';
 
 export function NotificationDropdown() {
     const t = useTranslations('dashboard.notifications.dropdown');
     const format = useFormatter();
+    const notificationBody = useNotificationBody();
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
     const { data: unreadData } = useUnreadCount();
@@ -101,7 +102,8 @@ export function NotificationDropdown() {
                                                 <div className="flex-1 min-w-0">
                                                     <div className="flex items-start justify-between gap-2">
                                                         <p className="text-sm font-medium text-slate-800 line-clamp-2">
-                                                            {notification.message}
+                                                            {/* Same map as the notifications page: one event, one sentence, in the reader's language. */}
+                                                            {notificationBody(notification)}
                                                         </p>
                                                         {!notification.isRead && (
                                                             <IconCircle size={12} fill="currentColor" className="text-primary-700 flex-shrink-0" />

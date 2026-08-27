@@ -1,0 +1,120 @@
+import { AppLocale, resolveLocale } from './i18n.constants';
+
+/**
+ * Every sentence this backend renders itself.
+ *
+ * SMS is the one path where the language cannot be decided by the reader's
+ * browser: there is no request, no `Accept-Language` and no URL prefix — only a
+ * phone number. So the copy lives here rather than in the PWA catalogs, and it
+ * is the *only* backend-rendered copy. In-app notification bodies are rendered
+ * client-side from `event` + `metadata`, and HTTP errors travel as codes.
+ *
+ * This is a map, not a framework. Two languages, a handful of strings, no
+ * runtime dependency.
+ */
+export enum SmsTemplate {
+  OTP = 'otp',
+  AGENCY_INVITATION = 'agency_invitation',
+  AGENCY_OWNERSHIP_TRANSFERRED = 'agency_ownership_transferred',
+  AGENCY_ACTIVATED = 'agency_activated',
+  AGENCY_SUSPENDED = 'agency_suspended',
+  SCHEDULED_POST_FAILED = 'scheduled_post_failed',
+}
+
+/** What each template interpolates. */
+export interface SmsTemplateParams {
+  [SmsTemplate.OTP]: { otp: string };
+  [SmsTemplate.AGENCY_INVITATION]: { agencyName: string };
+  [SmsTemplate.AGENCY_OWNERSHIP_TRANSFERRED]: { agencyName: string };
+  [SmsTemplate.AGENCY_ACTIVATED]: { agencyName: string };
+  [SmsTemplate.AGENCY_SUSPENDED]: { agencyName: string; reason: string };
+  [SmsTemplate.SCHEDULED_POST_FAILED]: Record<string, never>;
+}
+
+/**
+ * A template and the values it needs, as one value a caller can hand around.
+ *
+ * Written as a distributed union so the params are checked against the template
+ * beside them: `{ template: AGENCY_SUSPENDED, params: { agencyName } }` does not
+ * compile without its `reason`.
+ */
+export type SmsContent = {
+  [T in SmsTemplate]: { template: T; params: SmsTemplateParams[T] };
+}[SmsTemplate];
+
+type SmsCatalog = {
+  [T in SmsTemplate]: Record<
+    AppLocale,
+    (params: SmsTemplateParams[T]) => string
+  >;
+};
+
+/**
+ * The Persian wording is the wording these messages have always had. Changing
+ * it is a copy decision, not a translation one — an SMS costs money and cannot
+ * be un-sent.
+ */
+const SMS_TEMPLATES: SmsCatalog = {
+  [SmsTemplate.OTP]: {
+    fa: ({ otp }) => `رمز یکبار مصرف شما: ${otp}`,
+    en: ({ otp }) => `Your one-time password: ${otp}`,
+  },
+  [SmsTemplate.AGENCY_INVITATION]: {
+    fa: ({ agencyName }) =>
+      `شما به پنل آژانس «${agencyName}» دعوت شده‌اید. برای پیوستن، با همین شماره وارد شوید.`,
+    en: ({ agencyName }) =>
+      `You have been invited to the “${agencyName}” agency panel. Sign in with this number to join.`,
+  },
+  [SmsTemplate.AGENCY_OWNERSHIP_TRANSFERRED]: {
+    fa: ({ agencyName }) => `مالکیت آژانس «${agencyName}» به شما منتقل شد.`,
+    en: ({ agencyName }) =>
+      `Ownership of the “${agencyName}” agency has been transferred to you.`,
+  },
+  [SmsTemplate.AGENCY_ACTIVATED]: {
+    fa: ({ agencyName }) =>
+      `آژانس «${agencyName}» فعال شد. حالا می‌توانید تورها و تقویم انتشار را مدیریت کنید.`,
+    en: ({ agencyName }) =>
+      `The “${agencyName}” agency is now active. You can manage tours and the publishing calendar.`,
+  },
+  [SmsTemplate.AGENCY_SUSPENDED]: {
+    fa: ({ agencyName, reason }) =>
+      `دسترسی آژانس «${agencyName}» موقتاً متوقف شد. دلیل: ${reason}`,
+    en: ({ agencyName, reason }) =>
+      `Access for the “${agencyName}” agency has been suspended. Reason: ${reason}`,
+  },
+  [SmsTemplate.SCHEDULED_POST_FAILED]: {
+    fa: () =>
+      'انتشار پست برنامه‌ریزی‌شدهٔ شما در اینستاگرام انجام نشد. برای دیدن دلیل و تلاش دوباره به تقویم انتشار مراجعه کنید.',
+    en: () =>
+      'Your scheduled Instagram post could not be published. Open the publishing calendar to see why and try again.',
+  },
+};
+
+/**
+ * Render one SMS body. An unknown or absent locale renders Persian rather than
+ * failing: a message in the wrong language still arrives, an exception here
+ * would lose a login.
+ */
+export function renderSms<T extends SmsTemplate>(
+  template: T,
+  locale: string | null | undefined,
+  params: SmsTemplateParams[T],
+): string {
+  return SMS_TEMPLATES[template][resolveLocale(locale)](params);
+}
+
+/**
+ * Render a caller-supplied `{ template, params }` pair. The union has already
+ * paired the two correctly at the call site; the cast is only because
+ * TypeScript cannot carry that pairing through an index lookup.
+ */
+export function renderSmsContent(
+  content: SmsContent,
+  locale: string | null | undefined,
+): string {
+  const render = SMS_TEMPLATES[content.template][resolveLocale(locale)] as (
+    params: SmsContent['params'],
+  ) => string;
+
+  return render(content.params);
+}

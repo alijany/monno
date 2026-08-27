@@ -46,6 +46,309 @@
       "max": "Highest"
     }
   },
+  "errors": {
+    "validation": {
+      "failed": "Some of the information you entered is not valid.",
+      "fields": {
+        "generic": "field",
+        "phone": "phone number",
+        "phoneNumber": "mobile number",
+        "otp": "one-time code",
+        "locale": "language",
+        "name": "name",
+        "firstName": "first name",
+        "lastName": "last name",
+        "agencyName": "agency name",
+        "contactName": "contact name",
+        "licenseNumber": "license number",
+        "role": "role",
+        "status": "status",
+        "reason": "reason",
+        "decision": "decision",
+        "note": "note",
+        "adminNote": "admin note",
+        "contentLanguage": "content language",
+        "url": "website address",
+        "website": "website address",
+        "countryId": "Country",
+        "crawlConsent": "crawl permission",
+        "kind": "request type",
+        "message": "details",
+        "caption": "post caption",
+        "scheduledAt": "publish time",
+        "provinceId": "Province",
+        "publishNow": "publishing option",
+        "tourId": "tour",
+        "autoReplyEnabled": "auto-reply setting",
+        "autoReplyKeyword": "auto-reply keyword",
+        "autoReplyMessage": "auto-reply message",
+        "from": "start date",
+        "to": "end date",
+        "title": "tour title",
+        "destination": "destination",
+        "destinationCityId": "destination city",
+        "origin": "origin",
+        "hotelName": "hotel name",
+        "hotelStars": "hotel rating",
+        "roomBasis": "room basis",
+        "flightType": "flight type",
+        "nights": "number of nights",
+        "departureDate": "departure date",
+        "returnDate": "return date",
+        "priceAmount": "price",
+        "priceBasis": "price basis",
+        "capacityStatus": "availability",
+        "sourceUrl": "source address",
+        "images": "images",
+        "variants": "tour options",
+        "q": "search term",
+        "view": "view",
+        "sort": "sort order",
+        "channel": "channel",
+        "limit": "result count",
+        "offset": "result position"
+      },
+      "rules": {
+        "invalid": "The {field} is not valid.",
+        "isDefined": "The {field} is required.",
+        "isNotEmpty": "Enter the {field}.",
+        "isNotEmptyObject": "Fill in the {field}.",
+        "isString": "The {field} must be text.",
+        "isNumber": "The {field} must be a number.",
+        "isInt": "The {field} must be a whole number.",
+        "isBoolean": "The {field} is not valid.",
+        "isArray": "The {field} must be sent as a list.",
+        "isObject": "The {field} is not valid.",
+        "isEmail": "Enter a valid {field}.",
+        "isPhoneNumber": "Enter a valid {field}, including its country code.",
+        "isEnum": "Choose a valid option for the {field}.",
+        "isIn": "Choose a valid option for the {field}.",
+        "isUrl": "Enter a valid {field}.",
+        "isWebsiteUrl": "The {field} is not valid. A correct example: example.com",
+        "isDateString": "Enter a valid {field}.",
+        "isIso8601": "Enter a valid {field}.",
+        "matches": "Use the expected format for the {field}.",
+        "isLength": "The {field} has the wrong length.",
+        "minLength": "The {field} is too short.",
+        "maxLength": "The {field} is too long.",
+        "min": "The {field} is below the allowed value.",
+        "max": "The {field} is above the allowed value.",
+        "arrayMinSize": "Add more items to the {field}.",
+        "arrayMaxSize": "The {field} has too many items.",
+        "nestedValidation": "One of the {field} entries is not valid."
+      }
+    },
+    "agency": {
+      "already_registered": "An agency is already registered to this account.",
+      "channel": {
+        "not_found": "That channel could not be found.",
+        "review_website_only": "A technical review only applies to a website channel."
+      },
+      "member": {
+        "already_member": "This number is already a member of the agency.",
+        "already_owner": "This member already owns the agency.",
+        "invalid_role": "The selected role is not valid for membership.",
+        "invitation_not_accepted": "This member has not accepted their invitation yet and cannot become the owner.",
+        "invitation_pending": "There is already an open invitation for this number.",
+        "limit_reached": "An agency can have at most {limit} members.",
+        "not_found": "That member was not found in this agency.",
+        "not_member": "You are not a member of this agency.",
+        "owner_by_transfer_only": "To hand over ownership, use the ownership transfer.",
+        "owner_cannot_leave": "The agency owner cannot leave. Transfer ownership first.",
+        "owner_not_removable": "The agency owner cannot be removed. Transfer ownership first."
+      },
+      "membership": {
+        "none": "No agency is registered to this account."
+      },
+      "not_found": "Agency not found.",
+      "permission": {
+        "denied": "You do not have permission to do this in this agency."
+      },
+      "selection_required": "Choose which agency you mean.",
+      "status": {
+        "unknown": "That agency status is not valid."
+      },
+      "suspended": "Your agency account is suspended and cannot save changes. Contact support to lift the suspension.",
+      "website": {
+        "already_exists": "A website is already registered for this agency. Remove it first.",
+        "crawl_active": "This website is connected to an active crawl and cannot be removed. Turn off crawl consent to stop it.",
+        "invalid_url": "That website address is not valid.",
+        "not_approved": "This agency's website has not been approved. Decide on it in the “unreviewed websites” queue first.",
+        "not_found": "No website is registered for this agency."
+      },
+      "website_review": {
+        "unknown_status": "That website review status is not valid."
+      }
+    },
+    "auth": {
+      "account": {
+        "processing_failed": "We could not finish setting up your account."
+      },
+      "otp": {
+        "expired": "The one-time code has expired or was not found.",
+        "invalid": "That one-time code is not correct.",
+        "send_failed": "We could not send the one-time code."
+      },
+      "phone": {
+        "invalid_format": "That phone number format is not valid."
+      },
+      "session": {
+        "expired": "Your session has expired. Please sign in again.",
+        "invalid": "Your session is not valid. Please sign in again."
+      },
+      "token": {
+        "authentication_failed": "We could not verify your session. Please sign in again.",
+        "invalid_payload": "Your session is not valid. Please sign in again.",
+        "invalid_refresh": "Your session has expired. Please sign in again.",
+        "invalid_type": "Your session is not valid. Please sign in again.",
+        "refresh_missing": "Your session was not found. Please sign in again."
+      },
+      "user": {
+        "not_found": "User not found."
+      }
+    },
+    "common": {
+      "rate_limited": "That was too many requests. Wait a moment and try again."
+    },
+    "crawler": {
+      "blocked": {
+        "agency_suspended": "Agency {agencyId} is suspended; crawling is stopped.",
+        "website_rejected": "This agency’s website (channel {channelId}) was rejected in review; crawling is stopped."
+      },
+      "job": {
+        "already_finished": "This job has already finished.",
+        "not_found": "Job {id} was not found."
+      },
+      "provider": {
+        "not_registered": "No crawler is registered for site “{site}”."
+      },
+      "schedule": {
+        "invalid_cron": "Invalid cron expression or timezone: {reason}",
+        "not_configured": "No schedule is configured for this target.",
+        "not_found": "This target has no schedule."
+      },
+      "session": {
+        "no_login_in_progress": "No login is in progress. Start a login before submitting a one-time code."
+      },
+      "sink": {
+        "not_registered": "No crawl result sink is registered for site “{site}”."
+      },
+      "target": {
+        "delete_blocked": "Target {id} cannot be deleted while {blocker} records still reference it.",
+        "not_found": "Crawl target {id} was not found."
+      }
+    },
+    "extraction": {
+      "channel": {
+        "not_found": "Agency channel {id} was not found."
+      },
+      "recipe": {
+        "invalid_spec": "The extraction recipe failed validation.",
+        "none_active": "Target {targetId} has no active extraction recipe — create and activate one first.",
+        "not_found": "Recipe {id} was not found."
+      },
+      "setup": {
+        "address_mismatch": "This website is linked to a target with a different address. Check the existing link on the crawl page.",
+        "no_crawl_consent": "This agency has not consented to crawling. Consent is recorded only from the agency’s own panel.",
+        "website_channel_only": "Crawl setup applies only to a website channel.",
+        "website_not_approved": "This agency’s website is not approved. Decide on the address first."
+      },
+      "validation": {
+        "labeling_failed": "Ground-truth labeling failed on all {count} sampled pages (model {model}).",
+        "no_items": "Recipe {recipeId} extracted no items in the sampling crawl — nothing to validate.",
+        "no_regression_set": "Target {targetId} has no regression set — run validation first.",
+        "no_regression_snapshot": "No regression snapshot was reachable for target {targetId}."
+      }
+    },
+    "inquiry": {
+      "not_found": "Agency inquiry {id} was not found.",
+      "status": {
+        "unknown": "Unknown inquiry status: {status}"
+      }
+    },
+    "instagram": {
+      "account": {
+        "connection_invalid": "The Instagram connection is not valid.",
+        "linked_elsewhere": "This Instagram account is already connected to another agency.",
+        "not_connected": "No Instagram account is connected."
+      },
+      "oauth": {
+        "unavailable": "Instagram connection is unavailable right now. Please contact support."
+      }
+    },
+    "publishing": {
+      "auto_reply": {
+        "keyword_required": "For an auto-reply, write the keyword the reader has to comment.",
+        "message_required": "For an auto-reply, write the message that gets sent to the reader."
+      },
+      "image": {
+        "aspect_ratio": "The image ratio has to be between 4:5 and 1.91:1; this one is {width}×{height}.",
+        "corrupt": "This file is not a healthy JPG image.",
+        "extended_jpeg": "Instagram does not accept multi-image JPGs (MPO or JPS); choose a plain JPG.",
+        "invalid_type": "Only a JPG image can be published to Instagram.",
+        "missing": "No image has been chosen for the post.",
+        "too_large": "The image has to be smaller than {megabytes} MB."
+      },
+      "instagram": {
+        "not_connected": "To publish a post, connect the agency's Instagram account first."
+      },
+      "post": {
+        "image_swap_not_allowed": "The image can only be swapped when Instagram could not fetch this post's image.",
+        "not_found": "That post could not be found.",
+        "published_not_deletable": "This post has been published and cannot be removed from the calendar.",
+        "published_not_editable": "This post has been published and can no longer be edited.",
+        "publishing_in_progress": "This post is being published right now.",
+        "publishing_in_progress_wait": "This post is being published right now; wait until it finishes.",
+        "retry_requires_failed": "Only failed posts can be sent again."
+      },
+      "schedule": {
+        "time_invalid": "That publish time is not valid.",
+        "time_past": "The publish time has to be in the future.",
+        "time_required": "Choose a publish time."
+      },
+      "tour": {
+        "not_owned": "That tour is not in your list of tours."
+      }
+    },
+    "tour": {
+      "city": {
+        "not_found": "The selected city was not found."
+      },
+      "crawled_read_only": "This tour was read from your website and is refreshed from it on every read. To correct it, update your site.",
+      "image": {
+        "invalid_type": "Only a JPG, PNG or WebP image can be saved.",
+        "limit_reached": "You can save at most {limit} images per tour.",
+        "missing": "No image has been chosen.",
+        "too_large": "The image has to be smaller than {megabytes} MB."
+      },
+      "not_found": "That tour could not be found.",
+      "variant": {
+        "not_found": "That departure date was not found for this tour."
+      }
+    },
+    "user": {
+      "avatar": {
+        "file_missing": "No file was uploaded.",
+        "invalid_type": "That file format is not valid. Only images are allowed.",
+        "too_large": "The file has to be smaller than {megabytes} MB."
+      },
+      "invitation": {
+        "already_processed": "This invitation has already been handled.",
+        "not_found": "Invitation not found."
+      },
+      "not_found": "User not found.",
+      "phone": {
+        "already_used": "That phone number is already in use."
+      },
+      "role": {
+        "agency_via_members": "Agency membership is handled from the “agency members” section.",
+        "already_granted": "That access is already active.",
+        "last_admin": "The last active admin cannot be removed.",
+        "not_found": "That access could not be found.",
+        "self_admin_removal": "To prevent an accidental lockout, an admin cannot remove their own admin access."
+      }
+    }
+  },
   "tours": {
     "browse": {
       "eyebrow": "Tour search",
@@ -151,12 +454,12 @@
   },
   "about": {
     "meta": {
-      "title": "About Veravoy | A guide to searching tours",
+      "title": "About Veravoy | How the tour directory works",
       "description": "Learn Veravoy's role in tour search, where listing information comes from, how direct agency contact works, and the directory's limits."
     },
     "hero": {
       "eyebrow": "About Veravoy",
-      "heading": "Tour search without a sales intermediary",
+      "heading": "Find tours without a booking intermediary",
       "body": "Veravoy brings tours from participating agencies into one searchable directory so you can find and review offers more easily. Booking, payment, and tour delivery take place directly between you and the organizing agency.",
       "cta": "Search tours"
     },
@@ -171,7 +474,7 @@
         },
         "review": {
           "title": "Review the listed details",
-          "body": "Check the price, dates, hotel, availability, and agency exactly as they appear in the tour data."
+          "body": "Compare the price, dates, hotel, availability, and agency details provided for each tour."
         },
         "contact": {
           "title": "Contact the agency directly",
@@ -184,7 +487,7 @@
       "body": "Three rules define what we show and what remains the agency's responsibility.",
       "items": {
         "freshness": {
-          "title": "Confirmation appears only with a recorded time",
+          "title": "Availability confirmations show when they were recorded",
           "body": "When an agency records an availability confirmation time, we show it on the tour. Without that data, we do not claim confirmation."
         },
         "unknowns": {
@@ -246,12 +549,12 @@
     },
     "features": {
       "heading": "What can you do with Veravoy today?",
-      "body": "Tour management and post publishing are available now. The capability that depends on Meta messaging approval is clearly separated.",
+      "body": "Tour management and post publishing are available now. Messaging tools require Meta approval and are shown separately.",
       "items": {
         "planner": {
           "status": "Available",
           "title": "Instagram publishing calendar",
-          "body": "Prepare a single-image post with a caption and publish it immediately or schedule it for the connected agency account.",
+          "body": "Prepare a single-image post with a caption, then publish it now or schedule it for the connected agency account.",
           "points": {
             "first": "Immediate or scheduled publishing",
             "second": "Posts organized on a publishing calendar",
@@ -261,7 +564,7 @@
         "listing": {
           "status": "Available",
           "title": "Tour management and listings",
-          "body": "Add tours manually or let us import them from your website with consent. Tours from active agencies appear in the public directory.",
+          "body": "Add tours manually or let us import them from your website with your permission. Tours from active agencies appear in the public directory.",
           "points": {
             "first": "Edit tour details, hotels, and images",
             "second": "Update tour and hotel-option availability",
@@ -271,7 +574,7 @@
         "agent": {
           "status": "After Meta approval",
           "title": "Suggested replies for messages",
-          "body": "After Meta grants the messaging permissions, messages will appear in the panel and tour-grounded replies will be suggested for operator review.",
+          "body": "Once Meta grants messaging permission, messages will appear in the panel and operators will receive reply suggestions grounded in tour data.",
           "points": {
             "first": "Suggested replies, not automatic sending",
             "second": "No guessing missing prices or availability",
@@ -601,6 +904,15 @@
         "agency_suspended": "Agency suspended",
         "website_review_decided": "Website review decided",
         "tours_imported": "Tours imported"
+      },
+      "body": {
+        "agency_invitation": "You have been invited to the “{agencyName}” agency panel. Sign in with this same phone number to join.",
+        "agency_ownership_transferred": "Ownership of “{agencyName}” was transferred to you.",
+        "scheduled_post_failed": "Your scheduled Instagram post could not be published. Open the publishing calendar to see why and try again.",
+        "agency_activated": "“{agencyName}” is now active. You can manage tours and the publishing calendar.",
+        "agency_suspended": "Access to “{agencyName}” has been paused. Reason: {reason}",
+        "website_review_decided": "{decision, select, approved {The website for “{agencyName}” was approved. Tours from your site will be imported into the panel shortly.} other {The website for “{agencyName}” was not approved.{hasNote, select, yes { Reason: {note}} other {}}}}",
+        "tours_imported": "{count, plural, one {# tour was imported from your website.} other {# tours were imported from your website.}}"
       },
       "filters": {
         "label": "Filter notifications",
@@ -1003,6 +1315,12 @@
           "lastDecisionUnknown": "Last decision: {date} (before decision makers were recorded)",
           "checkIntro": "Open the site and verify each item below. A failed check concerns this website channel; it is not a reason to reject the agency.",
           "consentCheckHint": "Recorded consent is read from the channel itself, so it is not asked for again here.",
+          "contentLanguageLabel": "Language the site publishes in",
+          "contentLanguageHint": "Which language this site's tour text is written in. Its tours are listed only on the public site in that language; the text is never translated.",
+          "contentLanguageOptions": {
+            "fa": "Persian",
+            "en": "English"
+          },
           "notePlaceholder": "Review note—required for rejection. For example: Prices only appear in images.",
           "reject": "Reject website",
           "approve": "Approve website",

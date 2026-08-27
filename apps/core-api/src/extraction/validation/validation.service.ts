@@ -3,12 +3,7 @@ import { Agent } from 'https';
 import { EntityRepository } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
 import { HttpService } from '@nestjs/axios';
-import {
-  BadRequestException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { firstValueFrom } from 'rxjs';
 import { AiService } from 'src/ai/ai.service';
@@ -40,6 +35,10 @@ import {
   ValidationComparisonReport,
   comparableRecipeFields,
 } from './validation.comparator';
+import {
+  CodedBadRequestException,
+  CodedNotFoundException,
+} from 'src/libs/error/error.exception.coded';
 
 export interface ValidateRecipeOptions {
   /** Pages to label (default 12) — the run crawls until it has this many. */
@@ -175,8 +174,10 @@ export class RecipeValidationService {
     );
     const { items } = await executor.run();
     if (items.length === 0) {
-      throw new BadRequestException(
+      throw new CodedBadRequestException(
+        'extraction.validation.no_items',
         `Recipe ${entity.id} extracted no items in the sampling crawl — nothing to validate`,
+        { recipeId: entity.id },
       );
     }
 
@@ -221,8 +222,10 @@ export class RecipeValidationService {
       }
     }
     if (labeled.length === 0) {
-      throw new BadRequestException(
+      throw new CodedBadRequestException(
+        'extraction.validation.labeling_failed',
         `Ground-truth labeling failed on all ${sampled.length} sampled page(s) (model ${model})`,
+        { count: sampled.length, model },
       );
     }
 
@@ -277,8 +280,10 @@ export class RecipeValidationService {
     const recipe = parseRecipe(entity.spec);
     const samples = await this.sampleRepo.find({ target: entity.target.id });
     if (samples.length === 0) {
-      throw new NotFoundException(
+      throw new CodedNotFoundException(
+        'extraction.validation.no_regression_set',
         `Target ${entity.target.id} has no regression set — run validation first`,
+        { targetId: entity.target.id },
       );
     }
 
@@ -312,8 +317,10 @@ export class RecipeValidationService {
       }
     }
     if (htmlByUrl.size === 0) {
-      throw new BadRequestException(
+      throw new CodedBadRequestException(
+        'extraction.validation.no_regression_snapshot',
         `No regression snapshot was reachable for target ${entity.target.id}`,
+        { targetId: entity.target.id },
       );
     }
 

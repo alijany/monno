@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Get,
@@ -8,8 +7,6 @@ import {
   Patch,
   Query,
   UseGuards,
-  UsePipes,
-  ValidationPipe,
 } from '@nestjs/common';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import { Roles } from 'src/auth/decorators/roles.decorator';
@@ -23,6 +20,8 @@ import {
   toAgencyInquiryItem,
   UpdateAgencyInquiryDto,
 } from './dtos/agency-inquiry.dto';
+import { CodedBadRequestException } from 'src/libs/error/error.exception.coded';
+import { formPipes } from 'src/libs/error/error.pipe.validation';
 
 @Controller('agency-inquiries')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -33,7 +32,11 @@ export class AgencyInquiryAdminController {
   @Get()
   async list(@Query('status') status?: AgencyInquiryStatus) {
     if (status && !Object.values(AgencyInquiryStatus).includes(status)) {
-      throw new BadRequestException(`Unknown inquiry status: ${status}`);
+      throw new CodedBadRequestException(
+        'inquiry.status.unknown',
+        `Unknown inquiry status: ${status}`,
+        { status },
+      );
     }
 
     const items = (await this.inquiryService.list(status)).map(
@@ -43,10 +46,9 @@ export class AgencyInquiryAdminController {
   }
 
   @Patch(':id')
-  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
   async update(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: UpdateAgencyInquiryDto,
+    @Body(...formPipes) dto: UpdateAgencyInquiryDto,
     @CurrentUser() user: UserEntity,
   ) {
     return {

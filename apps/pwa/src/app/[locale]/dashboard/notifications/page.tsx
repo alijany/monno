@@ -18,7 +18,7 @@ import {
     useNotifications,
     useUnreadCount,
 } from './notifications.api';
-import { renderEventIcon } from './notifications.presentation';
+import { renderEventIcon, useNotificationBody } from './notifications.presentation';
 import { NotificationResponse, NotificationsFilters } from './notifications.types';
 
 /** The two states the data actually supports, unlike the category it replaced. */
@@ -225,8 +225,12 @@ function NotificationRow({
 }) {
     const t = useTranslations('dashboard.notifications');
     const format = useFormatter();
+    const notificationBody = useNotificationBody();
     const created = new Date(notification.created_at);
     const toggleLabel = notification.isRead ? t('markUnread') : t('markRead');
+    // The event in the reader's language, not the Persian sentence frozen into
+    // the row. Same map as the bell, so the two surfaces cannot disagree.
+    const body = notificationBody(notification);
 
     return (
         <article
@@ -256,10 +260,10 @@ function NotificationRow({
                             }}
                             className='transition-colors hover:text-slate-900 hover:underline hover:underline-offset-4'
                         >
-                            {notification.message}
+                            {body}
                         </Link>
                     ) : (
-                        notification.message
+                        body
                     )}
                 </div>
                 <time dateTime={notification.created_at} className='text-[11px] text-slate-400'>

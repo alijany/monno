@@ -9,6 +9,9 @@
 
 export type PublicTourCapacity = 'available' | 'filled' | 'unknown';
 
+/** The languages an agency's channel can publish in — mirrors `AppLocale`. */
+export type PublicTourLanguage = 'fa' | 'en';
+
 export interface PublicTourAgency {
   name: string;
   /** Primary contact path for a traveler. */
@@ -47,6 +50,16 @@ export interface PublicTour {
   /** This tour's page on the agency website, when one was supplied. */
   sourceUrl?: string;
   title?: string;
+  /**
+   * The language the agency published this tour's free text in — `title`,
+   * `destination`, `origin`, `hotelName`, `flightType` and `services`. Content
+   * is never translated; the listing is filtered to the active locale instead,
+   * so this always matches it there (docs/engine/localization.md §"Crawled
+   * content"). The detail endpoint is not filtered — a shared link must keep
+   * working — so that page reads this to send the visitor to the tour's own
+   * locale.
+   */
+  contentLanguage: PublicTourLanguage;
   /** The source's own wording — the fallback when `place` is absent. */
   destination?: string;
   origin?: string;
@@ -84,7 +97,8 @@ export interface PublicToursResponse {
  * How the destination should read for the active locale: the resolved place's
  * name when it resolved, else the source's own wording. An unresolved tour
  * still shows what the agency published, so nothing disappears from the UI
- * while alias coverage grows.
+ * while alias coverage grows — and that wording is in the visitor's language,
+ * because the listing only carries tours published in it.
  */
 export function tourDestinationLabel(
   tour: Pick<PublicTour, 'place' | 'destination'>,
@@ -108,6 +122,11 @@ export function tourDestinationToneKey(
   return tour.place?.nameEn ?? tour.destination;
 }
 
+/**
+ * The browse filters a visitor controls. Content language is *not* one of
+ * them — it comes from the active locale in `usePublicTours` and is not a
+ * choice (docs/engine/localization.md).
+ */
 export interface PublicTourFilters {
   destination?: string;
   /** Structured filters; coexist with the free-text `destination` search. */

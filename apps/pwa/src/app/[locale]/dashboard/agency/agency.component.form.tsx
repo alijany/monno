@@ -22,6 +22,7 @@ import {
 } from './website/website.types';
 import { useCreateMyAgency, useUpdateMyAgency } from './agency.api';
 import { agencyStatusTone, MyAgency } from './agency.types';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
 interface AgencyFormData {
   name: string;
@@ -44,6 +45,7 @@ export function AgencyForm({
 }) {
   const t = useTranslations('dashboard.agencyForm');
   const tStatus = useTranslations('dashboard.agencyStatus');
+  const errorMessage = useApiErrorMessage();
   const router = useRouter();
   const { submit: create, isLoading: isCreating } = useCreateMyAgency();
   const { submit: update, isLoading: isUpdating } = useUpdateMyAgency();
@@ -111,9 +113,7 @@ export function AgencyForm({
       onSaved();
       if (!agency) router.replace('/dashboard');
     } catch (error) {
-      toast.error(
-        (error as { message?: string })?.message ?? t('saveError'),
-      );
+      toast.error(errorMessage(error, t('saveError')));
     }
   };
 

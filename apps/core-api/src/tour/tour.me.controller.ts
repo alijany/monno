@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -10,9 +9,8 @@ import {
   Post,
   Query,
   UploadedFile,
+  UseFilters,
   UseInterceptors,
-  UsePipes,
-  ValidationPipe,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AgencyStatus } from 'src/agency/agency.constants';
@@ -23,7 +21,6 @@ import {
 } from 'src/agency/decorators/require-agency-permission.decorator';
 import { AgencyEntity } from 'src/agency/agency.entity';
 import { AgencyPermission } from 'src/agency/agency.permissions';
-import { NormalizeNumbersPipe } from 'src/libs/utils/pipe.normalizeNumbers';
 import {
   CreateMyTourDto,
   MyTour,
@@ -37,6 +34,12 @@ import {
 import { TourAssetService } from './tour.asset.service';
 import { TOUR_IMAGE_MAX_BYTES, TOUR_IMAGE_MAX_COUNT } from './tour.constants';
 import { TourService } from './tour.service';
+import { CodedBadRequestException } from 'src/libs/error/error.exception.coded';
+import { UploadTooLargeFilter } from 'src/libs/error/error.filter.upload-limit';
+import {
+  formPipes,
+  validationPipes,
+} from 'src/libs/error/error.pipe.validation';
 
 /**
  * The agency's own tours (E4-4, "تورهای من") — what the crawler read from
@@ -53,7 +56,6 @@ import { TourService } from './tour.service';
  */
 @Controller('tours/me')
 @AgencyScoped(AgencyPermission.TOUR_WRITE)
-@UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class TourMeController {
   constructor(
     private readonly tourService: TourService,
@@ -69,7 +71,7 @@ export class TourMeController {
   @RequireAgencyPermission()
   async list(
     @CurrentAgency({ optional: true }) agency: AgencyEntity | null,
-    @Query() query: MyToursQueryDto,
+    @Query(...validationPipes) query: MyToursQueryDto,
   ): Promise<MyToursResponse> {
     if (!agency) {
       return { agencyStatus: null, items: [], total: 0 };
@@ -91,7 +93,7 @@ export class TourMeController {
   @Post()
   async create(
     @CurrentAgency() agency: AgencyEntity,
-    @Body(NormalizeNumbersPipe) dto: CreateMyTourDto,
+    @Body(...formPipes) dto: CreateMyTourDto,
   ): Promise<{ tour: MyTour }> {
     const tour = await this.tourService.createOwnManual(agency.id, dto);
 
@@ -103,7 +105,7 @@ export class TourMeController {
   async update(
     @CurrentAgency() agency: AgencyEntity,
     @Param('id', ParseIntPipe) id: number,
-    @Body(NormalizeNumbersPipe) dto: UpdateMyTourDto,
+    @Body(...formPipes) dto: UpdateMyTourDto,
   ): Promise<{ tour: MyTour }> {
     const tour = await this.tourService.updateOwnManual(agency.id, id, dto);
 
@@ -119,7 +121,7 @@ export class TourMeController {
   async setCapacity(
     @CurrentAgency() agency: AgencyEntity,
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: SetMyTourCapacityDto,
+    @Body(...formPipes) dto: SetMyTourCapacityDto,
   ): Promise<{ tour: MyTour }> {
     const tour = await this.tourService.setOwnCapacity(
       agency.id,
@@ -140,7 +142,7 @@ export class TourMeController {
     @CurrentAgency() agency: AgencyEntity,
     @Param('id', ParseIntPipe) id: number,
     @Param('variantId', ParseIntPipe) variantId: number,
-    @Body() dto: SetMyTourCapacityDto,
+    @Body(...formPipes) dto: SetMyTourCapacityDto,
   ): Promise<{ tour: MyTour }> {
     await this.tourService.setOwnVariantCapacity(
       agency.id,
@@ -169,6 +171,9 @@ export class TourMeController {
   @UseInterceptors(
     FileInterceptor('file', { limits: { fileSize: TOUR_IMAGE_MAX_BYTES } }),
   )
+  @UseFilters(
+    new UploadTooLargeFilter('tour.image.too_large', TOUR_IMAGE_MAX_BYTES),
+  )
   async addImage(
     @CurrentAgency() agency: AgencyEntity,
     @Param('id', ParseIntPipe) id: number,
@@ -179,8 +184,10 @@ export class TourMeController {
     const tour = await this.tourService.getOwnEditableOrThrow(agency.id, id);
 
     if ((tour.images?.length ?? 0) >= TOUR_IMAGE_MAX_COUNT) {
-      throw new BadRequestException(
-        `برای هر تور حداکثر ${TOUR_IMAGE_MAX_COUNT} تصویر می‌توانید ثبت کنید.`,
+      throw new CodedBadRequestException(
+        'tour.image.limit_reached',
+        `You can upload at most ${TOUR_IMAGE_MAX_COUNT} images per tour.`,
+        { limit: TOUR_IMAGE_MAX_COUNT },
       );
     }
 
@@ -199,7 +206,7 @@ export class TourMeController {
   async removeImage(
     @CurrentAgency() agency: AgencyEntity,
     @Param('id', ParseIntPipe) id: number,
-    @Query() query: RemoveTourImageDto,
+    @Query(...validationPipes) query: RemoveTourImageDto,
   ): Promise<{ tour: MyTour }> {
     const tour = await this.tourService.getOwnEditableOrThrow(agency.id, id);
 

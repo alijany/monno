@@ -1,17 +1,16 @@
 import { EntityRepository } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
-import {
-  ConflictException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { AgencyEntity } from 'src/agency/agency.entity';
 import { AgencyService } from 'src/agency/agency.service';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
 import { TokenCipherService } from 'src/libs/crypto/crypto.service.token-cipher';
 import { InstagramAccountEntity } from './instagram-account.entity';
 import { InstagramAccountStatus } from './instagram.constants';
+import {
+  CodedConflictException,
+  CodedNotFoundException,
+} from 'src/libs/error/error.exception.coded';
 
 export interface ConnectedProfile {
   igUserId: string;
@@ -80,8 +79,9 @@ export class InstagramAccountService extends BaseRepositoryService<InstagramAcco
       existingForIgUser.agency.id !== agency.id &&
       existingForIgUser.status === InstagramAccountStatus.CONNECTED
     ) {
-      throw new ConflictException(
-        'این حساب اینستاگرام قبلاً به آژانس دیگری متصل شده است.',
+      throw new CodedConflictException(
+        'instagram.account.linked_elsewhere',
+        'This Instagram account is already connected to another agency.',
       );
     }
 
@@ -134,7 +134,10 @@ export class InstagramAccountService extends BaseRepositoryService<InstagramAcco
   async disconnect(agencyId: number): Promise<void> {
     const account = await this.findForAgency(agencyId);
     if (!account) {
-      throw new NotFoundException('حساب اینستاگرام متصلی وجود ندارد.');
+      throw new CodedNotFoundException(
+        'instagram.account.not_connected',
+        'No Instagram account is connected.',
+      );
     }
 
     this.revokeInMemory(account);
@@ -154,7 +157,10 @@ export class InstagramAccountService extends BaseRepositoryService<InstagramAcco
       account.status !== InstagramAccountStatus.CONNECTED ||
       !account.accessTokenEncrypted
     ) {
-      throw new NotFoundException('اتصال اینستاگرام معتبر نیست.');
+      throw new CodedNotFoundException(
+        'instagram.account.connection_invalid',
+        'The Instagram connection is not valid.',
+      );
     }
 
     return this.tokenCipher.decrypt(account.accessTokenEncrypted);

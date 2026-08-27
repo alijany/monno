@@ -25,14 +25,12 @@ const emptyToUndefined = Transform(({ value }: { value: unknown }) =>
 
 export class UpsertMyAgencyDto {
   @IsString()
-  @Length(2, 120, { message: 'نام آژانس باید بین ۲ تا ۱۲۰ نویسه باشد.' })
+  @Length(2, 120)
   name: string;
 
   @IsOptional()
   @IsString()
-  @Matches(CONTACT_PHONE, {
-    message: 'شماره تماس باید با ۰ شروع شود و ۱۰ یا ۱۱ رقم باشد.',
-  })
+  @Matches(CONTACT_PHONE)
   phone?: string;
 
   @IsOptional()
@@ -43,9 +41,7 @@ export class UpsertMyAgencyDto {
 
 export class SetMyWebsiteDto {
   @emptyToUndefined
-  @IsWebsiteUrl({
-    message: 'آدرس وب‌سایت معتبر نیست. نمونهٔ درست: example.com',
-  })
+  @IsWebsiteUrl()
   url: string;
 
   /**
@@ -71,9 +67,7 @@ export class SetMyWebsiteDto {
 export class CreateMyAgencyDto extends UpsertMyAgencyDto {
   @IsOptional()
   @emptyToUndefined
-  @IsWebsiteUrl({
-    message: 'آدرس وب‌سایت معتبر نیست. نمونهٔ درست: example.com',
-  })
+  @IsWebsiteUrl()
   website?: string;
 }
 

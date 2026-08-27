@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { SmsContent } from '../../libs/i18n/i18n.templates.sms';
 import { OnEvent } from '@nestjs/event-emitter';
 import { EventTypes } from '../../events/types';
 import { NotificationGetDto } from '../dtos/notification.get.dto';
@@ -66,7 +67,7 @@ export class NotificationService {
     message: string;
     link?: string;
     escalate?: boolean;
-    smsMessage?: string;
+    sms?: SmsContent;
     priority?: 'low' | 'normal' | 'high';
     metadata?: Record<string, any>;
   }): Promise<NotificationEntity[]> {

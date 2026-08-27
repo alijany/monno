@@ -156,6 +156,10 @@ export class TourSink implements CrawlResultSink {
 
         const variants = this.mapVariants(item);
         const fields = this.mapItem(item);
+        // Assigned on every run rather than only at creation, so an operator
+        // correcting a channel's language relabels its existing tours on the
+        // next crawl instead of leaving them split across two answers.
+        fields.contentLanguage = channel.contentLanguage;
         const sourceImages = asStringArray(
           ((item.data ?? {}) as TourItemData).images,
         );
@@ -243,7 +247,9 @@ export class TourSink implements CrawlResultSink {
         channel.agency.id,
         NotificationEvent.TOURS_IMPORTED,
         {
-          message: `${result.created} تور از وب‌سایت شما وارد پنل شد.`,
+          message: `Your website added ${result.created} tour${
+            result.created === 1 ? '' : 's'
+          } to the panel.`,
           link: '/dashboard/my-tours',
           metadata: { agencyId: channel.agency.id, count: result.created },
         },

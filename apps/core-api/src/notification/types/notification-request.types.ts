@@ -1,3 +1,4 @@
+import { SmsContent } from '../../libs/i18n/i18n.templates.sms';
 import { NotificationEvent, NotificationType } from '../notification.constants';
 
 /**
@@ -39,7 +40,13 @@ export interface EventNotificationRequest extends BaseNotificationRequest {
   event: NotificationEvent;
   /** Also send an SMS. Off by default — SMS costs money and cannot be un-sent. */
   escalate?: boolean;
-  smsMessage?: string; // Optional shorter message for SMS
+  /**
+   * The SMS body as a template reference, not a sentence. SMS is the one copy
+   * the backend renders itself, and it renders it in the recipient's recorded
+   * language — so the call site names what to say and supplies the values,
+   * and never picks a language. Omitted falls back to the Persian `message`.
+   */
+  sms?: SmsContent;
 }
 
 /**

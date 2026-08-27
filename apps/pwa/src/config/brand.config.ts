@@ -20,8 +20,6 @@ export const brand = {
     supportPhone: '+989104007068',
     /** Grouped for reading; always rendered `dir="ltr"`. */
     supportPhoneDisplay: '0910 400 7068',
-    /** Legal entity, per docs/product/overview.md (Canadian company). */
     entity: 'Veravoy',
-    jurisdiction: 'ایران',
   },
 } as const;

@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { S3StorageService } from 'src/storage/s3-storage.service';
 import {
@@ -6,6 +6,7 @@ import {
   TOUR_IMAGE_MAX_BYTES,
   TOUR_IMAGE_MIME_TYPES,
 } from './tour.constants';
+import { CodedBadRequestException } from 'src/libs/error/error.exception.coded';
 
 const EXTENSION_BY_MIME: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -44,20 +45,28 @@ export class TourAssetService {
     agencyId: number,
   ): Promise<string> {
     if (!buffer?.length) {
-      throw new BadRequestException('تصویری انتخاب نشده است.');
+      throw new CodedBadRequestException(
+        'tour.image.missing',
+        'No image was selected.',
+      );
     }
 
     if (!mimetype || !TOUR_IMAGE_MIME_TYPES.includes(mimetype)) {
-      throw new BadRequestException('فقط تصویر JPG، PNG یا WebP قابل ثبت است.');
+      throw new CodedBadRequestException(
+        'tour.image.invalid_type',
+        'Only JPG, PNG or WebP images can be uploaded.',
+      );
     }
 
     // Multer's own limit aborts the stream, but a request that slipped past it
     // (a wrong limit, a future caller) must not become a stored object.
     if (buffer.length > TOUR_IMAGE_MAX_BYTES) {
-      throw new BadRequestException(
-        `حجم تصویر باید کمتر از ${Math.round(
+      throw new CodedBadRequestException(
+        'tour.image.too_large',
+        `Image size must be under ${Math.round(
           TOUR_IMAGE_MAX_BYTES / (1024 * 1024),
-        )} مگابایت باشد.`,
+        )} MB.`,
+        { megabytes: Math.round(TOUR_IMAGE_MAX_BYTES / (1024 * 1024)) },
       );
     }
 

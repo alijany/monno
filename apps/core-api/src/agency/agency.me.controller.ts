@@ -1,15 +1,5 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Post,
-  Put,
-  UsePipes,
-  ValidationPipe,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Post, Put } from '@nestjs/common';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
-import { NormalizeNumbersPipe } from 'src/libs/utils/pipe.normalizeNumbers';
 import { UserEntity } from 'src/user/user.entity';
 import { AgencyContext } from './agency.context';
 import { AgencyChannelType } from './agency.constants';
@@ -33,6 +23,7 @@ import {
   toMyAgencyResponse,
   UpsertMyAgencyDto,
 } from './dtos/agency-me.dto';
+import { formPipes } from 'src/libs/error/error.pipe.validation';
 
 /**
  * The agency's own account surface (E4-1) — scoped to the caller's agency,
@@ -50,7 +41,6 @@ import {
  */
 @Controller('agencies/me')
 @AgencyScoped(AgencyPermission.AGENCY_READ)
-@UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class AgencyMeController {
   constructor(private readonly agencyService: AgencyService) {}
 
@@ -88,7 +78,7 @@ export class AgencyMeController {
   @RequireAgencyPermission()
   async create(
     @CurrentUser() user: UserEntity,
-    @Body(NormalizeNumbersPipe) dto: CreateMyAgencyDto,
+    @Body(...formPipes) dto: CreateMyAgencyDto,
   ): Promise<{ agency: MyAgencyResponse }> {
     const agency = await this.agencyService.createForOwner(user.id, dto);
     return { agency: await this.present(agency) };
@@ -103,7 +93,7 @@ export class AgencyMeController {
   @RequireAgencyPermission(AgencyPermission.AGENCY_UPDATE)
   async update(
     @CurrentAgency() agency: AgencyEntity,
-    @Body(NormalizeNumbersPipe) dto: UpsertMyAgencyDto,
+    @Body(...formPipes) dto: UpsertMyAgencyDto,
   ): Promise<{ agency: MyAgencyResponse }> {
     await this.agencyService.updateIdentity(agency, dto);
     return { agency: await this.present(agency) };
@@ -113,7 +103,7 @@ export class AgencyMeController {
   @RequireAgencyPermission(AgencyPermission.CHANNEL_MANAGE)
   async setWebsite(
     @CurrentAgency() agency: AgencyEntity,
-    @Body(NormalizeNumbersPipe) dto: SetMyWebsiteDto,
+    @Body(...formPipes) dto: SetMyWebsiteDto,
   ): Promise<{ agency: MyAgencyResponse }> {
     await this.agencyService.setWebsiteChannel(
       agency,
@@ -144,7 +134,7 @@ export class AgencyMeController {
   @RequireAgencyPermission(AgencyPermission.CHANNEL_MANAGE)
   async setWebsiteDeclined(
     @CurrentAgency() agency: AgencyEntity,
-    @Body() dto: SetWebsiteDeclinedDto,
+    @Body(...formPipes) dto: SetWebsiteDeclinedDto,
   ): Promise<{ agency: MyAgencyResponse }> {
     await this.agencyService.setWebsiteDeclined(agency, dto.declined);
 

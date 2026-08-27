@@ -39,6 +39,11 @@ import {
  * the ones it didn't), make the hotel options comparable, and get the traveler
  * to the agency. The contact panel is sticky on desktop and pinned to the
  * bottom on mobile, because reaching the agency is the page's only conversion.
+ *
+ * The agency's free text is rendered as published: the page only ever renders
+ * a tour written in its own language, because the listing filters by content
+ * language and a mismatched link is redirected to the tour's locale before
+ * this component sees it (docs/engine/localization.md §"Crawled content").
  */
 export function TourDetail({ tour }: { tour: PublicTour }) {
   const t = useTranslations('tours.detail');
@@ -290,7 +295,8 @@ function QuickFacts({
       label: t('hotel'),
       // `hotelName` is denormalized only for single-option tours, so on a
       // multi-option tour it is null *by design* — calling that "نامشخص" would
-      // contradict the hotel list sitting right below.
+      // contradict the hotel list sitting right below, so the option count
+      // stands in for it.
       value:
         tour.hotelName ??
         (tour.variants.length > 1

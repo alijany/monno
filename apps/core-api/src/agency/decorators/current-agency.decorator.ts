@@ -1,9 +1,6 @@
-import {
-  createParamDecorator,
-  ExecutionContext,
-  NotFoundException,
-} from '@nestjs/common';
+import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 import { AGENCY_CONTEXT_KEY, AgencyContext } from '../agency.context';
+import { CodedNotFoundException } from 'src/libs/error/error.exception.coded';
 
 /**
  * The agency the caller is acting for, resolved by `AgencyContextGuard`.
@@ -21,7 +18,10 @@ export const CurrentAgency = createParamDecorator(
 
     if (!context) {
       if (options?.optional) return null;
-      throw new NotFoundException('برای این حساب کاربری آژانسی ثبت نشده است.');
+      throw new CodedNotFoundException(
+        'agency.membership.none',
+        'No agency is registered for this account.',
+      );
     }
 
     return context.agency;

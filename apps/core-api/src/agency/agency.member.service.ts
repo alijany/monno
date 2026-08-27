@@ -1,16 +1,8 @@
 import { EntityRepository } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
-import {
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
-  forwardRef,
-  Inject,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { forwardRef, Inject, Injectable, Logger } from '@nestjs/common';
 import parsePhoneNumberFromString from 'libphonenumber-js';
+import { SmsTemplate } from 'src/libs/i18n/i18n.templates.sms';
 import { NotificationEvent } from 'src/notification/notification.constants';
 import { AGENCY_ROLES, isAgencyRole, Role } from 'src/roles/roles.constants';
 import { InvitationStatus, RolesEntity } from 'src/roles/roles.entity';
@@ -19,6 +11,12 @@ import { AgencyEntity } from './agency.entity';
 import { AGENCY_MEMBER_LIMIT } from './agency.constants';
 import { AgencyNotifier } from './agency.notifier';
 import { InviteAgencyMemberDto } from './dtos/agency-member.dto';
+import {
+  CodedBadRequestException,
+  CodedConflictException,
+  CodedForbiddenException,
+  CodedNotFoundException,
+} from 'src/libs/error/error.exception.coded';
 
 /**
  * Agency membership: who may act for an agency, and in what capacity.
@@ -180,18 +178,25 @@ export class AgencyMemberService {
     // differently-formatted number is one that never resolves to its user.
     const phone = parsePhoneNumberFromString(dto.phone, 'IR');
     if (!phone?.isValid()) {
-      throw new BadRequestException('فرمت شماره تلفن نامعتبر است.');
+      throw new CodedBadRequestException(
+        'auth.phone.invalid_format',
+        'Phone number format is invalid.',
+      );
     }
 
     if (!isAgencyRole(dto.role)) {
-      throw new BadRequestException('نقش انتخاب‌شده برای عضویت معتبر نیست.');
+      throw new CodedBadRequestException(
+        'agency.member.invalid_role',
+        'The selected role is not valid for a membership.',
+      );
     }
 
     // Ownership moves by transfer, never by invitation — otherwise an agency
     // could quietly acquire a second owner and §"one owner" stops holding.
     if (dto.role === Role.AGENCY_OWNER) {
-      throw new BadRequestException(
-        'برای واگذاری مالکیت، از انتقال مالکیت استفاده کنید.',
+      throw new CodedBadRequestException(
+        'agency.member.owner_by_transfer_only',
+        'Use ownership transfer to hand over ownership.',
       );
     }
 
@@ -200,8 +205,10 @@ export class AgencyMemberService {
       role: { $in: [...AGENCY_ROLES] },
     });
     if (existingCount >= AGENCY_MEMBER_LIMIT) {
-      throw new ConflictException(
-        `هر آژانس حداکثر ${AGENCY_MEMBER_LIMIT} عضو می‌تواند داشته باشد.`,
+      throw new CodedConflictException(
+        'agency.member.limit_reached',
+        `An agency can have at most ${AGENCY_MEMBER_LIMIT} members.`,
+        { limit: AGENCY_MEMBER_LIMIT },
       );
     }
 
@@ -223,10 +230,14 @@ export class AgencyMemberService {
       agency: agency.id,
     });
     if (existing) {
-      throw new ConflictException(
-        existing.invitationStatus === InvitationStatus.ACCEPTED
-          ? 'این شماره هم‌اکنون عضو آژانس است.'
-          : 'برای این شماره دعوت‌نامهٔ باز وجود دارد.',
+      const accepted = existing.invitationStatus === InvitationStatus.ACCEPTED;
+      throw new CodedConflictException(
+        accepted
+          ? 'agency.member.already_member'
+          : 'agency.member.invitation_pending',
+        accepted
+          ? 'This number is already a member of the agency.'
+          : 'There is already an open invitation for this number.',
       );
     }
 
@@ -235,16 +246,24 @@ export class AgencyMemberService {
       agency,
       role: dto.role,
       invitationStatus: InvitationStatus.PENDING,
-      description: `دعوت‌شده توسط ${actor.name ?? actor.phone}`,
+      description: `Invited by ${actor.name ?? actor.phone}`,
     });
 
     await this.em.persistAndFlush(membership);
 
     await this.notifier.notifyUser(user, NotificationEvent.AGENCY_INVITATION, {
-      message: `شما به پنل آژانس «${agency.name}» دعوت شده‌اید. برای پیوستن، با همین شماره وارد شوید.`,
+      message: `You have been invited to the “${agency.name}” agency panel. Sign in with this number to join.`,
       link: '/dashboard',
       escalate: true,
-      metadata: { agencyId: agency.id, role: dto.role },
+      sms: {
+        template: SmsTemplate.AGENCY_INVITATION,
+        params: { agencyName: agency.name },
+      },
+      metadata: {
+        agencyId: agency.id,
+        role: dto.role,
+        agencyName: agency.name,
+      },
     });
 
     this.logger.log(
@@ -293,8 +312,9 @@ export class AgencyMemberService {
     const membership = await this.getMembershipOrThrow(agency.id, membershipId);
 
     if (membership.role === Role.AGENCY_OWNER) {
-      throw new ForbiddenException(
-        'مالک آژانس حذف نمی‌شود. ابتدا مالکیت را منتقل کنید.',
+      throw new CodedForbiddenException(
+        'agency.member.owner_not_removable',
+        'The agency owner cannot be removed. Transfer ownership first.',
       );
     }
 
@@ -310,12 +330,16 @@ export class AgencyMemberService {
     });
 
     if (!membership) {
-      throw new NotFoundException('شما عضو این آژانس نیستید.');
+      throw new CodedNotFoundException(
+        'agency.member.not_member',
+        'You are not a member of this agency.',
+      );
     }
 
     if (membership.role === Role.AGENCY_OWNER) {
-      throw new ForbiddenException(
-        'مالک آژانس نمی‌تواند خارج شود. ابتدا مالکیت را منتقل کنید.',
+      throw new CodedForbiddenException(
+        'agency.member.owner_cannot_leave',
+        'The agency owner cannot leave. Transfer ownership first.',
       );
     }
 
@@ -335,13 +359,17 @@ export class AgencyMemberService {
     const target = await this.getMembershipOrThrow(agency.id, membershipId);
 
     if (target.invitationStatus !== InvitationStatus.ACCEPTED) {
-      throw new ConflictException(
-        'این عضو هنوز دعوت‌نامه را نپذیرفته است و نمی‌تواند مالک شود.',
+      throw new CodedConflictException(
+        'agency.member.invitation_not_accepted',
+        'This member has not accepted the invitation yet and cannot become the owner.',
       );
     }
 
     if (target.role === Role.AGENCY_OWNER) {
-      throw new ConflictException('این عضو هم‌اکنون مالک آژانس است.');
+      throw new CodedConflictException(
+        'agency.member.already_owner',
+        'This member is already the agency owner.',
+      );
     }
 
     const current = await this.roles.findOne({
@@ -359,10 +387,14 @@ export class AgencyMemberService {
       target.user,
       NotificationEvent.AGENCY_OWNERSHIP_TRANSFERRED,
       {
-        message: `مالکیت آژانس «${agency.name}» به شما منتقل شد.`,
+        message: `Ownership of the “${agency.name}” agency has been transferred to you.`,
         link: '/dashboard/agency/members',
         escalate: true,
-        metadata: { agencyId: agency.id },
+        sms: {
+          template: SmsTemplate.AGENCY_OWNERSHIP_TRANSFERRED,
+          params: { agencyName: agency.name },
+        },
+        metadata: { agencyId: agency.id, agencyName: agency.name },
       },
     );
 
@@ -385,7 +417,10 @@ export class AgencyMemberService {
     // Filtered by agency, so another agency's membership id reads as "not
     // found" — which is both the safe answer and the honest one.
     if (!membership) {
-      throw new NotFoundException('عضو موردنظر در این آژانس یافت نشد.');
+      throw new CodedNotFoundException(
+        'agency.member.not_found',
+        'That member was not found in this agency.',
+      );
     }
 
     return membership;

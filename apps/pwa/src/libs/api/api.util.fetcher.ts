@@ -3,20 +3,6 @@ import { getToken, refreshTokens } from '@/components/auth/auth.utils.tokens';
 import { API_URL } from '../../../constants';
 import { ApiError } from './api.types.error';
 
-// Matches `common.unknownError` in fa.json/en.json. `fetcher` is a plain
-// function called from SWR hooks, not a component, so it has no
-// `useTranslations` access — the `<html lang>` the locale layout sets is the
-// only locale signal available here.
-const UNKNOWN_ERROR_MESSAGE: Record<'fa' | 'en', string> = {
-  fa: 'خطای ناشناخته',
-  en: 'Something went wrong',
-};
-
-function unknownErrorMessage(): string {
-  const lang = typeof document !== 'undefined' ? document.documentElement.lang : 'fa';
-  return UNKNOWN_ERROR_MESSAGE[lang === 'en' ? 'en' : 'fa'];
-}
-
 export async function fetcher<T>(url: string, init?: RequestInit): Promise<T> {
   const baseUrl = API_URL;
   
@@ -62,8 +48,15 @@ export async function fetcher<T>(url: string, init?: RequestInit): Promise<T> {
     // structured detail the API sends — validation issues, error codes — was
     // discarded before any caller could see it.
     const payload = await response.json().catch(() => null);
-    const error = new ApiError(payload?.message || unknownErrorMessage());
+    // No copy is chosen here. `fetcher` is a plain function with no
+    // `useTranslations`, so it carries the API's `code` through untouched and
+    // lets `useApiErrorMessage` pick the wording at the display layer, where
+    // the locale is actually known.
+    const error = new ApiError(payload?.message ?? '');
     error.status = response.status;
+    error.code = payload?.code;
+    error.params = payload?.params;
+    error.issues = payload?.issues;
     error.info = payload ?? { message: response.statusText };
     throw error;
   }

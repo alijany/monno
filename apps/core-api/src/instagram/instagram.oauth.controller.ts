@@ -1,12 +1,4 @@
-import {
-  Controller,
-  Get,
-  Logger,
-  Post,
-  Query,
-  Res,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { Controller, Get, Logger, Post, Query, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Response } from 'express';
 import { AgencyEntity } from 'src/agency/agency.entity';
@@ -23,6 +15,7 @@ import { TokenCipherService } from 'src/libs/crypto/crypto.service.token-cipher'
 import { UserEntity } from 'src/user/user.entity';
 import { InstagramAccountService } from './instagram.account.service';
 import { InstagramOAuthService } from './instagram.oauth.service';
+import { CodedServiceUnavailableException } from 'src/libs/error/error.exception.coded';
 
 /** Machine-readable outcomes; the panel owns the wording. */
 type CallbackOutcome =
@@ -65,8 +58,9 @@ export class InstagramOAuthController {
     // Refuse before sending anyone to Meta: coming back with a token we cannot
     // store would burn the grant and strand the agency mid-flow.
     if (!this.tokenCipher.isConfigured) {
-      throw new ServiceUnavailableException(
-        'اتصال اینستاگرام در حال حاضر در دسترس نیست. با پشتیبانی تماس بگیرید.',
+      throw new CodedServiceUnavailableException(
+        'instagram.oauth.unavailable',
+        'Instagram connection is unavailable right now. Contact support.',
       );
     }
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from '@/libs/style/style.util.helpers';
-import { Button, Input } from '@/ui/atoms';
+import { Button, Input, RadioChoose } from '@/ui/atoms';
 import { Modal } from '@/ui/atoms/ui.modal';
 import {
   IconAlertTriangle,
@@ -21,11 +21,13 @@ import { useChangeAgencyStatus, useReviewWebsite } from './agencies.api';
 import { WebsiteCrawlSetupSection } from './agencies.component.crawl-setup';
 import {
   AgencyReviewItem,
+  ChannelContentLanguage,
   reviewStatusMeta,
   TIER0_ITEMS,
   Tier0Result,
   websiteReviewMeta,
 } from './agencies.types';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
 const EMPTY_TIER0: Tier0Result = {
   publicHtml: false,
@@ -60,9 +62,12 @@ export function AgencyReviewModal({
   onUpdated: (agency: AgencyReviewItem) => void;
 }) {
   const t = useTranslations('dashboard.agencies');
+  const errorMessage = useApiErrorMessage();
   const format = useFormatter();
   const [reason, setReason] = useState('');
   const [tier0, setTier0] = useState<Tier0Result>(EMPTY_TIER0);
+  const [contentLanguage, setContentLanguage] =
+    useState<ChannelContentLanguage>('fa');
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | undefined>();
   const [websiteError, setWebsiteError] = useState<string | undefined>();
@@ -81,6 +86,7 @@ export function AgencyReviewModal({
     setError(undefined);
     setWebsiteError(undefined);
     setTier0(agency?.website?.review?.tier0 ?? EMPTY_TIER0);
+    setContentLanguage(agency?.website?.contentLanguage ?? 'fa');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agencyId]);
 
@@ -103,10 +109,7 @@ export function AgencyReviewModal({
           : t('modal.toast.suspended'),
       );
     } catch (submitError) {
-      setError(
-        (submitError as { message?: string })?.message ??
-          t('modal.errors.decision'),
-      );
+      setError(errorMessage(submitError, t('modal.errors.decision')));
     }
   };
 
@@ -135,6 +138,9 @@ export function AgencyReviewModal({
             ? tier0
             : undefined,
         note: note.trim() || undefined,
+        // Sent with either decision: what a site publishes in is a fact about
+        // the address, not a consequence of accepting it.
+        contentLanguage,
       });
       onUpdated(result.agency);
       onChanged();
@@ -145,8 +151,7 @@ export function AgencyReviewModal({
       );
     } catch (submitError) {
       setWebsiteError(
-        (submitError as { message?: string })?.message ??
-          t('modal.errors.websiteDecision'),
+        errorMessage(submitError, t('modal.errors.websiteDecision')),
       );
     }
   };
@@ -297,6 +302,35 @@ export function AgencyReviewModal({
                   <IconCircleCheck className="mt-0.5 size-3.5 shrink-0" />
                   {t('modal.website.consentCheckHint')}
                 </p>
+              </div>
+
+              {/* Not a Tier-0 check — nothing here passes or fails. It is an
+                  observation the operator is already making while reading the
+                  site, and the public listing has no other way to learn it. */}
+              <div className="space-y-2 border-t border-slate-100 pt-3">
+                <p className="text-[13px] font-medium text-slate-700">
+                  {t('modal.website.contentLanguageLabel')}
+                </p>
+                <p className="text-[11px] leading-5 text-slate-400">
+                  {t('modal.website.contentLanguageHint')}
+                </p>
+                <RadioChoose
+                  value={contentLanguage}
+                  onChange={(value) =>
+                    setContentLanguage(value as ChannelContentLanguage)
+                  }
+                  disabled={busy}
+                  options={[
+                    {
+                      value: 'fa',
+                      label: t('modal.website.contentLanguageOptions.fa'),
+                    },
+                    {
+                      value: 'en',
+                      label: t('modal.website.contentLanguageOptions.en'),
+                    },
+                  ]}
+                />
               </div>
 
               <Input

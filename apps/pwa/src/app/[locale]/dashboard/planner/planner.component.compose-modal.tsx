@@ -36,6 +36,7 @@ import {
   utcIso,
 } from './planner.types';
 import { useViewerTimeZone } from './planner.hook.timezone';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
 const CAPTION_MAX = 2200;
 
@@ -65,6 +66,7 @@ export function ComposeModal({
 }) {
   const t = useTranslations('dashboard.planner');
   const tCommon = useTranslations('common');
+  const errorMessage = useApiErrorMessage();
   const { autoReplyIssue, imageIssue } = usePlannerText();
   const locale = useLocale();
   const tz = useViewerTimeZone();
@@ -241,10 +243,7 @@ export function ComposeModal({
       onCreated();
       onClose();
     } catch (error) {
-      toast.error(
-        (error as { message?: string })?.message ??
-          t('compose.errors.saveFailed'),
-      );
+      toast.error(errorMessage(error, t('compose.errors.saveFailed')));
     }
   };
 

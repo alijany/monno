@@ -1,11 +1,5 @@
 import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager'; // Import Cache
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  InternalServerErrorException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import crypto from 'crypto';
@@ -13,11 +7,22 @@ import parsePhoneNumberFromString from 'libphonenumber-js';
 import { AgencyMemberService } from 'src/agency/agency.member.service';
 import { Role } from 'src/roles/roles.constants';
 import { InvitationStatus } from 'src/roles/roles.entity';
+import {
+  AppLocale,
+  isSupportedLocale,
+  resolveLocale,
+} from 'src/libs/i18n/i18n.constants';
+import { renderSms, SmsTemplate } from 'src/libs/i18n/i18n.templates.sms';
 import { SmsService } from 'src/sms/sms.service';
 import { UserEntity } from '../user/user.entity';
 import { UserService } from '../user/user.service';
 import { JwtPayload } from './types/jwt-payload.interface';
 import { RefreshJwtPayload } from './types/refresh-jwt-payload.interface';
+import {
+  CodedBadRequestException,
+  CodedInternalServerErrorException,
+  CodedUnauthorizedException,
+} from 'src/libs/error/error.exception.coded';
 
 @Injectable()
 export class AuthService {
@@ -77,12 +82,18 @@ export class AuthService {
       }) as RefreshJwtPayload;
 
       if (payload.type !== 'refresh') {
-        throw new UnauthorizedException('Invalid token type');
+        throw new CodedUnauthorizedException(
+          'auth.token.invalid_type',
+          'Invalid token type',
+        );
       }
 
       return payload;
     } catch {
-      throw new UnauthorizedException('Invalid refresh token');
+      throw new CodedUnauthorizedException(
+        'auth.token.invalid_refresh',
+        'Invalid refresh token',
+      );
     }
   }
 
@@ -109,7 +120,10 @@ export class AuthService {
     );
 
     if (!user) {
-      throw new UnauthorizedException('User not found');
+      throw new CodedUnauthorizedException(
+        'auth.user.not_found',
+        'User not found',
+      );
     }
 
     // Generate new tokens
@@ -133,7 +147,7 @@ export class AuthService {
    */
   generateOtp(length = 6) {
     if (length <= 0) {
-      throw new Error('طول رمز یکبار مصرف باید یک عدد صحیح مثبت باشد.');
+      throw new Error('OTP length must be a positive integer.');
     }
     // Calculate the minimum and maximum values for the desired length
     // e.g., for length 6, min = 100000, max = 999999
@@ -151,12 +165,20 @@ export class AuthService {
   /**
    * Send OTP for login/registration
    * Charges the user themselves (if they exist)
+   *
+   * The locale travels with the *send*, because that is the only half of the
+   * exchange the sender's browser is present for — and the recipient may have
+   * no user row yet to have stored one. It is parked beside the code so
+   * {@link verifyOtp} can record it once the row exists.
    */
-  async sendOtp(phoneNumber: string) {
+  async sendOtp(phoneNumber: string, locale?: AppLocale) {
     const validatedPhone = parsePhoneNumberFromString(phoneNumber, 'IR');
 
     if (!validatedPhone?.isValid()) {
-      throw new BadRequestException('فرمت شماره تلفن نامعتبر است.');
+      throw new CodedBadRequestException(
+        'auth.phone.invalid_format',
+        'Phone number format is invalid.',
+      );
     }
     const cacheKey = `otp:${validatedPhone.number}`;
     const otp = this.generateOtp(+this.configService.get('OTP_LENGTH', 4));
@@ -165,13 +187,24 @@ export class AuthService {
     try {
       await this.cacheManager.set(cacheKey, otp, ttl * 1000);
 
+      // Only when the client reported a language we actually ship. Parking `fa`
+      // for a client that said nothing — or said something unrecognised — would
+      // be a guess written down as a record, and would reset an English reader
+      // on their next sign-in. The send below still falls back to Persian.
+      const localeCacheKey = this.otpLocaleCacheKey(validatedPhone.number);
+      if (isSupportedLocale(locale)) {
+        await this.cacheManager.set(localeCacheKey, locale, ttl * 1000);
+      } else {
+        await this.cacheManager.del(localeCacheKey);
+      }
+
       if (process.env.NODE_ENV === 'development') {
         console.log(`OTP for ${validatedPhone.number}: ${otp}`);
         return;
       }
 
       const result = await this.smsService.sendSms(
-        `رمز یکبار مصرف شما: ${otp}`,
+        renderSms(SmsTemplate.OTP, locale, { otp }),
         validatedPhone.nationalNumber,
       );
 
@@ -180,10 +213,38 @@ export class AuthService {
       }
     } catch (error) {
       console.error('Error sending OTP:', error);
-      throw new InternalServerErrorException(
-        'ارسال رمز یکبار مصرف ناموفق بود.',
+      throw new CodedInternalServerErrorException(
+        'auth.otp.send_failed',
+        'Could not send the one-time password.',
       );
     }
+  }
+
+  /**
+   * Where the locale reported on the send half of an OTP exchange waits.
+   *
+   * A second key rather than a richer cached value: the code itself is read
+   * back as a bare string by the phone-change flow too, and a shape change
+   * there would break a login for the length of one TTL.
+   */
+  private otpLocaleCacheKey(phoneNumber: string): string {
+    return `otp-locale:${phoneNumber}`;
+  }
+
+  /**
+   * Take the locale parked by {@link sendOtp}, clearing it so it cannot be
+   * read a second time by a later exchange. Undefined means the client never
+   * reported one — which is not the same as reporting Persian, and must leave
+   * whatever is already on the user alone.
+   */
+  private async consumeOtpLocale(
+    phoneNumber: string,
+  ): Promise<AppLocale | undefined> {
+    const cacheKey = this.otpLocaleCacheKey(phoneNumber);
+    const stored = await this.cacheManager.get<string>(cacheKey);
+    await this.cacheManager.del(cacheKey);
+
+    return stored ? resolveLocale(stored) : undefined;
   }
 
   /**
@@ -196,11 +257,17 @@ export class AuthService {
     const storedOtp = await this.cacheManager.get<string>(cacheKey);
 
     if (!storedOtp) {
-      throw new BadRequestException('رمز یکبار مصرف منقضی شده یا یافت نشد.');
+      throw new CodedBadRequestException(
+        'auth.otp.expired',
+        'The one-time password has expired or was not found.',
+      );
     }
 
     if (storedOtp !== otp) {
-      throw new BadRequestException('رمز یکبار مصرف نامعتبر است.');
+      throw new CodedBadRequestException(
+        'auth.otp.invalid',
+        'The one-time password is invalid.',
+      );
     }
 
     // OTP is valid, remove it from cache
@@ -260,7 +327,10 @@ export class AuthService {
   ): Promise<boolean> {
     const validatedPhone = parsePhoneNumberFromString(phoneNumber, 'IR');
     if (!validatedPhone?.isValid()) {
-      throw new BadRequestException('فرمت شماره تلفن نامعتبر است.');
+      throw new CodedBadRequestException(
+        'auth.phone.invalid_format',
+        'Phone number format is invalid.',
+      );
     }
 
     const cacheKey = `otp:${validatedPhone.number}`;
@@ -280,22 +350,33 @@ export class AuthService {
   }> {
     const validatedPhone = parsePhoneNumberFromString(phoneNumber, 'IR');
     if (!validatedPhone?.isValid()) {
-      throw new BadRequestException('فرمت شماره تلفن نامعتبر است.');
+      throw new CodedBadRequestException(
+        'auth.phone.invalid_format',
+        'Phone number format is invalid.',
+      );
     }
 
     const cacheKey = `otp:${validatedPhone.number}`;
     const storedOtp = await this.cacheManager.get<string>(cacheKey);
 
     if (!storedOtp) {
-      throw new UnauthorizedException('رمز یکبار مصرف منقضی شده یا یافت نشد.');
+      throw new CodedUnauthorizedException(
+        'auth.otp.expired',
+        'The one-time password has expired or was not found.',
+      );
     }
 
     if (storedOtp !== otp) {
-      throw new UnauthorizedException('رمز یکبار مصرف نامعتبر است.');
+      throw new CodedUnauthorizedException(
+        'auth.otp.invalid',
+        'The one-time password is invalid.',
+      );
     }
 
     // OTP is valid, remove it from cache
     await this.cacheManager.del(cacheKey);
+
+    const locale = await this.consumeOtpLocale(validatedPhone.number);
 
     // Find or create user by phone number
     let user = await this.userService.findOne(
@@ -312,6 +393,7 @@ export class AuthService {
       try {
         user = await this.userService.create({
           phone: validatedPhone.number,
+          locale,
           roles: [
             {
               role: Role.USER,
@@ -323,9 +405,23 @@ export class AuthService {
         isNewUser = true;
       } catch (error) {
         console.error('Error creating user during OTP verification:', error);
-        throw new InternalServerErrorException(
-          'پردازش حساب کاربری ناموفق بود.',
+        throw new CodedInternalServerErrorException(
+          'auth.account.processing_failed',
+          'Could not process the user account.',
         );
+      }
+    }
+
+    // Record the language this sign-in was conducted in. Rewritten on every
+    // verification rather than only at creation: it is a running record of how
+    // this person actually reads the product, and the escalation SMS — sent
+    // with no request to negotiate from — is the only thing that reads it.
+    if (locale && user.locale !== locale) {
+      user.locale = locale;
+      try {
+        await this.userService.persistAndFlush(user);
+      } catch (error) {
+        console.error('Could not record the locale of this sign-in:', error);
       }
     }
 

@@ -1,5 +1,6 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { CrawlResultSink } from './crawl-sink.interface';
+import { CodedNotFoundException } from 'src/libs/error/error.exception.coded';
 
 /**
  * Lookup of {@link CrawlResultSink}s by `siteKey`. Domain modules register a
@@ -23,8 +24,10 @@ export class CrawlResultSinkRegistry {
   get(siteKey: string): CrawlResultSink {
     const sink = this.sinks.get(siteKey);
     if (!sink) {
-      throw new NotFoundException(
+      throw new CodedNotFoundException(
+        'crawler.sink.not_registered',
         `No crawl result sink registered for site "${siteKey}"`,
+        { site: siteKey },
       );
     }
     return sink;

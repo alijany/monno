@@ -4,12 +4,7 @@ import {
   MikroORM,
 } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
-import {
-  BadRequestException,
-  Injectable,
-  Logger,
-  OnApplicationBootstrap,
-} from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { CronJob } from 'cron';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
@@ -17,6 +12,7 @@ import { CrawlJobService } from '../jobs/crawl-job.service';
 import { CrawlTargetService } from '../targets/crawl-target.service';
 import { CrawlScheduleEntity } from './crawl-schedule.entity';
 import { UpsertCrawlScheduleDto } from './dtos/crawl-schedule.dto';
+import { CodedBadRequestException } from 'src/libs/error/error.exception.coded';
 
 @Injectable()
 export class CrawlScheduleService
@@ -93,7 +89,10 @@ export class CrawlScheduleService
   ): Promise<CrawlScheduleEntity> {
     const schedule = await this.getByTarget(targetId);
     if (!schedule) {
-      throw new BadRequestException('No schedule configured for this target.');
+      throw new CodedBadRequestException(
+        'crawler.schedule.not_configured',
+        'No schedule configured for this target.',
+      );
     }
     schedule.enabled = enabled;
     await this.persistAndFlush(schedule);
@@ -160,8 +159,10 @@ export class CrawlScheduleService
       // Constructing validates the expression (and timezone) without starting.
       new CronJob(cron, () => {}, null, false, timezone ?? 'UTC');
     } catch (err: any) {
-      throw new BadRequestException(
+      throw new CodedBadRequestException(
+        'crawler.schedule.invalid_cron',
         `Invalid cron expression or timezone: ${err?.message ?? err}`,
+        { reason: String(err?.message ?? err) },
       );
     }
   }

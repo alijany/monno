@@ -21,6 +21,10 @@ import {
   UpdateTourDto,
 } from './dtos/tour.dto';
 import { TourService } from './tour.service';
+import {
+  formPipes,
+  validationPipes,
+} from 'src/libs/error/error.pipe.validation';
 
 /**
  * Admin-guarded for M1. Agency-scoped access ("تورهای من", E4-4) follows
@@ -33,7 +37,7 @@ export class TourController {
   constructor(private readonly tourService: TourService) {}
 
   @Get()
-  list(@Query() query: ListToursQueryDto) {
+  list(@Query(...validationPipes) query: ListToursQueryDto) {
     return this.tourService.list(query);
   }
 
@@ -44,12 +48,15 @@ export class TourController {
 
   /** Manual entry (E1-6 groundwork). */
   @Post()
-  create(@Body() dto: CreateTourDto) {
+  create(@Body(...formPipes) dto: CreateTourDto) {
     return this.tourService.createManual(dto);
   }
 
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateTourDto) {
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body(...formPipes) dto: UpdateTourDto,
+  ) {
     return this.tourService.updateTour(id, dto);
   }
 
@@ -57,7 +64,7 @@ export class TourController {
   @Post(':id/capacity')
   setCapacity(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: SetTourCapacityDto,
+    @Body(...formPipes) dto: SetTourCapacityDto,
   ) {
     return this.tourService.setCapacity(id, dto.status);
   }
@@ -67,7 +74,7 @@ export class TourController {
   setVariantCapacity(
     @Param('id', ParseIntPipe) id: number,
     @Param('variantId', ParseIntPipe) variantId: number,
-    @Body() dto: SetTourCapacityDto,
+    @Body(...formPipes) dto: SetTourCapacityDto,
   ) {
     return this.tourService.setVariantCapacity(id, variantId, dto.status);
   }

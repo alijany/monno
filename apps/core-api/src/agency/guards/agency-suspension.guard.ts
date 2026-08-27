@@ -1,14 +1,10 @@
-import {
-  CanActivate,
-  ExecutionContext,
-  ForbiddenException,
-  Injectable,
-} from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AGENCY_CONTEXT_KEY, AgencyContext } from '../agency.context';
 import { AgencyStatus } from '../agency.constants';
 import { AgencyPermission, isSuspensionSafe } from '../agency.permissions';
 import { AGENCY_PERMISSIONS_KEY } from '../decorators/require-agency-permission.decorator';
+import { CodedForbiddenException } from 'src/libs/error/error.exception.coded';
 
 /**
  * Suspension is a platform stop, not only a public-listing state
@@ -46,8 +42,9 @@ export class AgencySuspensionGuard implements CanActivate {
 
     if (agencyContext?.agency.status !== AgencyStatus.SUSPENDED) return true;
 
-    throw new ForbiddenException(
-      'حساب آژانس شما معلق است و امکان ثبت تغییر وجود ندارد. برای رفع تعلیق با پشتیبانی تماس بگیرید.',
+    throw new CodedForbiddenException(
+      'agency.suspended',
+      'Your agency account is suspended, so changes cannot be saved. Contact support to lift the suspension.',
     );
   }
 }

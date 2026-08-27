@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { CrawlTargetEntity } from '../targets/crawl-target.entity';
-import { CrawlGate } from './crawl-gate.interface';
+import { CrawlBlockReason, CrawlGate } from './crawl-gate.interface';
 
 /**
  * Lookup of {@link CrawlGate}s by `siteKey`, mirroring
@@ -24,7 +24,9 @@ export class CrawlGateRegistry {
   }
 
   /** Why this target must not run, or `null` — including when it has no gate. */
-  async blockReason(target: CrawlTargetEntity): Promise<string | null> {
+  async blockReason(
+    target: CrawlTargetEntity,
+  ): Promise<CrawlBlockReason | null> {
     const gate = this.gates.get(target.siteKey);
     return gate ? gate.blockReason(target) : null;
   }

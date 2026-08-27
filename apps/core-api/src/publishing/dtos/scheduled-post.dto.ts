@@ -39,9 +39,7 @@ export class CreateScheduledPostDto {
   @IsOptional()
   @emptyToUndefined
   @IsString()
-  @MaxLength(CAPTION_MAX_LENGTH, {
-    message: `متن پست نمی‌تواند بیشتر از ${CAPTION_MAX_LENGTH} نویسه باشد.`,
-  })
+  @MaxLength(CAPTION_MAX_LENGTH)
   caption?: string;
 
   /**
@@ -50,7 +48,7 @@ export class CreateScheduledPostDto {
    */
   @IsOptional()
   @emptyToUndefined
-  @IsISO8601({}, { message: 'زمان انتشار معتبر نیست.' })
+  @IsISO8601({})
   scheduledAt?: string;
 
   /**
@@ -82,17 +80,13 @@ export class CreateScheduledPostDto {
   @IsOptional()
   @emptyToUndefined
   @IsString()
-  @MaxLength(AUTO_REPLY_KEYWORD_MAX_LENGTH, {
-    message: `کلیدواژه نمی‌تواند بیشتر از ${AUTO_REPLY_KEYWORD_MAX_LENGTH} نویسه باشد.`,
-  })
+  @MaxLength(AUTO_REPLY_KEYWORD_MAX_LENGTH)
   autoReplyKeyword?: string;
 
   @IsOptional()
   @emptyToUndefined
   @IsString()
-  @MaxLength(AUTO_REPLY_MESSAGE_MAX_LENGTH, {
-    message: `متن پیام خودکار نمی‌تواند بیشتر از ${AUTO_REPLY_MESSAGE_MAX_LENGTH} نویسه باشد.`,
-  })
+  @MaxLength(AUTO_REPLY_MESSAGE_MAX_LENGTH)
   autoReplyMessage?: string;
 }
 
@@ -107,14 +101,12 @@ export class CreateScheduledPostDto {
 export class UpdateScheduledPostDto {
   @IsOptional()
   @IsString()
-  @MaxLength(CAPTION_MAX_LENGTH, {
-    message: `متن پست نمی‌تواند بیشتر از ${CAPTION_MAX_LENGTH} نویسه باشد.`,
-  })
+  @MaxLength(CAPTION_MAX_LENGTH)
   caption?: string;
 
   @IsOptional()
   @emptyToUndefined
-  @IsISO8601({}, { message: 'زمان انتشار معتبر نیست.' })
+  @IsISO8601({})
   scheduledAt?: string;
 
   @IsOptional()
@@ -123,16 +115,12 @@ export class UpdateScheduledPostDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(AUTO_REPLY_KEYWORD_MAX_LENGTH, {
-    message: `کلیدواژه نمی‌تواند بیشتر از ${AUTO_REPLY_KEYWORD_MAX_LENGTH} نویسه باشد.`,
-  })
+  @MaxLength(AUTO_REPLY_KEYWORD_MAX_LENGTH)
   autoReplyKeyword?: string;
 
   @IsOptional()
   @IsString()
-  @MaxLength(AUTO_REPLY_MESSAGE_MAX_LENGTH, {
-    message: `متن پیام خودکار نمی‌تواند بیشتر از ${AUTO_REPLY_MESSAGE_MAX_LENGTH} نویسه باشد.`,
-  })
+  @MaxLength(AUTO_REPLY_MESSAGE_MAX_LENGTH)
   autoReplyMessage?: string;
 }
 
@@ -140,12 +128,12 @@ export class UpdateScheduledPostDto {
 export class ListScheduledPostsDto {
   @IsOptional()
   @emptyToUndefined
-  @IsISO8601({}, { message: 'بازهٔ زمانی معتبر نیست.' })
+  @IsISO8601({})
   from?: string;
 
   @IsOptional()
   @emptyToUndefined
-  @IsISO8601({}, { message: 'بازهٔ زمانی معتبر نیست.' })
+  @IsISO8601({})
   to?: string;
 }
 

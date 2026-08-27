@@ -1,4 +1,20 @@
+import { ErrorParams } from 'src/libs/error/error.exception.coded';
 import { CrawlTargetEntity } from '../targets/crawl-target.entity';
+
+/**
+ * Why a target must not run, named rather than narrated.
+ *
+ * The gate is asked at two doors that answer differently — one refuses an HTTP
+ * request, the other cancels a queued job and writes `CrawlJobEntity.error` —
+ * so it returns the parts each needs instead of a sentence only one of them can
+ * use: `code` for the client to translate, `message` as the operator-facing
+ * fallback that also lands in the job record.
+ */
+export interface CrawlBlockReason {
+  code: string;
+  message: string;
+  params?: ErrorParams;
+}
 
 /**
  * A domain's answer to "may this target be read right now?".
@@ -15,8 +31,7 @@ import { CrawlTargetEntity } from '../targets/crawl-target.entity';
  */
 export interface CrawlGate {
   /**
-   * Why this target must not be crawled, in words an operator can act on, or
-   * `null` when nothing blocks it.
+   * Why this target must not be crawled, or `null` when nothing blocks it.
    */
-  blockReason(target: CrawlTargetEntity): Promise<string | null>;
+  blockReason(target: CrawlTargetEntity): Promise<CrawlBlockReason | null>;
 }

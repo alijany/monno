@@ -13,6 +13,7 @@ import {
   useCreateRecipeDraft,
 } from './crawler.api';
 import { AGENCY_SITE_KEY } from './crawler.types';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
 /** A minimal starting point — a single listing→detail page-type graph. */
 const RECIPE_EXAMPLE = `{
@@ -60,6 +61,7 @@ export function AddTargetModal({
   onCreated?: () => void;
 }) {
   const t = useTranslations('dashboard.crawler.addTest');
+  const errorMessage = useApiErrorMessage();
   const format = useFormatter();
   const createTarget = useCreateCrawlTarget();
   const createAgency = useCreateAgency();
@@ -142,7 +144,7 @@ export function AddTargetModal({
 
       onCreated?.();
     } catch (err) {
-      setHint((err as { message?: string })?.message ?? t('errors.failed'));
+      setHint(errorMessage(err, t('errors.failed')));
     } finally {
       setRunning(false);
     }

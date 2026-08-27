@@ -25,7 +25,7 @@ export enum NotificationTemplate {
 /**
  * What happened, as a name the frontend can map to an icon, a label and an
  * urgency. Presentation is derived from this field — never parsed out of the
- * message, which is free-form Persian copy that changes without warning.
+ * message, which is free-form English copy that changes without warning.
  */
 export enum NotificationEvent {
   AGENCY_INVITATION = 'agency_invitation',

@@ -1,11 +1,6 @@
 import { EntityRepository, raw } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
-import {
-  BadRequestException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { AgencyEntity } from 'src/agency/agency.entity';
 import { InstagramAccountEntity } from 'src/instagram/instagram-account.entity';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
@@ -27,6 +22,10 @@ import {
   CreateScheduledPostDto,
   UpdateScheduledPostDto,
 } from './dtos/scheduled-post.dto';
+import {
+  CodedBadRequestException,
+  CodedNotFoundException,
+} from 'src/libs/error/error.exception.coded';
 
 /**
  * A scheduled time this close to now is treated as "now" rather than rejected —
@@ -98,7 +97,10 @@ export class PublishingService extends BaseRepositoryService<ScheduledPostEntity
   ): Promise<ScheduledPostEntity> {
     const post = await this.findOne({ id: postId, agency: agencyId });
     if (!post) {
-      throw new NotFoundException('این پست پیدا نشد.');
+      throw new CodedNotFoundException(
+        'publishing.post.not_found',
+        'This post was not found.',
+      );
     }
     return post;
   }
@@ -207,8 +209,9 @@ export class PublishingService extends BaseRepositoryService<ScheduledPostEntity
     const post = await this.getForAgencyOrThrow(agencyId, postId);
 
     if (post.status !== ScheduledPostStatus.FAILED) {
-      throw new BadRequestException(
-        'فقط پست‌های ناموفق را می‌توان دوباره فرستاد.',
+      throw new CodedBadRequestException(
+        'publishing.post.retry_requires_failed',
+        'Only failed posts can be sent again.',
       );
     }
 
@@ -242,8 +245,9 @@ export class PublishingService extends BaseRepositoryService<ScheduledPostEntity
       !post.failureReason ||
       !ASSET_REPLACEABLE_FAILURE_REASONS.includes(post.failureReason)
     ) {
-      throw new BadRequestException(
-        'تصویر فقط وقتی قابل تعویض است که اینستاگرام نتوانسته باشد تصویر این پست را بردارد.',
+      throw new CodedBadRequestException(
+        'publishing.post.image_swap_not_allowed',
+        'The image can only be replaced when Instagram could not fetch this post’s image.',
       );
     }
 
@@ -279,14 +283,16 @@ export class PublishingService extends BaseRepositoryService<ScheduledPostEntity
     const post = await this.getForAgencyOrThrow(agencyId, postId);
 
     if (post.status === ScheduledPostStatus.PUBLISHED) {
-      throw new BadRequestException(
-        'این پست منتشر شده است و از تقویم حذف نمی‌شود.',
+      throw new CodedBadRequestException(
+        'publishing.post.published_not_deletable',
+        'This post has been published and cannot be removed from the calendar.',
       );
     }
 
     if (post.status === ScheduledPostStatus.PUBLISHING) {
-      throw new BadRequestException(
-        'این پست همین حالا در حال انتشار است؛ تا پایان کار صبر کنید.',
+      throw new CodedBadRequestException(
+        'publishing.post.publishing_in_progress_wait',
+        'This post is publishing right now; wait until it finishes.',
       );
     }
 
@@ -491,40 +497,55 @@ export class PublishingService extends BaseRepositoryService<ScheduledPostEntity
     if (!post.autoReplyEnabled) return;
 
     if (!post.autoReplyKeyword) {
-      throw new BadRequestException(
-        'برای پاسخ خودکار، کلیدواژه‌ای که مخاطب باید کامنت کند را بنویسید.',
+      throw new CodedBadRequestException(
+        'publishing.auto_reply.keyword_required',
+        'For an auto-reply, write the keyword the audience has to comment.',
       );
     }
 
     if (!post.autoReplyMessage) {
-      throw new BadRequestException(
-        'برای پاسخ خودکار، متن پیامی که به مخاطب فرستاده می‌شود را بنویسید.',
+      throw new CodedBadRequestException(
+        'publishing.auto_reply.message_required',
+        'For an auto-reply, write the message that will be sent to the audience.',
       );
     }
   }
 
   private assertEditable(post: ScheduledPostEntity): void {
     if (!EDITABLE_POST_STATUSES.includes(post.status)) {
-      throw new BadRequestException(
-        post.status === ScheduledPostStatus.PUBLISHED
-          ? 'این پست منتشر شده است و دیگر قابل ویرایش نیست.'
-          : 'این پست همین حالا در حال انتشار است.',
+      const published = post.status === ScheduledPostStatus.PUBLISHED;
+      throw new CodedBadRequestException(
+        published
+          ? 'publishing.post.published_not_editable'
+          : 'publishing.post.publishing_in_progress',
+        published
+          ? 'This post has been published and can no longer be edited.'
+          : 'This post is publishing right now.',
       );
     }
   }
 
   private parseFutureSlot(value?: string): Date {
     if (!value) {
-      throw new BadRequestException('زمان انتشار را انتخاب کنید.');
+      throw new CodedBadRequestException(
+        'publishing.schedule.time_required',
+        'Select a publish time.',
+      );
     }
 
     const slot = new Date(value);
     if (Number.isNaN(slot.getTime())) {
-      throw new BadRequestException('زمان انتشار معتبر نیست.');
+      throw new CodedBadRequestException(
+        'publishing.schedule.time_invalid',
+        'The publish time is not valid.',
+      );
     }
 
     if (slot.getTime() < Date.now() - PAST_TOLERANCE_MS) {
-      throw new BadRequestException('زمان انتشار باید در آینده باشد.');
+      throw new CodedBadRequestException(
+        'publishing.schedule.time_past',
+        'The publish time must be in the future.',
+      );
     }
 
     return slot;
@@ -545,7 +566,10 @@ export class PublishingService extends BaseRepositoryService<ScheduledPostEntity
     });
 
     if (!tour) {
-      throw new BadRequestException('این تور در فهرست تورهای شما نیست.');
+      throw new CodedBadRequestException(
+        'publishing.tour.not_owned',
+        'This tour is not in your list of tours.',
+      );
     }
 
     return tour;

@@ -1,10 +1,6 @@
 import { EntityRepository, QueryOrder, raw } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { AgencyEntity } from 'src/agency/agency.entity';
 import { AgencyChannelType } from 'src/agency/agency.constants';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
@@ -41,6 +37,10 @@ import {
 } from './tour.fingerprint';
 import { applyTourPricing, computeVariantKey } from './tour.variant.helper';
 import { startOfToday } from './tour.visibility';
+import {
+  CodedConflictException,
+  CodedNotFoundException,
+} from 'src/libs/error/error.exception.coded';
 
 const DEFAULT_PAGE_SIZE = 50;
 
@@ -78,7 +78,13 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       },
     );
     if (!tour) {
-      throw new NotFoundException(`Tour ${id} not found`);
+      throw new CodedNotFoundException(
+        'tour.not_found',
+        `Tour ${id} not found`,
+        {
+          id,
+        },
+      );
     }
     return tour;
   }
@@ -229,7 +235,13 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       { populate: ['variants', 'destinationCity', 'destinationCountry'] },
     );
     if (!tour) {
-      throw new NotFoundException(`Tour ${id} not found`);
+      throw new CodedNotFoundException(
+        'tour.not_found',
+        `Tour ${id} not found`,
+        {
+          id,
+        },
+      );
     }
     return tour;
   }
@@ -254,8 +266,9 @@ export class TourService extends BaseRepositoryService<TourEntity> {
   ): Promise<TourEntity> {
     const tour = await this.getOwnOrThrow(agencyId, id);
     if (!isAgencyOwned(tour)) {
-      throw new ConflictException(
-        'این تور از وب‌سایت شما خوانده شده و در هر خوانش دوباره از روی سایت به‌روز می‌شود. برای اصلاح آن، سایت خود را به‌روز کنید.',
+      throw new CodedConflictException(
+        'tour.crawled_read_only',
+        'This tour was read from your website and is refreshed from the site on every crawl. Update your site to correct it.',
       );
     }
     return tour;
@@ -394,8 +407,10 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       tour: tourId,
     });
     if (!variant) {
-      throw new NotFoundException(
+      throw new CodedNotFoundException(
+        'tour.variant.not_found',
         `Variant ${variantId} not found on tour ${tourId}`,
+        { variantId, tourId },
       );
     }
     variant.capacityStatus = status;
@@ -441,8 +456,10 @@ export class TourService extends BaseRepositoryService<TourEntity> {
         id: fields.destinationCityId,
       });
       if (!city) {
-        throw new NotFoundException(
+        throw new CodedNotFoundException(
+          'tour.city.not_found',
           `City ${fields.destinationCityId} not found`,
+          { cityId: fields.destinationCityId },
         );
       }
       mapped.destinationCity = city;

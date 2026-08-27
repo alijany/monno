@@ -25,10 +25,10 @@ export const isAgencyRole = (role: Role): role is AgencyRole =>
   (AGENCY_ROLES as readonly Role[]).includes(role);
 
 export const RoleLabels: Record<Role, string> = {
-  [Role.ADMIN]: 'ادمین',
-  [Role.USER]: 'کاربر',
-  [Role.AGENCY_OWNER]: 'مالک آژانس',
-  [Role.AGENCY_MEMBER]: 'عضو آژانس',
+  [Role.ADMIN]: 'Admin',
+  [Role.USER]: 'User',
+  [Role.AGENCY_OWNER]: 'Agency owner',
+  [Role.AGENCY_MEMBER]: 'Agency member',
 };
 
 export const Roles = Object.values(Role);

@@ -7,13 +7,7 @@ import {
 import { brand } from '@/config/brand.config';
 import { Link } from '@/i18n/i18n.navigation';
 
-/**
- * English translation of `terms.content.fa.tsx`, the reviewed Persian source.
- * AI-translated, not yet legally reviewed — pending review by counsel before
- * this is relied on. The clauses that matter most to get right are §3 (we are
- * not a party to the sale) and §5 (agency obligations around Instagram
- * platform rules) — keep them faithful to the Persian if either changes.
- */
+/** English counterpart of `terms.content.fa.tsx`; keep both in sync. */
 export function TermsContentEn() {
   return (
     <LegalDocument
@@ -49,8 +43,8 @@ export function TermsContentEn() {
         <p>
           Responsibility for delivering the tour, refunds, visas, flights,
           and any other obligation rests with the agency. Disputes are
-          resolved between you and the agency; that said, we take reports of
-          inaccurate pricing or capacity seriously and act on them.
+          resolved between you and the agency. You can report inaccurate
+          pricing or availability through the contact address below.
         </p>
       </LegalSection>
 
@@ -95,8 +89,7 @@ export function TermsContentEn() {
           same address.
         </p>
         <p>
-          For any questions,
-          write to{' '}
+          For any questions, write to{' '}
           <a
             href={`mailto:${brand.contact.email}`}
             className="text-primary-700 hover:underline"

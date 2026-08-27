@@ -1,14 +1,12 @@
-import {
-  CanActivate,
-  ExecutionContext,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AGENCY_CONTEXT_KEY, AgencyContext } from '../agency.context';
 import { AgencyPermission } from '../agency.permissions';
 import { AGENCY_PERMISSIONS_KEY } from '../decorators/require-agency-permission.decorator';
+import {
+  CodedForbiddenException,
+  CodedNotFoundException,
+} from 'src/libs/error/error.exception.coded';
 
 /**
  * Checks the act against the caller's role inside the resolved agency.
@@ -36,7 +34,10 @@ export class AgencyPermissionsGuard implements CanActivate {
     // Same message the old `getByOwnerOrThrow` threw: from the caller's side,
     // "you have no agency" is what happened, and it is not a permission story.
     if (!agencyContext) {
-      throw new NotFoundException('برای این حساب کاربری آژانسی ثبت نشده است.');
+      throw new CodedNotFoundException(
+        'agency.membership.none',
+        'No agency is registered for this account.',
+      );
     }
 
     // Every listed permission, not any: a route that needs two capabilities
@@ -46,8 +47,9 @@ export class AgencyPermissionsGuard implements CanActivate {
     );
 
     if (!granted) {
-      throw new ForbiddenException(
-        'شما دسترسی لازم برای این کار را در این آژانس ندارید.',
+      throw new CodedForbiddenException(
+        'agency.permission.denied',
+        'You do not have the permission needed for this action in this agency.',
       );
     }
 

@@ -22,6 +22,7 @@ import { toast } from 'react-toastify';
 import { AgencyWebsite } from '../agency.types';
 import { useRemoveWebsite, useSetWebsite } from './website.api';
 import { looksLikeUrl, websiteState, websiteStateTone } from './website.types';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
 /** Reads back an address without the scheme — how an agency says it out loud. */
 const displayUrl = (url: string) => url.replace(/^https?:\/\//, '');
@@ -37,6 +38,7 @@ export function WebsiteCard({
 }) {
   const t = useTranslations('dashboard.website.card');
   const tState = useTranslations('dashboard.websiteStates');
+  const errorMessage = useApiErrorMessage();
   const format = useFormatter();
   const [isEditing, setEditing] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -72,9 +74,7 @@ export function WebsiteCard({
       await persist(website.url, next);
       toast.success(next ? t('consentGranted') : t('consentWithdrawn'));
     } catch (error) {
-      toast.error(
-        (error as { message?: string })?.message ?? t('consentError'),
-      );
+      toast.error(errorMessage(error, t('consentError')));
     }
   };
 
@@ -86,7 +86,7 @@ export function WebsiteCard({
       toast.success(t('removed'));
     } catch (error) {
       setConfirmOpen(false);
-      toast.error((error as { message?: string })?.message ?? t('removeError'));
+      toast.error(errorMessage(error, t('removeError')));
     }
   };
 
@@ -278,6 +278,7 @@ function WebsiteForm({
   onCancel?: () => void;
 }) {
   const t = useTranslations('dashboard.website.card');
+  const errorMessage = useApiErrorMessage();
   const [url, setUrl] = useState(website ? displayUrl(website.url) : '');
   const [consent, setConsent] = useState(website?.crawlConsent ?? true);
   const [error, setError] = useState<string | undefined>();
@@ -299,9 +300,7 @@ function WebsiteForm({
       await onSubmit(url.trim(), consent);
     } catch (submitError) {
       // The server owns URL validity; surface its wording rather than guessing.
-      setError(
-        (submitError as { message?: string })?.message ?? t('submitError'),
-      );
+      setError(errorMessage(submitError, t('submitError')));
     }
   };
 

@@ -77,8 +77,21 @@ Three things must be true of every notification the platform sends.
 **It is typed.** Free-form message strings at the call site are why the current rows carry
 no structure: nothing downstream can tell a membership invitation from an ownership
 transfer, which is why every row renders with the same icon. Each event above is a named
-type. Presentation — icon, label, urgency — is derived from the type in the frontend, not
-guessed from a sentence.
+type. Presentation — icon, label, urgency, **and the body sentence** — is derived from the
+type in the frontend, not guessed from a sentence.
+
+The body is the reason that rule has to reach as far as it does. A sentence rendered at the
+call site is rendered once, in one language, and frozen into `message` forever; a reader
+in the other language would see that language for the life of the row. So each call site puts the values its
+sentence interpolates — `agencyName`, `reason`, `note`, `count` — into `metadata` beside the
+ids, and the frontend renders `dashboard.notifications.body.<event>` from them in the
+reader's language.
+
+`message` stays required and is written in English, with two jobs left: it is the SMS
+body, and it is the fallback the surfaces render when a row cannot be rendered from its
+event — an event this build does not know, or a row written before its call site carried
+display values. That fallback is why no backfill is needed. An event whose sentence
+interpolates nothing needs no metadata and renders from the event even for the oldest rows.
 
 **It links to where the action is.** `link` already exists on the entity and both surfaces
 render it, but no call site can set it — the `sendToUser` options object has no `link`
@@ -99,6 +112,16 @@ it must not be used as a filter, a preference dimension, or a badge.
 `chatId`, which is null for every user and has no connect flow. Email and push are
 `console.log` stubs, and `UserEntity` has no email field at all. The MVP ships SMS and
 in-app, and does not offer the other two anywhere in the interface.
+
+**The escalation SMS is written in the recipient's language.** It is the only copy this
+backend renders itself, because it is the only one with no request behind it to read a
+language from. Call sites hand the notifier a template reference and its values —
+`sms: { template, params }` — and the dispatcher renders it against `UserEntity.locale`
+as it writes the SMS row, so nothing on the agency side has to know what language anyone
+reads. A call site that escalates without an `sms` falls back to the English `message`,
+which is what every row written before this contract carries. The catalog and the reason
+the locale is stored rather than negotiated are in `localization.md`
+§"Out-of-band messages".
 
 **There are no user-facing notification preferences at MVP.** The preferences screen
 offered ten toggles across two meaningless categories and four channels, and none of them
@@ -130,9 +153,9 @@ counting or listing both would report one invitation as two — so `/notificatio
 `/notifications/unread-count` filter on the type, and the list DTO's `type` filter is not
 applied. Channel is not a product axis for an agency user.
 
-The two surfaces share one event→icon→label mapping
+The two surfaces share one event→icon→label→body mapping
 (`notifications.presentation.tsx`), and an event they do not know falls back to the bell
-so a row written before typed events still renders. They previously disagreed — the list
+and to the stored `message`, so a row written before typed events still renders. They previously disagreed — the list
 rendered emoji while the dropdown had already been corrected to Tabler icons — and a
 notification that looks like one thing in the bell and another in the list reads as two
 different systems.
@@ -154,6 +177,16 @@ delivery, and the preferences screen was removed. Channel, delivery status and c
 longer appear in either surface; the list filters on read state instead of category, both
 read their unread count from `/notifications/unread-count`, and times are relative.
 
+On 2026-08-24 the body line joined them: the seven call sites carry their display values in
+`metadata`, `notifications.presentation.tsx` maps each event to its
+`dashboard.notifications.body.*` sentence, and both surfaces render that instead of the
+stored `message`, which remains the SMS body and the fallback for unknown events and
+pre-existing rows.
+
+The SMS half followed on the same day: the five escalating call sites pass a template
+reference instead of relying on the `message`, and the dispatcher renders it in the
+recipient's recorded language.
+
 Nothing from this document is outstanding. The `events.*` labels exist in the shared map
-and both catalogs but neither surface renders one yet — the message is the primary line —
-so they are available for a surface that needs a short event name.
+and both catalogs but neither surface renders one yet — the body is the primary line — so
+they are available for a surface that needs a short event name.

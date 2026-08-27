@@ -11,6 +11,7 @@ import {
   InstagramPublishService,
   PublishStage,
 } from 'src/instagram/instagram.publish.service';
+import { SmsTemplate } from 'src/libs/i18n/i18n.templates.sms';
 import { NotificationEvent } from 'src/notification/notification.constants';
 import { PublishPostJob } from './publishing.dispatcher';
 import {
@@ -207,9 +208,10 @@ export class PublishingProcessor {
       NotificationEvent.SCHEDULED_POST_FAILED,
       {
         message:
-          'انتشار پست برنامه‌ریزی‌شدهٔ شما در اینستاگرام انجام نشد. برای دیدن دلیل و تلاش دوباره به تقویم انتشار مراجعه کنید.',
+          'Your scheduled Instagram post could not be published. Open the publishing calendar to see why and try again.',
         link: '/dashboard/planner',
         escalate: true,
+        sms: { template: SmsTemplate.SCHEDULED_POST_FAILED, params: {} },
         priority: 'high',
         metadata: { postId, reason },
       },

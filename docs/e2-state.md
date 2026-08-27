@@ -54,8 +54,8 @@ publishing works while unpublished.
 - The public traveler entry is the searchable tour directory at `/`; `/about` holds its
   trust model and FAQ, and `/for-agencies` remains the separate agency landing. These
   public marketing surfaces are localized in fa/en, and the agency page distinguishes
-  built capabilities from messaging assistance gated on Meta approval. Legal copy and
-  contact addresses still require founder/counsel review; see `engine/e7-public-site.md`.
+  built capabilities from messaging assistance gated on Meta approval. Contact addresses
+  still require founder replacement; see `engine/e7-public-site.md`.
 
 The planner schedule lives in Postgres, not as delayed Bull jobs. The dispatcher atomically
 claims `scheduled → publishing` before enqueueing. Nothing past `media_publish` retries
@@ -81,7 +81,7 @@ the send path and cannot be edited away.
 5. Continue M2 → M3 → M4 only after real inbound confirms the connector contract.
 
 Business Verification, reviewer credentials/SMS delivery, deployment/provider choices,
-real contact addresses, and legal review are founder-owned parallel tracks. Do not add an
+and real contact addresses are founder-owned parallel tracks. Do not add an
 authentication bypass or product workaround for them.
 
 ## Decisions that constrain future work

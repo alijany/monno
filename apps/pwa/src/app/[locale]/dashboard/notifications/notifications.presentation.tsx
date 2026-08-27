@@ -1,3 +1,5 @@
+'use client';
+
 import { createElement, type ReactElement } from 'react';
 import {
     IconAlertTriangle,
@@ -11,7 +13,8 @@ import {
     type IconProps,
     type TablerIcon,
 } from '@tabler/icons-react';
-import { NotificationEvent } from './notifications.types';
+import { useTranslations } from 'next-intl';
+import { NotificationEvent, type NotificationResponse } from './notifications.types';
 
 /**
  * One presentation map for both notification surfaces — the page list and the
@@ -76,4 +79,87 @@ export function renderEventIcon(
     props: IconProps,
 ): ReactElement {
     return createElement(getEventPresentation(event)?.icon ?? IconBell, props);
+}
+
+/** ICU arguments for a body sentence, read out of the row's `metadata`. */
+type BodyParams = Record<string, string | number>;
+
+const text = (value: unknown): string | undefined =>
+    typeof value === 'string' && value.trim() ? value : undefined;
+
+/**
+ * How each event turns its row's `metadata` into the arguments of
+ * `dashboard.notifications.body.<event>`.
+ *
+ * Returning undefined means this row cannot supply a value the sentence
+ * interpolates — every row written before the call sites carried display values
+ * in `metadata` — and the caller falls back to the stored `message`.
+ */
+const EVENT_BODY_PARAMS: Record<
+    NotificationEvent,
+    (metadata: Record<string, unknown>) => BodyParams | undefined
+> = {
+    [NotificationEvent.AGENCY_INVITATION]: metadata => {
+        const agencyName = text(metadata.agencyName);
+        return agencyName ? { agencyName } : undefined;
+    },
+    [NotificationEvent.AGENCY_OWNERSHIP_TRANSFERRED]: metadata => {
+        const agencyName = text(metadata.agencyName);
+        return agencyName ? { agencyName } : undefined;
+    },
+    [NotificationEvent.AGENCY_ACTIVATED]: metadata => {
+        const agencyName = text(metadata.agencyName);
+        return agencyName ? { agencyName } : undefined;
+    },
+    [NotificationEvent.AGENCY_SUSPENDED]: metadata => {
+        const agencyName = text(metadata.agencyName);
+        const reason = text(metadata.reason);
+        // The reason is what separates a suspension notice from a broken panel,
+        // so a row without one is not rendered from the event at all.
+        return agencyName && reason ? { agencyName, reason } : undefined;
+    },
+    // Nothing is interpolated, so this one renders from the event even for the
+    // oldest rows.
+    [NotificationEvent.SCHEDULED_POST_FAILED]: () => ({}),
+    [NotificationEvent.WEBSITE_REVIEW_DECIDED]: metadata => {
+        const agencyName = text(metadata.agencyName);
+        const decision = text(metadata.decision);
+        if (!agencyName || !decision) return undefined;
+        // The rejection note is optional; `hasNote` is what the message selects
+        // on, because ICU `select` cannot branch on arbitrary free text.
+        const note = text(metadata.note);
+        return { agencyName, decision, hasNote: note ? 'yes' : 'no', note: note ?? '' };
+    },
+    [NotificationEvent.TOURS_IMPORTED]: metadata =>
+        typeof metadata.count === 'number' ? { count: metadata.count } : undefined,
+};
+
+/**
+ * The line a reader sees, in their language.
+ *
+ * `message` is a Persian sentence frozen into the row when the event happened,
+ * so it can never be anything but Persian. The body is re-rendered here from
+ * `event` plus `metadata` instead — the same rule
+ * (`docs/engine/notifications.md`, "The model") that already derives the icon
+ * and the label, extended to the sentence. The stored `message` remains the
+ * fallback for an unknown event and for rows written before the call sites
+ * carried their display values.
+ */
+export function useNotificationBody() {
+    const t = useTranslations('dashboard.notifications');
+    type Key = Parameters<typeof t>[0];
+
+    return function notificationBody(
+        notification: Pick<NotificationResponse, 'event' | 'message' | 'metadata'>,
+    ): string {
+        const build = notification.event
+            ? EVENT_BODY_PARAMS[notification.event]
+            : undefined;
+        if (!build) return notification.message;
+
+        const params = build(notification.metadata ?? {});
+        if (!params) return notification.message;
+
+        return t(`body.${notification.event}` as Key, params);
+    };
 }

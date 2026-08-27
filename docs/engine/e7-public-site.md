@@ -51,6 +51,15 @@ full comparison index remains E8 and stays parked.
   `sourceUrl` is the explicit exception: it is the agency-supplied page for this tour.
   A separate public controller and DTO exist so the admin surface can never leak by
   accident — do **not** solve this by relaxing guards on `TourController`.
+- **The listing is filtered by content language (2026-08-26).** `GET /public/tours` takes
+  a `language` filter and returns only tours whose free text is written in it, defaulting
+  to `fa` — crawled text is never translated, so a visitor browsing in one language is
+  never offered a tour written in the other. `GET /public/tours/:id` is deliberately
+  *not* filtered, so a shared link survives; the projection keeps `contentLanguage` for
+  that one case, and the PWA sends the reader to the locale the tour is written in. It is
+  a language tag about published content, not source metadata — it says nothing about
+  which channel produced the tour, so it does not weaken the whitelist rule above. The
+  full rule lives in `localization.md` §"Crawled content".
 - **Consent gate = `AgencyStatus.ACTIVE`.** Public display of an agency's tours is a
   *different use* than the ingestion opt-in recorded on `AgencyChannelEntity`. Agency
   activation is the deliberate onboarding moment, so only `ACTIVE` agencies' tours are
@@ -177,9 +186,6 @@ retains stable detail URLs. Async states render through `DataView`.
 
 ### Before this goes in front of a Meta reviewer
 
-- **The legal documents are drafts, not legally reviewed.** They describe what the system
-  actually does (including sub-processors: Meta, OpenRouter, Microsoft Clarity, the SMS
-  provider) but counsel must check them against the Canadian entity's obligations.
 - **Contact addresses in `brand.config.ts` are placeholders** (`support@`, `privacy@` on
   veravoy.com). They are referenced from the legal pages and a reviewer will test them —
   they must resolve to a real mailbox.

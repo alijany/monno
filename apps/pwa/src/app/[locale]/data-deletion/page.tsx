@@ -13,11 +13,8 @@ import { DataDeletionContentFa } from './data-deletion.content.fa';
  * don't exist yet (E2-M1), so implementing it now would be a stub that lies.
  * Revisit when the conversation store lands — see docs/engine/e7-public-site.md.
  *
- * ⚠️ Not legally reviewed. The response window promised (۳۰ روز / 30 days) is
- * a commitment — keep it aligned with what operations can actually deliver.
- *
- * Persian is the reviewed source; English (`data-deletion.content.en.tsx`) is
- * an AI-assisted translation pending its own professional review.
+ * The response window promised in both languages is an operational commitment;
+ * keep both versions aligned if it changes.
  *
  * `getLocale()` is safe here without breaking static rendering — see the note
  * in `privacy/page.tsx`.

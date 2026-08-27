@@ -18,6 +18,7 @@ import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useDisconnectInstagram, useInstagramAuthorizeUrl } from './instagram.api';
 import { InstagramAccount } from './instagram.types';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
 /**
  * What the agency actually gets, in their words rather than Meta's scope names.
@@ -40,6 +41,7 @@ export function InstagramConnectionCard({
   onChanged: () => void;
 }) {
   const t = useTranslations('dashboard.instagram.card');
+  const errorMessage = useApiErrorMessage();
   const format = useFormatter();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const { submit: requestUrl, isLoading: isRedirecting } =
@@ -53,10 +55,7 @@ export function InstagramConnectionCard({
       // Full navigation, not a fetch: the agency has to authorize on Meta.
       window.location.href = url;
     } catch (error) {
-      toast.error(
-        (error as { message?: string })?.message ??
-          t('connectError'),
-      );
+      toast.error(errorMessage(error, t('connectError')));
     }
   };
 
@@ -67,9 +66,7 @@ export function InstagramConnectionCard({
       onChanged();
       toast.success(t('disconnected'));
     } catch (error) {
-      toast.error(
-        (error as { message?: string })?.message ?? t('disconnectError'),
-      );
+      toast.error(errorMessage(error, t('disconnectError')));
     }
   };
 

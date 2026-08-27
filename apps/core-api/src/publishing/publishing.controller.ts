@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -10,9 +9,8 @@ import {
   Post,
   Query,
   UploadedFile,
+  UseFilters,
   UseInterceptors,
-  UsePipes,
-  ValidationPipe,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AgencyEntity } from 'src/agency/agency.entity';
@@ -23,7 +21,6 @@ import {
   RequireAgencyPermission,
 } from 'src/agency/decorators/require-agency-permission.decorator';
 import { InstagramAccountService } from 'src/instagram/instagram.account.service';
-import { NormalizeNumbersPipe } from 'src/libs/utils/pipe.normalizeNumbers';
 import {
   CreateScheduledPostDto,
   ListScheduledPostsDto,
@@ -38,6 +35,12 @@ import { CommentAutoReplyService } from './comment-auto-reply.service';
 import { PUBLISH_ASSET_MAX_BYTES } from './publishing.constants';
 import { PublishingDispatcher } from './publishing.dispatcher';
 import { PublishingService } from './publishing.service';
+import { CodedBadRequestException } from 'src/libs/error/error.exception.coded';
+import { UploadTooLargeFilter } from 'src/libs/error/error.filter.upload-limit';
+import {
+  formPipes,
+  validationPipes,
+} from 'src/libs/error/error.pipe.validation';
 
 /**
  * The agency's publishing calendar (E2-M5).
@@ -51,7 +54,6 @@ import { PublishingService } from './publishing.service';
  */
 @Controller('publishing/posts')
 @AgencyScoped(AgencyPermission.POST_WRITE)
-@UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class PublishingController {
   constructor(
     private readonly posts: PublishingService,
@@ -72,7 +74,7 @@ export class PublishingController {
   @RequireAgencyPermission()
   async list(
     @CurrentAgency({ optional: true }) agency: AgencyEntity | null,
-    @Query() query: ListScheduledPostsDto,
+    @Query(...validationPipes) query: ListScheduledPostsDto,
   ): Promise<PlannerBoardResponse> {
     if (!agency) {
       return {
@@ -114,16 +116,23 @@ export class PublishingController {
   @UseInterceptors(
     FileInterceptor('file', { limits: { fileSize: PUBLISH_ASSET_MAX_BYTES } }),
   )
+  @UseFilters(
+    new UploadTooLargeFilter(
+      'publishing.image.too_large',
+      PUBLISH_ASSET_MAX_BYTES,
+    ),
+  )
   async create(
     @CurrentAgency() agency: AgencyEntity,
-    @Body(NormalizeNumbersPipe) dto: CreateScheduledPostDto,
+    @Body(...formPipes) dto: CreateScheduledPostDto,
     @UploadedFile() file: Express.Multer.File,
   ): Promise<{ post: ScheduledPostResponse }> {
     const account = await this.accounts.findForAgency(agency.id);
 
     if (!account) {
-      throw new BadRequestException(
-        'برای انتشار پست، ابتدا حساب اینستاگرام آژانس را متصل کنید.',
+      throw new CodedBadRequestException(
+        'publishing.instagram.not_connected',
+        'Connect the agency Instagram account before publishing a post.',
       );
     }
 
@@ -143,7 +152,7 @@ export class PublishingController {
   async update(
     @CurrentAgency() agency: AgencyEntity,
     @Param('id', ParseIntPipe) id: number,
-    @Body(NormalizeNumbersPipe) dto: UpdateScheduledPostDto,
+    @Body(...formPipes) dto: UpdateScheduledPostDto,
   ): Promise<{ post: ScheduledPostResponse }> {
     const post = await this.posts.updateForAgency(agency.id, id, dto);
     const counts = await this.autoReplies.sentCountsByPost([post.id]);
@@ -177,6 +186,12 @@ export class PublishingController {
   @Post(':id/asset')
   @UseInterceptors(
     FileInterceptor('file', { limits: { fileSize: PUBLISH_ASSET_MAX_BYTES } }),
+  )
+  @UseFilters(
+    new UploadTooLargeFilter(
+      'publishing.image.too_large',
+      PUBLISH_ASSET_MAX_BYTES,
+    ),
   )
   async replaceAsset(
     @CurrentAgency() agency: AgencyEntity,

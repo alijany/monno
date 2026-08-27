@@ -64,7 +64,11 @@ export class Item extends BaseEntity {
 }
 ```
 
-3. Create DTOs with `class-validator` decorators
+3. Create DTOs with `class-validator` decorators, and pipe every DTO parameter:
+   `@Body(...formPipes)` for anything a person typed, `@Query(...validationPipes)` (and
+   `@Body(...validationPipes)` for a DSL or config document). Both come from
+   `src/libs/error/error.pipe.validation.ts`. Never a class-level `@UsePipes` — it runs
+   before parameter pipes and would validate Persian numerals before they are normalised
 4. Implement service injecting `EntityManager` or extending the base repository service
 5. Register the module in `src/app.module.ts`
 6. Restart the dev server — `MigrationService` auto-generates and runs pending migrations on startup (non-prod only)
@@ -104,7 +108,8 @@ export class ItemNotFoundException extends HttpException {
 ## Code Organization
 
 - Each module is self-contained — import only from `src/libs/` or other modules' exported services
-- Use DTOs for all request/response boundaries
+- Use DTOs for all request/response boundaries, always with `formPipes`/`validationPipes`
+  on the parameter — there is no global validation pipe
 - Use `JwtAuthGuard` for authentication, `RolesGuard` for authorization
 - Use `@Public()` on endpoints that skip JWT auth
 - Use `@CurrentUser()` to access the authenticated user in controllers

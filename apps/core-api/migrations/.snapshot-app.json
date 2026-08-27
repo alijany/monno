@@ -239,6 +239,25 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "text"
+        },
+        "content_language": {
+          "name": "content_language",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'fa'",
+          "comment": null,
+          "enumItems": [
+            "fa",
+            "en"
+          ],
+          "mappedType": "enum"
         }
       },
       "name": "agency_channel_entity",
@@ -5298,7 +5317,7 @@
       "checks": [
         {
           "name": "roles_entity_scope_check",
-          "columnName": "role",
+          "columnName": "agency_id",
           "definition": "CHECK ((((role = ANY (ARRAY['agency_owner'::text, 'agency_member'::text])) AND (agency_id IS NOT NULL)) OR ((role = ANY (ARRAY['admin'::text, 'user'::text])) AND (agency_id IS NULL))))",
           "expression": "((role = ANY (ARRAY['agency_owner'::text, 'agency_member'::text])) AND (agency_id IS NOT NULL)) OR ((role = ANY (ARRAY['admin'::text, 'user'::text])) AND (agency_id IS NULL))"
         }
@@ -6836,6 +6855,25 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "json"
+        },
+        "content_language": {
+          "name": "content_language",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'fa'",
+          "comment": null,
+          "enumItems": [
+            "fa",
+            "en"
+          ],
+          "mappedType": "enum"
         }
       },
       "name": "tour_entity",
@@ -7485,6 +7523,22 @@
         },
         "profile_picture": {
           "name": "profile_picture",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "locale": {
+          "name": "locale",
           "type": "varchar(255)",
           "unsigned": false,
           "autoincrement": false,

@@ -20,7 +20,7 @@ export class InviteUserDto {
   @IsOptional()
   lastName?: string;
 
-  @IsIn(PLATFORM_ROLES, { message: 'نقش انتخاب‌شده معتبر نیست.' })
+  @IsIn(PLATFORM_ROLES)
   @IsOptional()
   role?: Role;
 }

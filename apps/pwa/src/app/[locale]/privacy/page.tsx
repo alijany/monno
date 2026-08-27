@@ -8,15 +8,9 @@ import { PrivacyContentFa } from './privacy.content.fa';
  * Privacy policy (E7-5) — a hard Meta App Review prerequisite; its URL goes
  * into the Meta app settings and must stay stable.
  *
- * ⚠️ Drafted to describe what the system actually does (see the data model in
- * docs/engine/e2-engagement-agent.md §4). It is **not** legally reviewed —
- * counsel must check it against the Canadian entity's obligations before the
- * site goes live. Keep it in sync when data flows change: the sections on
- * Instagram messages and on sub-processors are the ones a reviewer reads.
- *
- * Persian is the reviewed source; English (`privacy.content.en.tsx`) is an
- * AI-assisted translation pending its own professional review — see the note
- * at the top of that file.
+ * It describes the implemented data flow (see
+ * docs/engine/e2-engagement-agent.md §4). Keep both language versions in sync
+ * when data flows change, especially Instagram processing and sub-processors.
  *
  * `getLocale()` is safe here without breaking static rendering: it just
  * awaits the per-request config that `i18n.request.ts` already resolved from

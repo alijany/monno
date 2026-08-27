@@ -6,11 +6,8 @@ import {
   Param,
   ParseIntPipe,
   Post,
-  UsePipes,
-  ValidationPipe,
 } from '@nestjs/common';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
-import { NormalizeNumbersPipe } from 'src/libs/utils/pipe.normalizeNumbers';
 import { UserEntity } from 'src/user/user.entity';
 import { AgencyEntity } from './agency.entity';
 import { AgencyMemberService } from './agency.member.service';
@@ -25,6 +22,7 @@ import {
   InviteAgencyMemberDto,
   toAgencyMemberResponse,
 } from './dtos/agency-member.dto';
+import { formPipes } from 'src/libs/error/error.pipe.validation';
 
 /**
  * The agency's own team (E4 §6, "team members / invites").
@@ -38,7 +36,6 @@ import {
  */
 @Controller('agencies/me/members')
 @AgencyScoped(AgencyPermission.MEMBER_READ)
-@UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class AgencyMembersController {
   constructor(private readonly members: AgencyMemberService) {}
 
@@ -66,7 +63,7 @@ export class AgencyMembersController {
   async invite(
     @CurrentAgency() agency: AgencyEntity,
     @CurrentUser() user: UserEntity,
-    @Body(NormalizeNumbersPipe) dto: InviteAgencyMemberDto,
+    @Body(...formPipes) dto: InviteAgencyMemberDto,
   ): Promise<{ member: AgencyMemberResponse }> {
     const membership = await this.members.invite(agency, dto, user);
     return { member: toAgencyMemberResponse(membership, user.id) };

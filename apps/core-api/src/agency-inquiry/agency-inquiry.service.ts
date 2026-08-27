@@ -1,6 +1,6 @@
 import { EntityRepository } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
 import { UserEntity } from 'src/user/user.entity';
 import {
@@ -13,6 +13,7 @@ import {
   CreateSupportInquiryDto,
   UpdateAgencyInquiryDto,
 } from './dtos/agency-inquiry.dto';
+import { CodedNotFoundException } from 'src/libs/error/error.exception.coded';
 
 @Injectable()
 export class AgencyInquiryService extends BaseRepositoryService<AgencyInquiryEntity> {
@@ -67,7 +68,11 @@ export class AgencyInquiryService extends BaseRepositoryService<AgencyInquiryEnt
   ) {
     const inquiry = await this.repository.findOne({ id });
     if (!inquiry) {
-      throw new NotFoundException(`Agency inquiry ${id} not found`);
+      throw new CodedNotFoundException(
+        'inquiry.not_found',
+        `Agency inquiry ${id} not found`,
+        { id },
+      );
     }
 
     inquiry.status = dto.status;

@@ -17,6 +17,11 @@ import { CityEntity } from 'src/locations/city.entity';
 import { CountryEntity } from 'src/locations/country.entity';
 import { LocationCandidate } from 'src/locations/locations.resolver.service';
 import {
+  AppLocale,
+  DEFAULT_LOCALE,
+  SUPPORTED_LOCALES,
+} from 'src/libs/i18n/i18n.constants';
+import {
   TourCapacityStatus,
   TourLocationResolution,
   TourPriceBasis,
@@ -53,6 +58,17 @@ export class TourEntity extends BaseEntity {
 
   @Enum(() => AgencyChannelType)
   channel: AgencyChannelType;
+
+  /**
+   * The language this tour's free text is written in, copied from
+   * {@link sourceChannel} when the sink writes the row. Denormalized for the
+   * same reason {@link hotelName} is: the public listing must not join to a
+   * channel to decide whether a visitor can read the title. Panel-entered
+   * tours have no channel and keep the default
+   * (`docs/engine/localization.md` §"Crawled content").
+   */
+  @Enum({ items: () => [...SUPPORTED_LOCALES], default: DEFAULT_LOCALE })
+  contentLanguage: AppLocale = DEFAULT_LOCALE;
 
   /** The source site's own identifier, preserved verbatim when it exists. */
   @Property({ nullable: true })

@@ -28,6 +28,10 @@ import {
   CreateCrawlTargetDto,
   UpdateCrawlTargetDto,
 } from './dtos/crawl-target.dto';
+import {
+  formPipes,
+  validationPipes,
+} from 'src/libs/error/error.pipe.validation';
 
 /** Public (sanitized) view of an auth session — never leaks sessionData. */
 function toAuthView(session: CrawlSessionEntity) {
@@ -65,7 +69,9 @@ export class CrawlTargetController {
   }
 
   @Post()
-  create(@Body() dto: CreateCrawlTargetDto): Promise<CrawlTargetEntity> {
+  create(
+    @Body(...validationPipes) dto: CreateCrawlTargetDto,
+  ): Promise<CrawlTargetEntity> {
     return this.targetService.create(dto);
   }
 
@@ -86,7 +92,7 @@ export class CrawlTargetController {
   @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: UpdateCrawlTargetDto,
+    @Body(...validationPipes) dto: UpdateCrawlTargetDto,
   ) {
     return this.targetService.updateOne({ id }, dto);
   }
@@ -111,7 +117,7 @@ export class CrawlTargetController {
   @Post(':id/auth/start')
   async authStart(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: StartLoginDto,
+    @Body(...formPipes) dto: StartLoginDto,
   ) {
     return toAuthView(await this.sessionService.startLogin(id, dto.phone));
   }
@@ -119,7 +125,7 @@ export class CrawlTargetController {
   @Post(':id/auth/verify')
   async authVerify(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: VerifyOtpDto,
+    @Body(...formPipes) dto: VerifyOtpDto,
   ) {
     return toAuthView(await this.sessionService.verifyOtp(id, dto.otp));
   }
@@ -150,7 +156,7 @@ export class CrawlTargetController {
   @Post(':id/jobs')
   enqueueJob(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: CreateCrawlJobDto,
+    @Body(...validationPipes) dto: CreateCrawlJobDto,
   ) {
     return this.jobService.enqueue(id, dto);
   }

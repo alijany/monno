@@ -1,6 +1,6 @@
 import { EntityRepository, raw } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { AgencyChannelEntity } from 'src/agency/agency-channel.entity';
 import { AgencyChannelType } from 'src/agency/agency.constants';
 import {
@@ -14,6 +14,8 @@ import { TourCapacityStatus, TourSourceStatus } from './tour.constants';
 import { TourEntity } from './tour.entity';
 import { TourVariantEntity } from './tour-variant.entity';
 import { publicVisibilityWhere } from './tour.visibility';
+import { CodedNotFoundException } from 'src/libs/error/error.exception.coded';
+import { resolveLocale } from 'src/libs/i18n/i18n.constants';
 
 const DEFAULT_PAGE_SIZE = 12;
 
@@ -37,7 +39,10 @@ export class TourPublicService {
 
   async list(query: PublicToursQueryDto): Promise<PublicToursResponse> {
     const [items, total] = await this.tourRepository.findAndCount(
-      this.buildWhere(query),
+      // One language at a time. `resolveLocale` here is what makes that
+      // unconditional: a caller that names no language gets the default one's
+      // tours, never a mixed listing.
+      this.buildWhere({ ...query, language: resolveLocale(query.language) }),
       {
         populate: [
           'agency',
@@ -79,6 +84,10 @@ export class TourPublicService {
    * Detail view. Applies the *same* visibility rules as the list — a departed
    * tour, a removed one, or one whose agency isn't active must 404 publicly
    * rather than stay reachable by id.
+   *
+   * Deliberately *not* filtered by content language, unlike the list: a link
+   * someone shared must keep working. The projection carries the tour's
+   * language and the PWA sends the reader to the locale it is written in.
    */
   async getOneOrThrow(id: number): Promise<PublicTour> {
     const tour = await this.tourRepository.findOne(
@@ -93,7 +102,13 @@ export class TourPublicService {
       },
     );
     if (!tour) {
-      throw new NotFoundException(`Tour ${id} not found`);
+      throw new CodedNotFoundException(
+        'tour.not_found',
+        `Tour ${id} not found`,
+        {
+          id,
+        },
+      );
     }
     const instagramByAgency = await this.instagramHandles([tour]);
     return this.toPublicTour(tour, instagramByAgency.get(tour.agency.id));
@@ -120,6 +135,11 @@ export class TourPublicService {
     }
 
     const where: Record<string, unknown> = { ...visibility };
+    // Crawled text is not translated, so the listing shows one language rather
+    // than mixing in tours the visitor cannot read (founder, 2026-08-26;
+    // docs/engine/localization.md §"Crawled content"). `list` always resolves a
+    // language; the detail view deliberately passes none.
+    if (query.language) where.contentLanguage = query.language;
     if (query.destination) {
       where.destination = { $ilike: `%${query.destination}%` };
     }
@@ -156,6 +176,7 @@ export class TourPublicService {
       id: tour.id,
       sourceUrl: tour.sourceUrl ?? undefined,
       title: tour.title,
+      contentLanguage: tour.contentLanguage,
       destination: tour.destination,
       origin: tour.origin,
       place: toPublicPlace(tour),

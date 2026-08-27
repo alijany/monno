@@ -7,13 +7,7 @@ import {
 import { brand } from '@/config/brand.config';
 import { Link } from '@/i18n/i18n.navigation';
 
-/**
- * English translation of `data-deletion.content.fa.tsx`, the reviewed Persian
- * source. AI-translated, not yet legally reviewed. The response window
- * promised below (30 days) is a commitment — keep it aligned with what
- * operations can actually deliver, and keep both languages in sync if it
- * changes.
- */
+/** English counterpart of `data-deletion.content.fa.tsx`; keep both in sync. */
 export function DataDeletionContentEn() {
   return (
     <LegalDocument
@@ -62,15 +56,15 @@ export function DataDeletionContentEn() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Revoking Instagram access, without needing us">
+      <LegalSection title="Revoking Instagram access without contacting us">
         <p>
-          You can revoke {brand.name}&rsquo;s access at any time, directly
-          from Instagram itself:
+          You can revoke {brand.name}&rsquo;s access at any time from the Meta
+          account you used to connect the service:
         </p>
         <LegalList
           items={[
-            'In the Instagram app: Settings → Security and Privacy → Apps and Websites.',
-            `Select ${brand.name} and remove access.`,
+            'Open Settings, then Apps and Websites, in the connected Meta or Facebook account.',
+            `Find ${brand.name} and remove its access. Meta may move or rename this setting over time.`,
           ]}
         />
         <p>
@@ -83,11 +77,13 @@ export function DataDeletionContentEn() {
 
       <LegalSection title="If you are a traveler">
         <p>
-          Viewing tours requires no account, and we do not retain personal
-          information about site visitors. If you have messaged an agency
-          that uses our service on Instagram, that conversation was processed
-          on behalf of that agency; you can request its deletion from us, or
-          directly from the agency itself.
+          Viewing tours requires no account, and we do not create a visitor
+          profile from your name, phone number, or email. Standard technical
+          logs and usage data may still be retained as described in the
+          Privacy Policy. If you have messaged an agency that uses our service
+          on Instagram, that conversation was processed on the agency&rsquo;s
+          behalf; you can request its deletion from us or directly from the
+          agency.
         </p>
         <p>
           More detail on the data we keep is in the{' '}

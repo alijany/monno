@@ -1,16 +1,14 @@
-import {
-  BadRequestException,
-  CanActivate,
-  ExecutionContext,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { isAgencyRole } from 'src/roles/roles.constants';
 import { InvitationStatus } from 'src/roles/roles.entity';
 import { UserEntity } from 'src/user/user.entity';
 import { AGENCY_CONTEXT_KEY } from '../agency.context';
 import { AgencyService } from '../agency.service';
 import { permissionsForRole } from '../agency.permissions';
+import {
+  CodedBadRequestException,
+  CodedNotFoundException,
+} from 'src/libs/error/error.exception.coded';
 
 /**
  * Resolves *which* agency the caller is acting for, and as what.
@@ -53,13 +51,16 @@ export class AgencyContextGuard implements CanActivate {
     // Asking for an agency they are not in is indistinguishable from asking for
     // one that does not exist, and it should stay that way.
     if (requestedId && !membership) {
-      throw new NotFoundException('آژانس یافت نشد.');
+      throw new CodedNotFoundException('agency.not_found', 'Agency not found.');
     }
 
     // A member of several who named none: the panel has to say which, and
     // guessing on their behalf would write to whichever we happened to pick.
     if (!membership && memberships.length > 1) {
-      throw new BadRequestException('آژانس موردنظر را انتخاب کنید.');
+      throw new CodedBadRequestException(
+        'agency.selection_required',
+        'Select an agency.',
+      );
     }
 
     request[AGENCY_CONTEXT_KEY] = membership

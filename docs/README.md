@@ -18,8 +18,8 @@ presentation work unless the existing contract makes the requested UX impossible
 
 The remaining Meta stage-1 proof is operational: publish once from a deployed environment
 whose asset URLs Meta can reach, then record and submit the screencast. Business
-Verification, reviewer credentials/SMS delivery, deployment, real contact addresses, and
-legal review are founder-owned tracks, not reasons to add product workarounds.
+Verification, reviewer credentials/SMS delivery, deployment, and real contact addresses
+are founder-owned tracks, not reasons to add product workarounds.
 
 Feature work after the optimization pass is routed from `e2-state.md`. The engagement
 agent's inbound milestones remain gated on Meta publishing the app.

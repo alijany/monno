@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -27,6 +26,11 @@ import { UpdateProfileDto } from './dtos/update-profile.dto';
 import { UsersGetDto } from './dtos/user.get.dto';
 import { UserEntity } from './user.entity';
 import { UserService } from './user.service';
+import { CodedBadRequestException } from 'src/libs/error/error.exception.coded';
+import {
+  formPipes,
+  validationPipes,
+} from 'src/libs/error/error.pipe.validation';
 
 @Controller('users')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -38,7 +42,7 @@ export class UserController {
 
   @Post()
   @Roles(Role.ADMIN)
-  async inviteUser(@Body() inviteDto: InviteUserDto) {
+  async inviteUser(@Body(...formPipes) inviteDto: InviteUserDto) {
     return this.userService.inviteUserByRole(inviteDto);
   }
 
@@ -56,7 +60,7 @@ export class UserController {
   @Roles(Role.ADMIN)
   async getAllUsers(
     @CurrentUser() actor: UserEntity,
-    @Query() filters?: UsersGetDto,
+    @Query(...validationPipes) filters?: UsersGetDto,
   ): Promise<{
     items: any[];
     meta: { page: number; limit: number; total: number; pageCount: number };
@@ -142,7 +146,7 @@ export class UserController {
   @Patch('profile')
   async updateProfile(
     @CurrentUser() user: UserEntity,
-    @Body() updateProfileDto: UpdateProfileDto,
+    @Body(...formPipes) updateProfileDto: UpdateProfileDto,
   ) {
     const updatedUser = await this.userService.updateProfile(
       user.id,
@@ -158,7 +162,10 @@ export class UserController {
     @UploadedFile() file: Express.Multer.File,
   ) {
     if (!file) {
-      throw new BadRequestException('فایلی آپلود نشده است');
+      throw new CodedBadRequestException(
+        'user.avatar.file_missing',
+        'No file was uploaded',
+      );
     }
 
     // Validate file type
@@ -169,15 +176,20 @@ export class UserController {
       'image/jpg',
     ];
     if (!allowedMimeTypes.includes(file.mimetype)) {
-      throw new BadRequestException(
-        'فرمت فایل نامعتبر است. فقط تصاویر مجاز هستند',
+      throw new CodedBadRequestException(
+        'user.avatar.invalid_type',
+        'Invalid file format. Only images are allowed',
       );
     }
 
     // Validate file size (max 5MB)
     const maxSize = 5 * 1024 * 1024;
     if (file.size > maxSize) {
-      throw new BadRequestException('حجم فایل بیش از 5 مگابایت است');
+      throw new CodedBadRequestException(
+        'user.avatar.too_large',
+        'File size exceeds 5 MB',
+        { megabytes: maxSize / (1024 * 1024) },
+      );
     }
 
     // Generate unique filename

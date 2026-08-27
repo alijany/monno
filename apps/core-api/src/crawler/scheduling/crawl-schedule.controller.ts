@@ -3,7 +3,6 @@ import {
   Controller,
   Delete,
   Get,
-  NotFoundException,
   Param,
   ParseIntPipe,
   Post,
@@ -17,6 +16,8 @@ import { Role } from 'src/roles/roles.constants';
 import { CrawlScheduleEntity } from './crawl-schedule.entity';
 import { CrawlScheduleService } from './crawl-schedule.service';
 import { UpsertCrawlScheduleDto } from './dtos/crawl-schedule.dto';
+import { CodedNotFoundException } from 'src/libs/error/error.exception.coded';
+import { validationPipes } from 'src/libs/error/error.pipe.validation';
 
 @Controller('crawler/schedules')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -54,14 +55,19 @@ export class CrawlScheduleController {
   @Get(':targetId')
   async get(@Param('targetId', ParseIntPipe) targetId: number) {
     const schedule = await this.schedules.getByTarget(targetId);
-    if (!schedule) throw new NotFoundException('No schedule for this target.');
+    if (!schedule) {
+      throw new CodedNotFoundException(
+        'crawler.schedule.not_found',
+        'No schedule for this target.',
+      );
+    }
     return this.toView(schedule);
   }
 
   @Put(':targetId')
   async upsert(
     @Param('targetId', ParseIntPipe) targetId: number,
-    @Body() dto: UpsertCrawlScheduleDto,
+    @Body(...validationPipes) dto: UpsertCrawlScheduleDto,
   ) {
     return this.toView(await this.schedules.upsert(targetId, dto));
   }

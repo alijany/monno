@@ -14,6 +14,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useSetupWebsiteCrawl, useWebsiteCrawlSetup } from './agencies.api';
 import { CRAWL_SETUP_ACTIONABLE, WebsiteCrawlSetup } from './agencies.types';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
 /**
  * Turns an approved address into a running crawl, in the place the address was
@@ -38,6 +39,7 @@ export function WebsiteCrawlSetupSection({
   onConfigured: () => void;
 }) {
   const t = useTranslations('dashboard.agencies.modal.crawlSetup');
+  const errorMessage = useApiErrorMessage();
   const { data, isLoading, refresh } = useWebsiteCrawlSetup(channelId);
   const { submit, isLoading: isSaving } = useSetupWebsiteCrawl(channelId);
 
@@ -86,9 +88,7 @@ export function WebsiteCrawlSetupSection({
       await refresh();
       onConfigured();
     } catch (submitError) {
-      setError(
-        (submitError as { message?: string })?.message ?? t('errors.setup'),
-      );
+      setError(errorMessage(submitError, t('errors.setup')));
     }
   };
 

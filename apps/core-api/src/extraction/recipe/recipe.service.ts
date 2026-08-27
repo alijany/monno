@@ -1,10 +1,6 @@
 import { EntityRepository } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { CrawlTargetStatus } from 'src/crawler/crawler.constants';
 import { CrawlTargetService } from 'src/crawler/targets/crawl-target.service';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
@@ -12,6 +8,7 @@ import { ZodError } from 'zod';
 import { ExtractionRecipeEntity, RecipeStatus } from './recipe.entity';
 import { parseRecipe } from './recipe.schema';
 import { Recipe } from './recipe.types';
+import { CodedNotFoundException } from 'src/libs/error/error.exception.coded';
 
 /**
  * Versioned recipe store (§7): specs are immutable rows; exactly one ACTIVE
@@ -39,7 +36,13 @@ export class ExtractionRecipeService extends BaseRepositoryService<ExtractionRec
       { id },
       { populate: ['target'] },
     );
-    if (!recipe) throw new NotFoundException(`Recipe ${id} not found`);
+    if (!recipe) {
+      throw new CodedNotFoundException(
+        'extraction.recipe.not_found',
+        `Recipe ${id} not found`,
+        { id },
+      );
+    }
     return recipe;
   }
 
@@ -111,8 +114,10 @@ export class ExtractionRecipeService extends BaseRepositoryService<ExtractionRec
       status: RecipeStatus.ACTIVE,
     });
     if (!recipe) {
-      throw new NotFoundException(
+      throw new CodedNotFoundException(
+        'extraction.recipe.none_active',
         `Crawl target ${targetId} has no active extraction recipe — create and activate one first.`,
+        { targetId },
       );
     }
     return recipe;
@@ -124,6 +129,7 @@ export class ExtractionRecipeService extends BaseRepositoryService<ExtractionRec
     } catch (err) {
       if (err instanceof ZodError) {
         throw new BadRequestException({
+          code: 'extraction.recipe.invalid_spec',
           message: 'Recipe spec failed DSL validation',
           issues: err.issues.map((issue) => ({
             path: issue.path.join('.'),

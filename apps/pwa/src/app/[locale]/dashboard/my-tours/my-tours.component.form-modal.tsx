@@ -38,6 +38,7 @@ import {
   tourImageProblem,
   TourPriceBasis,
 } from './my-tours.types';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
 const selectClass =
   'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500';
@@ -251,6 +252,7 @@ export function MyTourFormModal({
 }) {
   const t = useTranslations('dashboard.myTours.form');
   const tBasis = useTranslations('dashboard.myTours.priceBasis');
+  const errorMessage = useApiErrorMessage();
   const locale = useLocale();
   const fmt = useMyTourFormat();
   const [form, setForm] = useState<FormState>(emptyForm);
@@ -421,9 +423,7 @@ export function MyTourFormModal({
         setImages(saved.images);
         onSaved();
       } catch (caught) {
-        toast.error(
-          (caught as { message?: string })?.message ?? t('images.uploadFailed'),
-        );
+        toast.error(errorMessage(caught, t('images.uploadFailed')));
       } finally {
         setUploading(false);
       }
@@ -439,9 +439,7 @@ export function MyTourFormModal({
       setImages(saved.images);
       onSaved();
     } catch (caught) {
-      toast.error(
-        (caught as { message?: string })?.message ?? t('images.deleteFailed'),
-      );
+      toast.error(errorMessage(caught, t('images.deleteFailed')));
     } finally {
       setUploading(false);
     }
@@ -472,7 +470,7 @@ export function MyTourFormModal({
           t('images.pendingFailed', {
             name: item.file.name,
             reason:
-              (caught as { message?: string })?.message ?? t('errors.unknown'),
+              errorMessage(caught, t('errors.unknown')),
           }),
         );
       }
@@ -580,7 +578,7 @@ export function MyTourFormModal({
       onSaved();
       close();
     } catch (caught) {
-      fail((caught as { message?: string })?.message ?? t('errors.saveFailed'));
+      fail(errorMessage(caught, t('errors.saveFailed')));
     }
   };
 

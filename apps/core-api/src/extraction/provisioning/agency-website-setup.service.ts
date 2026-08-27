@@ -1,10 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { AgencyChannelEntity } from 'src/agency/agency-channel.entity';
 import {
   AgencyChannelType,
@@ -21,6 +15,11 @@ import {
   AgencyWebsiteSetupView,
   SetupAgencyWebsiteCrawlDto,
 } from './dtos/agency-website-setup.dto';
+import {
+  CodedBadRequestException,
+  CodedConflictException,
+  CodedNotFoundException,
+} from 'src/libs/error/error.exception.coded';
 
 /** Every recipe-driven agency crawl runs through the one generic executor. */
 const AGENCY_SITE_KEY = 'agency-site';
@@ -89,8 +88,9 @@ export class AgencyWebsiteSetupService {
     const channel = await this.getChannelOrThrow(channelId);
 
     if (channel.type !== AgencyChannelType.WEBSITE) {
-      throw new BadRequestException(
-        'راه‌اندازی خزش فقط برای کانال وب‌سایت معنا دارد.',
+      throw new CodedBadRequestException(
+        'extraction.setup.website_channel_only',
+        'Crawl setup only applies to the website channel.',
       );
     }
 
@@ -101,8 +101,9 @@ export class AgencyWebsiteSetupService {
     // leave them looking at the same refusal afterwards.
     const linked = channel.crawlTarget;
     if (linked && linked.baseUrl !== channel.address) {
-      throw new ConflictException(
-        'این وب‌سایت به هدفی با آدرس دیگر متصل است. اتصال قبلی را در صفحهٔ خزش بررسی کنید.',
+      throw new CodedConflictException(
+        'extraction.setup.address_mismatch',
+        'This website is already linked to a target with a different address. Review that link on the crawl page.',
       );
     }
 
@@ -161,7 +162,11 @@ export class AgencyWebsiteSetupService {
   private async getChannelOrThrow(id: number): Promise<AgencyChannelEntity> {
     const channel = await this.agencies.findChannelById(id);
     if (!channel) {
-      throw new NotFoundException(`Agency channel ${id} not found`);
+      throw new CodedNotFoundException(
+        'extraction.channel.not_found',
+        `Agency channel ${id} not found`,
+        { id },
+      );
     }
     return channel;
   }
@@ -173,13 +178,15 @@ export class AgencyWebsiteSetupService {
    */
   private assertEligible(channel: AgencyChannelEntity): void {
     if (!channel.optIn) {
-      throw new ConflictException(
-        'این آژانس اجازهٔ خزش نداده است. این اجازه فقط از پنل خود آژانس ثبت می‌شود.',
+      throw new CodedConflictException(
+        'extraction.setup.no_crawl_consent',
+        'This agency has not granted crawl consent. Consent can only be recorded from the agency panel.',
       );
     }
     if (channel.reviewStatus !== WebsiteReviewStatus.APPROVED) {
-      throw new ConflictException(
-        'وب‌سایت این آژانس تأیید نشده است. ابتدا دربارهٔ آدرس تصمیم بگیرید.',
+      throw new CodedConflictException(
+        'extraction.setup.website_not_approved',
+        'This agency website has not been approved. Decide on the address first.',
       );
     }
   }

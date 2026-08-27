@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useAddUser } from './users.api';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
 interface AddUserFormProps {
     onSuccess?: () => void;
@@ -22,6 +23,7 @@ const MOBILE = /^09\d{9}$/;
 
 export function AddUserForm({ onSuccess }: AddUserFormProps) {
     const t = useTranslations('dashboard.users');
+    const errorMessage = useApiErrorMessage();
     const [isOpen, setIsOpen] = useState(false);
     const [phone, setPhone] = useState('');
     const [firstName, setFirstName] = useState('');
@@ -61,9 +63,7 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
             if (onSuccess) onSuccess();
             toast.success(t('result.successMessage'));
         } catch (error) {
-            setFormError(
-                (error as { message?: string })?.message ?? t('result.errorMessage'),
-            );
+            setFormError(errorMessage(error, t('result.errorMessage')));
         }
     };
 

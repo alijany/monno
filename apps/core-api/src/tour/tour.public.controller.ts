@@ -5,12 +5,12 @@ import {
   ParseIntPipe,
   Query,
   UseGuards,
-  UsePipes,
-  ValidationPipe,
 } from '@nestjs/common';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
+import { CodedThrottlerGuard } from 'src/libs/error/error.guard.throttler';
 import { PublicToursQueryDto } from './dtos/public-tour.dto';
 import { TourPublicService } from './tour.public.service';
+import { validationPipes } from 'src/libs/error/error.pipe.validation';
 
 /**
  * The B2C face (E7-1): unauthenticated tour browsing for travelers.
@@ -24,14 +24,13 @@ import { TourPublicService } from './tour.public.service';
  * hence the explicit guard here. The limit is set for human browsing.
  */
 @Controller('public/tours')
-@UseGuards(ThrottlerGuard)
+@UseGuards(CodedThrottlerGuard)
 @Throttle({ default: { limit: 60, ttl: 60_000 } })
-@UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
 export class TourPublicController {
   constructor(private readonly tourPublicService: TourPublicService) {}
 
   @Get()
-  list(@Query() query: PublicToursQueryDto) {
+  list(@Query(...validationPipes) query: PublicToursQueryDto) {
     return this.tourPublicService.list(query);
   }
 

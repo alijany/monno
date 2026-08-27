@@ -1,4 +1,5 @@
 import { forwardRef, Inject, Injectable, Logger } from '@nestjs/common';
+import { SmsContent } from 'src/libs/i18n/i18n.templates.sms';
 import { NotificationEvent } from 'src/notification/notification.constants';
 import { NotificationService } from 'src/notification/services/notification.service';
 import { InvitationStatus } from 'src/roles/roles.entity';
@@ -11,7 +12,11 @@ export interface AgencyNotification {
   link: string;
   /** Also send an SMS. Reserved for events that change whether you can work. */
   escalate?: boolean;
-  smsMessage?: string;
+  /**
+   * What the escalation SMS says, as a template plus its values. The language
+   * is chosen where the recipient is known — this side never picks one.
+   */
+  sms?: SmsContent;
   priority?: 'low' | 'normal' | 'high';
   metadata?: Record<string, any>;
 }

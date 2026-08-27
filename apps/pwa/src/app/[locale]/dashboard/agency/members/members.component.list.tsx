@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useRemoveMember, useTransferOwnership } from './members.api';
 import { AgencyMember, isPending } from './members.types';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
 /**
  * The agency's team. One row per person, whether or not they have logged in
@@ -63,6 +64,7 @@ function MemberRow({
   onChanged: () => void;
 }) {
   const t = useTranslations('dashboard.members.list');
+  const errorMessage = useApiErrorMessage();
   const format = useFormatter();
   const [confirm, setConfirm] = useState<'remove' | 'transfer' | null>(null);
   const { submit: remove, isLoading: isRemoving } = useRemoveMember(member.id);
@@ -81,7 +83,7 @@ function MemberRow({
       toast.success(success);
     } catch (error) {
       setConfirm(null);
-      toast.error((error as { message?: string })?.message ?? t('actionError'));
+      toast.error(errorMessage(error, t('actionError')));
     }
   };
 

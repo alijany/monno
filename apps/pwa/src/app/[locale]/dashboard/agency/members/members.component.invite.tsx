@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useInviteMember } from './members.api';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
 /** Iranian mobile, the only thing an account here can be reached by. */
 const MOBILE = /^09\d{9}$/;
@@ -17,6 +18,7 @@ const MOBILE = /^09\d{9}$/;
  */
 export function InviteMemberForm({ onInvited }: { onInvited: () => void }) {
   const t = useTranslations('dashboard.members.invite');
+  const errorMessage = useApiErrorMessage();
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
   const { submit, isLoading } = useInviteMember();
@@ -39,7 +41,7 @@ export function InviteMemberForm({ onInvited }: { onInvited: () => void }) {
     } catch (err) {
       // The API's message is the specific one — already a member, invitation
       // already open, agency full. Repeating it beats a generic failure.
-      setError((err as { message?: string })?.message ?? t('failed'));
+      setError(errorMessage(err, t('failed')));
     }
   };
 

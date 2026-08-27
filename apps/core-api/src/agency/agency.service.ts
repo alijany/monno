@@ -1,17 +1,12 @@
 import { EntityRepository } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { CrawlScheduleService } from 'src/crawler/scheduling/crawl-schedule.service';
 import { CrawlTargetEntity } from 'src/crawler/targets/crawl-target.entity';
 import { InstagramAccountEntity } from 'src/instagram/instagram-account.entity';
 import { InstagramAccountStatus } from 'src/instagram/instagram.constants';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
+import { SmsTemplate } from 'src/libs/i18n/i18n.templates.sms';
 import { NotificationEvent } from 'src/notification/notification.constants';
 import { TourEntity } from 'src/tour/tour.entity';
 import { UserEntity } from 'src/user/user.entity';
@@ -21,6 +16,7 @@ import {
   AgencyStatus,
   WebsiteReviewStatus,
 } from './agency.constants';
+import { CrawlBlockReason } from 'src/crawler/gate/crawl-gate.interface';
 import { AgencyEntity } from './agency.entity';
 import { AgencyMemberService } from './agency.member.service';
 import { AgencyNotifier } from './agency.notifier';
@@ -34,6 +30,11 @@ import {
   CreateAgencyChannelDto,
   UpdateAgencyChannelDto,
 } from './dtos/agency.dto';
+import {
+  CodedBadRequestException,
+  CodedConflictException,
+  CodedNotFoundException,
+} from 'src/libs/error/error.exception.coded';
 
 @Injectable()
 export class AgencyService extends BaseRepositoryService<AgencyEntity> {
@@ -76,7 +77,13 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
   async getByIdOrThrow(id: number): Promise<AgencyEntity> {
     const agency = await this.findOne({ id });
     if (!agency) {
-      throw new NotFoundException(`Agency ${id} not found`);
+      throw new CodedNotFoundException(
+        'agency.not_found',
+        `Agency ${id} not found`,
+        {
+          id,
+        },
+      );
     }
     return agency;
   }
@@ -239,10 +246,14 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
         agency.id,
         NotificationEvent.AGENCY_ACTIVATED,
         {
-          message: `آژانس «${agency.name}» فعال شد. حالا می‌توانید تورها و تقویم انتشار را مدیریت کنید.`,
+          message: `The “${agency.name}” agency is now active. You can manage tours and the publishing calendar.`,
           link: '/dashboard',
           escalate: true,
-          metadata: { agencyId: agency.id },
+          sms: {
+            template: SmsTemplate.AGENCY_ACTIVATED,
+            params: { agencyName: agency.name },
+          },
+          metadata: { agencyId: agency.id, agencyName: agency.name },
         },
       );
       return;
@@ -253,10 +264,21 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
         agency.id,
         NotificationEvent.AGENCY_SUSPENDED,
         {
-          message: `دسترسی آژانس «${agency.name}» موقتاً متوقف شد. دلیل: ${agency.statusReason}`,
+          message: `Access for the “${agency.name}” agency has been suspended. Reason: ${agency.statusReason}`,
           link: '/dashboard/agency',
           escalate: true,
-          metadata: { agencyId: agency.id },
+          sms: {
+            template: SmsTemplate.AGENCY_SUSPENDED,
+            params: {
+              agencyName: agency.name,
+              reason: agency.statusReason,
+            },
+          },
+          metadata: {
+            agencyId: agency.id,
+            agencyName: agency.name,
+            reason: agency.statusReason,
+          },
         },
       );
     }
@@ -281,12 +303,18 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
     const channel = await this.getChannelOrThrow(channelId);
 
     if (channel.type !== AgencyChannelType.WEBSITE) {
-      throw new BadRequestException(
-        'بررسی فنی فقط برای کانال وب‌سایت معنا دارد.',
+      throw new CodedBadRequestException(
+        'agency.channel.review_website_only',
+        'Technical review only applies to the website channel.',
       );
     }
 
     const decidedAt = new Date();
+    // Recorded here because reviewing the site is when someone actually reads
+    // it. Left untouched when the decision carries no answer — see the DTO.
+    if (dto.contentLanguage) {
+      channel.contentLanguage = dto.contentLanguage;
+    }
     channel.reviewStatus = dto.decision;
     channel.reviewedAt = decidedAt;
     channel.reviewedBy = this.em.getReference(UserEntity, actor.id);
@@ -320,7 +348,7 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
     // working because of it, so it waits in the panel.
     const approved = dto.decision === WebsiteReviewStatus.APPROVED;
     const rejectionNote = channel.reviewNote
-      ? ` دلیل: ${channel.reviewNote}`
+      ? ` Reason: ${channel.reviewNote}`
       : '';
 
     await this.notifier.notifyOwner(
@@ -328,10 +356,16 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
       NotificationEvent.WEBSITE_REVIEW_DECIDED,
       {
         message: approved
-          ? `وب‌سایت آژانس «${channel.agency.name}» تأیید شد. به‌زودی تورهای سایت شما وارد پنل می‌شود.`
-          : `وب‌سایت آژانس «${channel.agency.name}» تأیید نشد.${rejectionNote}`,
+          ? `The website for the “${channel.agency.name}” agency was approved. Tours from your site will reach the panel soon.`
+          : `The website for the “${channel.agency.name}” agency was not approved.${rejectionNote}`,
         link: '/dashboard/agency/website',
-        metadata: { agencyId: channel.agency.id, channelId: channel.id },
+        metadata: {
+          agencyId: channel.agency.id,
+          channelId: channel.id,
+          agencyName: channel.agency.name,
+          decision: approved ? 'approved' : 'rejected',
+          note: channel.reviewNote ?? '',
+        },
       },
     );
 
@@ -353,7 +387,7 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
    * "may we read this site?", and the first time the two disagree it is the
    * crawler's copy that decides — silently, and in the wrong direction.
    */
-  async crawlBlockReason(targetId: number): Promise<string | null> {
+  async crawlBlockReason(targetId: number): Promise<CrawlBlockReason | null> {
     const channel = await this.channelRepository.findOne(
       { crawlTarget: targetId },
       { populate: ['agency'] },
@@ -364,10 +398,18 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
     if (!channel) return null;
 
     if (channel.agency.status === AgencyStatus.SUSPENDED) {
-      return `Agency ${channel.agency.id} is suspended; crawling is stopped.`;
+      return {
+        code: 'crawler.blocked.agency_suspended',
+        message: `Agency ${channel.agency.id} is suspended; crawling is stopped.`,
+        params: { agencyId: channel.agency.id },
+      };
     }
     if (channel.reviewStatus === WebsiteReviewStatus.REJECTED) {
-      return `Website channel ${channel.id} was rejected in review; crawling is stopped.`;
+      return {
+        code: 'crawler.blocked.website_rejected',
+        message: `Website channel ${channel.id} was rejected in review; crawling is stopped.`,
+        params: { channelId: channel.id },
+      };
     }
     return null;
   }
@@ -430,8 +472,9 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
   ): Promise<AgencyEntity> {
     const existing = await this.findForUser(userId);
     if (existing.length) {
-      throw new ConflictException(
-        'برای این حساب کاربری قبلاً یک آژانس ثبت شده است.',
+      throw new CodedConflictException(
+        'agency.already_registered',
+        'An agency is already registered for this account.',
       );
     }
 
@@ -541,7 +584,10 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
   ): Promise<AgencyChannelEntity> {
     const url = normalizeWebsiteUrl(rawUrl);
     if (!url) {
-      throw new BadRequestException('آدرس وب‌سایت معتبر نیست.');
+      throw new CodedBadRequestException(
+        'agency.website.invalid_url',
+        'The website address is not valid.',
+      );
     }
 
     // Naming a site is how an agency takes back "we have no website" (E4-11).
@@ -606,12 +652,16 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
       AgencyChannelType.WEBSITE,
     );
     if (!channel) {
-      throw new NotFoundException('وب‌سایتی برای این آژانس ثبت نشده است.');
+      throw new CodedNotFoundException(
+        'agency.website.not_found',
+        'No website is registered for this agency.',
+      );
     }
 
     if (channel.crawlTarget) {
-      throw new ConflictException(
-        'این وب‌سایت به خزش فعال متصل است و حذف نمی‌شود. برای توقف، رضایت خزش را خاموش کنید.',
+      throw new CodedConflictException(
+        'agency.website.crawl_active',
+        'This website is linked to an active crawl and cannot be removed. Turn crawl consent off to stop it.',
       );
     }
 
@@ -637,8 +687,9 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
         AgencyChannelType.WEBSITE,
       );
       if (channel) {
-        throw new ConflictException(
-          'برای این آژانس وب‌سایتی ثبت شده است. ابتدا آن را حذف کنید.',
+        throw new CodedConflictException(
+          'agency.website.already_exists',
+          'A website is already registered for this agency. Remove it first.',
         );
       }
     }
@@ -702,7 +753,8 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
             reviewedBy: actor
               ? this.em.getReference(UserEntity, actor.id)
               : undefined,
-            reviewNote: 'هم‌زمان با ساخت هدف خزش، توسط اپراتور متصل شد.',
+            reviewNote:
+              'Linked by an operator while the crawl target was created.',
           }
         : {}),
     });
@@ -756,8 +808,9 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
         channel.type === AgencyChannelType.WEBSITE &&
         channel.reviewStatus !== WebsiteReviewStatus.APPROVED
       ) {
-        throw new ConflictException(
-          'وب‌سایت این آژانس تأیید نشده است. ابتدا در صف «وب‌سایت‌های بررسی‌نشده» دربارهٔ آن تصمیم بگیرید.',
+        throw new CodedConflictException(
+          'agency.website.not_approved',
+          'This agency website has not been approved. Decide on it first in the “Unreviewed websites” queue.',
         );
       }
 
@@ -778,7 +831,11 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
   private async getChannelOrThrow(id: number): Promise<AgencyChannelEntity> {
     const channel = await this.channelRepository.findOne({ id });
     if (!channel) {
-      throw new NotFoundException(`Agency channel ${id} not found`);
+      throw new CodedNotFoundException(
+        'agency.channel.not_found',
+        `Agency channel ${id} not found`,
+        { id },
+      );
     }
     return channel;
   }

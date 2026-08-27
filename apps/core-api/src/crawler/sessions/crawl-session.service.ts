@@ -1,17 +1,13 @@
 import { EntityRepository } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  Logger,
-} from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
 import { BROWSER_GATEWAY, CrawlerAuthStatus } from '../crawler.constants';
 import { BrowserGateway } from '../browser/browser-gateway.interface';
 import { CrawlerProviderRegistry } from '../providers/crawler-provider.registry';
 import { CrawlTargetService } from '../targets/crawl-target.service';
 import { CrawlSessionEntity } from './crawl-session.entity';
+import { CodedBadRequestException } from 'src/libs/error/error.exception.coded';
 
 /**
  * Drives the interactive OTP state machine for a target:
@@ -156,7 +152,8 @@ export class CrawlSessionService extends BaseRepositoryService<CrawlSessionEntit
   async verifyOtp(targetId: number, otp: string): Promise<CrawlSessionEntity> {
     const session = await this.getOrCreate(targetId);
     if (session.authStatus !== CrawlerAuthStatus.OTP_PENDING) {
-      throw new BadRequestException(
+      throw new CodedBadRequestException(
+        'crawler.session.no_login_in_progress',
         'No login in progress. Start a login before submitting an OTP.',
       );
     }

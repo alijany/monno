@@ -1,12 +1,12 @@
-import { Body, Controller, Post, ValidationPipe } from '@nestjs/common';
+import { Body, Controller, Post } from '@nestjs/common';
 import { AgencyContext } from 'src/agency/agency.context';
 import { CurrentAgencyContext } from 'src/agency/decorators/current-agency.decorator';
 import { AgencyScoped } from 'src/agency/decorators/require-agency-permission.decorator';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
-import { NormalizeNumbersPipe } from 'src/libs/utils/pipe.normalizeNumbers';
 import { UserEntity } from 'src/user/user.entity';
 import { AgencyInquiryService } from './agency-inquiry.service';
 import { CreateSupportInquiryDto } from './dtos/agency-inquiry.dto';
+import { formPipes } from 'src/libs/error/error.pipe.validation';
 
 /**
  * The panel's own door into the inquiry inbox (E7-6), separate from the public
@@ -17,8 +17,8 @@ import { CreateSupportInquiryDto } from './dtos/agency-inquiry.dto';
  * `@AgencyScoped()` carries **no** permission on purpose. Asking for one would
  * make `AgencyPermissionsGuard` 404 a platform admin or a member who has not
  * created an agency yet, and would put the route behind
- * `AgencySuspensionGuard` — whose own refusal tells the reader to «برای رفع
- * تعلیق با پشتیبانی تماس بگیرید». A support channel a suspended agency cannot
+ * `AgencySuspensionGuard` — whose own refusal tells the reader to "contact
+ * support to lift the suspension". A support channel a suspended agency cannot
  * reach would make that sentence a dead end.
  *
  * No throttle either: the public door is rate-limited because it is anonymous.
@@ -31,10 +31,7 @@ export class AgencyInquiryMemberController {
 
   @Post('support')
   async create(
-    @Body(
-      NormalizeNumbersPipe,
-      new ValidationPipe({ transform: true, whitelist: true }),
-    )
+    @Body(...formPipes)
     dto: CreateSupportInquiryDto,
     @CurrentAgencyContext() context: AgencyContext | null,
     @CurrentUser() user: UserEntity,

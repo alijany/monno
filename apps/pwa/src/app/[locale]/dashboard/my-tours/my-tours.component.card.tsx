@@ -23,6 +23,7 @@ import { useMyTourFormat } from './my-tours.format';
 import { useSetMyTourCapacity, useSetMyVariantCapacity } from './my-tours.api';
 import { TourThumb } from './my-tours.component.images';
 import { isTerminalBlocker, MyTour, MyTourVariant } from './my-tours.types';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
 /**
  * One tour as its own agency sees it (E4-4).
@@ -50,6 +51,7 @@ export function MyTourCard({
   onDuplicate: (tour: MyTour) => void;
 }) {
   const t = useTranslations('dashboard.myTours.card');
+  const errorMessage = useApiErrorMessage();
   const fmt = useMyTourFormat();
   const [showOptions, setShowOptions] = useState(false);
   const setCapacity = useSetMyTourCapacity(tour.id);
@@ -85,7 +87,7 @@ export function MyTourCard({
       onChanged();
       toast.success(isFilled ? t('toastAvailable') : t('toastFilled'));
     } catch (error) {
-      toast.error((error as { message?: string })?.message ?? t('toastError'));
+      toast.error(errorMessage(error, t('toastError')));
     }
   };
 
@@ -464,6 +466,7 @@ function VariantRow({
   onChanged: () => void;
 }) {
   const t = useTranslations('dashboard.myTours.card');
+  const errorMessage = useApiErrorMessage();
   const fmt = useMyTourFormat();
   const setCapacity = useSetMyVariantCapacity(tourId, variant.id);
   const isFilled = variant.capacityStatus === 'filled';
@@ -476,7 +479,7 @@ function VariantRow({
         isFilled ? t('toastVariantAvailable') : t('toastVariantFilled'),
       );
     } catch (error) {
-      toast.error((error as { message?: string })?.message ?? t('toastError'));
+      toast.error(errorMessage(error, t('toastError')));
     }
   };
 
