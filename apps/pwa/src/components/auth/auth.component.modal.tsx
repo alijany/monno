@@ -1,5 +1,6 @@
 'use client';
 
+import { requestGoogleAuthorizeUrl } from '@/components/auth/auth.api.client';
 import { useAuth } from '@/components/auth/auth.context.provider';
 import { brand } from '@/config/brand.config';
 import { Link, useRouter } from '@/i18n/i18n.navigation';
@@ -12,21 +13,39 @@ import {
   IconLock,
   IconShieldCheck,
 } from '@tabler/icons-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 type PhoneFormData = { phoneNumber: string };
 type EmailFormData = { email: string };
 type OtpFormData = { otp: string };
-type PendingAction = 'send' | 'verify' | 'resend' | null;
+type PendingAction = 'send' | 'verify' | 'resend' | 'google' | null;
 type LoginIntent = 'shared' | 'signup' | 'login';
 /** Which identity the visitor is signing in with. Phone is the default. */
 type Channel = 'phone' | 'email';
 const CHANNELS: Channel[] = ['phone', 'email'];
+
+/**
+ * The callback's machine-readable outcome, worded here. Anything unrecognised
+ * — including a code from a newer API than this build — falls back to the
+ * generic failure rather than rendering a raw key.
+ */
+function googleErrorKey(code: string | null) {
+  switch (code) {
+    case 'denied':
+      return 'google.errors.denied' as const;
+    case 'invalid_state':
+      return 'google.errors.invalidState' as const;
+    case 'email_unverified':
+      return 'google.errors.emailUnverified' as const;
+    default:
+      return 'google.errors.failed' as const;
+  }
+}
 
 function normalizeDigits(value: string) {
   return value
@@ -37,6 +56,7 @@ function normalizeDigits(value: string) {
 /** The page-level, two-step OTP form. The filename is retained for stable imports. */
 export default function LoginPanel() {
   const t = useTranslations('login');
+  const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const {
@@ -44,6 +64,7 @@ export default function LoginPanel() {
     verifyOtpAndLogin,
     sendEmailOtp,
     verifyEmailOtpAndLogin,
+    completeGoogleSignIn,
     isAuthenticated,
   } = useAuth();
   const [step, setStep] = useState<'identifier' | 'otp'>('identifier');
@@ -56,6 +77,10 @@ export default function LoginPanel() {
   const [requestError, setRequestError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [postLoginDestination, setPostLoginDestination] = useState<string | null>(null);
+  // The handoff code is spent on first read, so a second run of the effect —
+  // React's development double-invoke, or a re-render while it is in flight —
+  // would report an expired session over a sign-in that actually succeeded.
+  const googleSessionClaimed = useRef(false);
 
   const requestedIntent = searchParams.get('intent');
   const intent: LoginIntent =
@@ -144,6 +169,51 @@ export default function LoginPanel() {
       postLoginDestination ?? safeRedirectPath(searchParams.get('redirect')) ?? '/dashboard',
     );
   }, [isAuthenticated, postLoginDestination, router, searchParams]);
+
+  // The last step of the Google round trip: the API callback already minted the
+  // session and sent the browser back here holding a single-use code for it.
+  const googleSession = searchParams.get('google_session');
+  const googleErrorCode = searchParams.get('google_error');
+  const googleErrorMessage = googleErrorCode ? t(googleErrorKey(googleErrorCode)) : null;
+
+  useEffect(() => {
+    if (!googleSession || googleSessionClaimed.current) return;
+
+    googleSessionClaimed.current = true;
+    setPendingAction('google');
+    setRequestError(null);
+
+    completeGoogleSignIn(googleSession)
+      .then((result) => {
+        setPostLoginDestination(
+          safeRedirectPath(searchParams.get('redirect')) ??
+            (result.isNewUser ? '/dashboard/agency' : '/dashboard'),
+        );
+      })
+      .catch(() => setRequestError(t('google.errors.expired')))
+      .finally(() => setPendingAction(null));
+  }, [googleSession, completeGoogleSignIn, searchParams, t]);
+
+  const handleGoogleSignIn = async () => {
+    setPendingAction('google');
+    setRequestError(null);
+    setNotice(null);
+
+    try {
+      const { url } = await requestGoogleAuthorizeUrl({
+        locale,
+        redirect: safeRedirectPath(searchParams.get('redirect')) ?? undefined,
+      });
+
+      // A full-page navigation, never a fetch or a popup: the consent screen is
+      // Google's own page. `pendingAction` is deliberately left set — this tab
+      // is leaving, and clearing it would flash the idle button on the way out.
+      window.location.assign(url);
+    } catch {
+      setRequestError(t('google.requestError'));
+      setPendingAction(null);
+    }
+  };
 
   const onPhoneSubmit = async (data: PhoneFormData) => {
     const normalizedPhone = normalizeDigits(data.phoneNumber);
@@ -288,13 +358,13 @@ export default function LoginPanel() {
                     })}
             </p>
 
-            {requestError && (
+            {(requestError ?? googleErrorMessage) && (
               <div
                 className="mt-5 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-[12px] leading-5 text-rose-700"
                 role="alert"
               >
                 <IconAlertCircle className="mt-0.5 size-4 shrink-0" />
-                <span>{requestError}</span>
+                <span>{requestError ?? googleErrorMessage}</span>
               </div>
             )}
             {notice && (
@@ -304,6 +374,29 @@ export default function LoginPanel() {
               >
                 <IconCheck className="mt-0.5 size-4 shrink-0" />
                 <span>{notice}</span>
+              </div>
+            )}
+
+            {step === 'identifier' && (
+              <div className="mt-6">
+                <Button
+                  variant="white"
+                  type="button"
+                  size="lg"
+                  className="w-full gap-2.5"
+                  onClick={handleGoogleSignIn}
+                  disabled={isBusy}
+                >
+                  <GoogleMark />
+                  {pendingAction === 'google' ? t('google.submitting') : t('google.submit')}
+                </Button>
+                <div className="mt-5 flex items-center gap-3">
+                  <span className="h-px flex-1 bg-line" />
+                  <span className="text-[11px] font-semibold text-slate-400">
+                    {t('google.divider')}
+                  </span>
+                  <span className="h-px flex-1 bg-line" />
+                </div>
               </div>
             )}
 
@@ -495,6 +588,34 @@ export default function LoginPanel() {
         </figure>
       </div>
     </div>
+  );
+}
+
+/**
+ * Google's four-colour mark, inline rather than an asset: the brand guidelines
+ * require these exact colours, and the button must render before any network
+ * request the sign-in depends on.
+ */
+function GoogleMark() {
+  return (
+    <svg className="size-[18px] shrink-0" viewBox="0 0 18 18" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62Z"
+      />
+      <path
+        fill="#34A853"
+        d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M3.97 10.72a5.4 5.4 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M9 3.58c1.32 0 2.5.46 3.44 1.35l2.58-2.58C13.46.9 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58Z"
+      />
+    </svg>
   );
 }
 

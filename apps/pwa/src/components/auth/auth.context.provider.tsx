@@ -11,6 +11,7 @@ import {
 } from '@/components/agency/agency.utils.selection';
 import {
     AuthResponse,
+    exchangeGoogleSession,
     useProfile,
     useRequestEmailOtpMutation,
     useRequestOtpMutation,
@@ -65,6 +66,12 @@ interface AuthContextType {
      */
     sendEmailOtp: (email: string) => Promise<{ message: string }>;
     verifyEmailOtpAndLogin: (email: string, otp: string) => Promise<{ isNewUser: boolean }>;
+    /**
+     * The Google flow's last step. The session was already minted by the API
+     * callback; this collects it with the single-use code that came back on the
+     * redirect and stores it exactly as the two verify calls do.
+     */
+    completeGoogleSignIn: (code: string) => Promise<{ isNewUser: boolean }>;
     logout: () => void;
     error: string | null;
     refreshProfile: () => void;
@@ -312,6 +319,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
     };
 
+    const completeGoogleSignIn = async (code: string) => {
+        try {
+            setError(null);
+            const response = await exchangeGoogleSession(code);
+            if (!response) throw new Error('Empty authentication response');
+
+            storeAuthTokens(response);
+            persistAgencySelection(resolveAgencySelection(response.user?.roles).next);
+            mutate();
+            return { isNewUser: response.isNewUser === true };
+        } catch (error: unknown) {
+            setError((error as ApiError).message || 'Google sign-in failed');
+            throw error;
+        }
+    };
+
     const logout = () => {
         setSelectedRole(null);
         localStorage.removeItem('selected-role');
@@ -332,6 +355,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         verifyOtpAndLogin,
         sendEmailOtp,
         verifyEmailOtpAndLogin,
+        completeGoogleSignIn,
         logout,
         refreshProfile: mutate,
         hasRole,

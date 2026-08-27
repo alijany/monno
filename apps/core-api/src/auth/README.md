@@ -17,7 +17,8 @@ The authentication system uses a **dual token architecture** for enhanced securi
 - **Stateless design**: no database persistence required for token management
 
 The authentication system is designed to provide secure, user-friendly access to the platform through:
-- OTP-based phone number authentication (passwordless login)
+- OTP-based phone and email authentication (passwordless login)
+- Google sign-in over server-side OAuth 2.0
 - JWT token-based session management
 - Role-based access control with admin privileges
 - Secure user registration and profile management
@@ -33,12 +34,17 @@ Handles HTTP requests for authentication-related operations:
 - **`POST /auth/otp/verify`**: Verifies the phone OTP and returns JWT tokens
 - **`POST /auth/email/otp/send`**: Sends a 6-digit OTP to an email address
 - **`POST /auth/email/otp/verify`**: Verifies the email OTP and returns JWT tokens
+- **`GET /auth/google/authorize`**: Returns the Google consent URL to navigate to
+- **`GET /auth/google/callback`**: Where Google returns; redirects back to the panel
+- **`POST /auth/google/session`**: Exchanges the callback's one-time code for the tokens
 - **`POST /auth/refresh`**: Exchanges a refresh token for a new pair
 - **`PATCH /auth/profile/phone`**: Changes the caller's phone number
 
 #### Service (`auth.service.ts`)
 Contains the business logic for authentication operations:
 - **OTP Management**: Generation, storage, and validation of OTPs
+- **Google identity**: `signInWithGoogle` accepts an identity only when Google reports
+  `email_verified === true` (see `google.oauth.service.ts`)
 - **JWT Token Management**: Creation and validation of JWT tokens
 - **User Authentication**: Phone number validation and user creation
 - **Role Management**: Handling user roles and permissions
@@ -53,9 +59,9 @@ Configures the authentication module with necessary dependencies and providers.
 The system uses a passwordless approach with OTP verification over **two independent
 channels**: a phone number by SMS, and an email address by mail. Neither is linked to the
 other — a verified email that matches no row creates its own account (founder decision
-2026-08-27: no account linking in v1). Both verify paths share one sign-in tail
-(`completeOtpSignIn`), which is what guarantees a person arriving by either channel claims
-their pending agency invitations.
+2026-08-27: no account linking in v1). Every verify path, Google sign-in included, shares
+one sign-in tail (`completeSignIn`), which is what guarantees a person arriving by any
+channel claims their pending agency invitations.
 
 1. **Send OTP** (`/auth/otp/send`)
    - Validates phone number format (Iranian format)
@@ -84,7 +90,39 @@ their pending agency invitations.
    - Same tail as the phone flow: find-or-create, `Role.USER`, invitation claim, tokens
    - Sets `emailVerifiedAt` the first time an address is confirmed
 
-### 2. JWT Token Management
+### 2. Google Sign-In
+
+A third identity channel, and the same rule: a verified Google address that matches an
+existing `email` **is** that account, and one that matches nothing creates its own. A
+phone-only account for the same person is deliberately neither found nor merged.
+
+Structured after `instagram/instagram.oauth.service.ts`, which is the same dance:
+
+1. **`GET /auth/google/authorize`** mints an unguessable `state` into the cache with a
+   600s TTL, carrying the negotiated locale and a validated same-site redirect path — the
+   browser reaches Google by navigation, so nothing in the callback query string is
+   trusted. Returns the consent URL; the panel navigates to it in the full page.
+2. **`GET /auth/google/callback`** consumes the `state` first, whatever else happened, so a
+   replayed callback is refused. It exchanges the code server-side, reads the identity from
+   `/oauth2/v3/userinfo` rather than from the token response — which is what lets this flow
+   skip `id_token` signature verification and the `google-auth-library` dependency — and
+   runs the shared sign-in tail.
+3. **`POST /auth/google/session`** hands the panel the minted session in exchange for a
+   single-use code with a 60s TTL. The redirect carries that code and never the tokens
+   themselves: a redirect target is written into browser history, the referrer, and every
+   access log in between.
+
+Every failure — a denied consent, a missing or replayed `state`, a failed exchange, an
+unverified address — redirects to `/login` with a machine-readable `google_error` the panel
+words itself, and never a raw provider message. The Google `access_token` and `id_token`
+are used once, server-side, and are never stored, logged or returned to the browser; unlike
+Instagram there is nothing to call later.
+
+The redirect URI is one fixed absolute URL on the API origin (`GOOGLE_REDIRECT_URI`),
+registered on the Google client and matched exactly. Deriving it from the requesting host
+would break the day the site gains per-language hostnames.
+
+### 3. JWT Token Management
 
 - **Access Token Structure**: Contains user ID, phone number, and admin status
 - **Refresh Token Structure**: Contains user ID, token type, and optional device ID
@@ -109,7 +147,7 @@ interface RefreshJwtPayload {
 }
 ```
 
-### 3. Role-Based Access Control
+### 4. Role-Based Access Control
 
 Roles come in two scopes, in one table (`RolesEntity`): **platform** roles carry no
 agency, **agency** roles carry one.
@@ -122,7 +160,7 @@ agency, **agency** roles carry one.
   `docs/engine/e4-agency-shell.md` §2.8.
 - **Invitation System**: a pending row grants nothing until it is accepted.
 
-### 4. Security Features
+### 5. Security Features
 
 - **Cryptographically Secure OTP**: Uses `crypto.randomInt` for OTP generation
 - **Phone Number Validation**: Uses `libphonenumber-js` for international phone validation
@@ -137,13 +175,15 @@ src/auth/
 ├── auth.controller.ts       # HTTP request handlers
 ├── auth.service.ts          # Business logic and authentication operations
 ├── auth.module.ts          # Module configuration
+├── google.oauth.service.ts # Google OAuth state, code exchange, session handoff
 ├── decorators/
 │   ├── current-user.decorator.ts    # Extract current user from request
 │   ├── public.decorator.ts          # Mark endpoints as public
 │   └── roles.decorator.ts           # Role-based access control
 ├── dtos/
 │   ├── otp.dto.ts          # Phone OTP and refresh-token DTOs
-│   └── email-otp.dto.ts    # Email OTP DTOs (6-digit code)
+│   ├── email-otp.dto.ts    # Email OTP DTOs (6-digit code)
+│   └── google-oauth.dto.ts # Google authorize and session-exchange DTOs
 ├── guards/
 │   ├── jwt-auth.guard.ts   # JWT authentication guard
 │   └── roles.guard.ts      # Role-based authorization guard
@@ -280,6 +320,28 @@ Content-Type: application/json
 Returns the same `access_token` / `refresh_token` / `isNewUser` / `user` shape as the phone
 verify endpoint. The created row carries the lowercased address and `emailVerifiedAt`.
 
+### Google Sign-In
+```http
+GET /api/v1/auth/google/authorize?locale=fa&redirect=/dashboard/agency
+```
+
+Returns `{ "url": "https://accounts.google.com/o/oauth2/v2/auth?..." }`. The panel performs
+a full-page navigation to it. Google then returns the browser to
+`/api/v1/auth/google/callback`, which redirects to `<APP_PUBLIC_URL>/login` carrying either
+`?google_session=<one-time code>` or `?google_error=<code>`.
+
+```http
+POST /api/v1/auth/google/session
+Content-Type: application/json
+
+{
+  "code": "the google_session value from the redirect"
+}
+```
+
+Returns the same `access_token` / `refresh_token` / `isNewUser` / `user` shape as the verify
+endpoints. The code is single-use and expires after 60 seconds.
+
 ### Refresh Token
 ```http
 POST /api/v1/auth/refresh
@@ -403,7 +465,8 @@ The authentication module should be tested with:
 
 Potential improvements for the authentication system:
 - Multi-factor authentication (MFA)
-- Google sign-in (`docs/tasks/`)
+- Linking a Google identity to an existing phone account, and merging two rows for one
+  person (explicitly out of v1: founder decision 2026-08-27)
 - Biometric authentication support
 - Session management and refresh tokens
 - Rate limiting for OTP requests

@@ -1,4 +1,5 @@
 import * as redisStore from '@keyv/redis'; // Import redisStore
+import { HttpModule } from '@nestjs/axios';
 import { CacheModule } from '@nestjs/cache-manager'; // Import CacheModule
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config'; // Import ConfigModule
@@ -11,6 +12,7 @@ import { RolesModule } from '../roles/roles.module';
 import { UserModule } from '../user/user.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { GoogleOAuthService } from './google.oauth.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
 import { JwtStrategy } from './strategies/jwt.strategy';
@@ -18,6 +20,9 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 @Module({
   imports: [
     ConfigModule,
+    // The two HTTPS calls the Google code exchange is made of; nothing here
+    // keeps a provider token afterwards.
+    HttpModule,
     CacheModule.registerAsync({
       // Configure CacheModule
       useFactory: (configService: ConfigService) => ({
@@ -51,6 +56,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
   ],
   providers: [
     AuthService,
+    GoogleOAuthService,
     NormalizeNumbersPipe,
     JwtStrategy,
     JwtAuthGuard,

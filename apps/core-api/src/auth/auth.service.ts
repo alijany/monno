@@ -18,6 +18,7 @@ import { MailService } from 'src/mail/mail.service';
 import { SmsService } from 'src/sms/sms.service';
 import { UserEntity } from '../user/user.entity';
 import { UserService } from '../user/user.service';
+import { GoogleIdentity } from './google.oauth.service';
 import { JwtPayload } from './types/jwt-payload.interface';
 import { RefreshJwtPayload } from './types/refresh-jwt-payload.interface';
 import {
@@ -387,7 +388,7 @@ export class AuthService {
 
     const locale = await this.consumeOtpLocale(validatedPhone.number);
 
-    return this.completeOtpSignIn(
+    return this.completeSignIn(
       { phone: validatedPhone.number },
       locale,
       deviceId,
@@ -395,18 +396,23 @@ export class AuthService {
   }
 
   /**
-   * Everything a verified one-time code earns, whatever it was sent to.
+   * Everything a proven identity earns, however it was proven — a one-time
+   * code sent to a phone or an address, or a verified Google account.
    *
    * Find or create the account, record the language the exchange was conducted
    * in, claim any pending agency invitation, and mint the pair of tokens. It
    * lives in one place because *claiming an invitation is part of signing in*:
    * a second sign-in method that re-derived this tail would silently drop
    * invitations for everyone who arrived through it.
+   *
+   * `profile` is only ever used to fill a field that is empty. A provider's
+   * idea of someone's name never overwrites the one they typed themselves.
    */
-  private async completeOtpSignIn(
+  private async completeSignIn(
     identity: { phone: string } | { email: string },
     locale: AppLocale | undefined,
     deviceId?: string,
+    profile?: { firstName?: string; lastName?: string },
   ): Promise<{
     access_token: string;
     refresh_token: string;
@@ -428,6 +434,8 @@ export class AuthService {
         user = await this.userService.create({
           phone,
           email,
+          firstName: profile?.firstName,
+          lastName: profile?.lastName,
           // The code that just verified is what proves the address; there is
           // no second confirmation step to wait for.
           emailVerifiedAt: email ? new Date() : undefined,
@@ -462,6 +470,16 @@ export class AuthService {
 
     if (email && !user.emailVerifiedAt) {
       user.emailVerifiedAt = new Date();
+      changed = true;
+    }
+
+    if (profile?.firstName && !user.firstName) {
+      user.firstName = profile.firstName;
+      changed = true;
+    }
+
+    if (profile?.lastName && !user.lastName) {
+      user.lastName = profile.lastName;
       changed = true;
     }
 
@@ -573,6 +591,42 @@ export class AuthService {
 
     const locale = await this.consumeOtpLocale(`email:${normalisedEmail}`);
 
-    return this.completeOtpSignIn({ email: normalisedEmail }, locale, deviceId);
+    return this.completeSignIn({ email: normalisedEmail }, locale, deviceId);
+  }
+
+  /**
+   * Sign in the holder of a Google account, after
+   * {@link GoogleOAuthService.exchangeCode} has established who they are.
+   *
+   * The verification check is here rather than at the caller because it is the
+   * whole basis of trusting the address: an unverified Google email is an
+   * unproven claim to an address that may already be someone else's account.
+   *
+   * A matching row is the *same identity*, not a link — and a phone-only
+   * account for the same human is deliberately neither found nor merged
+   * (founder decision 2026-08-27: no account linking in v1).
+   */
+  async signInWithGoogle(
+    identity: GoogleIdentity,
+    locale?: AppLocale,
+  ): Promise<{
+    access_token: string;
+    refresh_token: string;
+    user: Omit<UserEntity, 'password'>;
+    isNewUser?: boolean;
+  }> {
+    if (!identity.emailVerified || !identity.email) {
+      throw new CodedBadRequestException(
+        'auth.google.email_unverified',
+        'This Google account has no verified email address.',
+      );
+    }
+
+    return this.completeSignIn(
+      { email: this.normaliseEmail(identity.email) },
+      locale,
+      undefined,
+      { firstName: identity.firstName, lastName: identity.lastName },
+    );
   }
 }

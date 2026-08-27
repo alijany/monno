@@ -61,6 +61,45 @@ export interface AuthResponse {
   };
 }
 
+/**
+ * The Google round trip, which is navigation rather than fetch: the panel asks
+ * for a URL, hands the browser to Google, and the API returns it here with a
+ * single-use code. Plain functions rather than SWR hooks — neither call is a
+ * cache entry, and both happen at most once per visit.
+ */
+export interface GoogleAuthorizeResponse {
+  url: string;
+}
+
+export interface GoogleAuthorizeParams {
+  /** Same contract as {@link OtpRequest.locale}: it decides which language the
+   * callback returns the visitor to, and the callback has no request of its own
+   * to negotiate from. */
+  locale?: string;
+  /** Where they were heading before being asked to sign in. */
+  redirect?: string;
+}
+
+export async function requestGoogleAuthorizeUrl(
+  params: GoogleAuthorizeParams,
+): Promise<GoogleAuthorizeResponse> {
+  const query = new URLSearchParams();
+  if (params.locale) query.set('locale', params.locale);
+  if (params.redirect) query.set('redirect', params.redirect);
+  const suffix = query.toString();
+
+  return fetcher<GoogleAuthorizeResponse>(
+    `/auth/google/authorize${suffix ? `?${suffix}` : ''}`,
+  );
+}
+
+/** Exchange the callback's single-use code for the session it minted. */
+export async function exchangeGoogleSession(code: string): Promise<AuthResponse> {
+  return postFetcher<{ code: string }, AuthResponse>('/auth/google/session', {
+    arg: { code },
+  });
+}
+
 export interface UpdateProfileRequest {
   firstName?: string;
   lastName?: string;

@@ -713,6 +713,19 @@
       "phone": "Mobile number",
       "email": "Email"
     },
+    "google": {
+      "submit": "Continue with Google",
+      "submitting": "Taking you to Google…",
+      "divider": "or",
+      "requestError": "We couldn’t start Google sign-in. Please try again.",
+      "errors": {
+        "denied": "Google sign-in was cancelled. Try again, or sign in with your number or email.",
+        "invalidState": "That sign-in link is no longer valid. Please start again.",
+        "emailUnverified": "This Google account’s email address isn’t verified. Verify it with Google, or sign in with an email code.",
+        "expired": "That sign-in link has expired or was already used. Please try again.",
+        "failed": "We couldn’t finish signing you in with Google. Please try again."
+      }
+    },
     "phone": {
       "label": "Mobile number",
       "placeholder": "09121234567",
