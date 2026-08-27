@@ -763,9 +763,6 @@ Deployment proofs and provider operations belong in state/release documents, not
 
 | Work | Status / trigger |
 |---|---|
-| **Notification model and delivery channels** | Decided 2026-08-18 and owned by `engine/notifications.md`: which agency events notify, their recipients, SMS escalation, and no user-facing preferences at MVP. Implementation is queued in `docs/tasks/`. |
-| **Structured website follow-up** | Add assignment, timing and completion records only when the manual support path no longer scales; the MVP makes no outbound-contact promise. |
-| **Extraction discrepancy reporting** | Define what counts as a discrepancy and who acts on it. The current path—agency reports it, team fixes the recipe—remains correct meanwhile. |
 | Token refresh job | Before agencies depend on unattended publishing beyond token expiry. |
 | Deauthorize + data-deletion callbacks | With E2-M1 and the conversation store. |
 | E4-5 leads report | With E2-M4 and the lead seam. |

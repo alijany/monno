@@ -1,6 +1,6 @@
 # Notifications
 
-**Status:** contract decided 2026-08-18; partially built. This document owns the
+**Status:** built. This document owns the
 notification model — what is notified, who receives it, through which channels, and what
 the in-app surfaces are for. It replaces the open decision that was
 `e4-agency-shell.md` §6 "Notification model and delivery channels" and its §8 discovery
@@ -9,29 +9,21 @@ item; that document now links here.
 Scope is the MVP: agency owners and members. Admin and operator notifications keep working
 as they do (`sendToAdmins`, `sendToLog`) and are not redesigned here.
 
-## The distinction the current build is missing
+## Notifications and deliveries are separate records
 
-There are two different things in this system and today they are the same row:
+There are two different records in this system:
 
 - **a notification** — a durable statement to a person that something happened, which
   they read in the panel and act on;
 - **a delivery** — one attempt to reach that person off-platform, over SMS.
 
-The existing module only models the second. `sendToUser` sets `autoDetectChannels: true`,
-`getAvailableChannels` returns SMS for anyone with a phone, and every user signs in by
-phone — so every notification ever created is a row of `type: sms`. Nothing is ever
-written as `SYSTEM`. In-app notifications exist only as a side effect of persisting the
-SMS attempt, which is why the notification centre renders «کانال» and «وضعیت» columns:
-it is a delivery ledger with a bell on top.
-
-That has a real consequence, not just an aesthetic one. If a user is unreachable by SMS
-the notification does not exist *in the panel either*, and the panel is the surface that
-is always available and costs nothing to write to.
-
-**The decision: the in-app notification is the record. SMS is an optional escalation on
-top of it.** Every notified event writes exactly one `SYSTEM` row for each recipient.
+**The in-app notification is the record. SMS is an optional escalation on top of it.**
+Every notified event writes exactly one `SYSTEM` row for each recipient.
 Events in the escalation tier additionally create their SMS delivery row. The two are
 recorded separately and a failed SMS never removes the in-app record.
+
+This separation replaced the earlier delivery-ledger behavior, where an SMS attempt was
+also the only in-app row and an unreachable user could therefore lose both channels.
 
 ## What is notified
 
@@ -93,10 +85,8 @@ event — an event this build does not know, or a row written before its call si
 display values. That fallback is why no backfill is needed. An event whose sentence
 interpolates nothing needs no metadata and renders from the event even for the oldest rows.
 
-**It links to where the action is.** `link` already exists on the entity and both surfaces
-render it, but no call site can set it — the `sendToUser` options object has no `link`
-field, so every row in the database has an empty one and every notification is a dead end.
-A notification without a destination is a rumour. Every type declares its destination.
+**It links to where the action is.** Every typed event declares its destination, stores it
+in the entity's `link`, and both in-app surfaces render it.
 
 **Its audience is resolved from the domain, not the call site.** Agency-wide events fan
 out to accepted members; the resolution belongs next to membership, so a new event cannot

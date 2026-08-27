@@ -21,8 +21,12 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
+| 1 | [`2026-08-21-localized-domain-routing.md`](2026-08-21-localized-domain-routing.md) | ready | — | — |
+| 2 | [`2026-08-21-instagram-oauth-domain-return.md`](2026-08-21-instagram-oauth-domain-return.md) | blocked | `2026-08-21-localized-domain-routing.md` must land | — |
 
-_No briefs are queued._
+When closing work, delete its queue row without replacing it with a completion summary.
+Record only changed durable facts in their owning engine, state, or product document; Git
+history preserves the queue's chronology.
 
 ## The loop
 
@@ -41,9 +45,10 @@ _No briefs are queued._
 5. **Update durable facts conditionally.** Update an engine doc only for a changed durable
    contract or decision, a state file only for changed status/blocker/next step, and product
    docs only for changed scope or priority. Do not record routine implementation history.
-6. **Close atomically.** Delete the completed brief and its queue row together. If any
-   acceptance criterion remains, keep the brief `in-progress` or replace it with approved
-   successor briefs; never discard unfinished scope.
+6. **Close atomically.** Delete the completed brief and its queue row together; do not
+   replace either with completion narration. If any acceptance criterion remains, keep the
+   brief `in-progress` or replace it with approved successor briefs; never discard
+   unfinished scope.
 
 ## What a brief owes its agent
 

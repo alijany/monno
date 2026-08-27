@@ -44,6 +44,7 @@ read the queue and brief first, then only the additional sources the brief names
 | Scope or priority decision | `product/mvp.md` | `product/overview.md` for strategy/invariants |
 | Approved or in-progress hand-off | `tasks/README.md` for the queue, then the brief | Only the app/code/docs paths named by the brief |
 | Starting or handing off a session | The matching skill below | The active brief, if one exists |
+| Reviewing recurring agent friction or agent-facing structure | `agent-harness-review` skill | `agent-friction-log.md` and only the evidence named there |
 
 If a task is local and the code plus app guide answer it, stop there. State files are
 indexes into current work, not mandatory reading for every edit.
@@ -59,6 +60,7 @@ procedure; this table is only the map.
 | Diagnose and fix broken behavior | `/fix` |
 | Turn an approved decision or finding into a hand-off | `/write-brief` |
 | Audit or redesign a user-facing surface | `/design-ux-ui-copy` |
+| Create, modify, or review search-facing public pages | `/seo` |
 
 Planning is conversational until the user approves it. After approval, `/write-brief`
 creates the durable hand-off; `/task` executes it. `/task` also owns "continue" and "start
@@ -88,7 +90,8 @@ point it at the relevant `SKILL.md`.
 | `product/mvp.md` | Authoritative scope, backlog IDs, phases, gates, live product questions |
 | `engine/` | Durable architecture and decisions of record; one capability per file |
 | `tasks/` | Atomic briefs for approved work; `README.md` alone owns queue state and `_TEMPLATE.md` owns the format |
-| `.claude/skills/` (repo root) | Procedures: design, brief authoring, task execution, and bug fixing |
+| `.claude/skills/` (repo root) | Procedures: design, brief authoring, task execution, bug fixing, and agent-harness review |
+| `agent-friction-log.md` | Significant observed execution friction; evidence, not an improvement backlog |
 | `crawler/` | Reusable crawler architecture and developer procedures |
 | `discovery/` | Research that informs a decision but is not current scope |
 | `archive/` | Superseded provenance; never a planning source |
