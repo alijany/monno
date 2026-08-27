@@ -43,7 +43,16 @@ export class NotificationEntity extends BaseEntity {
   @Enum({ items: () => NotificationEvent, nullable: true })
   event?: NotificationEvent;
 
-  @Property()
+  /**
+   * `text`, not the default `varchar(255)`: this is prose composed from
+   * user-supplied values — an agency name, a suspension reason the operator may
+   * write up to 1000 characters of — and it is also the escalation body, which
+   * carries a subject line and a link on top of the sentence. At 255 the insert
+   * failed and the notifier swallowed it, so a long suspension reason silently
+   * lost the in-app record as well as its delivery: writes started 403-ing with
+   * nothing in the panel to say why.
+   */
+  @Property({ type: 'text' })
   message: string;
 
   @Property({ nullable: true })
