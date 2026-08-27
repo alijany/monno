@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Input } from '@/ui/atoms';
+import { Button, Input, PhoneInput } from '@/ui/atoms';
 import { Modal } from '@/ui/atoms/ui.modal';
 import { IconX } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
@@ -96,15 +96,12 @@ export function OtpLoginModal({
 
         {step === 'phone' ? (
           <form onSubmit={handleStart} className="space-y-4">
-            <Input
+            <PhoneInput
               id="crawler-login-phone"
               label={t('phoneLabel')}
-              type="tel"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="0912-345-6789"
-              dir="ltr"
-              className="ltr:text-left"
+              onChange={setPhone}
+              disabled={startLogin.isLoading}
               required
             />
             <Button

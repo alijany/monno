@@ -178,6 +178,15 @@ logical utilities — `ms/me`, `ps/pe`, `start/end`, `text-start/text-end`, `bor
 flip. Transforms do not follow `dir` and need an explicit `rtl:` variant (see the drawer in
 `layout.component.navbar.tsx`).
 
+**Phone numbers.** Person-entered phone fields use the shared `PhoneInput`, built on
+`react-phone-number-input`: country and calling code are explicit, Iran is inferred for the
+Tehran timezone, and otherwise the browser's region is preferred over the UI language.
+Placeholders never imply an Iranian `09…` format. The PWA validates and sends E.164 (`+989…`,
+`+44…`) with `libphonenumber-js`; API DTOs validate the same international contract and
+persisted phone identities remain E.164. Country labels rendered during SSR come from the
+library's fixed catalog; browser-localized names replace them only after hydration so differing
+ICU versions cannot produce a text mismatch.
+
 ## Adding a language
 
 1. add it to `locales` in `i18n.config.ts`

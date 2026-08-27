@@ -1,8 +1,9 @@
-import { IsNotEmpty, IsString, Length } from 'class-validator';
+import { IsNotEmpty, IsPhoneNumber, IsString, Length } from 'class-validator';
 
 export class StartLoginDto {
   @IsNotEmpty()
   @IsString()
+  @IsPhoneNumber(null)
   phone: string;
 }
 

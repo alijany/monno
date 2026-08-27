@@ -212,7 +212,7 @@ export class AuthService {
 
       const result = await this.smsService.sendSms(
         renderSms(SmsTemplate.OTP, locale, { otp }),
-        validatedPhone.nationalNumber,
+        validatedPhone.number,
       );
 
       if (!result.success) {

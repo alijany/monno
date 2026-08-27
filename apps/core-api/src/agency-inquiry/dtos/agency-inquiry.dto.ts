@@ -2,9 +2,9 @@ import { Transform } from 'class-transformer';
 import {
   IsIn,
   IsOptional,
+  IsPhoneNumber,
   IsString,
   Length,
-  Matches,
   MaxLength,
 } from 'class-validator';
 import { UserEntity } from 'src/user/user.entity';
@@ -35,7 +35,7 @@ export class CreateAgencyInquiryDto {
 
   @Transform(trim)
   @IsString()
-  @Matches(/^09\d{9}$/)
+  @IsPhoneNumber(null)
   phone: string;
 
   @Transform(trim)
@@ -64,7 +64,7 @@ export class CreateSupportInquiryDto {
 
   @Transform(trim)
   @IsString()
-  @Matches(/^09\d{9}$/)
+  @IsPhoneNumber(null)
   phone: string;
 
   @IsIn(Object.values(AgencyInquiryLocale))

@@ -2,7 +2,7 @@
 
 import { cn } from '@/libs/style/style.util.helpers';
 import { Link, useRouter } from '@/i18n/i18n.navigation';
-import { Button, Input } from '@/ui/atoms';
+import { Button, Input, isInternationalPhone, PhoneInput } from '@/ui/atoms';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   IconBrandInstagram,
@@ -12,7 +12,7 @@ import {
 } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo } from 'react';
-import { useForm, UseFormRegister } from 'react-hook-form';
+import { Controller, useForm, UseFormRegister } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { z } from 'zod';
 import {
@@ -59,8 +59,7 @@ export function AgencyForm({
           .max(120, t('validation.nameTooLong')),
         phone: z
           .string()
-          .regex(/^0\d{9,10}$/, t('validation.phone'))
-          .or(z.literal('')),
+          .refine((value) => !value || isInternationalPhone(value), t('validation.phone')),
         licenseNumber: z
           .string()
           .max(60, t('validation.licenseTooLong'))
@@ -78,6 +77,7 @@ export function AgencyForm({
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors, isDirty },
@@ -172,14 +172,19 @@ export function AgencyForm({
         />
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <Input
-            label={t('phoneLabel')}
-            placeholder={t('phonePlaceholder')}
-            dir="ltr"
-            className="text-start"
-            {...register('phone')}
-            error={errors.phone?.message}
-            disabled={isSaving}
+          <Controller
+            name="phone"
+            control={control}
+            render={({ field }) => (
+              <PhoneInput
+                label={t('phoneLabel')}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                error={errors.phone?.message}
+                disabled={isSaving}
+              />
+            )}
           />
           <Input
             label={t('licenseLabel')}

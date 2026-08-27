@@ -2,15 +2,13 @@
 
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 import { cn } from '@/libs/style/style.util.helpers';
-import { Button, Input } from '@/ui/atoms';
+import { Button, Input, isInternationalPhone, PhoneInput } from '@/ui/atoms';
 import { IconUserPlus } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useInviteMember } from './members.api';
 
-/** Iranian mobile, one of the two things an account here can be reached by. */
-const MOBILE = /^09\d{9}$/;
 /** Deliberately loose: the API validates properly, this only stops obvious typos. */
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -47,8 +45,10 @@ export function InviteMemberForm({ onInvited }: { onInvited: () => void }) {
     event.preventDefault();
 
     const trimmed = identifier.trim();
-    const pattern = channel === 'email' ? EMAIL : MOBILE;
-    if (!pattern.test(trimmed)) {
+    const isValid = channel === 'email'
+      ? EMAIL.test(trimmed)
+      : isInternationalPhone(trimmed);
+    if (!isValid) {
       setError(t(channel === 'email' ? 'invalidEmail' : 'invalidPhone'));
       return;
     }
@@ -109,22 +109,30 @@ export function InviteMemberForm({ onInvited }: { onInvited: () => void }) {
       </fieldset>
 
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start">
-        <Input
-          // Remounting per channel clears the browser's autofill suggestions
-          // for the other one, which are the wrong shape here.
-          key={channel}
-          value={identifier}
-          onChange={(event) => setIdentifier(event.target.value)}
-          placeholder={t(
-            channel === 'email' ? 'emailPlaceholder' : 'phonePlaceholder',
-          )}
-          aria-label={t(channel === 'email' ? 'emailLabel' : 'phoneLabel')}
-          dir="ltr"
-          className="text-start"
-          inputMode={channel === 'email' ? 'email' : 'tel'}
-          containerClassName="sm:flex-1"
-          error={error ?? undefined}
-        />
+        {channel === 'phone' ? (
+          <PhoneInput
+            key="phone"
+            value={identifier}
+            onChange={setIdentifier}
+            aria-label={t('phoneLabel')}
+            containerClassName="sm:flex-1"
+            error={error ?? undefined}
+            disabled={isLoading}
+          />
+        ) : (
+          <Input
+            key="email"
+            value={identifier}
+            onChange={(event) => setIdentifier(event.target.value)}
+            placeholder={t('emailPlaceholder')}
+            aria-label={t('emailLabel')}
+            dir="ltr"
+            className="text-start"
+            inputMode="email"
+            containerClassName="sm:flex-1"
+            error={error ?? undefined}
+          />
+        )}
         {/* The label sets the width — a fixed one wraps "Send invitation" onto
             two lines, and each locale needs a different number anyway. */}
         <Button

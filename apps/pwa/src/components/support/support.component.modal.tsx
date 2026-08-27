@@ -2,7 +2,7 @@
 
 import { useMyAgencyMemberships } from '@/app/[locale]/dashboard/agency/agency.api';
 import { brand } from '@/config/brand.config';
-import { Button, Input, Modal } from '@/ui/atoms';
+import { Button, Input, isInternationalPhone, Modal, PhoneInput } from '@/ui/atoms';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   IconBuildingStore,
@@ -14,7 +14,7 @@ import {
 } from '@tabler/icons-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { useAuth } from '../auth/auth.context.provider';
 import { useCreateSupportInquiry } from './support.api';
@@ -28,23 +28,6 @@ interface SupportModalProps {
 interface SupportFormData {
   message: string;
   phone: string;
-}
-
-function normalizeDigits(value: string) {
-  return value
-    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
-    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660));
-}
-
-/**
- * The profile stores E.164 (`+989121234567`); the inquiry contract is the local
- * form (`09121234567`). Anything that does not parse leaves the field empty
- * rather than prefilling a number we would then fail to validate.
- */
-function toLocalPhone(phone?: string) {
-  const digits = normalizeDigits(phone?.trim() ?? '');
-  const local = digits.replace(/^(\+98|0098|98)/, '0');
-  return /^09\d{9}$/.test(local) ? local : '';
 }
 
 /**
@@ -136,28 +119,24 @@ function SupportForm({ onClose }: { onClose: () => void }) {
           .trim()
           .min(3, t('validation.messageRequired'))
           .max(1000, t('validation.messageTooLong')),
-        phone: z
-          .string()
-          .refine(
-            (value) => /^09\d{9}$/.test(normalizeDigits(value.trim())),
-            t('validation.phone'),
-          ),
+        phone: z.string().refine(isInternationalPhone, t('validation.phone')),
       }),
     [t],
   );
 
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm<SupportFormData>({
     resolver: zodResolver(schema),
-    defaultValues: { message: '', phone: toLocalPhone(user?.phone) },
+    defaultValues: { message: '', phone: user?.phone ?? '' },
   });
 
   const onSubmit = async (formData: SupportFormData) => {
     setRequestError(null);
-    const phone = normalizeDigits(formData.phone.trim());
+    const phone = formData.phone;
 
     try {
       await submit({ message: formData.message.trim(), phone, locale });
@@ -233,15 +212,19 @@ function SupportForm({ onClose }: { onClose: () => void }) {
         />
 
         <div>
-          <Input
-            label={t('phoneLabel')}
-            type="tel"
-            inputMode="numeric"
-            autoComplete="tel"
-            dir="ltr"
-            className="text-start"
-            error={errors.phone?.message}
-            {...register('phone')}
+          <Controller
+            name="phone"
+            control={control}
+            render={({ field }) => (
+              <PhoneInput
+                label={t('phoneLabel')}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                error={errors.phone?.message}
+                disabled={isLoading}
+              />
+            )}
           />
           <p className="mt-1.5 text-xs leading-5 text-slate-500">
             {t('phoneHint')}

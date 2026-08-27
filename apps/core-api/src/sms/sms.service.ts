@@ -30,17 +30,16 @@ export class SmsService {
       throw new Error('SMS service credentials are not configured');
     }
 
-    const isArray = Array.isArray(destination);
+    const destinations = (
+      Array.isArray(destination) ? destination : [destination]
+    ).map((phone) => phone.replace(/^\+/, ''));
 
     const formData = new FormData();
     formData.append('username', username);
     formData.append('password', password);
     formData.append('source', source);
     formData.append('message', message);
-    formData.append(
-      'destination',
-      isArray ? destination.join(',') : destination,
-    );
+    formData.append('destination', destinations.join(','));
 
     try {
       const response = await firstValueFrom(

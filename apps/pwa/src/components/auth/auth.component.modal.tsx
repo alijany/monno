@@ -5,7 +5,7 @@ import { useAuth } from '@/components/auth/auth.context.provider';
 import { brand } from '@/config/brand.config';
 import { Link, useRouter } from '@/i18n/i18n.navigation';
 import { cn } from '@/libs/style/style.util.helpers';
-import { Button, Input } from '@/ui/atoms';
+import { Button, Input, isInternationalPhone, PhoneInput } from '@/ui/atoms';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   IconAlertCircle,
@@ -17,7 +17,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 type PhoneFormData = { phoneNumber: string };
@@ -109,10 +109,9 @@ export default function LoginPanel() {
   const phoneSchema = useMemo(
     () =>
       z.object({
-        phoneNumber: z
-          .string()
-          .min(11, { message: t('phone.minError') })
-          .regex(/^09\d{9}$/, { message: t('phone.formatError') }),
+        phoneNumber: z.string().refine(isInternationalPhone, {
+          message: t('phone.formatError'),
+        }),
       }),
     [t],
   );
@@ -144,7 +143,7 @@ export default function LoginPanel() {
   );
 
   const {
-    register: registerPhone,
+    control: phoneControl,
     handleSubmit: handlePhoneSubmit,
     formState: { errors: phoneErrors },
     reset: resetPhone,
@@ -320,8 +319,8 @@ export default function LoginPanel() {
   return (
     <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-lift">
       <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(300px,0.9fr)]">
-        <div className="flex min-h-[34rem] flex-col justify-center px-5 py-8 sm:px-8 md:px-10 lg:px-12">
-          <div className="max-w-md">
+        <div className="flex min-h-[34rem] min-w-0 flex-col justify-center px-5 py-8 sm:px-8 md:px-10 lg:px-12">
+          <div className="w-full min-w-0 max-w-md">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-primary-700">
               <IconShieldCheck className="size-4" stroke={1.8} />
               {modeCopy.eyebrow}
@@ -466,18 +465,22 @@ export default function LoginPanel() {
                 onSubmit={handlePhoneSubmit(onPhoneSubmit)}
                 noValidate
               >
-                <Input
-                  packageId="login-phone"
-                  label={t('phone.label')}
-                  placeholder={t('phone.placeholder')}
-                  className="text-start tabular-nums"
-                  dir="ltr"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  aria-describedby="login-phone-hint"
-                  {...registerPhone('phoneNumber', { setValueAs: normalizeDigits })}
-                  error={phoneErrors.phoneNumber?.message}
-                  disabled={isBusy}
+                <Controller
+                  name="phoneNumber"
+                  control={phoneControl}
+                  defaultValue=""
+                  render={({ field }) => (
+                    <PhoneInput
+                      id="login-phone"
+                      label={t('phone.label')}
+                      aria-describedby="login-phone-hint"
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      error={phoneErrors.phoneNumber?.message}
+                      disabled={isBusy}
+                    />
+                  )}
                 />
                 <p id="login-phone-hint" className="mt-2 text-[11px] text-slate-400">
                   {t('phone.hint')}

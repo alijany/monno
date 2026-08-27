@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Input, Modal } from '@/ui/atoms';
+import { Button, Input, isInternationalPhone, Modal, PhoneInput } from '@/ui/atoms';
 import { IconPhone, IconX } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
@@ -29,7 +29,7 @@ export function PhoneChangeModal({
 
   const handleSendOtp = async () => {
     setError('');
-    if (!/^0\d{9,10}$/.test(phoneNumber)) {
+    if (!isInternationalPhone(phoneNumber)) {
       setError(t('phoneFormat'));
       return;
     }
@@ -105,14 +105,11 @@ export function PhoneChangeModal({
                 <label className="block text-sm font-medium text-slate-700 mb-2">
                   {t('newPhone')}
                 </label>
-                <Input
-                  type="tel"
-                  inputMode="numeric"
-                  dir="ltr"
-                  placeholder={t('phonePlaceholder')}
+                <PhoneInput
+                  id="new-phone"
                   value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                  className="font-mono"
+                  onChange={setPhoneNumber}
+                  disabled={isLoading}
                 />
               </div>
 

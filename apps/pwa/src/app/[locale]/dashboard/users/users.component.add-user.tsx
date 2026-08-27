@@ -1,7 +1,7 @@
 'use client';
 
 import { Role } from '@/components/auth/auth.constants.roles';
-import { Button, Input } from '@/ui/atoms';
+import { Button, Input, isInternationalPhone, PhoneInput } from '@/ui/atoms';
 import { Modal } from '@/ui/atoms/ui.modal';
 import { IconShieldCheck, IconUser, IconX } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
@@ -13,13 +13,6 @@ import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 interface AddUserFormProps {
     onSuccess?: () => void;
 }
-
-const normalizeDigits = (value: string) =>
-    value
-        .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
-        .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
-
-const MOBILE = /^09\d{9}$/;
 
 export function AddUserForm({ onSuccess }: AddUserFormProps) {
     const t = useTranslations('dashboard.users');
@@ -45,8 +38,7 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        const normalizedPhone = normalizeDigits(phone).replace(/[\s-]/g, '');
-        if (!MOBILE.test(normalizedPhone)) {
+        if (!isInternationalPhone(phone)) {
             setFormError(t('form.phone.invalid'));
             return;
         }
@@ -54,7 +46,7 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
         try {
             setFormError(null);
             await submit({
-                phone: normalizedPhone,
+                phone,
                 firstName: firstName.trim() || undefined,
                 lastName: lastName.trim() || undefined,
                 role,
@@ -145,21 +137,17 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
                             </div>
                         </fieldset>
 
-                        <Input
+                        <PhoneInput
                             id="phone"
                             label={t('form.phone.label')}
-                            type="tel"
                             value={phone}
-                            onChange={(e) => {
-                                setPhone(e.target.value);
+                            onChange={(value) => {
+                                setPhone(value);
                                 setFormError(null);
                             }}
-                            placeholder={t('form.phone.placeholder')}
-                            dir="ltr"
-                            inputMode="tel"
-                            autoComplete="tel"
                             error={formError ?? undefined}
                             required
+                            disabled={isLoading}
                         />
 
                         <Input

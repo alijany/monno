@@ -1,4 +1,11 @@
-import { IsEmail, IsIn, IsOptional, IsString, Length } from 'class-validator';
+import {
+  IsEmail,
+  IsIn,
+  IsOptional,
+  IsPhoneNumber,
+  IsString,
+  Length,
+} from 'class-validator';
 import { AGENCY_ROLES, Role } from 'src/roles/roles.constants';
 import { InvitationStatus, RolesEntity } from 'src/roles/roles.entity';
 import { AgencyStatus } from '../agency.constants';
@@ -21,6 +28,7 @@ export class InviteAgencyMemberDto {
    */
   @IsString()
   @IsOptional()
+  @IsPhoneNumber(null)
   @Length(3, 20)
   phone?: string;
 

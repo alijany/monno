@@ -2,9 +2,9 @@ import { Transform } from 'class-transformer';
 import {
   IsBoolean,
   IsOptional,
+  IsPhoneNumber,
   IsString,
   Length,
-  Matches,
 } from 'class-validator';
 import { AgencyChannelEntity } from '../agency-channel.entity';
 import {
@@ -14,9 +14,6 @@ import {
 } from '../agency.constants';
 import { AgencyEntity } from '../agency.entity';
 import { IsWebsiteUrl } from '../agency.website-url';
-
-/** Iranian landline/mobile as the agency's public contact number. */
-const CONTACT_PHONE = /^0\d{9,10}$/;
 
 /** An emptied optional field means "not provided", never "invalid". */
 const emptyToUndefined = Transform(({ value }: { value: unknown }) =>
@@ -30,7 +27,7 @@ export class UpsertMyAgencyDto {
 
   @IsOptional()
   @IsString()
-  @Matches(CONTACT_PHONE)
+  @IsPhoneNumber(null)
   phone?: string;
 
   @IsOptional()

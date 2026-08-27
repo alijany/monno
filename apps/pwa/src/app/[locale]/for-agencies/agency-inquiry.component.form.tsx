@@ -2,7 +2,7 @@
 
 import { Link } from '@/i18n/i18n.navigation';
 import { cn } from '@/libs/style/style.util.helpers';
-import { Button, Input } from '@/ui/atoms';
+import { Button, Input, isInternationalPhone, PhoneInput } from '@/ui/atoms';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   IconBuildingStore,
@@ -13,7 +13,7 @@ import {
 } from '@tabler/icons-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
-import { useForm, UseFormRegisterReturn, useWatch } from 'react-hook-form';
+import { Controller, useForm, UseFormRegisterReturn, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { useCreateAgencyInquiry } from './agency-inquiry.api';
 import type {
@@ -27,12 +27,6 @@ interface InquiryFormData {
   contactName: string;
   phone: string;
   message: string;
-}
-
-function normalizeDigits(value: string) {
-  return value
-    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
-    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660));
 }
 
 export function AgencyInquiryForm() {
@@ -58,12 +52,7 @@ export function AgencyInquiryForm() {
           .trim()
           .min(2, t('validation.contactNameRequired'))
           .max(100, t('validation.contactNameTooLong')),
-        phone: z
-          .string()
-          .refine(
-            (value) => /^09\d{9}$/.test(normalizeDigits(value.trim())),
-            t('validation.phone'),
-          ),
+        phone: z.string().refine(isInternationalPhone, t('validation.phone')),
         message: z
           .string()
           .trim()
@@ -99,7 +88,7 @@ export function AgencyInquiryForm() {
 
   const onSubmit = async (data: InquiryFormData) => {
     setRequestError(null);
-    const phone = normalizeDigits(data.phone.trim());
+    const phone = data.phone;
 
     try {
       await submit({
@@ -208,16 +197,19 @@ export function AgencyInquiryForm() {
         </div>
 
         <div className="mt-5">
-          <Input
-            label={t('phoneLabel')}
-            placeholder={t('phonePlaceholder')}
-            type="tel"
-            inputMode="numeric"
-            autoComplete="tel"
-            dir="ltr"
-            className="text-start"
-            error={errors.phone?.message}
-            {...register('phone')}
+          <Controller
+            name="phone"
+            control={control}
+            render={({ field }) => (
+              <PhoneInput
+                label={t('phoneLabel')}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                error={errors.phone?.message}
+                disabled={isLoading}
+              />
+            )}
           />
           <p className="mt-1.5 text-xs leading-5 text-slate-500">
             {t('phoneHint')}

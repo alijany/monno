@@ -1,4 +1,4 @@
-import { IsOptional, IsString } from 'class-validator';
+import { IsOptional, IsPhoneNumber, IsString } from 'class-validator';
 
 export class UpdateProfileDto {
   @IsOptional()
@@ -12,6 +12,7 @@ export class UpdateProfileDto {
 
 export class UpdatePhoneDto {
   @IsString()
+  @IsPhoneNumber(null)
   phoneNumber: string;
 
   @IsString()

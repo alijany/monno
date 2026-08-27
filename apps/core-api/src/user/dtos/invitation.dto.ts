@@ -1,4 +1,4 @@
-import { IsIn, IsOptional, IsString } from 'class-validator';
+import { IsIn, IsOptional, IsPhoneNumber, IsString } from 'class-validator';
 import { Role } from 'src/roles/roles.constants';
 
 /**
@@ -10,6 +10,7 @@ const PLATFORM_ROLES = [Role.ADMIN, Role.USER];
 
 export class InviteUserDto {
   @IsString()
+  @IsPhoneNumber(null)
   phone: string;
 
   @IsString()

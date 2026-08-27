@@ -1,5 +1,6 @@
 export * from "./ui.button";
 export * from "./ui.input";
+export * from "./ui.phone-input";
 export * from "./ui.currency-input";
 export * from "./ui.card";
 export * from "./ui.label";

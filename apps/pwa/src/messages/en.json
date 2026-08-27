@@ -8,6 +8,10 @@
     "retry": "Try again",
     "close": "Close",
     "openMenu": "Open menu",
+    "phoneInput": {
+      "countryLabel": "Country and calling code",
+      "placeholder": "Phone number"
+    },
     "citySearch": {
       "placeholder": "Search a city",
       "noResults": "No city found with that name"
@@ -656,7 +660,7 @@
       "contactNameLabel": "Full name",
       "contactNamePlaceholder": "The person we should contact",
       "phoneLabel": "Mobile number",
-      "phonePlaceholder": "09121234567",
+      "phonePlaceholder": "Contact number",
       "phoneHint": "Enter a number where you can receive our response.",
       "messageLabel": "Additional details (optional)",
       "messagePlaceholder": "A question or topic that would help us prepare",
@@ -670,7 +674,7 @@
         "agencyNameTooLong": "The agency name is too long.",
         "contactNameRequired": "Enter the contact person’s name.",
         "contactNameTooLong": "The contact person’s name is too long.",
-        "phone": "Enter an Iranian mobile number in the 09xxxxxxxxx format.",
+        "phone": "Enter a valid number for the selected country.",
         "messageTooShort": "Enter at least 3 characters or leave the details blank.",
         "messageTooLong": "The details are too long."
       },
@@ -731,12 +735,12 @@
     },
     "phone": {
       "label": "Mobile number",
-      "placeholder": "09121234567",
-      "hint": "Enter the number starting with 09, without spaces.",
+      "placeholder": "Mobile number",
+      "hint": "Select the country, then enter the mobile number.",
       "submit": "Get verification code",
       "submitting": "Sending code…",
-      "minError": "The mobile number must be 11 digits.",
-      "formatError": "Enter a mobile number in the 09xxxxxxxxx format.",
+      "minError": "The mobile number is incomplete.",
+      "formatError": "Enter a valid number for the selected country.",
       "requestError": "We couldn’t send the code. Check the number and try again."
     },
     "email": {
@@ -828,7 +832,7 @@
       "validation": {
         "messageRequired": "Describe the problem.",
         "messageTooLong": "Keep the description under 1000 characters.",
-        "phone": "Enter a mobile number as 09xxxxxxxxx."
+        "phone": "Enter a valid number for the selected country."
       },
       "success": {
         "title": "Your request is logged",
@@ -905,8 +909,8 @@
         "verifying": "Verifying…",
         "back": "Back",
         "close": "Close",
-        "phonePlaceholder": "09121234567",
-        "phoneFormat": "Enter a mobile number in the 09xxxxxxxxx format.",
+        "phonePlaceholder": "Mobile number",
+        "phoneFormat": "Enter a valid number for the selected country.",
         "otpPlaceholder": "4-digit code",
         "sendError": "Could not send the verification code",
         "verifyError": "The verification code is incorrect"
@@ -1064,7 +1068,7 @@
       "nameLabel": "Agency name",
       "namePlaceholder": "For example, Blue Sky Travel Agency",
       "phoneLabel": "Agency contact number",
-      "phonePlaceholder": "02112345678",
+      "phonePlaceholder": "Contact number",
       "licenseLabel": "License number (optional)",
       "licensePlaceholder": "Tourism license number",
       "phoneHint": "Travelers use this number to contact you, and it appears with your public tours.",
@@ -1074,7 +1078,7 @@
       "validation": {
         "nameRequired": "Enter the agency name",
         "nameTooLong": "The agency name is too long",
-        "phone": "Enter a 10- or 11-digit number starting with 0",
+        "phone": "Enter a valid number for the selected country",
         "licenseTooLong": "The license number is too long",
         "websiteTooLong": "The website address is too long",
         "website": "Enter the full address, such as example.com"
@@ -1236,8 +1240,8 @@
         },
         "phone": {
           "label": "User mobile number",
-          "placeholder": "09121234567",
-          "invalid": "The mobile number must start with 09 and be 11 digits."
+          "placeholder": "Mobile number",
+          "invalid": "Enter a valid number for the selected country."
         },
         "firstName": {
           "label": "First name (optional)",
@@ -1609,8 +1613,8 @@
           "email": "Email"
         },
         "phoneLabel": "Colleague's mobile number",
-        "phonePlaceholder": "09123456789",
-        "invalidPhone": "The mobile number must start with 09 and be 11 digits.",
+        "phonePlaceholder": "Mobile number",
+        "invalidPhone": "Enter a valid number for the selected country.",
         "emailLabel": "Colleague's email address",
         "emailPlaceholder": "name@example.com",
         "invalidEmail": "That email address is not valid.",
