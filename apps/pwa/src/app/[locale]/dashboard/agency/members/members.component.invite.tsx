@@ -1,41 +1,66 @@
 'use client';
 
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
+import { cn } from '@/libs/style/style.util.helpers';
 import { Button, Input } from '@/ui/atoms';
 import { IconUserPlus } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useInviteMember } from './members.api';
-import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
-/** Iranian mobile, the only thing an account here can be reached by. */
+/** Iranian mobile, one of the two things an account here can be reached by. */
 const MOBILE = /^09\d{9}$/;
+/** Deliberately loose: the API validates properly, this only stops obvious typos. */
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Which identity the colleague is invited by. Phone stays the default. */
+type Channel = 'phone' | 'email';
+const CHANNELS: Channel[] = ['phone', 'email'];
 
 /**
- * Invite by phone number, because that is what logging in uses. No link, no
- * second signup: the colleague signs in with this number and the invitation is
- * already theirs.
+ * Invite by phone number or email address, because those are what signing in
+ * uses. No link, no second signup: the colleague signs in with that identity
+ * and the invitation is already theirs.
+ *
+ * One or the other, never both — the API refuses an invitation naming two
+ * identities, since a membership points at one account.
  */
 export function InviteMemberForm({ onInvited }: { onInvited: () => void }) {
   const t = useTranslations('dashboard.members.invite');
   const errorMessage = useApiErrorMessage();
-  const [phone, setPhone] = useState('');
+  const [channel, setChannel] = useState<Channel>('phone');
+  const [identifier, setIdentifier] = useState('');
   const [error, setError] = useState<string | null>(null);
   const { submit, isLoading } = useInviteMember();
+
+  const switchChannel = (next: Channel) => {
+    if (next === channel) return;
+    // The field is not shared between the two: an address left in the box
+    // would be sent as a phone number on the next submit.
+    setChannel(next);
+    setIdentifier('');
+    setError(null);
+  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
 
-    const trimmed = phone.trim();
-    if (!MOBILE.test(trimmed)) {
-      setError(t('invalidPhone'));
+    const trimmed = identifier.trim();
+    const pattern = channel === 'email' ? EMAIL : MOBILE;
+    if (!pattern.test(trimmed)) {
+      setError(t(channel === 'email' ? 'invalidEmail' : 'invalidPhone'));
       return;
     }
 
     try {
       setError(null);
-      await submit({ phone: trimmed, role: 'agency_member' });
-      setPhone('');
+      await submit(
+        channel === 'email'
+          ? { email: trimmed, role: 'agency_member' }
+          : { phone: trimmed, role: 'agency_member' },
+      );
+      setIdentifier('');
       onInvited();
       toast.success(t('sent'));
     } catch (err) {
@@ -54,16 +79,49 @@ export function InviteMemberForm({ onInvited }: { onInvited: () => void }) {
         <IconUserPlus className="size-5 text-slate-400" />
         {t('title')}
       </h2>
-      <p className="mt-1 text-sm text-slate-600">{t('hint')}</p>
+      <p className="mt-1 text-sm text-slate-600">
+        {t(channel === 'email' ? 'hintEmail' : 'hint')}
+      </p>
+
+      {/* Same segmented pair the login panel uses, so "how do I reach this
+          person" is asked the same way on both sides of the invitation. */}
+      <fieldset className="mt-4">
+        <legend className="sr-only">{t('channelLabel')}</legend>
+        <div className="grid max-w-xs grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
+          {CHANNELS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={channel === option}
+              onClick={() => switchChannel(option)}
+              disabled={isLoading}
+              className={cn(
+                'rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+                channel === option
+                  ? 'bg-primary text-primary-ink shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900',
+              )}
+            >
+              {t(`channel.${option}`)}
+            </button>
+          ))}
+        </div>
+      </fieldset>
 
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start">
         <Input
-          value={phone}
-          onChange={(event) => setPhone(event.target.value)}
-          placeholder={t('phonePlaceholder')}
-          aria-label={t('phoneLabel')}
+          // Remounting per channel clears the browser's autofill suggestions
+          // for the other one, which are the wrong shape here.
+          key={channel}
+          value={identifier}
+          onChange={(event) => setIdentifier(event.target.value)}
+          placeholder={t(
+            channel === 'email' ? 'emailPlaceholder' : 'phonePlaceholder',
+          )}
+          aria-label={t(channel === 'email' ? 'emailLabel' : 'phoneLabel')}
           dir="ltr"
-          inputMode="tel"
+          className="text-start"
+          inputMode={channel === 'email' ? 'email' : 'tel'}
           containerClassName="sm:flex-1"
           error={error ?? undefined}
         />

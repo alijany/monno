@@ -35,9 +35,9 @@ export class AgencyMemberService {
     private readonly roles: EntityRepository<RolesEntity>,
     /**
      * Registered in this module's `forFeature` rather than importing UserModule:
-     * inviting needs to find-or-create one user by phone, and a repository is
-     * all that takes — the same call `AgencyService` makes for tours and
-     * Instagram accounts.
+     * inviting needs to find-or-create one user by phone or email, and a
+     * repository is all that takes — the same call `AgencyService` makes for
+     * tours and Instagram accounts.
      */
     @InjectRepository(UserEntity)
     private readonly users: EntityRepository<UserEntity>,
@@ -163,26 +163,22 @@ export class AgencyMemberService {
   }
 
   /**
-   * Invite a colleague by phone number (E4 §6, "team members / invites").
+   * Invite a colleague by phone number or email address (E4 §6, "team members
+   * / invites").
    *
-   * The row is created immediately and accepted at the invitee's next OTP
-   * login, which is why no separate invitation table exists: the membership and
-   * the invitation are the same fact at two points in its life.
+   * The row is created immediately and accepted at the invitee's next sign-in,
+   * which is why no separate invitation table exists: the membership and the
+   * invitation are the same fact at two points in its life. Signing in with the
+   * invited identity *is* the acceptance, so there is no link and no token.
    */
   async invite(
     agency: AgencyEntity,
     dto: InviteAgencyMemberDto,
     actor: UserEntity,
   ): Promise<RolesEntity> {
-    // The same normalization the login path uses. An invitation keyed on a
-    // differently-formatted number is one that never resolves to its user.
-    const phone = parsePhoneNumberFromString(dto.phone, 'IR');
-    if (!phone?.isValid()) {
-      throw new CodedBadRequestException(
-        'auth.phone.invalid_format',
-        'Phone number format is invalid.',
-      );
-    }
+    // Exactly one identity per invitation: two would mean two possible user
+    // rows for one membership, and v1 does not link accounts.
+    const identity = this.resolveInviteIdentity(dto);
 
     if (!isAgencyRole(dto.role)) {
       throw new CodedBadRequestException(
@@ -212,13 +208,21 @@ export class AgencyMemberService {
       );
     }
 
-    let user = await this.users.findOne({ phone: phone.number });
+    let user = await this.users.findOne(
+      identity.channel === 'phone'
+        ? { phone: identity.value }
+        : { email: identity.value },
+    );
     if (!user) {
       // Same call `UserService.inviteUserByRole` makes: the account has to exist
-      // for the row to point at, and it is claimed by whoever logs in with that
-      // number — which is exactly how every account here is claimed.
+      // for the row to point at, and it is claimed by whoever signs in with that
+      // identity — which is exactly how every account here is claimed. An
+      // invited address carries no `emailVerifiedAt`: it is unproven until its
+      // owner signs in with it.
       user = this.users.create({
-        phone: phone.number,
+        ...(identity.channel === 'phone'
+          ? { phone: identity.value }
+          : { email: identity.value }),
         firstName: dto.firstName,
         lastName: dto.lastName,
       });
@@ -236,8 +240,8 @@ export class AgencyMemberService {
           ? 'agency.member.already_member'
           : 'agency.member.invitation_pending',
         accepted
-          ? 'This number is already a member of the agency.'
-          : 'There is already an open invitation for this number.',
+          ? 'This person is already a member of the agency.'
+          : 'There is already an open invitation for this person.',
       );
     }
 
@@ -246,13 +250,19 @@ export class AgencyMemberService {
       agency,
       role: dto.role,
       invitationStatus: InvitationStatus.PENDING,
-      description: `Invited by ${actor.name ?? actor.phone}`,
+      // The actor may themselves be email-identified, so fall through both
+      // rather than inscribing `undefined` into the row.
+      description: `Invited by ${actor.name ?? actor.phone ?? actor.email}`,
     });
 
     await this.em.persistAndFlush(membership);
 
     await this.notifier.notifyUser(user, NotificationEvent.AGENCY_INVITATION, {
-      message: `You have been invited to the “${agency.name}” agency panel. Sign in with this number to join.`,
+      message: `You have been invited to the “${
+        agency.name
+      }” agency panel. Sign in with this ${
+        identity.channel === 'phone' ? 'number' : 'email address'
+      } to join.`,
       link: '/dashboard',
       escalate: true,
       sms: {
@@ -271,6 +281,44 @@ export class AgencyMemberService {
     );
 
     return membership;
+  }
+
+  /**
+   * Which identity this invitation is keyed on, normalised the way the login
+   * path normalises it — an invitation stored in a different shape from the one
+   * sign-in resolves is an invitation that never gets claimed.
+   *
+   * Exactly one of the two, because a membership points at one user row.
+   */
+  private resolveInviteIdentity(dto: InviteAgencyMemberDto): {
+    channel: 'phone' | 'email';
+    value: string;
+  } {
+    const rawPhone = dto.phone?.trim();
+    const rawEmail = dto.email?.trim();
+
+    if (!!rawPhone === !!rawEmail) {
+      throw new CodedBadRequestException(
+        'agency.invite.identity_required',
+        'Provide either a phone number or an email address, not both.',
+      );
+    }
+
+    if (rawPhone) {
+      const phone = parsePhoneNumberFromString(rawPhone, 'IR');
+      if (!phone?.isValid()) {
+        throw new CodedBadRequestException(
+          'auth.phone.invalid_format',
+          'Phone number format is invalid.',
+        );
+      }
+      return { channel: 'phone', value: phone.number };
+    }
+
+    // Lowercase and trim, and nothing else — the same rule `AuthService`
+    // applies, and for the same reason: stripping plus-addressing would merge
+    // two people who may not be the same person.
+    return { channel: 'email', value: rawEmail!.toLowerCase() };
   }
 
   /**

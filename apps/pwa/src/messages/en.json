@@ -144,12 +144,15 @@
         "not_found": "That channel could not be found.",
         "review_website_only": "A technical review only applies to a website channel."
       },
+      "invite": {
+        "identity_required": "Enter either a mobile number or an email address, not both."
+      },
       "member": {
-        "already_member": "This number is already a member of the agency.",
+        "already_member": "This person is already a member of the agency.",
         "already_owner": "This member already owns the agency.",
         "invalid_role": "The selected role is not valid for membership.",
         "invitation_not_accepted": "This member has not accepted their invitation yet and cannot become the owner.",
-        "invitation_pending": "There is already an open invitation for this number.",
+        "invitation_pending": "There is already an open invitation for this person.",
         "limit_reached": "An agency can have at most {limit} members.",
         "not_found": "That member was not found in this agency.",
         "not_member": "You are not a member of this agency.",
@@ -1599,9 +1602,18 @@
       "invite": {
         "title": "Invite a colleague",
         "hint": "Enter their mobile number. They sign in with that number and join your agency.",
+        "hintEmail": "Enter their email address. They sign in with that address and join your agency.",
+        "channelLabel": "Invite by",
+        "channel": {
+          "phone": "Mobile number",
+          "email": "Email"
+        },
         "phoneLabel": "Colleague's mobile number",
         "phonePlaceholder": "09123456789",
         "invalidPhone": "The mobile number must start with 09 and be 11 digits.",
+        "emailLabel": "Colleague's email address",
+        "emailPlaceholder": "name@example.com",
+        "invalidEmail": "That email address is not valid.",
         "submit": "Send invitation",
         "sending": "Sending…",
         "sent": "Invitation sent.",

@@ -50,7 +50,8 @@ publishing works while unpublished.
 - `apps/core-api/src/agency/` plus the dashboard agency domains — self-registration,
   profile, optional website channel with separate crawl consent, Instagram connection,
   admin review/activation, website crawl status, own-tour management, and team
-  membership (owner + members, phone invitations claimed at OTP login).
+  membership (owner + members, phone or email invitations claimed at the invitee's
+  next sign-in).
 - The public traveler entry is the searchable tour directory at `/`; `/about` holds its
   trust model and FAQ, and `/for-agencies` remains the separate agency landing. These
   public marketing surfaces are localized in fa/en, and the agency page distinguishes

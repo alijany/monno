@@ -54,9 +54,10 @@ export class AgencyMembersController {
   }
 
   /**
-   * Invite by phone number, because that is what an account here is keyed on.
-   * The invitation is accepted at the invitee's next OTP login — no separate
-   * signup, no link to lose.
+   * Invite by phone number or email address — one or the other, because that is
+   * what an account here is keyed on. The invitation is accepted at the
+   * invitee's next sign-in with that identity — no separate signup, no link to
+   * lose.
    */
   @Post()
   @RequireAgencyPermission(AgencyPermission.MEMBER_MANAGE)

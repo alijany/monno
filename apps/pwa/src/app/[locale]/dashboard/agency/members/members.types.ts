@@ -16,6 +16,7 @@ export interface AgencyMember {
   userId: number;
   name?: string;
   phone?: string;
+  email?: string;
   role: AgencyRole;
   status: MemberStatus;
   isSelf: boolean;
@@ -27,9 +28,21 @@ export interface AgencyMembersResponse {
   total: number;
 }
 
-export interface InviteMemberPayload {
-  phone: string;
-  role: AgencyRole;
-}
+/**
+ * One identity or the other, never both: the API refuses an invitation that
+ * names two, because two identifiers mean two possible accounts for one
+ * membership.
+ */
+export type InviteMemberPayload = { role: AgencyRole } & (
+  | { phone: string; email?: never }
+  | { email: string; phone?: never }
+);
 
 export const isPending = (member: AgencyMember) => member.status !== 'accepted';
+
+/**
+ * Who a row is, before they have signed in and gained a name: whichever
+ * identity they were invited by.
+ */
+export const memberIdentity = (member: AgencyMember) =>
+  member.phone ?? member.email;

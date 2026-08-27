@@ -1,4 +1,4 @@
-import { IsIn, IsOptional, IsString, Length } from 'class-validator';
+import { IsEmail, IsIn, IsOptional, IsString, Length } from 'class-validator';
 import { AGENCY_ROLES, Role } from 'src/roles/roles.constants';
 import { InvitationStatus, RolesEntity } from 'src/roles/roles.entity';
 import { AgencyStatus } from '../agency.constants';
@@ -13,9 +13,20 @@ const ASSIGNABLE_ROLES = AGENCY_ROLES.filter(
 );
 
 export class InviteAgencyMemberDto {
+  /**
+   * A phone number **or** an email address, never both: two identifiers would
+   * mean two possible user rows for one invitation, and v1 does not link
+   * accounts. The either/or itself is enforced in the service, where the rest
+   * of this route's refusals are already coded.
+   */
   @IsString()
+  @IsOptional()
   @Length(3, 20)
-  phone: string;
+  phone?: string;
+
+  @IsEmail()
+  @IsOptional()
+  email?: string;
 
   @IsIn(ASSIGNABLE_ROLES)
   role: Role;
@@ -38,6 +49,8 @@ export interface AgencyMemberResponse {
   userId: number;
   name?: string;
   phone?: string;
+  /** The other identity an invitee can be reached by; see the DTO above. */
+  email?: string;
   role: Role;
   status: InvitationStatus;
   /** So the panel can refuse to let someone remove themselves by surprise. */
@@ -76,9 +89,11 @@ export function toAgencyMemberResponse(
     userId: membership.user.id,
     // `name` is a getter that yields undefined for a user with no first/last
     // name — an invitee who has never logged in, for one — so the panel falls
-    // back to the phone rather than rendering a blank row.
+    // back to whichever identity they were invited by rather than rendering a
+    // blank row.
     name: membership.user.name,
     phone: membership.user.phone,
+    email: membership.user.email,
     role: membership.role,
     status: membership.invitationStatus,
     isSelf: membership.user.id === currentUserId,

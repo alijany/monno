@@ -13,7 +13,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useRemoveMember, useTransferOwnership } from './members.api';
-import { AgencyMember, isPending } from './members.types';
+import { AgencyMember, isPending, memberIdentity } from './members.types';
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
 /**
@@ -104,15 +104,13 @@ function MemberRow({
 
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          {/* An invitee who has never logged in has no name yet — the number
-              they were invited by is who they are until then. A phone number
-              needs `dir="ltr"` in an RTL page, or its leading `+` renders at
+          {/* An invitee who has never signed in has no name yet — the phone
+              number or email address they were invited by is who they are
+              until then. Both are Latin text in an RTL page, so each needs its
+              own direction: without it a leading `+`, or the `@`, renders at
               the wrong end. */}
-          <span
-            dir={member.name ? undefined : 'ltr'}
-            className="truncate font-medium text-slate-900"
-          >
-            {member.name || member.phone}
+          <span className="truncate font-medium text-slate-900">
+            {member.name || <bdi dir="ltr">{memberIdentity(member)}</bdi>}
           </span>
           {member.isSelf && (
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">
@@ -176,7 +174,7 @@ function MemberRow({
         }
         title={t(pending ? 'cancelInvite' : 'remove')}
         message={t(pending ? 'confirmCancel' : 'confirmRemove', {
-          name: member.name || member.phone || '',
+          name: member.name || memberIdentity(member) || '',
         })}
         confirmButtonText={t(pending ? 'cancelInvite' : 'remove')}
       />
@@ -187,7 +185,7 @@ function MemberRow({
         onConfirm={() => act(() => transfer(), t('ownerTransferred'))}
         title={t('makeOwner')}
         message={t('confirmTransfer', {
-          name: member.name || member.phone || '',
+          name: member.name || memberIdentity(member) || '',
         })}
         confirmButtonText={t('makeOwner')}
       />

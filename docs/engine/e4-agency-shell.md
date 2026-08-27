@@ -419,11 +419,22 @@ agency through `findByOwner(user.id)`, in 24 places.
   names on purpose: in a table holding both kinds, a bare `owner` is a value whose meaning
   depends on another column.
 - **A pending invitation is that same row**, `invitationStatus = PENDING`, and only
-  accepted rows grant anything. Inviting by phone creates the account if it doesn't exist
+  accepted rows grant anything. Inviting creates the account if it doesn't exist
   (as `UserService.inviteUserByRole` already did) and the row is claimed at the invitee's
-  next OTP verification — `AuthService.verifyOtp` now calls
+  next sign-in — the shared `AuthService` sign-in tail calls
   `AgencyMemberService.acceptPendingInvitations`, which the auth README had claimed
   happened since long before it did. No link to lose, no second signup, no separate table.
+- **An invitation names a phone or an email, never both** (2026-08-27). The two identities
+  are independent accounts, not a link (§ the email/Google sign-in decision: no account
+  linking in v1), so naming two identifiers would mean two possible rows for one
+  membership; the route refuses that with `agency.invite.identity_required`. Acceptance
+  needed no change at all: `acceptPendingInvitations` is keyed on the user id, so an
+  email-invited colleague is claimed by an email code or by Google exactly as a
+  phone-invited one is claimed by an OTP. Delivery needed none either — the invitation was
+  already an escalating event, and the dispatcher sends it as email to a row that carries
+  an address and as SMS to one that does not. An invited address is stored without
+  `emailVerifiedAt`: it is an unproven claim until its owner signs in with it. Platform
+  invitations (`UserService.inviteUserByRole`) stay phone-only.
 - **Routes name capabilities, roles map to them in code.** `agency.permissions.ts` holds
   `AgencyPermission` and `AGENCY_ROLE_PERMISSIONS`; adding a role is one enum value plus
   one map entry. A numeric hierarchy was rejected: it answers "senior enough?" when the
