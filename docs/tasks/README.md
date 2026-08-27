@@ -25,7 +25,7 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| 1 | [`2026-08-27-google-signin.md`](2026-08-27-google-signin.md) | blocked | A Google Cloud OAuth client: `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` and the registered redirect URI. Founder-owned | — |
+| 1 | [`2026-08-27-google-signin.md`](2026-08-27-google-signin.md) | ready | — | — |
 | 2 | [`2026-08-27-agency-invitations-by-email.md`](2026-08-27-agency-invitations-by-email.md) | ready | — | — |
 
 When closing work, delete its queue row without replacing it with a completion summary.

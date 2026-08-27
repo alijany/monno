@@ -165,21 +165,7 @@ carrying the same warning about exact matching.
 | Changing `INSTAGRAM_REDIRECT_URI` or touching the parked domain-routing briefs | Independent work with its own hand-off |
 | Profile-picture import from Google | `profilePicture` is storage-backed; importing a remote URL crosses into the storage module |
 
-## 5. Decisions and blockers
-
-**Blocked on:** a Google Cloud OAuth 2.0 Web client existing, with
-`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in `apps/core-api/.env` and the exact
-`GOOGLE_REDIRECT_URI` registered as an authorised redirect URI in that client.
-
-Founder-owned, like the Meta app credentials. Without it the flow cannot be exercised even
-once, so the verification bar below is unreachable. Move this row to `ready` when the
-credentials are in place.
-
-Recommended value for the redirect URI, matching `INSTAGRAM_REDIRECT_URI`:
-`https://veravoy.com/api/v1/auth/google/callback`. Register the devcontainer equivalent as a
-second authorised URI if local verification needs one.
-
-## 6. Verification bar
+## 5. Verification bar
 
 - From `/fa/login`, clicking "Continue with Google" performs a full-page navigation to
   `accounts.google.com`. Completing consent returns the browser to the panel signed in, on
@@ -199,7 +185,7 @@ second authorised URI if local verification needs one.
 Use a Google account you control. Do not register the OAuth client, change its settings, or
 alter DNS as part of this task.
 
-## 7. Documentation impact
+## 6. Documentation impact
 
 | If this changes | Update |
 |---|---|

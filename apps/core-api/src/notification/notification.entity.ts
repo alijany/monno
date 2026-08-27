@@ -79,6 +79,6 @@ export class NotificationEntity extends BaseEntity {
   @Property({ nullable: true })
   sentAt?: Date;
 
-  @Property({ type: 'text' })
+  @Property({ type: 'text', nullable: true })
   errorMessage?: string;
 }
