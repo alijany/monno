@@ -25,6 +25,7 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
+| 1 | [`2026-08-28-sms-free-deployments.md`](2026-08-28-sms-free-deployments.md) | ready | — | — |
 
 When closing work, delete its queue row without replacing it with a completion summary.
 Record only changed durable facts in their owning engine, state, or product document; Git
@@ -47,6 +48,7 @@ never delete a brief that still has unfinished scope.
 
 | Brief | Readiness | Blocked on | Parked because |
 |---|---|---|---|
+| [`2026-08-28-email-deliverability-hardening.md`](2026-08-28-email-deliverability-hardening.md) | decision-complete | — | Deferred after successful live SMTP/inbox validation; protects reputation before email volume grows |
 | [`2026-08-21-localized-domain-routing.md`](2026-08-21-localized-domain-routing.md) | decision-complete | — | Deprioritized behind the current UX/localization direction; needs the production hostnames decided operationally |
 | [`2026-08-21-instagram-oauth-domain-return.md`](2026-08-21-instagram-oauth-domain-return.md) | blocked | `2026-08-21-localized-domain-routing.md` must land | Depends on the parked routing brief |
 
