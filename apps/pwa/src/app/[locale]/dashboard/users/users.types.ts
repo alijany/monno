@@ -27,7 +27,9 @@ export interface User {
   id: number;
   isSelf: boolean;
   name?: string;
+  /** Either identity may be the only one an account has; never assume a phone. */
   phone?: string;
+  email?: string;
   createdAt: string;
   platformRoles: PlatformAccess[];
   agencyMemberships: AgencyMembership[];

@@ -58,7 +58,9 @@ function UserRow({ user, onChanged }: { user: User; onChanged: () => void }) {
             )}
           </div>
           <div className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-slate-500">
-            <span dir="ltr">{user.phone || t('unknownPhone')}</span>
+            <span dir="ltr">
+              {user.phone || user.email || t('unknownPhone')}
+            </span>
             <span aria-hidden="true">·</span>
             <span>
               {t('joined', {
@@ -83,7 +85,9 @@ function UserRow({ user, onChanged }: { user: User; onChanged: () => void }) {
                   key={access.id}
                   access={access}
                   isSelf={user.isSelf}
-                  userName={user.name || user.phone || t('unknownName')}
+                  userName={
+                    user.name || user.phone || user.email || t('unknownName')
+                  }
                   onChanged={onChanged}
                 />
               ))}

@@ -4,6 +4,7 @@ import { CrawlerModule } from 'src/crawler/crawler.module';
 import { InstagramAccountEntity } from 'src/instagram/instagram-account.entity';
 import { NotificationModule } from 'src/notification/notification.module';
 import { RolesEntity } from 'src/roles/roles.entity';
+import { SmsModule } from 'src/sms/sms.module';
 import { TourEntity } from 'src/tour/tour.entity';
 import { UserEntity } from 'src/user/user.entity';
 import { AgencyChannelEntity } from './agency-channel.entity';
@@ -50,6 +51,9 @@ import { AgencySuspensionGuard } from './guards/agency-suspension.guard';
     // never imports this module — it asks the domain through the crawl gate
     // that `extraction/` registers for `agency-site`.
     CrawlerModule,
+    // Only for `SmsService.isEnabled`: whether this deployment can reach a
+    // colleague invited by phone number at all.
+    SmsModule,
   ],
   providers: [
     AgencyService,

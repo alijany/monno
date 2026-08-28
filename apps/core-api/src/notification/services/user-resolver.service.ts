@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { SmsService } from 'src/sms/sms.service';
 import { UserService } from 'src/user/user.service';
 import { Role } from '../../roles/roles.constants';
 import { InvitationStatus } from '../../roles/roles.entity';
@@ -12,6 +13,7 @@ export class UserResolverService implements IUserResolver {
   constructor(
     private rolesService: RolesService,
     private readonly userService: UserService,
+    private readonly sms: SmsService,
   ) {}
 
   async getUserById(userId: number): Promise<UserEntity | null> {
@@ -45,7 +47,11 @@ export class UserResolverService implements IUserResolver {
       channels.push(NotificationType.EMAIL);
     }
 
-    if (user.phone) {
+    // A deployment with no SMS provider does not offer the channel even to a
+    // recipient who has a number: the escalation would fail at send time, and
+    // the in-app record is what the reader acts on either way
+    // (`docs/engine/notifications.md`, "Channels").
+    if (user.phone && this.sms.isEnabled) {
       channels.push(NotificationType.SMS);
     }
 

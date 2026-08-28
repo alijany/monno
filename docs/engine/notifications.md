@@ -116,6 +116,15 @@ reason. The escalation stays inside its own try/catch: a missing address, an unr
 provider or a rejected message can never remove the record the reader acts on, and never
 makes the action that triggered it appear to fail.
 
+**SMS is a per-deployment capability.** `SMS_ENABLED=false` stands a deployment up with no
+SMS provider at all, and `getAvailableChannels` then stops offering the channel even to a
+recipient who has a number — such a recipient falls to the in-app record alone, through the
+existing "no available channels" warning. It is a deploy-time decision rather than a
+setting: sign-in, phone changes and invitations by number are refused by the API on the same
+flag (`SmsService.isEnabled`), so a deployment that turns it off never acquires a
+phone-identified account in the first place. Turning it off on a deployment that already has
+one would lock that account out, because there is no account linking.
+
 Telegram delivery is implemented but needs `chatId`, which is null for every user and has
 no connect flow. Push is still a `console.log` stub. The MVP ships email, SMS and in-app,
 and does not offer the other two anywhere in the interface.

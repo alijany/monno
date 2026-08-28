@@ -12,6 +12,23 @@ export class SmsService {
   ) {}
 
   /**
+   * Whether this deployment sends SMS at all.
+   *
+   * A deployment-time capability, not a runtime setting: `SMS_ENABLED=false`
+   * stands a deployment up with no SMS provider, and everything that would
+   * have reached someone by phone — the OTP login, the phone-change
+   * confirmation, an invitation to a number, an escalated notification —
+   * refuses instead. Absent means enabled, so no existing deployment changes.
+   *
+   * It must never be flipped on a deployment that already has phone-identified
+   * accounts: with no account linking (`AuthService.completeSignIn`), those
+   * accounts have no other way in. See `.env.example`.
+   */
+  get isEnabled(): boolean {
+    return this.configService.get<string>('SMS_ENABLED') !== 'false';
+  }
+
+  /**
    * Send SMS using Asanak API
    * @param message - Message content to send
    * @param destination - Recipient phone number (e.g., 989XXXXXXXXX)

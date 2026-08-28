@@ -1,5 +1,6 @@
 'use client';
 
+import { smsEnabled } from '@/config/features.config';
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button, Input, isInternationalPhone, PhoneInput } from '@/ui/atoms';
@@ -14,7 +15,12 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Which identity the colleague is invited by. Phone stays the default. */
 type Channel = 'phone' | 'email';
-const CHANNELS: Channel[] = ['phone', 'email'];
+/**
+ * Email alone where the deployment has no SMS provider: the API refuses an
+ * invitation to a number there, because the colleague could never receive a
+ * code and an email sign-in would mint a different account.
+ */
+const CHANNELS: Channel[] = smsEnabled ? ['phone', 'email'] : ['email'];
 
 /**
  * Invite by phone number or email address, because those are what signing in
@@ -27,7 +33,7 @@ const CHANNELS: Channel[] = ['phone', 'email'];
 export function InviteMemberForm({ onInvited }: { onInvited: () => void }) {
   const t = useTranslations('dashboard.members.invite');
   const errorMessage = useApiErrorMessage();
-  const [channel, setChannel] = useState<Channel>('phone');
+  const [channel, setChannel] = useState<Channel>(CHANNELS[0]);
   const [identifier, setIdentifier] = useState('');
   const [error, setError] = useState<string | null>(null);
   const { submit, isLoading } = useInviteMember();
@@ -84,29 +90,32 @@ export function InviteMemberForm({ onInvited }: { onInvited: () => void }) {
       </p>
 
       {/* Same segmented pair the login panel uses, so "how do I reach this
-          person" is asked the same way on both sides of the invitation. */}
-      <fieldset className="mt-4">
-        <legend className="sr-only">{t('channelLabel')}</legend>
-        <div className="grid max-w-xs grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
-          {CHANNELS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={channel === option}
-              onClick={() => switchChannel(option)}
-              disabled={isLoading}
-              className={cn(
-                'rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
-                channel === option
-                  ? 'bg-primary text-primary-ink shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900',
-              )}
-            >
-              {t(`channel.${option}`)}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+          person" is asked the same way on both sides of the invitation. It
+          disappears with the phone channel, on both sides alike. */}
+      {CHANNELS.length > 1 && (
+        <fieldset className="mt-4">
+          <legend className="sr-only">{t('channelLabel')}</legend>
+          <div className="grid max-w-xs grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
+            {CHANNELS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={channel === option}
+                onClick={() => switchChannel(option)}
+                disabled={isLoading}
+                className={cn(
+                  'rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+                  channel === option
+                    ? 'bg-primary text-primary-ink shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900',
+                )}
+              >
+                {t(`channel.${option}`)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start">
         {channel === 'phone' ? (

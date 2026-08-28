@@ -23,6 +23,7 @@ import { GoogleOAuthService, GoogleOAuthState } from './google.oauth.service';
 import { RefreshTokenDto, SendOtpDto, VerifyOtpDto } from './dtos/otp.dto'; // Import OTP DTOs and RefreshTokenDto
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { UpdatePhoneDto } from 'src/user/dtos/update-profile.dto';
+import { SmsService } from 'src/sms/sms.service';
 import { UserService } from 'src/user/user.service';
 import {
   CodedBadRequestException,
@@ -61,6 +62,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly userService: UserService,
+    private readonly sms: SmsService,
     private readonly googleOAuth: GoogleOAuthService,
     private readonly configService: ConfigService,
   ) {}
@@ -69,6 +71,21 @@ export class AuthController {
   @Get('profile')
   async getProfile(@CurrentUser() user: UserEntity) {
     return user;
+  }
+
+  /**
+   * Every phone route goes through here. A deployment with `SMS_ENABLED=false`
+   * has no way to deliver a code, so these endpoints refuse rather than
+   * failing at send time — `SmsService.sendSms` only discovers missing
+   * credentials once it is called, and reports it as a generic send failure.
+   */
+  private assertSmsEnabled() {
+    if (!this.sms.isEnabled) {
+      throw new CodedServiceUnavailableException(
+        'auth.sms.disabled',
+        'Signing in by phone number is not available on this deployment.',
+      );
+    }
   }
 
   // --- OTP Endpoints ---
@@ -82,6 +99,8 @@ export class AuthController {
   @UseGuards(CodedThrottlerGuard)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   async sendOtp(@Body(...formPipes) sendOtpDto: SendOtpDto) {
+    this.assertSmsEnabled();
+
     return this.authService.sendOtp(sendOtpDto.phoneNumber, sendOtpDto.locale);
   }
 
@@ -89,6 +108,8 @@ export class AuthController {
   @UseGuards(CodedThrottlerGuard)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   async verifyOtp(@Body(...formPipes) verifyOtpDto: VerifyOtpDto) {
+    this.assertSmsEnabled();
+
     const result = await this.authService.verifyOtp(
       verifyOtpDto.phoneNumber,
       verifyOtpDto.otp,
@@ -309,6 +330,8 @@ export class AuthController {
     @CurrentUser() user: UserEntity,
     @Body(...formPipes) updatePhoneDto: UpdatePhoneDto,
   ) {
+    this.assertSmsEnabled();
+
     // Verify OTP first
     await this.authService.verifyOtpForPhoneChange(
       updatePhoneDto.phoneNumber,

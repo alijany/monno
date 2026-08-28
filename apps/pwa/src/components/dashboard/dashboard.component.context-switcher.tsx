@@ -102,7 +102,12 @@ export function ContextSwitcher({ onSelect }: { onSelect?: () => void }) {
                     <IconUserFilled className="size-6 text-slate-700" />
                 </span>
                 <span className="flex min-w-0 grow flex-col items-start">
-                    <span dir="ltr" className="text-slate-800">{user?.phone}</span>
+                    {/* Whichever identity the account was created with. An
+                        account made by email or Google sign-in has no phone,
+                        and the phone alone rendered this line blank. */}
+                    <span dir="ltr" className="max-w-40 truncate text-slate-800">
+                        {user?.phone ?? user?.email}
+                    </span>
                     <span className="max-w-40 truncate text-[12px] text-slate-400">
                         {subtitle}
                     </span>

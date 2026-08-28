@@ -9,6 +9,7 @@ import {
 import ProtectedRoute from '@/components/auth/auth.component.protected-route';
 import { useAuth } from '@/components/auth/auth.context.provider';
 import { DashboardLayout } from '@/components/dashboard/dashboard.layout';
+import { smsEnabled } from '@/config/features.config';
 import { Button, Input } from '@/ui/atoms';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { IconCamera, IconCheck, IconPhone, IconUserFilled, IconX } from '@tabler/icons-react';
@@ -201,14 +202,20 @@ export default function ProfilePage() {
                     value={user?.phone || ''}
                     className="flex-1 font-mono"
                   />
-                  <Button
-                    variant="outline"
-                    onClick={() => setIsPhoneModalOpen(true)}
-                    className="shrink-0"
-                  >
-                    <IconPhone className="size-4" />
-                    {t('personal.phone.change')}
-                  </Button>
+                  {/* Changing it is confirmed by a code sent to the new
+                      number, so the action goes with the SMS channel. The
+                      value itself stays visible: an account created before
+                      this deployment turned SMS off still has one. */}
+                  {smsEnabled && (
+                    <Button
+                      variant="outline"
+                      onClick={() => setIsPhoneModalOpen(true)}
+                      className="shrink-0"
+                    >
+                      <IconPhone className="size-4" />
+                      {t('personal.phone.change')}
+                    </Button>
+                  )}
                 </div>
               </div>
             </div>
@@ -216,15 +223,17 @@ export default function ProfilePage() {
         </div>
 
         {/* Phone Change Modal */}
-        <PhoneChangeModal
-          isOpen={isPhoneModalOpen}
-          onClose={() => setIsPhoneModalOpen(false)}
-          currentPhone={user?.phone || ''}
-          onSubmit={handlePhoneChange}
-          onSendOtp={async (phoneNumber) => {
-            await requestOtp({ phoneNumber });
-          }}
-        />
+        {smsEnabled && (
+          <PhoneChangeModal
+            isOpen={isPhoneModalOpen}
+            onClose={() => setIsPhoneModalOpen(false)}
+            currentPhone={user?.phone || ''}
+            onSubmit={handlePhoneChange}
+            onSendOtp={async (phoneNumber) => {
+              await requestOtp({ phoneNumber });
+            }}
+          />
+        )}
       </DashboardLayout>
     </ProtectedRoute>
   );

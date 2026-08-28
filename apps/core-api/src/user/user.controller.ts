@@ -79,6 +79,9 @@ export class UserController {
               { firstName: { $ilike: `%${normalizedSearch}%` } },
               { lastName: { $ilike: `%${normalizedSearch}%` } },
               { phone: { $ilike: `%${normalizedSearch}%` } },
+              // An account created by email or Google sign-in has no phone, so
+              // without this its owner cannot be found by anything they own.
+              { email: { $ilike: `%${normalizedSearch}%` } },
             ],
           }
         : {}),
@@ -126,6 +129,9 @@ export class UserController {
         isSelf: user.id === actor.id,
         name: user.name,
         phone: user.phone,
+        // Either identity may be the only one this account has; the panel picks
+        // whichever is present (`users.component.list.tsx`).
+        email: user.email,
         createdAt: user.created_at,
         platformRoles,
         agencyMemberships,

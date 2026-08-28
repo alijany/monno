@@ -3,6 +3,7 @@ import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
 import { forwardRef, Inject, Injectable, Logger } from '@nestjs/common';
 import parsePhoneNumberFromString from 'libphonenumber-js';
 import { SmsTemplate } from 'src/libs/i18n/i18n.templates.sms';
+import { SmsService } from 'src/sms/sms.service';
 import { NotificationEvent } from 'src/notification/notification.constants';
 import { AGENCY_ROLES, isAgencyRole, Role } from 'src/roles/roles.constants';
 import { InvitationStatus, RolesEntity } from 'src/roles/roles.entity';
@@ -49,6 +50,12 @@ export class AgencyMemberService {
      */
     @Inject(forwardRef(() => AgencyNotifier))
     private readonly notifier: AgencyNotifier,
+    /**
+     * Only to ask whether this deployment has a phone channel at all — an
+     * invitation to a number nobody can be reached on would create an account
+     * its owner can never sign into. See {@link resolveInviteIdentity}.
+     */
+    private readonly sms: SmsService,
   ) {}
 
   private get em() {
@@ -305,6 +312,18 @@ export class AgencyMemberService {
     }
 
     if (rawPhone) {
+      // Refused before the user row is created, not after: on a deployment
+      // with no SMS the invited person could never receive a code, and an
+      // email sign-in mints a *different* account (no linking — see
+      // `AuthService.completeSignIn`), leaving the membership stranded on a
+      // row nobody can reach.
+      if (!this.sms.isEnabled) {
+        throw new CodedBadRequestException(
+          'agency.member.phone_invites_disabled',
+          'Invitations by phone number are not available on this deployment. Invite by email address instead.',
+        );
+      }
+
       const phone = parsePhoneNumberFromString(rawPhone, 'IR');
       if (!phone?.isValid()) {
         throw new CodedBadRequestException(

@@ -3,6 +3,8 @@
 import { requestGoogleAuthorizeUrl } from '@/components/auth/auth.api.client';
 import { useAuth } from '@/components/auth/auth.context.provider';
 import { brand } from '@/config/brand.config';
+import { smsEnabled } from '@/config/features.config';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 import { Link, useRouter } from '@/i18n/i18n.navigation';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button, Input, isInternationalPhone, PhoneInput } from '@/ui/atoms';
@@ -27,7 +29,11 @@ type PendingAction = 'send' | 'verify' | 'resend' | 'google' | null;
 type LoginIntent = 'shared' | 'signup' | 'login';
 /** Which identity the visitor is signing in with. Phone is the default. */
 type Channel = 'phone' | 'email';
-const CHANNELS: Channel[] = ['phone', 'email'];
+/**
+ * A deployment with no SMS provider offers email alone — there is no way to
+ * deliver a code to a number, and the API refuses the endpoint outright.
+ */
+const CHANNELS: Channel[] = smsEnabled ? ['phone', 'email'] : ['email'];
 
 /**
  * The callback's machine-readable outcome, worded here. Anything unrecognised
@@ -56,6 +62,7 @@ function normalizeDigits(value: string) {
 /** The page-level, two-step OTP form. The filename is retained for stable imports. */
 export default function LoginPanel() {
   const t = useTranslations('login');
+  const errorMessage = useApiErrorMessage();
   const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -68,7 +75,7 @@ export default function LoginPanel() {
     isAuthenticated,
   } = useAuth();
   const [step, setStep] = useState<'identifier' | 'otp'>('identifier');
-  const [channel, setChannel] = useState<Channel>('phone');
+  const [channel, setChannel] = useState<Channel>(CHANNELS[0]);
   // The identifier the code was actually sent to — a normalised phone number or
   // an address. One field rather than two, because from the code step on there
   // is only ever one of them in play, and `channel` says which.
@@ -208,8 +215,11 @@ export default function LoginPanel() {
       // Google's own page. `pendingAction` is deliberately left set — this tab
       // is leaving, and clearing it would flash the idle button on the way out.
       window.location.assign(url);
-    } catch {
-      setRequestError(t('google.requestError'));
+    } catch (err) {
+      // The API's own reason first: a deployment with no Google client answers
+      // `auth.google.unavailable`, and "please try again" is wrong advice for
+      // something that will never succeed here.
+      setRequestError(errorMessage(err, t('google.requestError')));
       setPendingAction(null);
     }
   };
@@ -399,7 +409,7 @@ export default function LoginPanel() {
               </div>
             )}
 
-            {step === 'identifier' && (
+            {step === 'identifier' && CHANNELS.length > 1 && (
               <fieldset className="mt-6">
                 <legend className="sr-only">{t('channel.groupLabel')}</legend>
                 <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-canvas p-1">
@@ -545,6 +555,20 @@ export default function LoginPanel() {
                   </button>
                 </div>
               </form>
+            )}
+
+            {/* Someone invited to this workspace may have been told to expect a
+                phone sign-in that is not on offer here. Collapsed, because it
+                answers a question only they are asking. */}
+            {step === 'identifier' && !smsEnabled && (
+              <details className="mt-5 rounded-xl border border-line bg-canvas px-3.5 py-3">
+                <summary className="cursor-pointer text-[12px] font-semibold text-slate-600 transition-colors hover:text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                  {t('phoneUnavailable.summary')}
+                </summary>
+                <p className="mt-2 text-[12px] leading-5 text-slate-500">
+                  {t('phoneUnavailable.body')}
+                </p>
+              </details>
             )}
 
             {step === 'identifier' && intent !== 'shared' && (

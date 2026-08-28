@@ -191,6 +191,9 @@
       "account": {
         "processing_failed": "We could not finish setting up your account."
       },
+      "google": {
+        "unavailable": "Google sign-in is not available on this workspace. Sign in with your email address instead."
+      },
       "otp": {
         "expired": "The one-time code has expired or was not found.",
         "invalid": "That one-time code is not correct.",
@@ -198,6 +201,9 @@
       },
       "phone": {
         "invalid_format": "That phone number format is not valid."
+      },
+      "sms": {
+        "disabled": "Signing in with a phone number is not available on this workspace. Sign in with your email address instead."
       },
       "session": {
         "expired": "Your session has expired. Please sign in again.",
@@ -743,6 +749,10 @@
       "formatError": "Enter a valid number for the selected country.",
       "requestError": "We couldn’t send the code. Check the number and try again."
     },
+    "phoneUnavailable": {
+      "summary": "Signing in with a phone number?",
+      "body": "This workspace uses email sign-in only. If a colleague invited you by phone number, ask them to send the invitation to your email address instead."
+    },
     "email": {
       "label": "Email address",
       "placeholder": "name@example.com",
@@ -865,7 +875,7 @@
     },
     "profile": {
       "title": "Profile",
-      "description": "Manage your personal details and sign-in number",
+      "description": "Manage your personal details and how you sign in",
       "save": "Save",
       "saving": "Saving…",
       "cancel": "Cancel",

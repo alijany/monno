@@ -10,7 +10,9 @@ export default async function LoginLayout({
 
   return (
     <NextIntlClientProvider
-      messages={pick(messages, [...ROOT_CLIENT_NAMESPACES, 'login'])}
+      // `errors` too: the panel renders the API's coded refusal reason for a
+      // Google round trip it could not start (`useApiErrorMessage`).
+      messages={pick(messages, [...ROOT_CLIENT_NAMESPACES, 'login', 'errors'])}
     >
       {children}
     </NextIntlClientProvider>

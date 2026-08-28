@@ -10,6 +10,9 @@ COPY apps/pwa ./apps/pwa
 
 ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_CLARITY_PROJECT_ID
+# Inlined into the client bundle at build time; compose supplies it from the
+# API's SMS_ENABLED so a deployment configures its phone channel in one place.
+ARG NEXT_PUBLIC_SMS_ENABLED
 
 ENV NEXT_TELEMETRY_DISABLED=1
 ARG PROJECT_NAME
