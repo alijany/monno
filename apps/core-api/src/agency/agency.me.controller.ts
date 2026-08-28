@@ -5,6 +5,7 @@ import { AgencyContext } from './agency.context';
 import { AgencyChannelType } from './agency.constants';
 import { AgencyEntity } from './agency.entity';
 import { AgencyPermission } from './agency.permissions';
+import { AgencyOverviewService } from './agency.overview.service';
 import { AgencyService } from './agency.service';
 import {
   CurrentAgency,
@@ -15,6 +16,10 @@ import {
   RequireAgencyPermission,
 } from './decorators/require-agency-permission.decorator';
 import { MyMembershipResponse } from './dtos/agency-member.dto';
+import {
+  EMPTY_AGENCY_OVERVIEW,
+  MyAgencyOverviewResponse,
+} from './dtos/agency-overview.dto';
 import {
   CreateMyAgencyDto,
   MyAgencyResponse,
@@ -42,7 +47,10 @@ import { formPipes } from 'src/libs/error/error.pipe.validation';
 @Controller('agencies/me')
 @AgencyScoped(AgencyPermission.AGENCY_READ)
 export class AgencyMeController {
-  constructor(private readonly agencyService: AgencyService) {}
+  constructor(
+    private readonly agencyService: AgencyService,
+    private readonly overviewService: AgencyOverviewService,
+  ) {}
 
   /**
    * `{ agency: null }` (not 404) before signup: "no agency yet" is a normal
@@ -67,6 +75,25 @@ export class AgencyMeController {
         ? { role: context.role, permissions: [...context.permissions] }
         : null,
     };
+  }
+
+  /**
+   * The dashboard's one read (E4-4): tour counts and website-sync state
+   * together, so the panel neither issues four filtered list requests nor
+   * infers crawler state in the browser.
+   *
+   * Read-only and permission-free beyond the class's `AGENCY_READ`, like
+   * {@link get}: seeing your own account's shape is not a write, and a member
+   * who cannot edit tours still opens this screen. No agency yet returns the
+   * empty setup shape for the same reason `/tours/me` returns an empty list.
+   */
+  @Get('overview')
+  @RequireAgencyPermission()
+  async overview(
+    @CurrentAgency({ optional: true }) agency: AgencyEntity | null,
+  ): Promise<MyAgencyOverviewResponse> {
+    if (!agency) return EMPTY_AGENCY_OVERVIEW;
+    return this.overviewService.forAgency(agency);
   }
 
   /**

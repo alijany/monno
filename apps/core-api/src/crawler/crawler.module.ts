@@ -87,6 +87,10 @@ import { CrawlTargetService } from './targets/crawl-target.service';
     // Exported so a domain module can stand a target up complete — target,
     // recipe, and the schedule that actually makes it run — in one act.
     CrawlScheduleService,
+    // Exported for the same reason, read-only: a domain telling its own users
+    // whether reading their source is working needs the latest run, and asking
+    // the engine for it beats querying the job table from outside.
+    CrawlJobService,
     CrawlerProviderRegistry,
     CrawlResultSinkRegistry,
     CrawlGateRegistry,

@@ -414,6 +414,53 @@ sink's, at either level. Two consequences that are now structural rather than in
   and starts fresh capacity confirmation history. A crawled tour may be used as that manual
   template without making the crawled row editable.
 
+#### One overview, not four filtered lists (2026-08-28)
+
+`GET /agencies/me/overview` answers the front door's whole question in one agency-scoped
+read: how many tours are ready or listed, where they came from, which need work, and
+whether reading the website still works. Before it, `/agencies/me` carried
+`lastCrawledAt` plus a lifetime tour count — a number with no public, active or quality
+meaning, and a timestamp that a *newer failed* attempt left untouched, so a site that had
+stopped being readable still reported the day it last worked.
+
+- **Counts, never a list.** Six aggregate queries over the caller's own rows
+  (`agency.overview.service.ts`). The dashboard needs numbers; loading an agency's
+  inventory to length it grows with them, and four filtered `/tours/me` calls would
+  duplicate the query work and still not carry the crawl state.
+- **«آماده انتشار» is the public rule with one clause removed.** `readyForListing` is
+  `publicVisibilityWhere()` with its `agency: { status: active }` key replaced by the
+  caller's id — derived, not restated, so the count and what the public listing actually
+  selects cannot drift (§2.7's rule for `tourListingBlocker`, applied to the aggregate).
+  `publiclyListed` runs the complete rule, so a pending or suspended agency reads zero
+  while its ready count stays whole: their tours are finished, their account is not.
+- **The counts overlap, and their names say how.** `needsAttention` is a quality subset of
+  ready (the `MyTour.qualityIssues` rule as a query, so the number and the list it links
+  to agree); `fromWebsite` + `manual` partition it; `awaitingSourceConfirmation` counts the
+  `candidate_removed` rows *inside* it, which stay ready and stay listed while we look
+  again.
+- **One bounded word for the whole reading pipeline.** `websiteSync.state` is
+  `awaiting_setup` · `paused` · `never_run` · `queued` · `running` · `healthy` · `failed`,
+  resolved in that order. Three internal machines — the channel's review status, the
+  target's status, the job's status — collapse into one answer, because the agency's
+  question is "are my tours being kept up to date?", not "what did the crawler do?". Job
+  ids, target ids, recipes, selectors and the failure text stay on the operator's side, as
+  `sourcePresence` does per row.
+- **Set up, stopped, and broken are three different things.** A linked target with nothing
+  scheduled is `awaiting_setup` (ours to finish), not a pause the agency caused. A pause
+  names the hardest stop first: `agency` (suspended) over `consent` (withdrawn) over
+  `operations` (rejected address, or a disabled schedule) — naming the switch they *can*
+  flip when it is not the one holding them up is the more expensive lie. A paused sync
+  reports no `nextRunAt` even while the cron stays registered, because the run it enqueues
+  is refused at the gate before it reads anything.
+- **A newer failure never erases the older success.** `lastAttemptAt` is the latest
+  attempt whatever became of it; `lastSuccessfulAt` remains the target's completed-crawl
+  timestamp. `CrawlJobService.latestForTarget` skips canceled runs — a job stopped before
+  it read anything is not an outcome — and `latestResult` appears only for a *completed*
+  attempt, carrying the lifecycle counters separately (`unchanged`, `rejected`,
+  `candidateRemoved`, `removed`, `reactivated`). The legacy `skipped` total is never split
+  back into them: it is two numbers added together, and halving it would invent a
+  measurement the run never made.
+
 ### 2.8 Team membership (2026-08-14)
 
 The deferral in §6 ("one owner is right at 3–5 founding agencies") ended when the first
@@ -661,8 +708,14 @@ in the five.
     agency query), `findInstagramAccount`, `changeStatus`, `reviewWebsiteChannel`.
     `resetWebsiteReview` is private and is the single place the "a review belongs to an
     address" invariant lives. `listChannels` populates `crawlTarget` and `reviewedBy`.
-  - `agency.me.controller.ts` — `/agencies/me` (+ `/website`, `/website/declined`),
-    agency-scoped.
+  - `agency.me.controller.ts` — `/agencies/me` (+ `/overview`, `/website`,
+    `/website/declined`), agency-scoped.
+  - `agency.overview.service.ts` + `dtos/agency-overview.dto.ts` — the front-door read
+    model: six bounded tour aggregates derived from `tour.visibility.ts`, and the bounded
+    `websiteSync` state. The one place that reads across channels, tours and crawl runs; it
+    composes their owners and adds no rule of its own beyond the boundary.
+  - `crawler/jobs/crawl-job.service.ts#latestForTarget` — newest non-canceled run of one
+    target, exported from `CrawlerModule` for that projection.
   - `agency.controller.ts` — `/agencies` admin CRUD + channels + `GET ?status=` +
     `GET ?websiteReview=` + `PATCH :id/status` + `PATCH channels/:id/review`.
   - `dtos/agency-me.dto.ts` (whitelist projection incl. website), `dtos/agency-review.dto.ts`

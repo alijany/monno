@@ -95,6 +95,22 @@ export class CrawlJobService extends BaseRepositoryService<CrawlJobEntity> {
     return job;
   }
 
+  /**
+   * The most recent attempt against one target, whatever became of it — what a
+   * domain surface needs to say whether reading a source is currently working.
+   * `search()` answers the operator's paged history; this answers "what
+   * happened last", which is a different question and a different index.
+   *
+   * Canceled runs are skipped on purpose: a job stopped before it read
+   * anything is not an outcome to report as the target's current state.
+   */
+  latestForTarget(targetId: number): Promise<CrawlJobEntity | null> {
+    return this.findOne(
+      { target: targetId, status: { $ne: CrawlJobStatus.CANCELED } },
+      { orderBy: { created_at: 'DESC', id: 'DESC' } },
+    );
+  }
+
   async search(filters: CrawlJobFilterDto) {
     const { page = 0, limit = 10, targetId, status } = filters;
     const where: FilterQuery<CrawlJobEntity> = {};

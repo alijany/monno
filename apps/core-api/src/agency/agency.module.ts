@@ -15,6 +15,7 @@ import { AgencyMemberService } from './agency.member.service';
 import { AgencyMembersController } from './agency.members.controller';
 import { AgencyMembershipsController } from './agency.memberships.controller';
 import { AgencyNotifier } from './agency.notifier';
+import { AgencyOverviewService } from './agency.overview.service';
 import { AgencyService } from './agency.service';
 import { AgencyContextGuard } from './guards/agency-context.guard';
 import { AgencyPermissionsGuard } from './guards/agency-permissions.guard';
@@ -47,9 +48,10 @@ import { AgencySuspensionGuard } from './guards/agency-suspension.guard';
     // For `AgencyNotifier`, the domain's single entry point for telling people
     // what happened. One-way: nothing under notification/ knows about agencies.
     NotificationModule,
-    // For the schedule half of a stop (§2.10). One-way as well: the engine
-    // never imports this module — it asks the domain through the crawl gate
-    // that `extraction/` registers for `agency-site`.
+    // For the schedule half of a stop (§2.10), and for the latest run behind
+    // the agency's own overview. One-way as well: the engine never imports
+    // this module — it asks the domain through the crawl gate that
+    // `extraction/` registers for `agency-site`.
     CrawlerModule,
     // Only for `SmsService.isEnabled`: whether this deployment can reach a
     // colleague invited by phone number at all.
@@ -58,6 +60,7 @@ import { AgencySuspensionGuard } from './guards/agency-suspension.guard';
   providers: [
     AgencyService,
     AgencyMemberService,
+    AgencyOverviewService,
     AgencyNotifier,
     AgencyContextGuard,
     AgencyPermissionsGuard,
