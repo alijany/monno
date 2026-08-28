@@ -96,11 +96,18 @@ their requested destination. This avoids separate credentials or a duplicate sig
 while making the first commitment and next step predictable.
 
 Home screen is an activation checklist (Stripe/Shopify pattern). Exactly one step is
-*current* (the first unfinished one) and wears the only primary button. **Every step must
-be completable** — work not built yet (planner, inbox) lives in a "به‌زودی" card below the
-checklist, never as an unfinishable step. This is why the website channel (§2.4) is a card
-beside the checklist, not a step in it: it's optional and stays optional, so a step for it
-could never be ticked by an agency without a site.
+*current* (the first unfinished one). **Every step must be completable** — work not built
+yet never appears as an unfinishable step. This is why the website channel (§2.4) is not a
+step in it: it's optional and stays optional, so a step for it could never be ticked by an
+agency without a site.
+
+**The checklist owns the only primary button until an agency exists, and not after
+(2026-08-28).** Setup is the whole job of the first visit, so mid-signup its current step
+is the page's dominant action. Once the agency row exists the front door's subject changes
+from "finish setting up" to "are my tours visible", and the tour overview takes that
+position — `SetupChecklist` is passed `secondaryActions` and its current step keeps the
+highlight without the filled button. Two filled green buttons on one screen is precisely
+the "where do I click" question the single-primary rule exists to answer.
 
 **A completed checklist collapses (E4-11).** Setup is scaffolding for the first visit; it
 was still the largest block on the screen on the fiftieth, holding two ticks that will
@@ -461,6 +468,31 @@ stopped being readable still reported the day it last worked.
   back into them: it is two numbers added together, and halving it would invent a
   measurement the run never made.
 
+**One card, not two panels (2026-08-28).** The front door renders that response as a single
+«وضعیت تورهای شما» card under the header: the visibility statement, the supporting counts
+that are non-zero, and — below a divider — the website channel's offer, its recorded "no",
+or its sync state. The separate website status card is gone, and so is the inbox teaser
+that held half of a two-column "what's next" panel for work Meta has not approved.
+
+- **The statement is state-specific, not a labelled number.** «۱۲ تور» says nothing about
+  whether a traveler can see them. Active reads `publiclyListed`; pending and suspended
+  read `readyForListing` and name the *account* as what is holding them back; zero ready
+  says so plainly whatever the status, because telling a pending agency that zero tours
+  await approval names the wrong blocker.
+- **The card owns the page's only primary**, always pointing at `/dashboard/my-tours` —
+  never opening the create modal, which that route already owns along with its form state.
+  A caller without `tour:write` gets a viewing label instead, asked by permission string.
+- **Counted strings take two arguments**, `count` and a pre-formatted `value`. `count`
+  selects the ICU plural form; `value` is the number as the locale writes it. A formatted
+  number cannot select a plural (English said "1 tours"), and a raw one renders Latin
+  digits to a Persian reader — one argument cannot do both jobs here.
+- **`never_run` never shows a "last successful read".** That timestamp lives on the crawl
+  target and can outlive the job rows the state is derived from; printing both would put
+  two contradictory claims one line apart.
+- **The overview is its own request with its own `DataView`.** A failure replaces the card
+  and nothing else — header, checklist and Instagram stay usable, and retry refetches only
+  `/agencies/me/overview`.
+
 ### 2.8 Team membership (2026-08-14)
 
 The deferral in §6 ("one owner is right at 3–5 founding agencies") ended when the first
@@ -653,7 +685,7 @@ can see what they are starting. A paused schedule may equally be an operator's o
 
 | Route | Job |
 |---|---|
-| `/dashboard` | Front door — agency name + status, setup checklist, website status card, "what's next" |
+| `/dashboard` | Front door — agency name + status, then the tour overview (§2.7) carrying the page's only primary action, then setup checklist and Instagram publishing |
 | `/dashboard/agency` | Identity: name, phone, licence. One form for create + edit; website **address** field on create only (§2.4) |
 | `/dashboard/agency/instagram` | Connect / reconnect / disconnect, health, expiry, scopes; handles `?result=` |
 | `/dashboard/agency/website` | Website channel: add/edit address, toggle crawl consent, review state |

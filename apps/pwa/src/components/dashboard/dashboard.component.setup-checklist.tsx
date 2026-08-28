@@ -38,7 +38,20 @@ export interface SetupStep {
  * came to do. Done collapses it to one line, expandable for anyone who wants to
  * go back and edit — the same move Stripe and Shopify make.
  */
-export function SetupChecklist({ steps }: { steps: SetupStep[] }) {
+export function SetupChecklist({
+  steps,
+  secondaryActions = false,
+}: {
+  steps: SetupStep[];
+  /**
+   * Drops the current step's primary emphasis without changing which step is
+   * current. Set once a surface above the checklist owns the page's dominant
+   * action — the dashboard's tour overview does (E4-4), and two filled green
+   * buttons on one screen is exactly the "where do I click" question the
+   * single-primary rule exists to answer.
+   */
+  secondaryActions?: boolean;
+}) {
   const t = useTranslations('dashboard.setup');
   const format = useFormatter();
   const doneCount = steps.filter((step) => step.done).length;
@@ -138,7 +151,7 @@ export function SetupChecklist({ steps }: { steps: SetupStep[] }) {
                   <Link href={step.href}>
                     <Button
                       size="sm"
-                      variant={isCurrent ? 'primary' : 'outline'}
+                      variant={isCurrent && !secondaryActions ? 'primary' : 'outline'}
                     >
                       {step.actionLabel ?? (step.done ? t('edit') : t('start'))}
                     </Button>

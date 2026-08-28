@@ -37,7 +37,7 @@ export const Navbar = () => {
 
             <Link href='/' className="flex items-center gap-1.5">
                 <img src="/images/logo.svg" alt={t('logoAlt')} className="h-7 lg:h-8" />
-                <h1 className="text-base font-bold text-slate-900">{brand.name}</h1>
+                <span className="text-base font-bold text-slate-900">{brand.name}</span>
             </Link>
 
             <div className="flex items-center gap-3">
@@ -77,7 +77,7 @@ export const Navbar = () => {
                             <div className="flex justify-between items-center mb-8">
                                 <div className="flex items-center gap-2">
                                     <img src="/images/logo.svg" alt={t('logoAlt')} className="h-5" />
-                                    <h1 className="text-xl font-bold text-slate-900">{brand.name}</h1>
+                                    <span className="text-xl font-bold text-slate-900">{brand.name}</span>
                                 </div>
                                 <Button
                                     variant="outline"

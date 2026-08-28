@@ -7,34 +7,31 @@ import {
   SetupStep,
 } from '@/components/dashboard/dashboard.component.setup-checklist';
 import { DashboardLayout } from '@/components/dashboard/dashboard.layout';
-import { Link } from '@/i18n/i18n.navigation';
 import { cn } from '@/libs/style/style.util.helpers';
-import { Button } from '@/ui/atoms';
 import { DataView } from '@/ui/molecules';
-import {
-  IconAlertTriangle,
-  IconBrandInstagram,
-  IconCalendarPlus,
-  IconMessageDots,
-  IconWorldWww,
-} from '@tabler/icons-react';
+import { IconAlertTriangle, IconBrandInstagram } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
-import { toast } from 'react-toastify';
 import { useMyAgency } from './agency/agency.api';
-import { agencyStatusTone, AgencyWebsite } from './agency/agency.types';
+import { agencyStatusTone, can } from './agency/agency.types';
 import { useInstagramConnection } from './agency/instagram/instagram.api';
 import { InstagramAccount } from './agency/instagram/instagram.types';
-import { useSetWebsiteDeclined } from './agency/website/website.api';
-import { websiteState, websiteStateTone } from './agency/website/website.types';
-import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
+import {
+  InstagramNextCard,
+  TourOverviewCard,
+} from './dashboard.component.tour-overview';
 
 /**
- * The agency's front door (E4-1).
+ * The agency's front door (E4-1, E4-4).
  *
- * It answers three questions in a fixed order — who am I here, is my Instagram
- * connected and healthy, what do I do next — because that is the order an
- * agency setting up for the first time needs them in. That ordering is the
- * information architecture, not a layout choice.
+ * Its first question is the outcome the product promises: **are my tours
+ * visible to travelers, and what do I do next?** That is why the tour overview
+ * sits directly under the header and carries the page's only primary action.
+ * Identity, setup and Instagram follow, because they are the means to that
+ * outcome rather than the outcome itself.
+ *
+ * Tour listing does not depend on Instagram and manual entry does not depend on
+ * a website: nothing on this screen may imply either connection gates the
+ * other.
  */
 export default function DashboardPage() {
   const t = useTranslations('dashboard.home');
@@ -46,6 +43,9 @@ export default function DashboardPage() {
   const agency = agencyQuery.data?.agency ?? null;
   const account = connectionQuery.data?.account ?? null;
   const isConnected = connectionQuery.data?.connected ?? false;
+  // By permission string, never by role: the API owns those rules, and a second
+  // copy here is a second place for them to be wrong.
+  const canWriteTours = can(agencyQuery.data?.membership, 'tour:write');
 
   const steps: SetupStep[] = [
     {
@@ -78,6 +78,11 @@ export default function DashboardPage() {
     <ProtectedRoute>
       <DashboardLayout>
         <div className="grow overflow-auto pb-2">
+          {/*
+            Identity, setup and Instagram only. The overview is a separate read
+            with its own `DataView` inside the card below, so a failure there
+            cannot take this content down with it.
+          */}
           <DataView
             data={isReady || undefined}
             error={agencyQuery.error || connectionQuery.error}
@@ -87,9 +92,9 @@ export default function DashboardPage() {
               connectionQuery.refresh();
             }}
             errorMessage={t('loadError')}
-            className="space-y-6"
+            className="space-y-4"
           >
-            <header className="rounded-3xl border border-slate-200/70 bg-white p-5 shadow-sm lg:p-6">
+            <header className="rounded-2xl border border-line bg-white p-4 lg:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h1 className="text-xl font-bold text-slate-900 lg:text-2xl">
@@ -99,7 +104,7 @@ export default function DashboardPage() {
                         ? t('welcomeNamed', { name: user.firstName })
                         : t('welcome')}
                   </h1>
-                  <p className="mt-1 text-sm text-slate-600">
+                  <p className="mt-1 text-sm leading-6 text-slate-600">
                     {agency
                       ? t('agencySummary')
                       : t('setupIntro')}
@@ -120,44 +125,53 @@ export default function DashboardPage() {
 
               {/* Why a pending agency isn't listed publicly — stated, not discovered. */}
               {agency && agency.status !== 'active' && (
-                <p className="mt-4 rounded-2xl bg-slate-50 px-4 py-3 text-xs leading-6 text-slate-500">
+                <p className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-xs leading-6 text-slate-500">
                   {tStatus(`${agency.status}.hint`)}
                 </p>
               )}
             </header>
 
             {/*
-              Order follows what the reader still has to do (E4-11). Mid-setup
-              the checklist leads; once it's complete it collapses to a line and
-              the work — the planner, the inbox — takes the top of the screen,
-              because a returning agency did not come back to re-read two ticks.
+              Setup keeps its E4-11 collapse: mid-setup the checklist leads the
+              remaining panels; complete, it folds to a line and the Instagram
+              card takes its place. Both are secondary to the card above.
             */}
             {isSetupComplete ? (
               <>
-                <NextUpCard ready={isConnected} />
-                <SetupChecklist steps={steps} />
+                {/*
+                  The product's outcome, directly under the header. Withheld before
+                  an agency exists: that journey has one job — register — and the
+                  checklist below owns it.
+                */
+                  agency && (
+                    <TourOverviewCard
+                      agency={agency}
+                      canWrite={canWriteTours}
+                      onWebsiteChanged={agencyQuery.refresh}
+                    />
+                  )}
+                <InstagramNextCard ready={isConnected} />
+                <SetupChecklist steps={steps} secondaryActions={!!agency} />
               </>
             ) : (
               <>
-                <SetupChecklist steps={steps} />
-                <NextUpCard ready={isConnected} />
+                <SetupChecklist steps={steps} secondaryActions={!!agency} />
+                {/*
+                  The product's outcome, directly under the header. Withheld before
+                  an agency exists: that journey has one job — register — and the
+                  checklist below owns it.
+                */
+                  agency && (
+                    <TourOverviewCard
+                      agency={agency}
+                      canWrite={canWriteTours}
+                      onWebsiteChanged={agencyQuery.refresh}
+                    />
+                  )}
+                <InstagramNextCard ready={isConnected} />
               </>
             )}
 
-            {/*
-              Not a checklist step: a website is optional and stays optional, so
-              a step for it could never be ticked by an agency without one — and
-              a permanently unfinishable checklist reads as a broken promise
-              (docs/engine/e4-agency-shell.md §2.3). It sits beside the checklist
-              because it answers a different question: how tours get listed.
-            */}
-            {agency && (
-              <WebsiteStatusCard
-                website={agency.website}
-                declined={agency.websiteDeclined}
-                onChanged={agencyQuery.refresh}
-              />
-            )}
           </DataView>
         </div>
       </DashboardLayout>
@@ -176,7 +190,7 @@ function ConnectionDetail({ account }: { account: InstagramAccount }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
       <span className="inline-flex items-center gap-1.5 text-slate-700">
-        <IconBrandInstagram className="size-4 text-slate-400" />
+        <IconBrandInstagram aria-hidden className="size-4 text-slate-400" />
         <span dir="ltr" className="font-medium">
           @{account.username}
         </span>
@@ -184,189 +198,12 @@ function ConnectionDetail({ account }: { account: InstagramAccount }) {
 
       {needsAttention && (
         <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700">
-          <IconAlertTriangle className="size-3.5" />
+          <IconAlertTriangle aria-hidden className="size-3.5" />
           {account.status === 'expired'
             ? t('expired')
             : t('reconnect')}
         </span>
       )}
     </div>
-  );
-}
-
-/**
- * How the agency's tours reach the public listing (E4-8). Deliberately states
- * where things stand rather than promising a listing: submitting a site puts it
- * in a review queue, and a recipe still has to be written before a single tour
- * appears.
- *
- * Three positions, because "no website recorded" used to collapse two very
- * different ones (E4-11). An agency that hasn't answered gets an offer; one
- * that has said it has no site gets a quiet line it can undo; one with a site
- * gets its state. The offer is deliberately **not** a primary button — the
- * checklist owns the only primary on this screen, and a permanent primary the
- * agency could never satisfy was the same broken promise §2.3 keeps out of the
- * checklist itself.
- */
-function WebsiteStatusCard({
-  website,
-  declined,
-  onChanged,
-}: {
-  website?: AgencyWebsite;
-  declined: boolean;
-  onChanged: () => void;
-}) {
-  const t = useTranslations('dashboard.home.website');
-  const tState = useTranslations('dashboard.websiteStates');
-  const errorMessage = useApiErrorMessage();
-  const { submit: setDeclined, isLoading } = useSetWebsiteDeclined();
-  // `null` rather than the `'none'` member: "no site recorded" is now one of
-  // two different answers, and the chip below should render for neither.
-  const state = website ? websiteState(website) : null;
-
-  const answer = async (value: boolean) => {
-    try {
-      await setDeclined({ declined: value });
-      onChanged();
-    } catch (error) {
-      toast.error(errorMessage(error, t('answerError')));
-    }
-  };
-
-  // Answered "no": one muted line with a way back, not a card.
-  if (!website && declined) {
-    return (
-      <section className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-3xl border border-slate-200/70 bg-white px-5 py-4 shadow-sm lg:px-6">
-        <p className="flex min-w-0 items-center gap-2.5 text-sm text-slate-500">
-          <IconWorldWww className="size-5 shrink-0 text-slate-300" />
-          {t('declined')}
-        </p>
-        <button
-          type="button"
-          onClick={() => answer(false)}
-          disabled={isLoading}
-          className="shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-700 disabled:opacity-50"
-        >
-          {t('undoDeclined')}
-        </button>
-      </section>
-    );
-  }
-
-  return (
-    <section className="rounded-3xl border border-slate-200/70 bg-white p-5 shadow-sm lg:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 items-start gap-3">
-          <span
-            className={cn(
-              'flex size-10 shrink-0 items-center justify-center rounded-xl',
-              state === 'linked'
-                ? 'bg-emerald-50 text-emerald-500'
-                : 'bg-slate-50 text-slate-400',
-            )}
-          >
-            <IconWorldWww className="size-5" />
-          </span>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-bold text-slate-900">{t('title')}</h2>
-              {state && (
-                <span
-                  className={cn(
-                    'rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1',
-                    websiteStateTone[state],
-                  )}
-                >
-                  {tState(`${state}.label`)}
-                </span>
-              )}
-            </div>
-            <p className="mt-1 text-sm leading-6 text-slate-600">
-              {website ? (
-                <span dir="ltr" className="font-medium text-slate-700">
-                  {website.url.replace(/^https?:\/\//, '')}
-                </span>
-              ) : (
-                t('empty')
-              )}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {/* The other answer, kept as quiet as it is consequential. */}
-          {!website && (
-            <button
-              type="button"
-              onClick={() => answer(true)}
-              disabled={isLoading}
-              className="rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-700 disabled:opacity-50"
-            >
-              {t('noWebsite')}
-            </button>
-          )}
-          <Link href="/dashboard/agency/website">
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-slate-200 text-slate-600 hover:bg-slate-50"
-            >
-              {website ? t('manage') : t('add')}
-            </Button>
-          </Link>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/**
- * What this door leads to. The planner is live since E2-M5; the inbox (E2-M2)
- * is still blocked on Meta publishing the app, and saying so plainly beats a
- * dead link or a fake screen.
- */
-function NextUpCard({ ready }: { ready: boolean }) {
-  const t = useTranslations('dashboard.home.next');
-
-  return (
-    <section className="rounded-3xl border border-slate-200/70 bg-white p-5 shadow-sm lg:p-6">
-      <h2 className="font-bold text-slate-900">{t('title')}</h2>
-      <p className="mt-1 text-sm text-slate-600">
-        {ready ? t('readyBody') : t('notReadyBody')}
-      </p>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl border border-slate-100 p-4">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-slate-50 text-slate-400">
-            <IconCalendarPlus className="size-5" />
-          </span>
-          <p className="mt-3 font-semibold text-slate-800">{t('plannerTitle')}</p>
-          <p className="mt-1 text-xs leading-6 text-slate-500">
-            {t('plannerBody')}
-          </p>
-          <Link href="/dashboard/planner" className="mt-3 inline-block">
-            <Button size="sm" variant={ready ? 'primary' : 'outline'}>
-              {ready ? t('createPost') : t('viewCalendar')}
-            </Button>
-          </Link>
-        </div>
-
-        <div className="rounded-2xl border border-slate-100 p-4">
-          <div className="flex items-start justify-between gap-2">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-slate-50 text-slate-400">
-              <IconMessageDots className="size-5" />
-            </span>
-            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">
-              {t('comingSoon')}
-            </span>
-          </div>
-          <p className="mt-3 font-semibold text-slate-800">{t('inboxTitle')}</p>
-          <p className="mt-1 text-xs leading-6 text-slate-500">
-            {t('inboxBody')}
-          </p>
-        </div>
-      </div>
-    </section>
   );
 }

@@ -1051,6 +1051,22 @@
           "reconnect": "Reconnect required"
         }
       },
+      "tours": {
+        "title": "Your tour visibility",
+        "loadError": "We couldn’t load your tour status.",
+        "listed": "{count, plural, one {{amount} of your tours is shown on Veravoy} other {{amount} of your tours are shown on Veravoy}}",
+        "none": "None of your tours are visible yet",
+        "noneHint": "Add tours by hand, or add your website so we can read them from there.",
+        "pending": "{count, plural, one {You have {amount} tour ready; it appears once your agency is approved} other {You have {amount} tours ready; they appear once your agency is approved}}",
+        "suspended": "{count, plural, one {You have {amount} tour ready, but it is not public right now} other {You have {amount} tours ready, but they are not public right now}}",
+        "needsAttention": "{count, plural, one {{amount} tour needs a date, a price or a photo before it can be shown.} other {{amount} tours need a date, a price or a photo before they can be shown.}}",
+        "fromWebsite": "{count, plural, one {{amount} tour was read from your website.} other {{amount} tours were read from your website.}}",
+        "manual": "{count, plural, one {{amount} tour you added by hand.} other {{amount} tours you added by hand.}}",
+        "awaitingSourceConfirmation": "{count, plural, one {{amount} tour was not found on your website in the latest complete read; it stays visible until a later complete read confirms it.} other {{amount} tours were not found on your website in the latest complete read; they stay visible until a later complete read confirms it.}}",
+        "addFirst": "Add your first tour",
+        "manage": "Manage tours",
+        "view": "View tours and capacity"
+      },
       "website": {
         "title": "Agency website",
         "empty": "If your tours are published on your website, add it so we can read tours from that source.",
@@ -1061,17 +1077,46 @@
         "noWebsite": "I have no website",
         "answerError": "Could not save your answer."
       },
+      "sync": {
+        "heading": "Automatic reading from your website",
+        "lastSuccessful": "Last successful read: {date}",
+        "lastAttempt": "Last attempt: {date}",
+        "labels": {
+          "awaiting_setup": "Setup in progress",
+          "paused": "Stopped",
+          "never_run": "Not read yet",
+          "queued": "Queued",
+          "running": "Reading",
+          "healthy": "Working",
+          "failed": "Failed"
+        },
+        "states": {
+          "awaiting_setup": "Setting up automatic tour reading from your website is our work, and it is in the queue.",
+          "paused": "Reading tours from your website is stopped.",
+          "never_run": "Your website is ready to be read, but it has not been read yet.",
+          "queued": "A read of your website is queued.",
+          "running": "We are reading your website right now.",
+          "healthy": "The latest read of your website completed.",
+          "failed": "The last attempt to read your website did not complete. Details and settings are on the website page."
+        },
+        "paused": {
+          "agency": "While the agency account is suspended, tours are not read from your website.",
+          "consent": "You have turned off permission to read your website; until you turn it back on, no tours are read from it.",
+          "operations": "Automatic reading from this website is stopped for now."
+        },
+        "result": {
+          "both": "{count, plural, one {The latest read checked {found} tour} other {The latest read checked {found} tours}}: {created} new and {updated} updated.",
+          "created": "{count, plural, one {The latest read checked {found} tour} other {The latest read checked {found} tours}} and added {created} new.",
+          "updated": "{count, plural, one {The latest read checked {found} tour} other {The latest read checked {found} tours}} and updated {updated}.",
+          "none": "{count, plural, one {The latest read checked {found} tour} other {The latest read checked {found} tours}} and found no changes."
+        }
+      },
       "next": {
-        "title": "Next step",
-        "readyBody": "Your account is ready—you can schedule your first post.",
-        "notReadyBody": "These tools become available as you complete the steps above.",
-        "plannerTitle": "Schedule and publish posts",
-        "plannerBody": "Plan content, prepare a post, and publish it at the selected time.",
+        "title": "Publishing to Instagram",
+        "readyBody": "The agency’s Instagram account is connected—you can schedule and publish posts.",
+        "notReadyBody": "Connect the agency’s Instagram account to schedule and publish posts. Adding and managing tours is already available.",
         "createPost": "Create the first post",
-        "viewCalendar": "View calendar",
-        "comingSoon": "Coming soon",
-        "inboxTitle": "Reply to DMs and comments",
-        "inboxBody": "A unified inbox with suggested drafts, after final Meta approval."
+        "viewCalendar": "View calendar"
       }
     },
     "agencyForm": {
