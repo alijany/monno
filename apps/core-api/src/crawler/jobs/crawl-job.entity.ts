@@ -10,7 +10,14 @@ export interface CrawlJobStats {
   found?: number;
   created?: number;
   updated?: number;
+  /** Legacy total: `unchanged` + `rejected` (see `CrawlSinkResult`). */
   skipped?: number;
+  unchanged?: number;
+  rejected?: number;
+  /** What the run did to records it never received (see `CrawlSinkResult`). */
+  candidateRemoved?: number;
+  removed?: number;
+  reactivated?: number;
   /**
    * Measured resource cost of this run (CPU/RAM/throughput) — the per-crawl
    * half of the data-driven capacity model. Populated by the processor.

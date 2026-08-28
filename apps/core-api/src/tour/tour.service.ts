@@ -36,7 +36,7 @@ import {
   computeVariantFingerprint,
 } from './tour.fingerprint';
 import { applyTourPricing, computeVariantKey } from './tour.variant.helper';
-import { startOfToday } from './tour.visibility';
+import { SOURCE_PRESENT_STATUSES, startOfToday } from './tour.visibility';
 import {
   CodedConflictException,
   CodedNotFoundException,
@@ -159,8 +159,12 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     if (query.capacityStatus) where.capacityStatus = query.capacityStatus;
     if (query.channel) where.channel = query.channel;
 
+    // Source-present, not strictly active: a tour missing from one complete
+    // crawl is still the agency's live inventory while it is being confirmed,
+    // and dropping it out of «تورهای من» would read as a deletion they did not
+    // make (`tour.visibility.ts`).
     const activeWindow = {
-      sourceStatus: TourSourceStatus.ACTIVE,
+      sourceStatus: { $in: SOURCE_PRESENT_STATUSES },
       $or: [
         { departureDate: null },
         { departureDate: { $gte: startOfToday() } },
@@ -192,7 +196,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       case MyToursView.CLOSED:
         and.push({
           $or: [
-            { sourceStatus: { $ne: TourSourceStatus.ACTIVE } },
+            { sourceStatus: TourSourceStatus.REMOVED },
             { departureDate: { $lt: startOfToday() } },
           ],
         });

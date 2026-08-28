@@ -1,5 +1,8 @@
 import { RawCrawlItem } from '../providers/crawler-provider.interface';
-import { CrawlFieldHealth } from '../jobs/crawl-health.types';
+import {
+  CrawlFieldHealth,
+  CrawlRunHealthReport,
+} from '../jobs/crawl-health.types';
 import { CrawlJobEntity } from '../jobs/crawl-job.entity';
 import { CrawlTargetEntity } from '../targets/crawl-target.entity';
 
@@ -7,13 +10,41 @@ import { CrawlTargetEntity } from '../targets/crawl-target.entity';
 export interface CrawlSinkContext {
   target: CrawlTargetEntity;
   job: CrawlJobEntity;
+  /**
+   * The provider's health report for this run, when it produced one — handed
+   * over *before* it is persisted onto the job, because a sink that reconciles
+   * absences needs `health.traversal.complete` while it is still deciding.
+   * Absent means unknown, which a sink must read as incomplete.
+   */
+  health?: CrawlRunHealthReport;
 }
 
-/** Aggregate outcome of persisting a batch of raw items. */
+/**
+ * Aggregate outcome of persisting a batch of raw items.
+ *
+ * The counters below the first three describe what a run did to records it
+ * did *not* receive — the half of a crawl an operator otherwise cannot see.
+ * They are optional because only a sink that reconciles absences produces
+ * them.
+ */
 export interface CrawlSinkResult {
   created: number;
   updated: number;
+  /**
+   * Legacy total kept for the admin crawler UI's job row: `unchanged` plus
+   * `rejected`. It answers no question on its own — read those two instead.
+   */
   skipped: number;
+  /** Received, matched an existing record, and changed nothing. */
+  unchanged?: number;
+  /** Refused: the item carried no stable identity to upsert by. */
+  rejected?: number;
+  /** Unseen once by a complete run — provisionally absent, still published. */
+  candidateRemoved?: number;
+  /** Unseen again by a complete run — confirmed gone from the source. */
+  removed?: number;
+  /** Seen again after being candidate/removed, and restored. */
+  reactivated?: number;
   /**
    * Per-field stats for work only the sink can measure — anything needing a
    * DB lookup, which the executor deliberately cannot do. Merged into the

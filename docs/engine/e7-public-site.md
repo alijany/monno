@@ -133,10 +133,15 @@ New public read surface in `src/tour/`, alongside (never replacing) the admin on
   `AgencyChannelEntity.address`). Never exposes: `raw`,
   `fingerprint`, `externalId`, `sourceChannel`, `licenseNumber`, `notes`,
   internal ids of channels/targets.
-- **Visibility rules, in the service, in one place:** agency `ACTIVE`; tour
-  `sourceStatus = active`; `departureDate` null **or** in the future. Ordering:
-  available/unknown before `filled`, then departure date ascending with unknown-date
-  tours last.
+- **Visibility rules, in the service, in one place:** agency `ACTIVE`; tour still present
+  at its source — `sourceStatus` in `active` **or** `candidate_removed`;
+  `departureDate` null **or** in the future. Ordering: available/unknown before `filled`,
+  then departure date ascending with unknown-date tours last.
+- **A tour missing from one complete crawl stays on the site.** `candidate_removed` is a
+  question, not an answer, and hiding live inventory on a single miss costs the agency real
+  bookings; only the confirmed `removed` state (a second consecutive complete miss, see
+  `e1-extraction-engine.md` §4) leaves the list and 404s by id. Query and per-tour
+  predicate both live in `tour.visibility.ts` and share one `SOURCE_PRESENT_STATUSES`.
 - **Throttle:** `ThrottlerModule` is registered in `app.module.ts` but **no global
   `APP_GUARD` is wired**, so nothing in the app is actually rate limited today. An
   unauthenticated endpoint is the first place that matters, so the public controller
@@ -174,7 +179,8 @@ retains stable detail URLs. Async states render through `DataView`.
    `src/tour/tour.public.controller.ts` (`GET /api/v1/public/tours`, `/:id`),
    `tour.public.service.ts`, `dtos/public-tour.dto.ts`. Verified against seeded rows:
    departed / removed / non-ACTIVE-agency tours are absent from the list *and* 404 by
-   id; sold-out tours sort last; no internal field appears in the payload.
+   id, while a tour missing from a single complete crawl stays in both; sold-out tours
+   sort last; no internal field appears in the payload.
 2. ✅ **`/` listing and `/tours/[id]` detail.** `apps/pwa/src/app/[locale]/tours/`; shared
    rendering rules extracted to `src/libs/format/format.tour.ts`. Reachable from the
    public navbar.

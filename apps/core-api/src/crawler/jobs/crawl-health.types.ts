@@ -48,6 +48,34 @@ export interface CrawlFailureRecord {
   count?: number;
 }
 
+/**
+ * Why a run could not observe its source's *complete* inventory. A run that
+ * stopped early, failed a page, starved its navigation or rejected an item's
+ * identity has seen a subset of the site — so a record it did not emit is not
+ * evidence that the record is gone.
+ */
+export enum CrawlIncompleteReason {
+  /** A configured or per-run limit (URLs, depth, paginate cap) cut traversal. */
+  LIMIT_TRUNCATED = 'LIMIT_TRUNCATED',
+  /** A page could not be fetched, or failed its page-type `detect`. */
+  PAGE_FAILED = 'PAGE_FAILED',
+  /** A follow rule matched nothing; part of the graph was never reached. */
+  NAVIGATION_BROKEN = 'NAVIGATION_BROKEN',
+  /** An item was dropped because no stable identity could be produced. */
+  IDENTITY_REJECTED = 'IDENTITY_REJECTED',
+}
+
+/**
+ * Whether this run saw the whole inventory, and if not, why. The **provider**
+ * owns this: it is the only layer that knows what it queued, what it reached
+ * and where it stopped. A sink may treat absence as evidence of removal only
+ * when `complete` is true — and must treat a missing report as incomplete.
+ */
+export interface CrawlTraversal {
+  complete: boolean;
+  reasons: CrawlIncompleteReason[];
+}
+
 /** Per-field extraction stats for one run. */
 export interface CrawlFieldHealth {
   attempted: number;
@@ -67,6 +95,8 @@ export interface CrawlRunHealthReport {
   };
   fields?: Record<string, CrawlFieldHealth>;
   itemsFound: number;
+  /** Whether the run's navigation covered the source completely (above). */
+  traversal: CrawlTraversal;
   /** Rolling baseline (e.g. median of last N runs) for anomaly detection. */
   baselineItems?: number;
   failures: CrawlFailureRecord[];

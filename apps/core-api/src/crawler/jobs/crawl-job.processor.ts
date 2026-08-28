@@ -131,9 +131,13 @@ export class CrawlJobProcessor {
       await this.metrics.sampleOnce().catch(() => undefined);
       this.metrics.observePeaks(accounting);
 
+      // The report goes to the sink before it is persisted: a sink that
+      // reconciles what it *didn't* receive needs to know whether this run
+      // actually saw the whole source.
       const { fieldHealth, ...result } = await sink.consume(items, {
         target,
         job: crawlJob,
+        health,
       });
       stats = { found: items.length, ...result };
       stats.resource = this.metrics.endJob(accounting, items.length);

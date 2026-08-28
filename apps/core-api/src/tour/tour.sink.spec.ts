@@ -1,0 +1,241 @@
+import { AgencyChannelType } from 'src/agency/agency.constants';
+import {
+  CrawlIncompleteReason,
+  CrawlRunHealthReport,
+} from 'src/crawler/jobs/crawl-health.types';
+import { TourSourceStatus } from './tour.constants';
+import { TourEntity } from './tour.entity';
+import { TourSink } from './tour.sink';
+
+/**
+ * Retiring a tour nobody asked us to retire is the expensive failure here, so
+ * these cases are mostly about *not* acting: on a truncated run, on a broken
+ * one, on another channel's rows, on a hand-entered tour. The two transitions
+ * that do fire are asserted with the query that produced them, so a sink that
+ * asked the wrong question fails even when its arithmetic is right.
+ */
+describe('TourSink source-removal reconciliation', () => {
+  const CHANNEL_ID = 5;
+  const AGENCY_ID = 3;
+
+  function completeRun(): CrawlRunHealthReport {
+    return {
+      pages: { fetched: 4, failed: 0 },
+      itemsFound: 1,
+      traversal: { complete: true, reasons: [] },
+      failures: [],
+    };
+  }
+
+  function storedTour(over: Partial<TourEntity> = {}): TourEntity {
+    return {
+      id: 1,
+      externalId: 'kish-1',
+      // Matches what the crawled item below maps to, so an observed tour
+      // counts as unchanged unless a case deliberately changes something.
+      title: 'Kish 3 nights',
+      priceCurrency: 'IRT',
+      contentLanguage: 'fa',
+      sourceStatus: TourSourceStatus.ACTIVE,
+      channel: AgencyChannelType.WEBSITE,
+      capacityConfirmedAt: undefined,
+      variants: { getItems: () => [] },
+      ...over,
+    } as unknown as TourEntity;
+  }
+
+  function build(stored: TourEntity[]) {
+    const findCalls: Record<string, unknown>[] = [];
+    const flush = jest.fn(async () => undefined);
+
+    const tourRepository = {
+      count: jest.fn(async () => stored.length),
+      findOne: jest.fn(
+        async (where: { externalId: string }) =>
+          stored.find((tour) => tour.externalId === where.externalId) ?? null,
+      ),
+      // The reconciliation read. Interpreted here rather than by a database,
+      // so the assertions below also check the *clause* the sink built.
+      find: jest.fn(async (where: Record<string, any>) => {
+        findCalls.push(where);
+        const excluded: number[] = where.id?.$nin ?? [];
+        return stored.filter(
+          (tour) =>
+            (tour as unknown as { sourceChannel?: { id: number } | number })
+              .sourceChannel !== undefined &&
+            channelIdOf(tour) === where.sourceChannel &&
+            tour.sourceStatus !== where.sourceStatus.$ne &&
+            !excluded.includes(tour.id),
+        );
+      }),
+      create: jest.fn((data: Partial<TourEntity>) => ({ ...data })),
+      getEntityManager: () => ({ persist: jest.fn(), flush }),
+    };
+
+    const sink = new TourSink(
+      tourRepository as never,
+      { find: jest.fn(async () => []), create: jest.fn() } as never,
+      {
+        findOne: jest.fn(async () => ({
+          id: CHANNEL_ID,
+          optIn: true,
+          type: AgencyChannelType.WEBSITE,
+          contentLanguage: 'fa',
+          agency: { id: AGENCY_ID },
+        })),
+      } as never,
+      { resolve: jest.fn() } as never,
+      { mirror: jest.fn(), discard: jest.fn() } as never,
+      { notifyOwner: jest.fn(async () => undefined) } as never,
+    );
+
+    const consume = (
+      externalIds: string[],
+      health: CrawlRunHealthReport | null = completeRun(),
+    ) =>
+      sink.consume(
+        externalIds.map((externalId) => ({
+          externalId,
+          data: { title: 'Kish 3 nights' },
+        })),
+        {
+          target: { id: 9, name: 'agency site' },
+          job: { id: 11 },
+          health,
+        } as never,
+      );
+
+    return { consume, findCalls, flush, tourRepository };
+  }
+
+  function channelIdOf(tour: TourEntity): number | undefined {
+    const channel = (tour as unknown as { sourceChannel?: unknown })
+      .sourceChannel;
+    return typeof channel === 'number'
+      ? channel
+      : (channel as { id: number })?.id;
+  }
+
+  it('marks a tour unseen by one complete run as a removal candidate', async () => {
+    const tour = storedTour({ sourceChannel: CHANNEL_ID as never });
+    const { consume, findCalls } = build([tour]);
+
+    const result = await consume([]);
+
+    expect(tour.sourceStatus).toBe(TourSourceStatus.CANDIDATE_REMOVED);
+    expect(result.candidateRemoved).toBe(1);
+    expect(result.removed).toBe(0);
+    // Scoped to this channel's own rows, and never re-deciding a removal.
+    expect(findCalls[0]).toMatchObject({
+      sourceChannel: CHANNEL_ID,
+      sourceStatus: { $ne: TourSourceStatus.REMOVED },
+    });
+  });
+
+  it('confirms removal on the second consecutive complete miss', async () => {
+    const tour = storedTour({
+      sourceChannel: CHANNEL_ID as never,
+      sourceStatus: TourSourceStatus.CANDIDATE_REMOVED,
+    });
+    const { consume } = build([tour]);
+
+    const result = await consume([]);
+
+    expect(tour.sourceStatus).toBe(TourSourceStatus.REMOVED);
+    expect(result.removed).toBe(1);
+    expect(result.candidateRemoved).toBe(0);
+  });
+
+  it('restores a candidate or removed tour seen again, in the same run', async () => {
+    for (const from of [
+      TourSourceStatus.CANDIDATE_REMOVED,
+      TourSourceStatus.REMOVED,
+    ]) {
+      const tour = storedTour({
+        sourceChannel: CHANNEL_ID as never,
+        sourceStatus: from,
+        capacityConfirmedAt: new Date('2026-08-20T10:00:00.000Z'),
+      });
+      const { consume } = build([tour]);
+
+      const result = await consume(['kish-1']);
+
+      expect(tour.sourceStatus).toBe(TourSourceStatus.ACTIVE);
+      expect(result.reactivated).toBe(1);
+      // The agency's own confirmation survives the round trip.
+      expect(tour.capacityConfirmedAt).toEqual(
+        new Date('2026-08-20T10:00:00.000Z'),
+      );
+    }
+  });
+
+  it.each([
+    ['a truncated run', CrawlIncompleteReason.LIMIT_TRUNCATED],
+    ['a failed page', CrawlIncompleteReason.PAGE_FAILED],
+    ['starved navigation', CrawlIncompleteReason.NAVIGATION_BROKEN],
+    ['a rejected identity', CrawlIncompleteReason.IDENTITY_REJECTED],
+  ])('changes nothing after %s', async (_label, reason) => {
+    const tour = storedTour({ sourceChannel: CHANNEL_ID as never });
+    const { consume, findCalls } = build([tour]);
+
+    const result = await consume([], {
+      ...completeRun(),
+      traversal: { complete: false, reasons: [reason] },
+    });
+
+    expect(tour.sourceStatus).toBe(TourSourceStatus.ACTIVE);
+    expect(result.candidateRemoved).toBe(0);
+    expect(findCalls).toHaveLength(0);
+  });
+
+  it('changes nothing when the provider reported no health at all', async () => {
+    const tour = storedTour({ sourceChannel: CHANNEL_ID as never });
+    const { consume, findCalls } = build([tour]);
+
+    await consume([], null);
+
+    expect(tour.sourceStatus).toBe(TourSourceStatus.ACTIVE);
+    expect(findCalls).toHaveLength(0);
+  });
+
+  it('never touches another channel or a hand-entered tour', async () => {
+    const otherChannel = storedTour({
+      id: 2,
+      externalId: 'kish-1',
+      sourceChannel: 99 as never,
+    });
+    const manual = storedTour({
+      id: 3,
+      externalId: undefined,
+      channel: AgencyChannelType.MANUAL,
+    });
+    const { consume } = build([otherChannel, manual]);
+
+    const result = await consume([]);
+
+    expect(otherChannel.sourceStatus).toBe(TourSourceStatus.ACTIVE);
+    expect(manual.sourceStatus).toBe(TourSourceStatus.ACTIVE);
+    expect(result.candidateRemoved).toBe(0);
+  });
+
+  it('separates an unchanged tour from a rejected item', async () => {
+    const tour = storedTour({ sourceChannel: CHANNEL_ID as never });
+    const { consume } = build([tour]);
+
+    const result = await consume(['kish-1', '']);
+
+    expect(result.unchanged).toBe(1);
+    expect(result.rejected).toBe(1);
+    // The legacy total the admin job row still reads is exactly their sum.
+    expect(result.skipped).toBe(2);
+  });
+
+  it('decides content and lifecycle inside one flush', async () => {
+    const tour = storedTour({ sourceChannel: CHANNEL_ID as never });
+    const { consume, flush } = build([tour]);
+
+    await consume([]);
+
+    expect(flush).toHaveBeenCalledTimes(1);
+  });
+});

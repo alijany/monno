@@ -16,6 +16,18 @@ import { TourEntity } from './tour.entity';
  */
 
 /**
+ * Source states that still count as *present at the source*. A tour missing
+ * from one complete crawl is `candidate_removed`, not gone: one miss is a
+ * question, not an answer, and hiding live inventory on it would cost the
+ * agency real bookings. Only a second consecutive complete miss (`removed`)
+ * takes the tour off the public site — see `tour.sink.ts`.
+ */
+export const SOURCE_PRESENT_STATUSES = [
+  TourSourceStatus.ACTIVE,
+  TourSourceStatus.CANDIDATE_REMOVED,
+];
+
+/**
  * Why a tour is not listed publicly, as far as the *tour* is concerned. The
  * owning agency's status is deliberately not folded in: that is one fact about
  * the whole account, stated once, and repeating it on every tour would bury the
@@ -36,12 +48,12 @@ export function startOfToday(): Date {
  * overwrite each other.
  */
 export function publicVisibilityWhere(): {
-  sourceStatus: TourSourceStatus;
+  sourceStatus: { $in: TourSourceStatus[] };
   agency: { status: AgencyStatus };
   $and: Record<string, unknown>[];
 } {
   return {
-    sourceStatus: TourSourceStatus.ACTIVE,
+    sourceStatus: { $in: SOURCE_PRESENT_STATUSES },
     agency: { status: AgencyStatus.ACTIVE },
     $and: [
       {
@@ -60,7 +72,7 @@ export function publicVisibilityWhere(): {
 export function tourListingBlocker(
   tour: TourEntity,
 ): TourListingBlocker | null {
-  if (tour.sourceStatus !== TourSourceStatus.ACTIVE) return 'source-removed';
+  if (tour.sourceStatus === TourSourceStatus.REMOVED) return 'source-removed';
   if (tour.departureDate && tour.departureDate < startOfToday()) {
     return 'departed';
   }

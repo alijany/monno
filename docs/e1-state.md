@@ -34,6 +34,11 @@ current UX/localization pass unless explicitly selected.
   must not overwrite it.
 - Extraction gaps never erase previously known values. Unknown data stays explicit and is
   reported through crawl field health.
+- Safe source removal is implemented, not parked: the provider reports whether a run's
+  traversal was complete, and only a complete run may retire an unseen tour —
+  `active` → `candidate_removed` (still public) → `removed` after a second consecutive
+  complete miss, with reactivation on the next sighting. M5 remains parked; it would add
+  automated repair on top of this signal, not the signal itself.
 - Crawled images are mirrored into our object store. Exact source URLs reuse without a
   request; renamed identical bytes reuse by per-tour SHA-256. A mirror failure preserves
   the previous gallery and reports `images.mirror` health.
@@ -41,9 +46,11 @@ current UX/localization pass unless explicitly selected.
   the GeoNames alias index; ambiguous or unmatched values remain nullable and surface as
   `destination.resolution` health.
 - Public visibility is defined once in `tour.visibility.ts`: active agency, source-present
-  tour, and departure not in the past. Keep the query and per-tour predicate aligned.
+  tour (`active` or `candidate_removed`), and departure not in the past. Keep the query and
+  per-tour predicate aligned.
 - Agency-facing `GET /tours/me` exposes crawled and manual tours without internal raw,
-  fingerprint, external-id, or resolution fields. Crawled content is read-only; manual
+  fingerprint, external-id, or resolution fields. Crawled rows also carry a bounded
+  `sourcePresence` (`seen` / `missing_once` / `removed`). Crawled content is read-only; manual
   tours support editing, hotel options, and up to six owned photos.
 
 Durable design lives in:

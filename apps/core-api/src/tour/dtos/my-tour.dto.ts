@@ -43,6 +43,16 @@ export type MyTourQualityIssue =
   | 'missing-image';
 
 /**
+ * Whether we can still find a crawled tour on the agency's own website, in the
+ * three answers an agency can act on: we saw it, we missed it once and are
+ * checking again, we stopped finding it. Deliberately not the raw
+ * `TourSourceStatus`, a crawl job id or the failure evidence behind it — the
+ * agency's question is "is my site still showing this?", not "what did the
+ * crawler do?".
+ */
+export type MyTourSourcePresence = 'seen' | 'missing_once' | 'removed';
+
+/**
  * The agency's own tour surface (E4-4, "تورهای من").
  *
  * Deliberately **not** derived from the admin `CreateTourDto`/`TourEntity`:
@@ -311,6 +321,13 @@ export interface MyTour {
   listedPublicly: boolean;
   listingBlocker?: TourListingBlocker;
 
+  /**
+   * Only on tours that came from a source we re-read. A hand-entered tour has
+   * no source to go missing from, so the field is absent rather than a
+   * permanent "seen" that means nothing.
+   */
+  sourcePresence?: MyTourSourcePresence;
+
   /** Concrete gaps the agency can fix before a traveler encounters them. */
   qualityIssues: MyTourQualityIssue[];
 
@@ -369,6 +386,7 @@ export function toMyTour(tour: TourEntity, agencyActive: boolean): MyTour {
     canEditContent: isAgencyOwned(tour),
     listedPublicly: agencyActive && blocker === null,
     listingBlocker: blocker ?? undefined,
+    sourcePresence: isAgencyOwned(tour) ? undefined : toSourcePresence(tour),
     qualityIssues,
 
     updatedAt: tour.updated_at.toISOString(),
@@ -382,6 +400,14 @@ export function toMyTour(tour: TourEntity, agencyActive: boolean): MyTour {
  */
 export function isAgencyOwned(tour: TourEntity): boolean {
   return tour.channel === AgencyChannelType.MANUAL;
+}
+
+function toSourcePresence(tour: TourEntity): MyTourSourcePresence {
+  if (tour.sourceStatus === TourSourceStatus.REMOVED) return 'removed';
+  if (tour.sourceStatus === TourSourceStatus.CANDIDATE_REMOVED) {
+    return 'missing_once';
+  }
+  return 'seen';
 }
 
 function toSource(channel: AgencyChannelType): MyTour['source'] {

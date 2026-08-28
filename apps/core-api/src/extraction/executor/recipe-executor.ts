@@ -4,6 +4,7 @@ import {
   CrawlFailureClass,
   CrawlFailureRecord,
   CrawlFieldHealth,
+  CrawlIncompleteReason,
   CrawlRunHealthReport,
 } from 'src/crawler/jobs/crawl-health.types';
 import {
@@ -77,6 +78,12 @@ type ScopeNode = ReturnType<CheerioAPI>;
  * a scoped {@link CrawlFailureRecord} so drift detection (M5) can hand the
  * AI exactly the rule that broke. Only a run that fetches zero pages is a
  * hard error (the provider throws).
+ *
+ * Because a partial run still returns items, the run also reports whether its
+ * traversal was **complete** (`CrawlTraversal`). Only this layer knows
+ * that: it queued the URLs, hit the limits and watched the fetches fail. A
+ * sink may read absence as removal only when it was. Field-level gaps do not
+ * count — a page we read and could not parse is still a page we reached.
  */
 export class RecipeExecutor {
   private readonly visited = new Set<string>();
@@ -86,6 +93,7 @@ export class RecipeExecutor {
   private readonly fieldStats = new Map<string, FieldStats>();
   private readonly failures = new Map<string, CrawlFailureRecord>();
   private readonly pagesByType: Record<string, number> = {};
+  private readonly incomplete = new Set<CrawlIncompleteReason>();
   private readonly paginateCounts = new Map<string, number>();
   private readonly navMatches = new Map<
     string,
@@ -128,6 +136,12 @@ export class RecipeExecutor {
       await this.visit(page, maxDepth);
     }
 
+    // Whatever is still queued was never fetched: the run saw a subset of the
+    // site, so a tour it did not emit is not evidence the tour is gone.
+    if (this.queue.length > 0) {
+      this.incomplete.add(CrawlIncompleteReason.LIMIT_TRUNCATED);
+    }
+
     await this.opts.recordStep?.({
       name: 'run:summary',
       info: `${this.pagesFetched} pages, ${this.items.length} items, ${this.failures.size} failure kind(s)`,
@@ -148,6 +162,7 @@ export class RecipeExecutor {
       finalUrl = res.url || page.url;
     } catch (err) {
       this.pagesFailed += 1;
+      this.incomplete.add(CrawlIncompleteReason.PAGE_FAILED);
       const status = (err as { context?: { status?: number } })?.context
         ?.status;
       const blocked = status === 401 || status === 403 || status === 429;
@@ -179,6 +194,7 @@ export class RecipeExecutor {
       (rule) => $(rule.selector).length < rule.min,
     );
     if (failedDetect) {
+      this.incomplete.add(CrawlIncompleteReason.PAGE_FAILED);
       this.recordFailure({
         class: CrawlFailureClass.DETECT_FAILED,
         pageType: page.pageType,
@@ -234,7 +250,12 @@ export class RecipeExecutor {
         tally.matches += urls.length;
         this.navMatches.set(ruleId, tally);
 
-        if (page.depth >= maxDepth) continue;
+        if (page.depth >= maxDepth) {
+          if (urls.length) {
+            this.incomplete.add(CrawlIncompleteReason.LIMIT_TRUNCATED);
+          }
+          continue;
+        }
         for (const href of urls) {
           this.enqueue(href, rule.to!, page.depth + 1, pageUrl);
         }
@@ -246,7 +267,12 @@ export class RecipeExecutor {
       const next = urls[0];
       if (!next) continue;
       const used = this.paginateCounts.get(ruleId) ?? 0;
-      if (used >= rule.maxPages) continue;
+      if (used >= rule.maxPages) {
+        // A next link we refuse to follow means the listing continues past
+        // where we stopped reading it.
+        this.incomplete.add(CrawlIncompleteReason.LIMIT_TRUNCATED);
+        continue;
+      }
       if (this.enqueue(next, page.pageType, page.depth, pageUrl)) {
         this.paginateCounts.set(ruleId, used + 1);
       }
@@ -334,6 +360,9 @@ export class RecipeExecutor {
       data,
     );
     if (!externalId) {
+      // The item exists on the site but cannot be matched to a stored row, so
+      // its stored counterpart would look unseen through no fault of its own.
+      this.incomplete.add(CrawlIncompleteReason.IDENTITY_REJECTED);
       this.recordFailure({
         class: CrawlFailureClass.FIELD_MISSING,
         pageType: pageTypeName,
@@ -613,6 +642,7 @@ export class RecipeExecutor {
       if (tally.rule.optional || tally.pages === 0 || tally.matches > 0) {
         continue;
       }
+      this.incomplete.add(CrawlIncompleteReason.NAVIGATION_BROKEN);
       this.recordFailure({
         class: CrawlFailureClass.NAV_BROKEN,
         pageType: tally.pageType,
@@ -670,6 +700,10 @@ export class RecipeExecutor {
       },
       fields,
       itemsFound: this.items.length,
+      traversal: {
+        complete: this.incomplete.size === 0,
+        reasons: [...this.incomplete],
+      },
       failures: [...this.failures.values()],
     };
   }

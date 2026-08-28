@@ -159,14 +159,35 @@ existing `CrawlJobStats` JSON — no migration pain):
 pages: fetched / failed / byPageType
 perField: attempted / matched / filled / transformFailed → fillRate
 counts: itemsFound vs rolling baseline (median of last N runs)
+traversal: complete + why not (see below)
 failures: typed records (see §5)
 ```
 
+**Traversal completeness** is reported by the **provider**, never inferred by a sink: only
+the executor knows what it queued, what it reached and where it stopped. A run is
+incomplete when a URL/depth/paginate limit cut traversal (`LIMIT_TRUNCATED`), a page failed
+to fetch or failed its page-type `detect` (`PAGE_FAILED`), a follow rule matched nothing
+(`NAVIGATION_BROKEN`), or an item was dropped for lack of a stable identity
+(`IDENTITY_REJECTED`). Field-level gaps do **not** count: a page we read and could not
+parse is still a page we reached, and that distinction is what keeps a recipe defect from
+retiring inventory. A missing report reads as incomplete.
+
 **Change detection** (E1-8 groundwork): upsert by `(target, externalId)`; a
-content hash per item skips no-op writes and flags real updates; items missing from a
-*complete* navigation for K consecutive runs are marked `candidate-removed` → `removed`
-(grace period, because a fetch hiccup must not delete an agency's live tour — trust is
-the product).
+content hash per item skips no-op writes and flags real updates. Absence is only evidence
+when `traversal.complete` is true — an incomplete run changes no unseen row. A tour unseen
+by one complete run becomes `candidate_removed` and **stays publicly visible**; unseen by a
+second consecutive complete run it becomes `removed`. Two misses rather than one because a
+false removal costs the agency real bookings while a stale listing costs one schedule
+interval. Seeing the tour again restores `active` in that same run, and rows are never
+deleted — removal is a reversible visibility state. Reconciliation is scoped to the
+target's own `AgencyChannelEntity`, so a second channel cannot retire the first one's
+tours and a hand-entered tour is never a candidate. Content writes and lifecycle decisions
+share one persistence boundary.
+
+Run outcomes are counted as `created` / `updated` / `unchanged` / `rejected` /
+`candidateRemoved` / `removed` / `reactivated` on the job's stats. The older `skipped`
+total remains only as the sum of `unchanged` and `rejected` for the admin job row; it
+conflated an unchanged tour with an item we refused, so it answers nothing on its own.
 
 ## 5. The failure contract (crawler → AI)
 

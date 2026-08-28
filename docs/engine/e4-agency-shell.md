@@ -279,6 +279,15 @@ another one.
   nearest departure (unknown dates last, stable id tie-breaker); search covers title,
   destination, origin and hotel. Capacity/attention/closed views answer daily inventory
   questions, while provenance remains a secondary filter rather than the primary IA.
+- **A tour we stopped finding is reported, not hidden.** Crawled rows carry a bounded
+  `sourcePresence` — `seen`, `missing_once`, `removed` — and nothing else about the crawl:
+  the agency's question is "is my site still showing this?", not "what did the crawler
+  do?", so job ids, source-status machinery and failure evidence stay out of the DTO.
+  A `missing_once` tour remains in the active operational set and stays publicly listed
+  while we confirm; only `removed` moves it to the closed view with the existing
+  `source-removed` listing blocker. Manual rows omit the field — they have no source to go
+  missing from. The lifecycle behind those three words is
+  `e1-extraction-engine.md` §4.
 
 #### Two owners, not two kinds of tour (corrected 2026-08-10)
 

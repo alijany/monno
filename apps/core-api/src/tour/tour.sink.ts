@@ -72,6 +72,11 @@ export interface TourItemData {
   variants?: TourVariantData[];
 }
 
+/** Every outcome of one run, before the legacy `skipped` total is derived. */
+type TourSinkCounts = Required<
+  Omit<CrawlSinkResult, 'skipped' | 'fieldHealth'>
+>;
+
 /** A variant coerced into typed fields, ready to upsert. */
 interface MappedVariant {
   /** Undefined when the row has no hotel/room identity — not a real SKU. */
@@ -91,8 +96,16 @@ interface MappedVariant {
 /**
  * Persists crawled tours (E1-9 → E1-1). Resolves the owning agency through
  * the channel row linked to the crawl target, upserts by
- * `(agency, channel, externalId)`, and refreshes `sourceSeenAt` so change
- * detection can mark unseen tours later (grace-period logic lands in M5).
+ * `(agency, channel, externalId)`, and refreshes `sourceSeenAt`.
+ *
+ * It also runs the other half of change detection: what happened to the tours
+ * the run *didn't* send. That is only answerable when the run saw the whole
+ * site, so it is gated on `ctx.health.traversal.complete` — an absent report
+ * reads as incomplete. One complete miss is caution
+ * (`candidate_removed`, still published); a second consecutive one is
+ * confirmation (`removed`). Seeing a missing tour again restores it in the
+ * same run. Content and lifecycle share the single flush below, so a failure
+ * cannot leave half a removal decision behind.
  */
 @Injectable()
 export class TourSink implements CrawlResultSink {
@@ -140,7 +153,17 @@ export class TourSink implements CrawlResultSink {
       agency: channel.agency.id,
     });
 
-    const result: CrawlSinkResult = { created: 0, updated: 0, skipped: 0 };
+    const counts: TourSinkCounts = {
+      created: 0,
+      updated: 0,
+      unchanged: 0,
+      rejected: 0,
+      candidateRemoved: 0,
+      removed: 0,
+      reactivated: 0,
+    };
+    /** Ids of stored tours this run observed — the input to reconciliation. */
+    const seenTourIds: number[] = [];
     const resolutionHealth = emptyFieldHealth();
     const mirrorHealth = emptyFieldHealth();
     const stagedUploads: string[] = [];
@@ -150,7 +173,10 @@ export class TourSink implements CrawlResultSink {
     try {
       for (const item of items) {
         if (!item.externalId) {
-          result.skipped += 1;
+          // No stable identity, so it can be neither upserted nor matched to a
+          // stored row. The executor reports the same drop as an incomplete
+          // traversal, which is what stops it reading as a removal.
+          counts.rejected += 1;
           continue;
         }
 
@@ -199,21 +225,32 @@ export class TourSink implements CrawlResultSink {
           });
           tour.fingerprint = computeTourFingerprint(tour);
           this.em().persist(tour);
-          result.created += 1;
+          counts.created += 1;
         } else {
           existing.sourceSeenAt = seenAt;
+          // Seeing it again ends the grace period in this same run — the site
+          // is the authority, and a tour that came back needs no manual repair.
+          if (existing.sourceStatus !== TourSourceStatus.ACTIVE) {
+            counts.reactivated += 1;
+          }
           existing.sourceStatus = TourSourceStatus.ACTIVE;
           if (this.applyChanges(existing, fields, item)) {
-            result.updated += 1;
+            counts.updated += 1;
           } else {
-            result.skipped += 1;
+            counts.unchanged += 1;
           }
+          seenTourIds.push(existing.id);
           tour = existing;
         }
 
         await this.upsertVariants(tour, variants, seenAt);
       }
 
+      await this.reconcileUnseen(channel, seenTourIds, ctx, counts);
+
+      // One flush for content and lifecycle together: a run that dies here
+      // must not leave a tour marked removed by a decision nothing else
+      // recorded.
       await this.em().flush();
     } catch (error) {
       await Promise.all(
@@ -229,6 +266,12 @@ export class TourSink implements CrawlResultSink {
         this.imageMirror.discard(url, channel.agency.id),
       ),
     );
+    const result: CrawlSinkResult = {
+      ...counts,
+      // Kept only so the admin job row keeps rendering; it is the sum of two
+      // unrelated outcomes and answers nothing on its own.
+      skipped: counts.unchanged + counts.rejected,
+    };
     finalizeFieldHealth(resolutionHealth);
     finalizeFieldHealth(mirrorHealth);
     result.fieldHealth = {
@@ -236,27 +279,81 @@ export class TourSink implements CrawlResultSink {
       'images.mirror': mirrorHealth,
     };
     this.logger.log(
-      `Target ${ctx.target.id} (job ${ctx.job.id}): ${result.created} created, ${result.updated} updated, ${result.skipped} skipped`,
+      `Target ${ctx.target.id} (job ${ctx.job.id}): ${counts.created} created, ` +
+        `${counts.updated} updated, ${counts.unchanged} unchanged, ` +
+        `${counts.rejected} rejected, ${counts.candidateRemoved} candidate-removed, ` +
+        `${counts.removed} removed, ${counts.reactivated} reactivated`,
     );
 
     // The arrival of an agency's content is worth one message, once. Every
     // later run is silent: a recurring "12 tours updated" is the noisiest thing
     // this product could send, and the panel already shows the tours.
-    if (toursBeforeRun === 0 && result.created > 0) {
+    if (toursBeforeRun === 0 && counts.created > 0) {
       await this.notifier.notifyOwner(
         channel.agency.id,
         NotificationEvent.TOURS_IMPORTED,
         {
-          message: `Your website added ${result.created} tour${
-            result.created === 1 ? '' : 's'
+          message: `Your website added ${counts.created} tour${
+            counts.created === 1 ? '' : 's'
           } to the panel.`,
           link: '/dashboard/my-tours',
-          metadata: { agencyId: channel.agency.id, count: result.created },
+          metadata: { agencyId: channel.agency.id, count: counts.created },
         },
       );
     }
 
     return result;
+  }
+
+  /**
+   * The other half of change detection: what happened to the tours this run
+   * never sent. Absence is only evidence when the run actually saw the whole
+   * site, so an incomplete — or unreported — traversal reconciles nothing and
+   * leaves every unseen tour exactly as it was.
+   *
+   * Scoped to `sourceChannel`, not to `(agency, channel type)`: a second
+   * website channel's run must not be able to retire the first one's tours,
+   * and a hand-entered tour has no source channel to disappear from.
+   *
+   * Two complete misses, not one. A tour vanishes from a listing for reasons
+   * that have nothing to do with the agency selling it — so the first miss
+   * only lowers confidence (`candidate_removed`, still on the public site)
+   * and the second confirms it. Rows are never deleted: removal is a
+   * reversible visibility state, and the next run may bring the tour back.
+   */
+  private async reconcileUnseen(
+    channel: AgencyChannelEntity,
+    seenTourIds: number[],
+    ctx: CrawlSinkContext,
+    counts: TourSinkCounts,
+  ): Promise<void> {
+    if (!ctx.health?.traversal?.complete) {
+      this.logger.log(
+        `Target ${ctx.target.id} (job ${ctx.job.id}): traversal incomplete ` +
+          `(${
+            ctx.health?.traversal?.reasons.join(', ') ?? 'no health report'
+          }) — ` +
+          `no tour was retired from this run`,
+      );
+      return;
+    }
+
+    const where: Record<string, unknown> = {
+      sourceChannel: channel.id,
+      sourceStatus: { $ne: TourSourceStatus.REMOVED },
+    };
+    if (seenTourIds.length) where.id = { $nin: seenTourIds };
+
+    const unseen = await this.tourRepository.find(where);
+    for (const tour of unseen) {
+      if (tour.sourceStatus === TourSourceStatus.ACTIVE) {
+        tour.sourceStatus = TourSourceStatus.CANDIDATE_REMOVED;
+        counts.candidateRemoved += 1;
+      } else {
+        tour.sourceStatus = TourSourceStatus.REMOVED;
+        counts.removed += 1;
+      }
+    }
   }
 
   /**
