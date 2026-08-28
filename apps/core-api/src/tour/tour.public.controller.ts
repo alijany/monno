@@ -34,6 +34,15 @@ export class TourPublicController {
     return this.tourPublicService.list(query);
   }
 
+  /**
+   * Declared before `:id` on purpose — `ParseIntPipe` would otherwise reject
+   * `/public/tours/sitemap` as a malformed id instead of routing here.
+   */
+  @Get('sitemap')
+  sitemap() {
+    return this.tourPublicService.listForSitemap();
+  }
+
   @Get(':id')
   get(@Param('id', ParseIntPipe) id: number) {
     return this.tourPublicService.getOneOrThrow(id);

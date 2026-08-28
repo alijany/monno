@@ -462,6 +462,14 @@
         "perPerson": "Per person",
         "perRoom": "Per room",
         "total": "Total price"
+      },
+      "meta": {
+        "titleWithDestination": "{destination} tour | {agency}",
+        "titleWithTitle": "{title} | {agency}",
+        "titleFallback": "Tour by {agency}",
+        "description": "A {destination} tour from {agency}{departure}. See the announced price, availability and details, then contact the agency directly.",
+        "descriptionFallback": "This tour is organised by {agency}{departure}. See the announced details, hotel options and how to contact the agency directly.",
+        "departure": ", departing {date}"
       }
     }
   },

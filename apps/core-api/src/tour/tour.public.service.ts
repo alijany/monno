@@ -6,6 +6,7 @@ import { AgencyChannelType } from 'src/agency/agency.constants';
 import {
   PublicTour,
   PublicTourPlace,
+  PublicTourSitemapResponse,
   PublicTourVariant,
   PublicToursQueryDto,
   PublicToursResponse,
@@ -18,6 +19,15 @@ import { CodedNotFoundException } from 'src/libs/error/error.exception.coded';
 import { resolveLocale } from 'src/libs/i18n/i18n.constants';
 
 const DEFAULT_PAGE_SIZE = 12;
+
+/**
+ * Hard ceiling on the sitemap feed. The sitemaps protocol caps one file at
+ * 50,000 URLs, so a feed larger than this could not be published anyway — and
+ * an unauthenticated endpoint should never answer with an unbounded query.
+ * Splitting into multiple sitemaps is the answer if the directory ever reaches
+ * it; nothing in the product is near that today.
+ */
+const SITEMAP_MAX_ROWS = 50_000;
 
 /**
  * Read model behind the public B2C tour listing (E7-1) — the only place tour
@@ -112,6 +122,37 @@ export class TourPublicService {
     }
     const instagramByAgency = await this.instagramHandles([tour]);
     return this.toPublicTour(tour, instagramByAgency.get(tour.agency.id));
+  }
+
+  /**
+   * The sitemap feed: every tour a search engine may currently have a URL for,
+   * and nothing else.
+   *
+   * Same `publicVisibilityWhere()` as the list and the detail view, which is
+   * the whole point — a tour's presence in the sitemap and the existence of
+   * its page are one decision, so a confirmed-removed or departed tour leaves
+   * both on the next request without a second rule to keep in step.
+   *
+   * Not filtered by content language: each tour has exactly one canonical URL,
+   * in the language it was published in, and the caller reads
+   * `contentLanguage` to build it.
+   */
+  async listForSitemap(): Promise<PublicTourSitemapResponse> {
+    const tours = await this.tourRepository.find(publicVisibilityWhere(), {
+      // A whitelist at the query level too, so a future entity field cannot
+      // reach this response by being added to the projection below.
+      fields: ['id', 'contentLanguage', 'updated_at'],
+      orderBy: { updated_at: 'DESC' },
+      limit: SITEMAP_MAX_ROWS,
+    });
+
+    return {
+      items: tours.map((tour) => ({
+        id: tour.id,
+        contentLanguage: tour.contentLanguage,
+        updatedAt: tour.updated_at.toISOString(),
+      })),
+    };
   }
 
   /**

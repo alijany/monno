@@ -64,15 +64,44 @@ full comparison index remains E8 and stays parked.
   *different use* than the ingestion opt-in recorded on `AgencyChannelEntity`. Agency
   activation is the deliberate onboarding moment, so only `ACTIVE` agencies' tours are
   listed. Recheck the consent wording before founding agencies onboard.
-- **Client-rendered in v1; organic search is in scope from 2026-08-20 (founder).**
-  Matches every other page in the app (SWR helpers + `DataView`). This supersedes the
-  original "SEO is an explicit MVP non-goal" clause — scope now lives in
-  `product/mvp.md` E7-7/E7-8. Client rendering keeps tour content out of the initial
-  HTML and leaves `/tours/[id]` inheriting the root layout's homepage canonical; treat
-  both as the known tradeoff to resolve under E7-7/E7-8, not as incidental cleanup
-  inside an unrelated task. Because the endpoint is unauthenticated, an SSR upgrade
-  stays cheap, and page-level metadata can be corrected ahead of it from a server
-  `layout.tsx` under `tours/[id]/`.
+- **`/tours/[id]` is server-rendered; the rest of the public site stays client-rendered
+  (founder, 2026-08-28).** Organic search came into scope on 2026-08-20, superseding the
+  original "SEO is an explicit MVP non-goal" clause; scope lives in `product/mvp.md`
+  E7-7/E7-8. The detail route is the one page whose *answer is an HTTP status*: a tour
+  URL exists only while the tour passes `publicVisibilityWhere()`, and a client fetch can
+  only discover a removal after hydration, under a document that already returned `200`.
+  That is a soft 404, so the existence check moved to the server and must stay ahead of
+  any streaming boundary — no `loading.tsx`, no Suspense around it, or the status
+  silently reverts to `200`. `TourDetail` remains a Client Component receiving
+  server-fetched data, so the listing's SWR + `DataView` contract is untouched
+  everywhere else.
+- **A tour URL's lifecycle is the visibility rule, expressed over HTTP.** Visible →
+  `200`; `candidate_removed` → still `200` (one miss is a question, §4); confirmed
+  `removed` or departed → a real `404` carrying `noindex` and a localized recovery page
+  that links to active tours. No redirect to `/` or to a "similar" tour: there is no
+  verified replacement, and an irrelevant redirect is a soft 404. Reads are uncached
+  (`cache: 'no-store'`) because a cached `200` for removed inventory is the bug this
+  design exists to prevent. An API 500 or timeout is *not* a removal — it throws to the
+  route's error boundary, so an outage can never tell a crawler that live tours are gone.
+- **One tour, one URL, in the language it was published in.** The detail page redirects a
+  non-content-locale request to the tour's own locale on the server, canonicalizes to
+  that single URL, and publishes **no** `hreflang` alternate — crawled text is never
+  translated, so the other locale is a redirect, not a translation. next-intl's global
+  `alternateLinks` header is therefore stripped for tour paths in `proxy.ts`; it stays on
+  for the pages this product actually writes in both languages.
+- **Search-surface membership reads the same rule as the page.** `GET
+  /public/tours/sitemap` returns only `{id, contentLanguage, updatedAt}` for rows passing
+  `publicVisibilityWhere()`, and the root `sitemap.ts` is `force-dynamic`, so a
+  confirmed-removed tour leaves the sitemap on the next request — the same moment its URL
+  starts answering 404. Membership and existence are one decision, never two that can
+  drift. `lastModified` is the stored update time, never `new Date()`.
+- **The public origin is configuration, never a request header.** `PUBLIC_SITE_URL`
+  (runtime, not `NEXT_PUBLIC_*`) backs every absolute crawler-facing URL through
+  `src/config/site.config.ts`. A canonical built from `Host` is whatever the last proxy
+  claimed it was. Unset in production it throws rather than publishing localhost URLs;
+  outside production it falls back to the devcontainer origin. Keeping every consumer
+  behind that one function is what makes the parked multi-domain routing brief a
+  contained change.
 - **Seed data for building; real tours before launch.** The DB is empty (0 tours, 0
   agencies as of 2026-08-04), so a realistic dev seed unblocks frontend work.
   ⚠️ **Launch gate: seeded tours must never be what a Meta reviewer or a prospective
@@ -194,7 +223,12 @@ retains stable detail URLs. Async states render through `DataView`.
    admin-only queue records follow-up without introducing a CRM.
 5. ✅ **E7-5 compliance pages** at stable URLs: `/privacy`, `/terms`, `/data-deletion`,
    shared shell in `src/components/legal/`, linked from the footer and from each other.
-6. Replace throwaway dev rows with real tours (launch gate, §2).
+6. ✅ **Tour URLs follow live inventory (E7-7 lifecycle half / E7-8).** Server-rendered
+   `/tours/[id]` with route metadata and a true localized 404, the slim
+   `/public/tours/sitemap` feed, `sitemap.ts`, `robots.ts`, and the `PUBLIC_SITE_URL`
+   origin contract. Still open under E7-7: page-level `noindex` for `/login` and
+   `/dashboard/**`, and canonical/alternates for the legal routes.
+7. Replace throwaway dev rows with real tours (launch gate, §2).
 
 ### Before this goes in front of a Meta reviewer
 

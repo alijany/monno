@@ -52,6 +52,39 @@ function stripLocalePrefix(pathname: string): string {
   return pathname;
 }
 
+/**
+ * A tour detail URL, in either locale (`/tours/12`, `/en/tours/12`).
+ *
+ * Matched on the *shape* of the path rather than on the tour's data, because
+ * the middleware has neither the tour nor a reason to fetch one: every tour
+ * URL is single-language, so the rule is the same for all of them.
+ */
+function isTourDetailPath(pathname: string): boolean {
+  return /^\/tours\/[^/]+$/.test(stripLocalePrefix(pathname));
+}
+
+/**
+ * Drops next-intl's `Link: rel="alternate"; hreflang=...` header on tour
+ * pages.
+ *
+ * `alternateLinks` is right for the pages this product writes and translates,
+ * and the header saves hand-rolling hreflang tags on all of them. It is wrong
+ * for a tour: crawled agency text is never translated, so `/en/tours/12` is a
+ * redirect to `/tours/12`, not an English version of it. Announcing the pair
+ * as alternates tells a crawler a translation exists that never will
+ * (docs/engine/localization.md §"Crawled content").
+ *
+ * Stripped here rather than turned off in `routing.ts` because the setting is
+ * global and the exception is one route.
+ */
+function stripTourAlternateLinks(
+  pathname: string,
+  response: NextResponse
+): NextResponse {
+  if (isTourDetailPath(pathname)) response.headers.delete('Link');
+  return response;
+}
+
 /** Applies the `as-needed` prefix rule: the default locale stays unprefixed. */
 function localePath(pathname: string, locale: Locale): string {
   if (locale === defaultLocale) return pathname;
@@ -81,7 +114,7 @@ export default async function proxy(request: NextRequest) {
     response.cookies.set(LOCALE_COOKIE, override, cookieOptions);
     // 'strong' stops the timezone probe from second-guessing an admin decision.
     response.cookies.set(LOCALE_SOURCE_COOKIE, 'strong', cookieOptions);
-    return response;
+    return stripTourAlternateLinks(request.nextUrl.pathname, response);
   }
 
   const response = intlMiddleware(request);
@@ -90,7 +123,7 @@ export default async function proxy(request: NextRequest) {
     negotiationConfidence(request.headers.get('accept-language')),
     cookieOptions
   );
-  return response;
+  return stripTourAlternateLinks(request.nextUrl.pathname, response);
 }
 
 export const config = {

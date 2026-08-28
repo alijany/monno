@@ -25,8 +25,7 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| 1 | [`2026-08-28-public-tour-lifecycle-seo.md`](2026-08-28-public-tour-lifecycle-seo.md) | ready | — | `2026-08-21-localized-domain-routing.md` (public-origin/canonical configuration) |
-| 2 | [`2026-08-28-agency-dashboard-tour-overview.md`](2026-08-28-agency-dashboard-tour-overview.md) | ready | — | — |
+| 1 | [`2026-08-28-agency-dashboard-tour-overview.md`](2026-08-28-agency-dashboard-tour-overview.md) | ready | — | — |
 
 When closing work, delete its queue row without replacing it with a completion summary.
 Record only changed durable facts in their owning engine, state, or product document; Git

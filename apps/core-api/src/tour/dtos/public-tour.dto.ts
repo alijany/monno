@@ -174,3 +174,25 @@ export interface PublicToursResponse {
   items: PublicTour[];
   total: number;
 }
+
+/**
+ * One row of the sitemap feed — deliberately the narrowest projection in this
+ * file. A sitemap needs an address, the language its single canonical URL is
+ * written in, and when it last changed; nothing else about the tour belongs in
+ * an index that is fetched wholesale and is public by definition.
+ *
+ * Kept separate from {@link PublicTour} rather than reusing the card
+ * projection: an index feed that widens whenever the detail view gains a field
+ * is how internal data leaks into a file crawlers download.
+ */
+export interface PublicTourSitemapEntry {
+  id: number;
+  /** The tour's single canonical locale — it has no translated equivalent. */
+  contentLanguage: AppLocale;
+  /** Stored update time, so `lastModified` is a fact rather than "now". */
+  updatedAt: string;
+}
+
+export interface PublicTourSitemapResponse {
+  items: PublicTourSitemapEntry[];
+}

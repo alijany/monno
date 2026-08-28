@@ -462,6 +462,14 @@
         "perPerson": "به ازای هر نفر",
         "perRoom": "به ازای هر اتاق",
         "total": "قیمت کل"
+      },
+      "meta": {
+        "titleWithDestination": "تور {destination} | {agency}",
+        "titleWithTitle": "{title} | {agency}",
+        "titleFallback": "تور آژانس {agency}",
+        "description": "تور {destination} از {agency}{departure}. قیمت، ظرفیت و مشخصات اعلام‌شده را ببینید و برای رزرو مستقیم با آژانس تماس بگیرید.",
+        "descriptionFallback": "این تور را آژانس {agency} برگزار می‌کند{departure}. مشخصات اعلام‌شده، گزینه‌های هتل و راه تماس مستقیم با آژانس را ببینید.",
+        "departure": "، حرکت {date}"
       }
     }
   },

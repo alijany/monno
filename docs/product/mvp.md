@@ -132,8 +132,8 @@ deterministic current-state inventory: the `/seo` skill and
 | E7-1 | ✅ Searchable B2C directory at `/`, traveler `/about`, and read-only tour detail from the public API | P0 |
 | E7-2 | ✅ Agency landing `/for-agencies` → panel login | P0 |
 | E7-6 | ✅ Agency demo/contact form and the panel's support request → one persisted admin inquiry queue with reversible follow-up states | P0 |
-| E7-7 | Search-facing correctness: page-level `noindex` on `/login` and `/dashboard/**`, localized per-page metadata, self-canonical + reciprocal `fa`/`en` alternates, `robots.ts`, `sitemap.ts`, and JSON-LD limited to verifiable facts | P1 |
-| E7-8 | Initial-HTML discoverability for `/tours/[id]` — gated on the rendering question in §8 | P1 |
+| E7-7 | Search-facing correctness. ✅ `robots.ts`, live `sitemap.ts`, tour-detail metadata with self-canonical URLs. Remaining: page-level `noindex` on `/login` and `/dashboard/**`, canonical + reciprocal `fa`/`en` alternates on the legal routes, and JSON-LD limited to verifiable facts | P1 |
+| E7-8 | ✅ Initial-HTML discoverability for `/tours/[id]`: server-rendered detail page, true localized 404 for removed/departed tours, single content-locale canonical | P1 |
 | E7-3/4 | Site-order landing, index placeholder shell | 🅿 — E7-1's listing supersedes the placeholder-shell idea |
 
 ## 4. Phases and gates
@@ -183,7 +183,6 @@ app. Requests outside this list go to the parking lot, not the sprint.
 | Do `comments` webhooks deliver at our access level once published? | Tech — testable only post-publish | For E2-M1 comment surface |
 | Can Meta's media fetcher reach our self-hosted RustFS, or do publish assets need external storage? | **Deployment** — reassigned 2026-08-07 (founder): S3 URLs and Meta access are production-environment concerns. M5 ships the path plus a typed `media_unreachable` failure; swapping to a reachable bucket is configuration | For the stage-1 screencast |
 | Written qualified-lead definition agreed with agencies | Business — presales meetings | For paid billing |
-| Does `/tours/[id]` move to server rendering for initial-HTML discoverability, or stay client-rendered with metadata-only correction? | Tech — cost vs. organic value, revisit once real tours replace the seed | For E7-8 |
 | Free-quota threshold + overage pricing | Product — after phase-0b meter data | No |
 | Operator capacity (concurrent conversations per operator) | Ops — observable in phase 0b | No |
 

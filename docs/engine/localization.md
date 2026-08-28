@@ -349,10 +349,16 @@ the earlier label-and-suppress rule). Nothing is labelled, because nothing unrea
   locale from `usePublicTours` rather than accepting it in `PublicTourFilters` — it is not a
   browse option, and no caller can forget it.
 - **`GET /public/tours/:id` is deliberately not filtered.** A shared or indexed link must keep
-  working, so the detail endpoint answers in either language and the PWA reads
-  `contentLanguage` to `router.replace()` the visitor onto that locale's copy. The URL prefix
-  is a cache key, so this is a redirect between two renders of one tour, not a choice offered
-  to anyone.
+  working, so the detail endpoint answers in either language and the PWA redirects the visitor
+  onto that locale's copy — on the server, before rendering, since the page is a Server
+  Component (`docs/engine/e7-public-site.md` §2). The URL prefix is a cache key, so this is a
+  redirect between two renders of one tour, not a choice offered to anyone.
+- **A tour therefore has exactly one canonical URL and no language alternate.** `/en/tours/12`
+  is a redirect to `/tours/12`, not an English version of it, so announcing the pair as
+  `hreflang` alternates would promise a translation that will never exist. `alternateLinks` in
+  `i18n.routing.ts` stays on — it is right for the pages this product writes in both
+  languages — and `proxy.ts` strips the `Link` header for tour paths only. The sitemap follows
+  the same rule: static pages carry real fa/en alternates, tour entries carry none.
 - **Only display is affected.** No column is nulled and no source text overwritten; a tour left
   out of `/en` is still listed on `/`, still crawled, still counted.
 
