@@ -97,6 +97,12 @@ export class MailService implements OnModuleInit {
         subject: options.subject,
         text: options.text,
         html: options.html,
+        // Transactional messages should not trigger vacation responders or
+        // automated mail loops. These headers do not change normal delivery.
+        headers: {
+          'Auto-Submitted': 'auto-generated',
+          'X-Auto-Response-Suppress': 'All',
+        },
       });
       return { success: true };
     } catch (error) {

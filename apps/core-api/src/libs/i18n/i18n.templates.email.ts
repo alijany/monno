@@ -4,6 +4,7 @@ import {
   SmsTemplate,
   SmsTemplateParams,
 } from './i18n.templates.sms';
+import { renderTransactionalEmailHtml } from './i18n.email.layout';
 
 /**
  * Every sentence this backend sends by email.
@@ -54,14 +55,32 @@ type EmailCatalog = {
 const EMAIL_TEMPLATES: EmailCatalog = {
   [EmailTemplate.OTP]: {
     fa: ({ otp }) => ({
-      subject: `کد ورود شما: ${otp}`,
-      text: `رمز یکبار مصرف شما: ${otp}\n\nاین کد تا ۵ دقیقه معتبر است. اگر شما درخواست ورود نداده‌اید، این پیام را نادیده بگیرید.`,
-      html: `<html dir="rtl" lang="fa"><body style="font-family: Tahoma, Arial, sans-serif; text-align: right;"><p>رمز یکبار مصرف شما:</p><p style="font-size: 24px; font-weight: bold; letter-spacing: 4px;">${otp}</p><p>این کد تا ۵ دقیقه معتبر است. اگر شما درخواست ورود نداده‌اید، این پیام را نادیده بگیرید.</p></body></html>`,
+      subject: 'کد ورود به Veravoy',
+      text: `کد ورود شما: ${otp}\n\nاین کد تا ۵ دقیقه معتبر است. اگر شما درخواست ورود نداده‌اید، این ایمیل را نادیده بگیرید.`,
+      html: renderTransactionalEmailHtml({
+        locale: 'fa',
+        subject: 'کد ورود به Veravoy',
+        preheader: 'کد ورود شما تا ۵ دقیقه معتبر است.',
+        paragraphs: [
+          'برای ورود به حساب، کد زیر را در صفحهٔ ورود وارد کنید.',
+          'این کد تا ۵ دقیقه معتبر است. اگر شما درخواست ورود نداده‌اید، این ایمیل را نادیده بگیرید.',
+        ],
+        code: otp,
+      }),
     }),
     en: ({ otp }) => ({
-      subject: `Your sign-in code: ${otp}`,
-      text: `Your one-time password: ${otp}\n\nThis code is valid for 5 minutes. If you did not request a sign-in, ignore this message.`,
-      html: `<html dir="ltr" lang="en"><body style="font-family: Arial, sans-serif;"><p>Your one-time password:</p><p style="font-size: 24px; font-weight: bold; letter-spacing: 4px;">${otp}</p><p>This code is valid for 5 minutes. If you did not request a sign-in, ignore this message.</p></body></html>`,
+      subject: 'Your Veravoy sign-in code',
+      text: `Your sign-in code: ${otp}\n\nThis code is valid for 5 minutes. If you did not request a sign-in, ignore this email.`,
+      html: renderTransactionalEmailHtml({
+        locale: 'en',
+        subject: 'Your Veravoy sign-in code',
+        preheader: 'Your sign-in code is valid for 5 minutes.',
+        paragraphs: [
+          'Enter the code below on the sign-in screen.',
+          'This code is valid for 5 minutes. If you did not request a sign-in, ignore this email.',
+        ],
+        code: otp,
+      }),
     }),
   },
 };
@@ -226,53 +245,29 @@ const ESCALATION_TEMPLATES: EscalationCatalog = {
 };
 
 /**
- * Agency names and suspension reasons are typed by people. They reach this
- * catalog as raw strings and are written into markup here, so they are escaped
- * here — the OTP template above interpolates generated digits and needs none.
- */
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-/**
  * Turn declared copy into the two bodies.
  *
- * Deliberately plain: no logo, no marketing and no unsubscribe footer. Every
- * message in the escalation tier is transactional and consequential, and an
- * unsubscribe link on "your access has been suspended" is an offer the product
- * cannot honour.
+ * Every message in the escalation tier is transactional and consequential, so
+ * the shared shell adds product identity and delivery context but no marketing
+ * or unsubscribe link that the product cannot honour.
  */
 function renderEscalationCopy(
   copy: EscalationCopy,
   locale: AppLocale,
   link?: string,
 ): RenderedEmail {
-  const rtl = locale === 'fa';
-  const font = rtl ? 'Tahoma, Arial, sans-serif' : 'Arial, sans-serif';
-
   const text = [
     ...copy.paragraphs,
     ...(link ? [`${copy.action}: ${link}`] : []),
   ].join('\n\n');
 
-  const body = copy.paragraphs
-    .map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`)
-    .join('');
-
-  const action = link
-    ? `<p><a href="${escapeHtml(link)}">${escapeHtml(copy.action)}</a></p>`
-    : '';
-
-  const html =
-    `<html dir="${rtl ? 'rtl' : 'ltr'}" lang="${rtl ? 'fa' : 'en'}">` +
-    `<body style="font-family: ${font}; text-align: ${
-      rtl ? 'right' : 'left'
-    };">` +
-    `${body}${action}</body></html>`;
+  const html = renderTransactionalEmailHtml({
+    locale,
+    subject: copy.subject,
+    preheader: copy.paragraphs[0] ?? copy.subject,
+    paragraphs: copy.paragraphs,
+    action: link ? { label: copy.action, url: link } : undefined,
+  });
 
   return { subject: copy.subject, text, html };
 }

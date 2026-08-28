@@ -4,6 +4,7 @@ import { NotificationEntity } from '../notification.entity';
 import { NotificationType } from '../notification.constants';
 import { NotificationRepository } from '../repositories/notification.repository';
 import { MailService } from '../../mail/mail.service';
+import { renderFallbackEmail } from '../../libs/i18n/i18n.templates.email';
 
 /**
  * Email delivery for an escalated event.
@@ -39,15 +40,25 @@ export class EmailNotificationChannel extends BaseNotificationChannel {
       throw new Error('Email notification missing recipient email address');
     }
 
+    // Rows created before structured email metadata was introduced still pass
+    // through the shared shell instead of treating arbitrary plain text as
+    // HTML. New rows already carry their localized subject and body.
+    const fallback = notification.metadata?.emailHtml
+      ? undefined
+      : renderFallbackEmail(notification.message);
+
     // `MailService` reports a failed send rather than throwing, so that a
     // transport error can never break a sign-in. Here the opposite is wanted:
     // the row must be marked FAILED, which the delivery pipeline does from a
     // thrown error.
     const result = await this.mailService.sendMail({
       to: notification.recipientEmail,
-      subject: notification.metadata?.emailSubject ?? notification.message,
+      subject:
+        notification.metadata?.emailSubject ||
+        fallback?.subject ||
+        notification.message,
       text: notification.message,
-      html: notification.metadata?.emailHtml ?? notification.message,
+      html: notification.metadata?.emailHtml || fallback?.html || '',
     });
 
     if (!result.success) {

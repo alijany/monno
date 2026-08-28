@@ -311,6 +311,9 @@ cannot be negotiated at delivery; it must have been **recorded**.
   `{ subject, text, html }`, and both bodies are mandatory — a client that receives no
   `text/plain` part shows nothing. Persian bodies carry `dir="rtl"` and `lang="fa"` on the
   HTML root, because a mail client has no page around the message to inherit direction from.
+  All HTML bodies pass through `i18n.email.layout.ts`, the shared transactional shell for
+  preheaders, responsive email-safe layout, product identity, accessible actions and
+  localized RTL/LTR presentation. Copy catalogs still own the subject and message content.
 - The locale rides on the OTP request only, never as a global header — that would make every
   response vary by language and cost the public endpoints their cacheability.
 - Persian is the fallback at every step. `resolveLocale()` renders `fa` for anything

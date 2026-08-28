@@ -137,9 +137,22 @@ in the entity's one `message` column, the subject and HTML ride in `metadata`, a
 address is a `recipientEmail` column beside `recipientPhone` — a column and not a metadata
 key, because the channel reads it to decide it can handle the row. Bodies carry the
 sentence, one line of context and a labelled link to the event's own destination as an
-absolute URL, and nothing else: no logo and no unsubscribe footer, because every message in
-this tier is transactional and an unsubscribe link on "your access has been suspended" is
-an offer the product cannot honour.
+absolute URL. HTML messages use the shared transactional shell in `i18n.email.layout.ts`:
+a text wordmark, hidden preheader, responsive table-based card, accessible heading and
+button, visible fallback URL, explicit RTL/LTR direction and a localized automated-message
+footer. There is still no marketing or unsubscribe link, because every message in this tier
+is transactional and an unsubscribe link on "your access has been suspended" is an offer
+the product cannot honour. The SMTP transport marks messages `Auto-Submitted` to avoid
+vacation-responder and automated-reply loops.
+
+**Deliverability also has an operational half.** Before production sends from the real
+domain, its owner must configure SPF, DKIM and DMARC with the SMTP/domain providers and
+verify forward/reverse DNS for the sending host. `SMTP_FROM` must use an aligned domain.
+These are DNS and provider settings, not application variables the API can safely invent.
+The transport already requires TLS 1.2 or newer; Nodemailer supplies the RFC 5322 headers,
+date, message ID and multipart MIME structure from the declared `subject`, `text` and
+`html`. Because these messages are transactional rather than subscribed marketing, the
+product must not advertise a one-click unsubscribe it cannot honour.
 
 *Naming debt:* `SmsTemplate`, `SmsContent` and `EventNotificationRequest.sms` now name copy
 that is usually delivered by email. Renaming them is mechanical but touches every escalating
