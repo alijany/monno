@@ -95,6 +95,16 @@ full comparison index remains E8 and stays parked.
   confirmed-removed tour leaves the sitemap on the next request — the same moment its URL
   starts answering 404. Membership and existence are one decision, never two that can
   drift. `lastModified` is the stored update time, never `new Date()`.
+- **Indexability is decided per page, never in `robots.txt`.** `/login` and every
+  `/dashboard/**` route carry `noindex, nofollow` from the dashboard segment layout and the
+  login page; `robots.ts` advertises the sitemap and allows crawling, and deliberately
+  disallows nothing. A `Disallow` only stops *crawling*, so a panel URL picked up from an
+  inbound link can still be indexed — and the crawler is then forbidden from reading the
+  directive that would have kept it out. The dashboard layout also sets `alternates:
+  { canonical: null }`: metadata merges down, so without it every panel route would inherit
+  the root layout's homepage canonical and claim to be a duplicate of `/`. Every indexable
+  route — `/`, `/about`, `/for-agencies`, the three legal pages, `/tours/[id]` — sets its own
+  canonical for the same reason.
 - **The public origin is configuration, never a request header.** `PUBLIC_SITE_URL`
   (runtime, not `NEXT_PUBLIC_*`) backs every absolute crawler-facing URL through
   `src/config/site.config.ts`. A canonical built from `Host` is whatever the last proxy

@@ -18,6 +18,11 @@ export async function generateMetadata({
   return {
     title: t('title'),
     description: t('description'),
+    // The door to the panel, not a page anyone should arrive on from search:
+    // it has no content of its own and its only action needs an account. The
+    // title and description stay because they are what a member sees in a tab
+    // or a shared link — `noindex` governs search, not usefulness.
+    robots: { index: false, follow: false },
     alternates: {
       canonical: locale === defaultLocale ? '/login' : `/${locale}/login`,
       languages: Object.fromEntries(

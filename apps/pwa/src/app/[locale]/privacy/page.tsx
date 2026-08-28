@@ -1,4 +1,5 @@
 import { brand } from '@/config/brand.config';
+import { defaultLocale, locales } from '@/i18n/i18n.config';
 import type { Metadata } from 'next';
 import { getLocale } from 'next-intl/server';
 import { PrivacyContentEn } from './privacy.content.en';
@@ -21,16 +22,32 @@ import { PrivacyContentFa } from './privacy.content.fa';
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
 
+  // Registered in the Meta app settings and listed in `sitemap.ts`, so each
+  // locale URL has to canonicalize to itself. Without this the page inherits
+  // the root layout's homepage canonical and tells crawlers it is a duplicate
+  // of `/` — which would contradict its own sitemap entry.
+  const localeAlternates = {
+    canonical: locale === defaultLocale ? '/privacy' : `/${locale}/privacy`,
+    languages: Object.fromEntries(
+      locales.map((current) => [
+        current,
+        current === defaultLocale ? '/privacy' : `/${current}/privacy`,
+      ]),
+    ),
+  };
+
   return locale === 'en'
     ? {
         title: `Privacy Policy | ${brand.name}`,
         description:
           'What information we collect, why, who we share it with, and how you can have it deleted.',
+        alternates: localeAlternates,
       }
     : {
         title: `سیاست حریم خصوصی | ${brand.name}`,
         description:
           'چه اطلاعاتی جمع‌آوری می‌کنیم، چرا، با چه کسانی به اشتراک می‌گذاریم و چطور آن را حذف می‌کنید.',
+        alternates: localeAlternates,
       };
 }
 

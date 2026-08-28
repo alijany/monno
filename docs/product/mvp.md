@@ -132,7 +132,7 @@ deterministic current-state inventory: the `/seo` skill and
 | E7-1 | ✅ Searchable B2C directory at `/`, traveler `/about`, and read-only tour detail from the public API | P0 |
 | E7-2 | ✅ Agency landing `/for-agencies` → panel login | P0 |
 | E7-6 | ✅ Agency demo/contact form and the panel's support request → one persisted admin inquiry queue with reversible follow-up states | P0 |
-| E7-7 | Search-facing correctness. ✅ `robots.ts`, live `sitemap.ts`, tour-detail metadata with self-canonical URLs. Remaining: page-level `noindex` on `/login` and `/dashboard/**`, canonical + reciprocal `fa`/`en` alternates on the legal routes, and JSON-LD limited to verifiable facts | P1 |
+| E7-7 | Search-facing correctness. ✅ `robots.ts`, live `sitemap.ts`, tour-detail metadata, `noindex, nofollow` on `/login` and `/dashboard/**`, self-canonical + reciprocal `fa`/`en` alternates on every indexable route. Remaining: JSON-LD limited to verifiable facts | P1 |
 | E7-8 | ✅ Initial-HTML discoverability for `/tours/[id]`: server-rendered detail page, true localized 404 for removed/departed tours, single content-locale canonical | P1 |
 | E7-3/4 | Site-order landing, index placeholder shell | 🅿 — E7-1's listing supersedes the placeholder-shell idea |
 
