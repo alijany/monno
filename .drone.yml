@@ -9,7 +9,7 @@ name: default
 #   email_username    dedicated sending account, e.g. noreply@veravoy.com
 #   email_password    that account's per-app password
 #   email_from        display From, MUST match email_username or one of its
-#                     aliases, e.g. "دیار۳۶۰ <noreply@veravoy.com>"
+#                     aliases, e.g. "Veravoy <noreply@veravoy.com>"
 #   email_recipients  comma-separated notification targets, e.g. ops@…,dev@…
 #
 # The `from` address must match the authenticated account or Stalwart rejects
@@ -31,17 +31,18 @@ steps:
       recipients:
         from_secret: email_recipients
       recipients_only: true
-      subject: "🚀 شروع بروزرسانی — ${DRONE_REPO} #${DRONE_BUILD_NUMBER}"
+      subject: "🚀 Deploy started — ${DRONE_REPO} #${DRONE_BUILD_NUMBER}"
       body: |
-        🚀 شروع فرآیند بروزرسانی
+        Deploy started for ${DRONE_REPO}
 
-        📂 مخزن: ${DRONE_REPO}
-        🌿 برنچ: ${DRONE_BRANCH}
-        📌 پیام کامیت: "${DRONE_COMMIT_MESSAGE}"
-        ✍️ توسعه دهنده: ${DRONE_COMMIT_AUTHOR}
-        🔢 شماره ساخت: ${DRONE_BUILD_NUMBER}
+          Branch:  ${DRONE_BRANCH}
+          Commit:  ${DRONE_COMMIT_SHA}
+          Message: "${DRONE_COMMIT_MESSAGE}"
+          Author:  ${DRONE_COMMIT_AUTHOR}
+          Build:   #${DRONE_BUILD_NUMBER}
+          Link:    ${DRONE_BUILD_LINK}
 
-        لطفاً منتظر پایان بروزرسانی باشید...
+        Building and deploying now — this usually takes a few minutes.
     when:
       branch:
         - prd
@@ -120,15 +121,18 @@ steps:
       recipients:
         from_secret: email_recipients
       recipients_only: true
-      subject: "✅ بروزرسانی موفق — ${DRONE_REPO} #${DRONE_BUILD_NUMBER}"
+      subject: "✅ Deploy succeeded — ${DRONE_REPO} #${DRONE_BUILD_NUMBER}"
       body: |
-        ✅ بروزرسانی با موفقیت انجام شد
+        Deploy succeeded for ${DRONE_REPO}
 
-        📂 مخزن: ${DRONE_REPO}
-        🌿 برنچ: ${DRONE_BRANCH}
-        📌 پیام کامیت: "${DRONE_COMMIT_MESSAGE}"
-        ✍️ توسعه دهنده: ${DRONE_COMMIT_AUTHOR}
-        🔢 شماره ساخت: ${DRONE_BUILD_NUMBER}
+          Branch:  ${DRONE_BRANCH}
+          Commit:  ${DRONE_COMMIT_SHA}
+          Message: "${DRONE_COMMIT_MESSAGE}"
+          Author:  ${DRONE_COMMIT_AUTHOR}
+          Build:   #${DRONE_BUILD_NUMBER}
+          Link:    ${DRONE_BUILD_LINK}
+
+        veravoy.com and its API are live on this build.
     depends_on:
       - build and deploy
 
@@ -149,15 +153,18 @@ steps:
       recipients:
         from_secret: email_recipients
       recipients_only: true
-      subject: "❌ بروزرسانی ناموفق — ${DRONE_REPO} #${DRONE_BUILD_NUMBER}"
+      subject: "❌ Deploy failed — ${DRONE_REPO} #${DRONE_BUILD_NUMBER}"
       body: |
-        ❌ بروز رسانی با خطا مواجه شد
+        Deploy failed for ${DRONE_REPO}
 
-        📂 مخزن: ${DRONE_REPO}
-        🌿 برنچ: ${DRONE_BRANCH}
-        📌 پیام کامیت: "${DRONE_COMMIT_MESSAGE}"
-        ✍️ توسعه دهنده: ${DRONE_COMMIT_AUTHOR}
-        🔢 شماره ساخت: ${DRONE_BUILD_NUMBER}
+          Branch:  ${DRONE_BRANCH}
+          Commit:  ${DRONE_COMMIT_SHA}
+          Message: "${DRONE_COMMIT_MESSAGE}"
+          Author:  ${DRONE_COMMIT_AUTHOR}
+          Build:   #${DRONE_BUILD_NUMBER}
+          Link:    ${DRONE_BUILD_LINK}
+
+        The previous deployment is still running. Check the build log for details.
     depends_on:
       - build and deploy
 
