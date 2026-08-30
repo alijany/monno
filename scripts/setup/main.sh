@@ -8,8 +8,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib/common.sh"
 # shellcheck source=./lib/ssh.sh
 source "$SCRIPT_DIR/lib/ssh.sh"
-# shellcheck source=./modules/clean.sh
-source "$SCRIPT_DIR/modules/clean.sh"
 # shellcheck source=./modules/dns.sh
 source "$SCRIPT_DIR/modules/dns.sh"
 # shellcheck source=./modules/docker.sh
@@ -34,11 +32,23 @@ show_help() {
 Setup Toolkit
 
 Usage:
-  ./scripts/setup/main.sh [command]
+  ./scripts/setup/main.sh [command] [options]
 
 Commands:
-  setup      Interactive server setup wizard (local or remote)
+  setup      Server setup wizard (local or remote)
   help       Show this help
+
+Options (setup):
+  --yes      Skip the final confirmation prompt (same as SETUP_ASSUME_YES=1).
+             Does not select any value; every choice must still be provided
+             interactively or via SETUP_* environment variables.
+
+Non-interactive use:
+  With stdin closed, no value is read from the terminal. Provide DEPLOY_TARGET,
+  PROJECT_NAME, the SETUP_INSTALL_* / SETUP_CONFIGURE_* action flags, and every
+  conditional SETUP_* variable for the modules you select. A missing required
+  variable exits non-zero naming that exact variable. See
+  scripts/setup/README.md for the full contract.
 
 Setup Wizard:
   Interactive wizard that guides you through setting up a server.
@@ -83,7 +93,20 @@ main() {
 
   case "$command" in
     setup)
-      run_setup_wizard "$@"
+      local arg
+      for arg in "$@"; do
+        case "$arg" in
+          --yes)
+            export SETUP_ASSUME_YES=1
+            ;;
+          *)
+            print_error "Unknown setup option: $arg"
+            show_help
+            exit 1
+            ;;
+        esac
+      done
+      run_setup_wizard
       ;;
     help|-h|--help)
       show_help

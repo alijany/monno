@@ -128,6 +128,19 @@ the pool). Restarting the sidecar wipes its runtime outbounds, and the
 reconciler restores them within its 60s interval — that is the intended
 behavior, so do not re-import after a restart.
 
+## Lint the provisioning scripts
+
+ShellCheck is baked into the devcontainer image. `scripts/setup/**` must pass
+it with no `SC2086`/`SC2046`/`SC2048` (unquoted-expansion) findings:
+
+```bash
+( cd scripts/setup && shellcheck -x main.sh commands/*.sh lib/*.sh modules/*.sh )
+find scripts/setup -name '*.sh' -print0 | xargs -0 -n1 bash -n   # parse-only
+```
+
+If `shellcheck` is missing, rebuild the devcontainer rather than installing it
+ad hoc — the point is that the documented environment provides the gate.
+
 ## Troubleshoot container reachability
 
 Dev Containers assigns the Compose project name dynamically. If plain

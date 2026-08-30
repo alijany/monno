@@ -63,7 +63,16 @@ steps:
     commands:
       - cp -r /environments/. ./
       # docker compose auto-loads PROJECT_NAME from the copied .env
-      - docker compose up -d
+      # --wait blocks until api and pwa report healthy; a crash-looping or
+      # bad-migration container makes this exit non-zero instead of going green.
+      - |
+        if ! docker compose up -d --wait --wait-timeout 180; then
+          echo "=== deploy failed: containers did not become healthy ==="
+          docker compose ps
+          docker compose logs --tail=80
+          exit 1
+        fi
+      # Only reached on a healthy deploy.
       - docker image prune -f
     depends_on:
       - build base

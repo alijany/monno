@@ -1,8 +1,11 @@
 FROM mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm
 
-# [Optional] Uncomment this section to install additional OS packages.
-# RUN apt-get update && export DEBIAN_FRONTEND=noninteractive \
-#     && apt-get -y install --no-install-recommends <your-package-list-here>
+# ShellCheck is the repository gate for scripts/setup/**. Baking it into the
+# documented environment means `shellcheck scripts/setup/**/*.sh` is always
+# available for local verification and CI without an ad-hoc install.
+RUN apt-get update && export DEBIAN_FRONTEND=noninteractive \
+    && apt-get -y install --no-install-recommends shellcheck \
+    && rm -rf /var/lib/apt/lists/*
 
 # [Optional] Uncomment if you want to install an additional version of node using nvm
 # ARG EXTRA_NODE_VERSION=10

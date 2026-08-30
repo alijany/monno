@@ -57,15 +57,33 @@ scripts/
 
 ## CI/CD (Drone)
 
-The pipeline in `.drone.yml` runs on every push to `prd`:
+Application deploy is Drone-only. A push to `prd` triggers the pipeline in
+`.drone.yml`; there is no local or offline deploy script. The Drone runner has
+the repository checked out, so every compose-referenced file is already on disk.
 
 1. Builds a shared base image (`${PROJECT_NAME}-base`) from `docker/base.Dockerfile`
-2. Copies production env files from a host-mounted volume
-3. Runs `docker compose up -d --no-build` to deploy
+2. Copies the production `.env` and related files from a host-mounted volume
+3. Runs `docker compose up -d --wait --wait-timeout 180` — Compose builds the
+   `api` and `pwa` images and then blocks until both report **healthy** via
+   their `docker-compose.yml` healthchecks (`api` hits `GET /api/v1/health`, a
+   readiness check that also verifies Postgres). A container that crash-loops,
+   fails a migration, or is missing required env never goes healthy, so the
+   step exits non-zero and prints `docker compose ps` + the failing service
+   logs instead of a green build.
+4. On success only, prunes dangling images.
 
 Required Drone secrets: `project_name` (must match `PROJECT_NAME` in production `.env`).
 
 Telegram notification steps are included in `.drone.yml` but commented out — add `token` and `user` secrets to enable them.
+
+### Rolling back
+
+Reverting a commit on `prd` is a **code rollback**: Drone redeploys the prior
+code on the next push. It is not an application-plus-database rollback. The API
+applies forward database migrations on startup (`MigrationService`); a Git
+revert does not reverse schema or data changes already committed. Recovering
+from a bad migration requires its own reviewed down/recovery procedure and the
+database backup policy — this pipeline does not provide an atomic rollback.
 
 ## Getting Started
 

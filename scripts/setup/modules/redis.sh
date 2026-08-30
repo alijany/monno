@@ -2,81 +2,82 @@
 
 set -euo pipefail
 
+resolve_redis() {
+  prompt_default SETUP_REDIS_VOLUME "Docker volume name for Redis" "redis_data"
+  # Redis is reached by app containers over the project network (redis:6379), so
+  # it never needs a published port. `loopback` binds 127.0.0.1 only, for
+  # redis-cli from the host or an SSH tunnel — never 0.0.0.0.
+  prompt_enum SETUP_REDIS_EXPOSURE "Redis host exposure" "none" "none" "loopback"
+  if [[ "$SETUP_REDIS_EXPOSURE" == "loopback" ]]; then
+    prompt_default SETUP_REDIS_PORT "Redis loopback host port" "6379"
+    validate_port SETUP_REDIS_PORT
+  fi
+  # Absent SETUP_REDIS_PASSWORD means generate one.
+  prompt_secret_optional SETUP_REDIS_PASSWORD "Redis password"
+  if container_exists "redis"; then
+    prompt_yes_no SETUP_RECREATE_REDIS "Redis already exists. Recreate it?" "n"
+  fi
+}
+
 module_redis_install() {
-  # require docker only when running installer locally — remote installs use exec_cmd to run docker on the target
   if [[ "${DEPLOY_TARGET:-local}" == "local" ]]; then
     require_cmd docker
   fi
 
   if container_exists "redis"; then
-    local recreate
-    recreate="$(prompt_yes_no "Redis already exists. Recreate it?" "n")"
-    if [[ "$recreate" == "y" ]]; then
-      exec_cmd "docker rm -f redis"
-    else
-      print_info "Skipping Redis installation"
-      return
+    if [[ "${SETUP_RECREATE_REDIS:-n}" != "y" ]]; then
+      print_info "Skipping Redis installation (already exists)"
+      return 0
     fi
+    exec_cmd docker rm -f redis
   fi
 
-  local volume_name password expose_host port redis_expose
-  volume_name="$(prompt_default "Enter Docker volume name for Redis" "redis_data")"
-
-  read -r -p "Enter Redis password (or press enter to generate): " password
+  local password generated=n
+  password="${SETUP_REDIS_PASSWORD:-}"
   if [[ -z "$password" ]]; then
     password="$(openssl rand -base64 32 | tr -d '\n')"
-    print_info "Generated password: $password"
+    generated=y
   fi
 
-  print_info "Creating docker network for services..."
-  if ! exec_cmd "docker network ls --format '{{.Name}}' | grep -q '^${PROJECT_NAME}\$'"; then
-    exec_cmd "docker network create ${PROJECT_NAME} >/dev/null"
-  fi
+  ensure_project_network
+  exec_cmd docker volume create "$SETUP_REDIS_VOLUME"
 
-  print_info "Creating Redis volume..."
-  exec_cmd "docker volume create $volume_name >/dev/null 2>&1 || true"
-
-  # Redis is reached by app containers over the docker network by hostname
-  # (redis:6379), so it does not need to be published to the host at all.
-  # Only bind it to loopback if the operator explicitly needs host-level
-  # access (e.g. redis-cli from the server itself, or via an SSH tunnel) —
-  # never publish it on 0.0.0.0, which puts an unauthenticated-by-default
-  # service directly on the public internet.
-  expose_host="$(prompt_yes_no "Expose Redis on the host (127.0.0.1 only, for local/tunnel access)?" "n")"
-  redis_expose=""
-  if [[ "$expose_host" == "y" ]]; then
-    port="$(prompt_default "Enter Redis host port" "6379")"
-    redis_expose="-p 127.0.0.1:'$port':6379"
+  local -a expose=()
+  if [[ "$SETUP_REDIS_EXPOSURE" == "loopback" ]]; then
+    expose=(-p "127.0.0.1:${SETUP_REDIS_PORT}:6379")
   fi
 
   print_info "Starting Redis container..."
-  exec_cmd "docker run -d \
-    --name=redis \
-    --restart=always \
-    --network=${PROJECT_NAME} \
-    $redis_expose \
-    -v '$volume_name':/data \
+  exec_cmd docker run -d --name=redis --restart=always \
+    --network="$PROJECT_NAME" \
+    "${expose[@]}" \
+    -v "${SETUP_REDIS_VOLUME}:/data" \
     redis:7.4.1 \
-    redis-server --appendonly yes --requirepass '$password' >/dev/null"
+    redis-server --appendonly yes --requirepass "$password"
 
-  # Wait for Redis to be ready
   print_info "Waiting for Redis to be ready..."
-  local max_attempts=30
-  local attempt=0
-  while [[ $attempt -lt $max_attempts ]]; do
-    if exec_cmd "docker exec redis redis-cli -a '$password' --no-auth-warning ping" >/dev/null 2>&1; then
-      print_success "Redis installed and running"
-      if [[ "$expose_host" == "y" ]]; then
-        print_info "Host access: 127.0.0.1:$port (not reachable from outside this server)"
-      fi
-      print_info "Password: $password"
-      print_warning "Save this password securely — set it as REDIS_PASSWORD in each app's .env"
-      return
-    fi
-    attempt=$((attempt + 1))
-    sleep 1
-  done
+  if ! redis_wait_ready "$password"; then
+    print_error "Redis did not become ready in time"
+    exit 1
+  fi
 
-  print_error "Redis failed to start after $max_attempts attempts"
-  exit 1
+  [[ "$generated" == "y" ]] && persist_secret REDIS_PASSWORD "$password"
+  print_success "Redis installed and running"
+  if [[ "$SETUP_REDIS_EXPOSURE" == "loopback" ]]; then
+    print_info "Host access: 127.0.0.1:${SETUP_REDIS_PORT} (not reachable from outside this server)"
+  fi
+}
+
+# Poll Redis readiness. The password arrives positionally and is never placed in
+# the script text.
+redis_wait_ready() {
+  exec_script "$1" <<'SH'
+for _ in $(seq 1 30); do
+  if docker exec redis redis-cli -a "$1" --no-auth-warning ping 2>/dev/null | grep -q PONG; then
+    exit 0
+  fi
+  sleep 1
+done
+exit 1
+SH
 }

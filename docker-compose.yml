@@ -45,6 +45,15 @@ services:
       - traefik.http.routers.${PROJECT_NAME}-api.entrypoints=websecure
       - traefik.http.routers.${PROJECT_NAME}-api.tls.certresolver=letsencrypt
       - traefik.http.services.${PROJECT_NAME}-api.loadbalancer.server.port=4000
+    healthcheck:
+      # Readiness probe consumed by the Drone deploy gate (`docker compose up
+      # --wait`). Node 22 ships a global fetch, so no curl in the image. The API
+      # always listens on 4000 (apps/core-api/src/main.ts hardcodes it).
+      test: [ "CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
 
   db:
     image: postgres:15
@@ -96,7 +105,20 @@ services:
       - traefik.http.routers.${PROJECT_NAME}-pwa.priority=1
       - traefik.http.routers.${PROJECT_NAME}-pwa.entrypoints=websecure
       - traefik.http.routers.${PROJECT_NAME}-pwa.tls.certresolver=letsencrypt
-      - traefik.http.services.${PROJECT_NAME}-pwa.loadbalancer.server.port=4000
+      # Keep public routing on the same port the container actually listens on.
+      # Compose resolves ${PORT} from the same .env supplied to the container, so
+      # a non-default PORT moves both together instead of leaving Traefik
+      # pointed at a dead port.
+      - traefik.http.services.${PROJECT_NAME}-pwa.loadbalancer.server.port=${PORT:-4000}
+    healthcheck:
+      # Reads PORT inside the container (Next.js standalone honours it) rather
+      # than letting Compose interpolate it host-side. Follows the `/` redirect
+      # to the negotiated locale, which answers 200.
+      test: [ "CMD", "node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||'4000')+'/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
 
   # Camoufox stealth-browser sidecar for the crawler (optional).
   # Uncomment to enable real browser automation; only needed by crawler

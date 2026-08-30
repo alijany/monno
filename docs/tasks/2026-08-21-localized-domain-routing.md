@@ -28,8 +28,7 @@ apps/pwa/src/i18n/i18n.component.locale-probe.tsx
                                                  weak-locale client correction behavior
 apps/pwa/.env.example                           public PWA build-time configuration contract
 apps/pwa/Dockerfile                             public build arguments
-docker-compose.yml                              PWA build arguments and Traefik host routing
-scripts/deploy-offline.sh                       production PWA image build arguments
+docker-compose.yml                              PWA build args (pwa.build.args) and Traefik host routing
 apps/pwa/node_modules/next/dist/docs/01-app/01-getting-started/16-proxy.md
                                                  installed Next.js proxy behavior
 apps/pwa/node_modules/next/dist/docs/01-app/02-guides/internationalization.md
