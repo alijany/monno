@@ -10,7 +10,7 @@ import { DataView } from '@/ui/molecules';
 import { IconPlus, IconRefresh } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useCrawlTargets } from './crawler.api';
 import { AddTargetModal } from './crawler.component.add-target-modal';
 import {
@@ -42,6 +42,16 @@ import {
  * this state out, and its back link hands the same string back.
  */
 export default function CrawlerPage() {
+  // `useSearchParams` needs a Suspense boundary in the App Router (same pattern
+  // as dashboard/planner/page.tsx) — without it `next build` fails to prerender.
+  return (
+    <Suspense fallback={null}>
+      <CrawlerScreen />
+    </Suspense>
+  );
+}
+
+function CrawlerScreen() {
   const t = useTranslations('dashboard.crawler');
   const search = useSearchParams();
   const { data, error, isLoading, refresh } = useCrawlTargets();
