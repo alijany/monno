@@ -98,7 +98,7 @@ auth); automation must select `n`.
 | Portainer | `SETUP_PORTAINER_EXPOSURE` (`traefik` \| `host`); `SETUP_PORTAINER_DOMAIN` for `traefik`; `SETUP_RECREATE_PORTAINER` if it exists | `SETUP_PORTAINER_VOLUME=portainer_data`, `SETUP_PORTAINER_PORT=9000` (host) |
 | Traefik | `SETUP_TRAEFIK_EMAIL`, `SETUP_TRAEFIK_REDIRECT`, `SETUP_TRAEFIK_DASHBOARD`; `SETUP_TRAEFIK_DASHBOARD_DOMAIN` + `SETUP_TRAEFIK_DASHBOARD_PASSWORD` if the dashboard is enabled; `SETUP_RECREATE_TRAEFIK` if it exists | HTTP `8080` / HTTPS `8443` (`SETUP_TRAEFIK_HTTP_PORT` / `_HTTPS_PORT`), `SETUP_TRAEFIK_DASHBOARD_USER=admin`, `TRAEFIK_IMAGE` default |
 | Redis | `SETUP_REDIS_EXPOSURE` (`none` \| `loopback`); `SETUP_RECREATE_REDIS` if it exists | `SETUP_REDIS_VOLUME=redis_data`, `SETUP_REDIS_PORT=6379` (loopback); absent `SETUP_REDIS_PASSWORD` → generate |
-| RustFS | `SETUP_RUSTFS_EXPOSURE` (`traefik` \| `host`); `SETUP_RUSTFS_DOMAIN` for `traefik`; `SETUP_RECREATE_RUSTFS` if it exists | `SETUP_RUSTFS_VOLUME=rustfs_data`, `SETUP_RUSTFS_PORT=9000` (host); absent `SETUP_RUSTFS_ACCESS_KEY` / `SETUP_RUSTFS_SECRET_KEY` → generate; `RUSTFS_IMAGE` default |
+| RustFS | `SETUP_RUSTFS_EXPOSURE` (`traefik` \| `host`); `SETUP_RUSTFS_DOMAIN` for `traefik` (one host or a comma-separated list — all are routed to the same container); `SETUP_RECREATE_RUSTFS` if it exists | `SETUP_RUSTFS_VOLUME=rustfs_data`, `SETUP_RUSTFS_PORT=9000` (host); absent `SETUP_RUSTFS_ACCESS_KEY` / `SETUP_RUSTFS_SECRET_KEY` → generate; `RUSTFS_IMAGE` default |
 
 ## Confirmation, SSH, and sudo
 

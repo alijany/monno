@@ -6,8 +6,8 @@ resolve_rustfs() {
   prompt_default SETUP_RUSTFS_VOLUME "Docker volume name for RustFS" "rustfs_data"
   prompt_enum SETUP_RUSTFS_EXPOSURE "RustFS S3 API exposure" "host" "traefik" "host"
   if [[ "$SETUP_RUSTFS_EXPOSURE" == "traefik" ]]; then
-    prompt_required SETUP_RUSTFS_DOMAIN "RustFS S3 API domain (e.g. s3.example.com)"
-    validate_host SETUP_RUSTFS_DOMAIN
+    prompt_required SETUP_RUSTFS_DOMAIN "RustFS S3 API domain(s), comma-separated (e.g. s3.example.com,s3.example.org)"
+    validate_host_list SETUP_RUSTFS_DOMAIN
   else
     prompt_default SETUP_RUSTFS_PORT "RustFS S3 API host port" "9000"
     validate_port SETUP_RUSTFS_PORT
@@ -88,7 +88,9 @@ SH
   [[ "$gen_secret" == "y" ]] && persist_secret S3_SECRET_KEY "$secret_key"
   print_success "RustFS installed and running"
   if [[ "$SETUP_RUSTFS_EXPOSURE" == "traefik" ]]; then
-    print_info "API endpoint: https://${SETUP_RUSTFS_DOMAIN}"
+    local rustfs_domains="${SETUP_RUSTFS_DOMAIN//,/ }"
+    print_info "API endpoint: https://${rustfs_domains%% *}"
+    [[ "$rustfs_domains" == *" "* ]] && print_info "Also routed: ${rustfs_domains#* }"
   else
     print_info "API endpoint: http://localhost:${SETUP_RUSTFS_PORT}"
   fi

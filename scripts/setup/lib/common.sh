@@ -319,12 +319,34 @@ validate_username() {
   fi
 }
 
+# DNS hostname or IPv4/IPv6 literal. Rejecting a leading '-' also stops a
+# combined SSH target being parsed as an option.
+_is_valid_host() {
+  local value="$1"
+  [[ -n "$value" && "$value" != -* && ! "$value" =~ [^A-Za-z0-9.:_-] ]]
+}
+
 validate_host() {
   local name="$1" value="${!1}"
-  # DNS hostname or IPv4/IPv6 literal. Rejecting a leading '-' also stops the
-  # combined SSH target being parsed as an option.
-  if [[ -z "$value" || "$value" == -* || "$value" =~ [^A-Za-z0-9.:_-] ]]; then
+  if ! _is_valid_host "$value"; then
     print_error "$name '$value' is not a valid hostname or IP address."
+    exit 1
+  fi
+}
+
+# One host or a comma/space-separated list of them; every entry must be a valid
+# host and the list must be non-empty.
+validate_host_list() {
+  local name="$1" value="${!1}" host found=0
+  for host in ${value//,/ }; do
+    found=1
+    if ! _is_valid_host "$host"; then
+      print_error "$name entry '$host' is not a valid hostname or IP address."
+      exit 1
+    fi
+  done
+  if (( ! found )); then
+    print_error "$name '$value' contains no hostnames."
     exit 1
   fi
 }
@@ -405,17 +427,26 @@ SH
 }
 
 # Populate TRAEFIK_LABEL_ARGS with the `--label k=v` argv that exposes a
-# container through Traefik on <domain>:<port> with Let's Encrypt TLS. The rule
-# value keeps its literal backticks — Host(`domain`) — byte-for-byte identical
-# to the pre-argv implementation; only the transport (argv vs. quoted string)
-# changed.
+# container through Traefik on <domain>:<port> with Let's Encrypt TLS.
+# `domain` is one host or a comma/space-separated list; each becomes a
+# Host(`…`) matcher OR-joined into the router rule. A single host yields
+# exactly `Host(`domain`)`, byte-for-byte identical to the earlier form.
 traefik_label_args() {
   local name="$1" domain="$2" port="$3"
+  local rule="" host
+  for host in ${domain//,/ }; do
+    [[ -z "$host" ]] && continue
+    if [[ -n "$rule" ]]; then
+      rule+=" || Host(\`${host}\`)"
+    else
+      rule="Host(\`${host}\`)"
+    fi
+  done
   # Consumed by the module docker-run arrays as "${TRAEFIK_LABEL_ARGS[@]}".
   # shellcheck disable=SC2034
   TRAEFIK_LABEL_ARGS=(
     --label 'traefik.enable=true'
-    --label "traefik.http.routers.${name}.rule=Host(\`${domain}\`)"
+    --label "traefik.http.routers.${name}.rule=${rule}"
     --label "traefik.http.routers.${name}.entrypoints=websecure"
     --label "traefik.http.routers.${name}.tls.certresolver=letsencrypt"
     --label "traefik.http.services.${name}.loadbalancer.server.port=${port}"
