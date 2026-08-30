@@ -14,7 +14,7 @@ import {
 } from '@tabler/icons-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useParams, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useAgencyCrawlDetail } from '../../crawler.api';
 import {
   CrawlHealthPill,
@@ -42,6 +42,16 @@ import {
  * the inventory", and the header verdict above stays true for both.
  */
 export default function AgencyCrawlMonitorPage() {
+  // `useSearchParams` needs a Suspense boundary in the App Router (same pattern
+  // as dashboard/crawler/page.tsx and dashboard/planner/page.tsx).
+  return (
+    <Suspense fallback={null}>
+      <AgencyCrawlMonitorScreen />
+    </Suspense>
+  );
+}
+
+function AgencyCrawlMonitorScreen() {
   const t = useTranslations('dashboard.crawler.monitor.detail');
   const params = useParams<{ agencyId: string }>();
   const search = useSearchParams();
