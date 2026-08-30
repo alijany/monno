@@ -30,7 +30,13 @@ import { S3StorageModule } from './storage/s3-storage.module';
           host: configService.get('REDIS_HOST'),
           port: configService.get('REDIS_PORT'),
           password: configService.get('REDIS_PASSWORD'),
+          // Logical DB index — keeps this deployment's queues off any other
+          // stack sharing the same Redis instance (see REDIS_DB in .env.example).
+          db: Number(configService.get('REDIS_DB') ?? 0),
         },
+        // Extra guard alongside `db`: namespaces every Bull key so a shared
+        // Redis stays legible per deployment.
+        prefix: configService.get('REDIS_PREFIX') || 'bull',
       }),
       inject: [ConfigService],
     }),

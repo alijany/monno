@@ -27,9 +27,11 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       // Configure CacheModule
       useFactory: (configService: ConfigService) => ({
         store: redisStore,
+        // Trailing `/<db>` isolates the OTP / OAuth-state cache the same way the
+        // Bull queues are isolated (see REDIS_DB in .env.example).
         uri: `redis://${configService.get('REDIS_HOST')}:${configService.get(
           'REDIS_PORT',
-        )}`,
+        )}/${configService.get('REDIS_DB') ?? 0}`,
         password: configService.get('REDIS_PASSWORD'),
         // ttl: 300000, // Optional: Default TTL for cache entries (e.g., 5 minutes in ms)
       }),
