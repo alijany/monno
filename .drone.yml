@@ -33,15 +33,25 @@ steps:
       recipients_only: true
       subject: "🚀 Deploy started — ${DRONE_REPO} #${DRONE_BUILD_NUMBER}"
       body: |
-        Deploy started for ${DRONE_REPO}
-
-          Branch:  ${DRONE_BRANCH}
-          Commit:  ${DRONE_COMMIT_SHA}
-          Author:  ${DRONE_COMMIT_AUTHOR}
-          Build:   #${DRONE_BUILD_NUMBER}
-          Link:    ${DRONE_BUILD_LINK}
-
-        Building and deploying now — this usually takes a few minutes.
+        <div style="margin:0;padding:32px 16px;background:#f4f6f8;font-family:Arial,sans-serif;color:#17202a">
+          <div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #e4e8ec;border-radius:12px;overflow:hidden">
+            <div style="padding:22px 28px;background:#123b5d;color:#ffffff">
+              <div style="font-size:13px;opacity:.8">VERAVOY DEPLOYMENT</div>
+              <h1 style="margin:8px 0 0;font-size:24px">🚀 Deploy started</h1>
+            </div>
+            <div style="padding:28px">
+              <p style="margin:0 0 22px;font-size:16px;line-height:1.6">A new deployment is being built and published. This usually takes a few minutes.</p>
+              <table style="width:100%;border-collapse:collapse;font-size:14px">
+                <tr><td style="padding:10px 0;color:#667085">Repository</td><td style="padding:10px 0;font-weight:600">${DRONE_REPO}</td></tr>
+                <tr><td style="padding:10px 0;color:#667085;border-top:1px solid #eef1f3">Branch</td><td style="padding:10px 0;font-weight:600;border-top:1px solid #eef1f3">${DRONE_BRANCH}</td></tr>
+                <tr><td style="padding:10px 0;color:#667085;border-top:1px solid #eef1f3">Commit</td><td style="padding:10px 0;font-family:monospace;border-top:1px solid #eef1f3">${DRONE_COMMIT_SHA}</td></tr>
+                <tr><td style="padding:10px 0;color:#667085;border-top:1px solid #eef1f3">Author</td><td style="padding:10px 0;border-top:1px solid #eef1f3">${DRONE_COMMIT_AUTHOR}</td></tr>
+                <tr><td style="padding:10px 0;color:#667085;border-top:1px solid #eef1f3">Build</td><td style="padding:10px 0;border-top:1px solid #eef1f3">#${DRONE_BUILD_NUMBER}</td></tr>
+              </table>
+              <a href="${DRONE_BUILD_LINK}" style="display:block;margin-top:24px;padding:13px 18px;background:#1769aa;color:#ffffff;text-align:center;text-decoration:none;border-radius:8px;font-weight:700">View build progress</a>
+            </div>
+          </div>
+        </div>
     when:
       branch:
         - prd
@@ -122,15 +132,25 @@ steps:
       recipients_only: true
       subject: "✅ Deploy succeeded — ${DRONE_REPO} #${DRONE_BUILD_NUMBER}"
       body: |
-        Deploy succeeded for ${DRONE_REPO}
-
-          Branch:  ${DRONE_BRANCH}
-          Commit:  ${DRONE_COMMIT_SHA}
-          Author:  ${DRONE_COMMIT_AUTHOR}
-          Build:   #${DRONE_BUILD_NUMBER}
-          Link:    ${DRONE_BUILD_LINK}
-
-        veravoy.com and its API are live on this build.
+        <div style="margin:0;padding:32px 16px;background:#f4f6f8;font-family:Arial,sans-serif;color:#17202a">
+          <div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #dce8df;border-radius:12px;overflow:hidden">
+            <div style="padding:22px 28px;background:#176b3a;color:#ffffff">
+              <div style="font-size:13px;opacity:.8">VERAVOY DEPLOYMENT</div>
+              <h1 style="margin:8px 0 0;font-size:24px">✅ Deploy succeeded</h1>
+            </div>
+            <div style="padding:28px">
+              <p style="margin:0 0 22px;font-size:16px;line-height:1.6">The website and API are healthy and live on this build.</p>
+              <table style="width:100%;border-collapse:collapse;font-size:14px">
+                <tr><td style="padding:10px 0;color:#667085">Repository</td><td style="padding:10px 0;font-weight:600">${DRONE_REPO}</td></tr>
+                <tr><td style="padding:10px 0;color:#667085;border-top:1px solid #eef1f3">Branch</td><td style="padding:10px 0;font-weight:600;border-top:1px solid #eef1f3">${DRONE_BRANCH}</td></tr>
+                <tr><td style="padding:10px 0;color:#667085;border-top:1px solid #eef1f3">Commit</td><td style="padding:10px 0;font-family:monospace;border-top:1px solid #eef1f3">${DRONE_COMMIT_SHA}</td></tr>
+                <tr><td style="padding:10px 0;color:#667085;border-top:1px solid #eef1f3">Author</td><td style="padding:10px 0;border-top:1px solid #eef1f3">${DRONE_COMMIT_AUTHOR}</td></tr>
+                <tr><td style="padding:10px 0;color:#667085;border-top:1px solid #eef1f3">Build</td><td style="padding:10px 0;border-top:1px solid #eef1f3">#${DRONE_BUILD_NUMBER}</td></tr>
+              </table>
+              <a href="${DRONE_BUILD_LINK}" style="display:block;margin-top:24px;padding:13px 18px;background:#176b3a;color:#ffffff;text-align:center;text-decoration:none;border-radius:8px;font-weight:700">View successful build</a>
+            </div>
+          </div>
+        </div>
     depends_on:
       - build and deploy
 
@@ -153,15 +173,26 @@ steps:
       recipients_only: true
       subject: "❌ Deploy failed — ${DRONE_REPO} #${DRONE_BUILD_NUMBER}"
       body: |
-        Deploy failed for ${DRONE_REPO}
-
-          Branch:  ${DRONE_BRANCH}
-          Commit:  ${DRONE_COMMIT_SHA}
-          Author:  ${DRONE_COMMIT_AUTHOR}
-          Build:   #${DRONE_BUILD_NUMBER}
-          Link:    ${DRONE_BUILD_LINK}
-
-        The previous deployment is still running. Check the build log for details.
+        <div style="margin:0;padding:32px 16px;background:#f4f6f8;font-family:Arial,sans-serif;color:#17202a">
+          <div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #eedddd;border-radius:12px;overflow:hidden">
+            <div style="padding:22px 28px;background:#a52a2a;color:#ffffff">
+              <div style="font-size:13px;opacity:.8">VERAVOY DEPLOYMENT</div>
+              <h1 style="margin:8px 0 0;font-size:24px">❌ Deploy failed</h1>
+            </div>
+            <div style="padding:28px">
+              <p style="margin:0 0 8px;font-size:16px;line-height:1.6">This build could not be deployed. Check the build log for the failing step.</p>
+              <p style="margin:0 0 22px;padding:12px 14px;background:#fff5f5;color:#8b1e1e;border-radius:8px;font-size:14px;line-height:1.5">The previous healthy deployment is still running.</p>
+              <table style="width:100%;border-collapse:collapse;font-size:14px">
+                <tr><td style="padding:10px 0;color:#667085">Repository</td><td style="padding:10px 0;font-weight:600">${DRONE_REPO}</td></tr>
+                <tr><td style="padding:10px 0;color:#667085;border-top:1px solid #eef1f3">Branch</td><td style="padding:10px 0;font-weight:600;border-top:1px solid #eef1f3">${DRONE_BRANCH}</td></tr>
+                <tr><td style="padding:10px 0;color:#667085;border-top:1px solid #eef1f3">Commit</td><td style="padding:10px 0;font-family:monospace;border-top:1px solid #eef1f3">${DRONE_COMMIT_SHA}</td></tr>
+                <tr><td style="padding:10px 0;color:#667085;border-top:1px solid #eef1f3">Author</td><td style="padding:10px 0;border-top:1px solid #eef1f3">${DRONE_COMMIT_AUTHOR}</td></tr>
+                <tr><td style="padding:10px 0;color:#667085;border-top:1px solid #eef1f3">Build</td><td style="padding:10px 0;border-top:1px solid #eef1f3">#${DRONE_BUILD_NUMBER}</td></tr>
+              </table>
+              <a href="${DRONE_BUILD_LINK}" style="display:block;margin-top:24px;padding:13px 18px;background:#a52a2a;color:#ffffff;text-align:center;text-decoration:none;border-radius:8px;font-weight:700">Open failure log</a>
+            </div>
+          </div>
+        </div>
     depends_on:
       - build and deploy
 
