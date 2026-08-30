@@ -1,5 +1,6 @@
 import { HttpService } from '@nestjs/axios';
 import { Injectable, Logger } from '@nestjs/common';
+import { OutboundTransportError } from 'src/libs/outbound/outbound.error.transport';
 import { firstValueFrom } from 'rxjs';
 
 const GRAPH_BASE = 'https://graph.instagram.com/v21.0';
@@ -59,6 +60,18 @@ function describe(err: unknown): string {
 }
 
 /**
+ * A proxy outage is not a Meta refusal, and every catch block below would
+ * otherwise relabel it as one — turning "we could not reach Instagram" into
+ * "Instagram rejected your post" on the agency's calendar.
+ *
+ * Rethrown untouched so the planner can act on the phase: `connect` never
+ * reached Meta and is safe to re-arm, `inflight` is unknowable and is not.
+ */
+function rethrowTransport(err: unknown): void {
+  if (err instanceof OutboundTransportError) throw err;
+}
+
+/**
  * The two-step publish flow (create container → poll → publish), run against
  * one account's token.
  *
@@ -110,6 +123,7 @@ export class InstagramPublishService {
       );
       igMediaId = String(publishResponse.data.id);
     } catch (err) {
+      rethrowTransport(err);
       throw new InstagramPublishError(
         'publish',
         `Publishing container ${containerId} was rejected`,
@@ -147,6 +161,7 @@ export class InstagramPublishService {
       this.logger.log(`Media container created: ${containerId}`);
       return containerId;
     } catch (err) {
+      rethrowTransport(err);
       throw new InstagramPublishError(
         'container',
         'Instagram refused to create the media container',
@@ -169,6 +184,7 @@ export class InstagramPublishService {
           }),
         );
       } catch (err) {
+        rethrowTransport(err);
         throw new InstagramPublishError(
           'poll',
           `Could not read the status of container ${containerId}`,

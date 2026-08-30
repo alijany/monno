@@ -12,9 +12,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useCrawlTargets } from './crawler.api';
 import { AddTargetModal } from './crawler.component.add-target-modal';
-import { BrowserStatus } from './crawler.component.browser-status';
 import { JobList } from './crawler.component.job-list';
-import { MetricsPanel } from './crawler.component.metrics-panel';
 import { TargetRow } from './crawler.component.target-row';
 import { CRAWLER_TABS, CrawlerTab } from './crawler.types';
 
@@ -26,10 +24,9 @@ import { CRAWLER_TABS, CrawlerTab } from './crawler.types';
  * consent, the acceptance decision, and the URL already live; this screen is
  * where the resulting crawls are run, scheduled, debugged, and watched.
  *
- * Three tabs rather than four stacked panels: browser health, resource gauges,
- * target operations, and recent jobs used to compete at the same weight, which
- * left the thing an operator actually came for — the websites — sharing the
- * page with a metrics grid it is unrelated to.
+ * Websites and recent runs are the two operator tasks on this page. Browser
+ * availability and host resource gauges are deployment concerns, not crawl
+ * controls, so they are deliberately absent from this surface.
  */
 export default function CrawlerPage() {
   const t = useTranslations('dashboard.crawler');
@@ -50,13 +47,10 @@ export default function CrawlerPage() {
                 {t('intro')}
               </p>
             </div>
-            {/* Wraps rather than holds its width: at 390px the three controls
+            {/* Wraps rather than holds its width: at 390px the controls
                 do not fit one line, and a `shrink-0` group pushed the primary
                 action past the viewport edge where nothing could reach it. */}
             <div className="flex flex-wrap items-center gap-2">
-              {/* Quiet in the header: it is a precondition an operator glances
-                  at, never the reason they opened the page. */}
-              <BrowserStatus />
               <Button
                 variant="outline"
                 size="sm"
@@ -102,7 +96,7 @@ export default function CrawlerPage() {
               ))}
             </div>
 
-            {/* One result position for all three tabs: loading, empty, error,
+            {/* One result position for both tabs: loading, empty, error,
                 and results never move the reader to a different layout. */}
             {tab === 'websites' && (
               <>
@@ -146,7 +140,6 @@ export default function CrawlerPage() {
             )}
 
             {tab === 'runs' && <JobList />}
-            {tab === 'health' && <MetricsPanel />}
           </div>
         </div>
 

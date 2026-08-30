@@ -1,5 +1,6 @@
 import { HttpService } from '@nestjs/axios';
 import { Injectable, Logger } from '@nestjs/common';
+import { OutboundTransportError } from 'src/libs/outbound/outbound.error.transport';
 import { firstValueFrom } from 'rxjs';
 
 const GRAPH_BASE = 'https://graph.instagram.com/v21.0';
@@ -102,6 +103,11 @@ export class InstagramMessagingService {
 
       return messageId;
     } catch (err) {
+      // A proxy outage is not Meta's answer. Left to fall through it would be
+      // recorded as a refusal — and a `connect` failure means no DM was sent,
+      // which the caller must be able to tell apart from one that was.
+      if (err instanceof OutboundTransportError) throw err;
+
       const detail = describe(err);
       const status = (err as { response?: { status?: number } })?.response
         ?.status;

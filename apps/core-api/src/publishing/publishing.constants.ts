@@ -64,6 +64,13 @@ export enum PublishFailureReason {
   /** The worker died mid-attempt; the outcome is genuinely unknown. */
   INTERRUPTED = 'interrupted',
   /**
+   * We could not reach Instagram at all — the outbound proxy was down for
+   * every attempt this post had. Distinct from `publish_rejected` and
+   * `unknown` on purpose: nothing about the post is wrong, so the panel must
+   * blame the server rather than the agency's content.
+   */
+  PROXY_UNAVAILABLE = 'proxy_unavailable',
+  /**
    * The agency was suspended when the slot came round
    * (docs/engine/e4-agency-shell.md §2.10). A definite failure rather than a
    * silent skip: the post stops being due, the calendar says why, and re-arming
@@ -178,6 +185,18 @@ export function isPublishableRatio(width: number, height: number): boolean {
  * container is never mistaken for a dead worker.
  */
 export const PUBLISH_CLAIM_TIMEOUT_MS = 10 * 60 * 1000;
+
+/**
+ * How many times a post may be handed back to its slot after a transport
+ * failure that never reached Meta, before the planner gives up and says so.
+ *
+ * Without a cap a permanently dead proxy would re-queue the same post every
+ * minute forever and the agency would never be told. Five attempts is roughly
+ * five minutes of the minutely dispatcher — long enough to ride out the
+ * warm-up window after an upstream is added, short enough that a real outage
+ * surfaces while the slot still matters.
+ */
+export const PUBLISH_MAX_TRANSPORT_ATTEMPTS = 5;
 
 /** Guard against a stalled dispatcher publishing a week of backlog at once. */
 export const PUBLISH_DISPATCH_BATCH = 20;

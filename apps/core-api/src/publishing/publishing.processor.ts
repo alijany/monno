@@ -12,15 +12,18 @@ import {
   PublishStage,
 } from 'src/instagram/instagram.publish.service';
 import { SmsTemplate } from 'src/libs/i18n/i18n.templates.sms';
+import { OutboundTransportError } from 'src/libs/outbound/outbound.error.transport';
 import { NotificationEvent } from 'src/notification/notification.constants';
 import { PublishPostJob } from './publishing.dispatcher';
 import {
   PUBLISH_DAILY_CAP,
+  PUBLISH_MAX_TRANSPORT_ATTEMPTS,
   PUBLISH_POST_QUEUE,
   PublishFailureReason,
   ScheduledPostStatus,
 } from './publishing.constants';
 import { PublishingService } from './publishing.service';
+import { ScheduledPostEntity } from './scheduled-post.entity';
 
 /** Meta signals a dead or withdrawn token through OAuth errors, whatever the step. */
 const TOKEN_ERROR =
@@ -144,6 +147,11 @@ export class PublishingProcessor {
         `Post ${post.id} published as ${result.igMediaId} for agency ${post.agency.id}`,
       );
     } catch (err) {
+      if (err instanceof OutboundTransportError) {
+        await this.handleTransportFailure(post, err);
+        return;
+      }
+
       const detail =
         err instanceof InstagramPublishError
           ? err.detail ?? err.message
@@ -151,6 +159,56 @@ export class PublishingProcessor {
 
       await this.fail(post.id, this.classify(err), detail);
     }
+  }
+
+  /**
+   * The request never got an answer, so the question is not *why Meta refused*
+   * but *whether Meta ever saw it*.
+   *
+   * `connect` — the proxy handshake, DNS, TCP or TLS failed and nothing was
+   * written — is the only case where re-arming is safe, so the claim goes back
+   * to `SCHEDULED` and the minutely dispatcher picks it up again. No
+   * notification fires: from the agency's side the post is still simply due,
+   * and telling them about a blip they cannot act on is noise.
+   *
+   * `inflight` is unknowable, and this API variant has no delete endpoint. It
+   * takes the same route as a dead worker: a definite failure that asks a
+   * person to look at Instagram before re-arming.
+   *
+   * The cap is what stops a dead proxy re-queueing the same post forever
+   * without ever telling anyone.
+   */
+  private async handleTransportFailure(
+    post: ScheduledPostEntity,
+    err: OutboundTransportError,
+  ): Promise<void> {
+    if (err.phase === 'inflight') {
+      await this.fail(
+        post.id,
+        PublishFailureReason.INTERRUPTED,
+        'The connection dropped after the request was sent, so we could not read the outcome. Check the account on Instagram before trying again — it may already be live.',
+      );
+      return;
+    }
+
+    if (post.attemptCount >= PUBLISH_MAX_TRANSPORT_ATTEMPTS) {
+      await this.fail(
+        post.id,
+        PublishFailureReason.PROXY_UNAVAILABLE,
+        `Could not reach Instagram on ${post.attemptCount} attempts: ${err.message}`,
+      );
+      return;
+    }
+
+    const released = await this.posts.releaseClaim(post.id);
+
+    this.logger.warn(
+      `Post ${post.id}: outbound connect failure on attempt ${
+        post.attemptCount
+      }/${PUBLISH_MAX_TRANSPORT_ATTEMPTS}; ${
+        released ? 'returned to its slot' : 'claim was no longer live'
+      } (${err.message})`,
+    );
   }
 
   /**

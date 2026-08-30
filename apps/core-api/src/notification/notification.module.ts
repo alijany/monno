@@ -7,6 +7,7 @@ import { SmsModule } from '../sms/sms.module';
 import { MailModule } from '../mail/mail.module';
 import { NotificationController } from './notification.controller';
 import { RolesModule } from '../roles/roles.module';
+import { OutboundHttpModule } from 'src/libs/outbound/outbound.module';
 
 // New services and repositories
 import { NotificationRepository } from './repositories/notification.repository';
@@ -34,6 +35,9 @@ import { UserModule } from 'src/user/user.module';
     ]),
     SmsModule,
     MailModule,
+    // Telegram is unreachable from the deployment network without it; SMS
+    // stays on its own bare HttpModule because that provider is domestic.
+    OutboundHttpModule.forFeature(),
     RolesModule,
     UserModule,
   ],

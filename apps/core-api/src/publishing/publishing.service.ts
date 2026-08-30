@@ -340,6 +340,35 @@ export class PublishingService extends BaseRepositoryService<ScheduledPostEntity
     return affected === 1;
   }
 
+  /**
+   * Hand a claimed post back to its slot.
+   *
+   * The mirror image of {@link claim}, and guarded the same way: only a row
+   * still in `PUBLISHING` is released, so a worker that has already moved it to
+   * published or failed cannot be undone by a late release.
+   *
+   * `attemptCount` is deliberately **not** decremented. It is a record of how
+   * many times we tried, not of how many failures the agency caused, and the
+   * transport-attempt cap counts on it to stop an endlessly retried post.
+   *
+   * Only safe for an attempt that provably never reached Meta — a released post
+   * is published again by the next dispatcher tick, and on this API variant a
+   * duplicate post cannot be deleted.
+   */
+  async releaseClaim(postId: number): Promise<boolean> {
+    const affected = await this.em.nativeUpdate(
+      ScheduledPostEntity,
+      { id: postId, status: ScheduledPostStatus.PUBLISHING },
+      {
+        status: ScheduledPostStatus.SCHEDULED,
+        claimedAt: null,
+        updated_at: new Date(),
+      },
+    );
+
+    return affected === 1;
+  }
+
   /** Ids of posts whose slot has arrived, oldest first. */
   async findDueIds(limit = PUBLISH_DISPATCH_BATCH): Promise<number[]> {
     const [due] = await this.findAll(

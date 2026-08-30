@@ -20,6 +20,7 @@ export type PublishFailureReason =
   | 'publish_rejected'
   | 'agency_suspended'
   | 'interrupted'
+  | 'proxy_unavailable'
   | 'unknown';
 
 export interface ScheduledPost {

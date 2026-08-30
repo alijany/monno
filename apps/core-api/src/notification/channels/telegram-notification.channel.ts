@@ -1,6 +1,7 @@
+import { HttpService } from '@nestjs/axios';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import axios from 'axios';
+import { firstValueFrom } from 'rxjs';
 import { BaseNotificationChannel } from './base-notification.channel';
 import { NotificationEntity } from '../notification.entity';
 import { NotificationType } from '../notification.constants';
@@ -16,6 +17,12 @@ export class TelegramNotificationChannel extends BaseNotificationChannel {
   constructor(
     protected notificationRepository: NotificationRepository,
     private configService: ConfigService,
+    /**
+     * The proxied instance from `OutboundHttpModule.forFeature()`, not a bare
+     * axios call: api.telegram.org is unreachable from the deployment network,
+     * and a notification that quietly escaped direct would expose the origin IP.
+     */
+    private readonly httpService: HttpService,
   ) {
     super(notificationRepository);
   }
@@ -39,11 +46,16 @@ export class TelegramNotificationChannel extends BaseNotificationChannel {
       throw new Error(`No bot token configured for ${notification.type}`);
     }
 
-    await axios.post(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-      chat_id: notification.recipientChatId,
-      text: notification.message,
-      parse_mode: 'Markdown',
-    });
+    await firstValueFrom(
+      this.httpService.post(
+        `https://api.telegram.org/bot${botToken}/sendMessage`,
+        {
+          chat_id: notification.recipientChatId,
+          text: notification.message,
+          parse_mode: 'Markdown',
+        },
+      ),
+    );
   }
 
   private getBotToken(type: NotificationType): string | null {

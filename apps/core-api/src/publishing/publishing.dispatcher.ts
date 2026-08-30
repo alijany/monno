@@ -3,12 +3,8 @@ import { InjectQueue } from '@nestjs/bull';
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { Queue } from 'bull';
-import {
-  ScheduledPostStatus,
-  PUBLISH_POST_QUEUE,
-} from './publishing.constants';
+import { PUBLISH_POST_QUEUE } from './publishing.constants';
 import { PublishingService } from './publishing.service';
-import { ScheduledPostEntity } from './scheduled-post.entity';
 
 export interface PublishPostJob {
   postId: number;
@@ -82,7 +78,7 @@ export class PublishingDispatcher {
       );
       return true;
     } catch (err) {
-      await this.releaseClaim(postId);
+      await this.posts.releaseClaim(postId);
       this.logger.error(
         `Could not enqueue post ${postId}; claim released: ${
           (err as Error).message
@@ -90,17 +86,5 @@ export class PublishingDispatcher {
       );
       return false;
     }
-  }
-
-  private async releaseClaim(postId: number): Promise<void> {
-    await this.orm.em.nativeUpdate(
-      ScheduledPostEntity,
-      { id: postId, status: ScheduledPostStatus.PUBLISHING },
-      {
-        status: ScheduledPostStatus.SCHEDULED,
-        claimedAt: null,
-        updated_at: new Date(),
-      },
-    );
   }
 }
