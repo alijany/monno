@@ -46,6 +46,15 @@ export interface CrawlSinkResult {
   /** Seen again after being candidate/removed, and restored. */
   reactivated?: number;
   /**
+   * Whether this sink recorded per-record change history for the run.
+   *
+   * Persisted onto the job so a later reader can tell "this run changed
+   * nothing" from "nothing was recording when this run happened". Deriving
+   * that from a date would be a guess about when the feature reached the
+   * deployment; the run itself is the only honest witness.
+   */
+  changesRecorded?: boolean;
+  /**
    * Per-field stats for work only the sink can measure — anything needing a
    * DB lookup, which the executor deliberately cannot do. Merged into the
    * run's health report alongside the executor's own field stats, so drift

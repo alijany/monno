@@ -9,12 +9,21 @@ import { Button } from '@/ui/atoms';
 import { DataView } from '@/ui/molecules';
 import { IconPlus, IconRefresh } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useCrawlTargets } from './crawler.api';
 import { AddTargetModal } from './crawler.component.add-target-modal';
-import { JobList } from './crawler.component.job-list';
+import {
+  CrawlMonitor,
+  MonitorFilters,
+} from './crawler.component.monitor';
 import { TargetRow } from './crawler.component.target-row';
-import { CRAWLER_TABS, CrawlerTab } from './crawler.types';
+import {
+  AgencyCrawlHealthFilter,
+  CRAWLER_TABS,
+  CRAWL_HEALTH_FILTERS,
+  CrawlerTab,
+} from './crawler.types';
 
 /**
  * Operating surface for configured crawls (E1-9).
@@ -24,15 +33,32 @@ import { CRAWLER_TABS, CrawlerTab } from './crawler.types';
  * consent, the acceptance decision, and the URL already live; this screen is
  * where the resulting crawls are run, scheduled, debugged, and watched.
  *
- * Websites and recent runs are the two operator tasks on this page. Browser
+ * Websites and monitoring are the two operator tasks on this page. Browser
  * availability and host resource gauges are deployment concerns, not crawl
  * controls, so they are deliberately absent from this surface.
+ *
+ * The monitoring tab's filter and page are seeded from the query string. That
+ * is the whole mechanism behind "return to where I was": an agency link carries
+ * this state out, and its back link hands the same string back.
  */
 export default function CrawlerPage() {
   const t = useTranslations('dashboard.crawler');
+  const search = useSearchParams();
   const { data, error, isLoading, refresh } = useCrawlTargets();
   const [addOpen, setAddOpen] = useState(false);
-  const [tab, setTab] = useState<CrawlerTab>('websites');
+  const [tab, setTab] = useState<CrawlerTab>(() =>
+    search.get('tab') === 'monitoring' ? 'monitoring' : 'websites',
+  );
+  const [monitorFilters, setMonitorFilters] = useState<MonitorFilters>(() => {
+    const health = search.get('health');
+    return {
+      search: search.get('search') ?? '',
+      health: CRAWL_HEALTH_FILTERS.includes(health as AgencyCrawlHealthFilter)
+        ? (health as AgencyCrawlHealthFilter)
+        : undefined,
+      page: Math.max(0, Number(search.get('page') ?? 0) || 0),
+    };
+  });
 
   return (
     <RoleProtectedRoute allowedRoles={RouteItems.crawler.roles}>
@@ -104,7 +130,7 @@ export default function CrawlerPage() {
                 data={data}
                 error={error}
                 isLoading={isLoading}
-                className="divide-y divide-line overflow-hidden rounded-2xl border border-line"
+                className="shrink-0 divide-y divide-line overflow-hidden rounded-2xl border border-line"
                 isEmpty={(loaded) => !loaded?.items.length}
                 emptyMessage={t('empty.websites')}
                 errorTitle={t('dataError.title')}
@@ -139,7 +165,12 @@ export default function CrawlerPage() {
               </>
             )}
 
-            {tab === 'runs' && <JobList />}
+            {tab === 'monitoring' && (
+              <CrawlMonitor
+                filters={monitorFilters}
+                onFiltersChange={setMonitorFilters}
+              />
+            )}
           </div>
         </div>
 

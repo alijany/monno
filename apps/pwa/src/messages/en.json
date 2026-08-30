@@ -2195,7 +2195,7 @@
       "tabs": {
         "label": "Crawling page sections",
         "websites": "Websites",
-        "runs": "Recent runs"
+        "monitoring": "Monitoring"
       },
       "empty": {
         "websites": "No websites are configured for crawling yet.",
@@ -2212,16 +2212,6 @@
           "run": "Run crawl",
           "schedule": "Schedule",
           "recipes": "Recipes"
-        }
-      },
-      "jobs": {
-        "empty": "No crawl has run yet.",
-        "stats": "{found} found / {created} new",
-        "openDebug": "View debug steps",
-        "dataError": {
-          "title": "Runs could not be loaded",
-          "message": "We could not reach the server. Please try again.",
-          "retry": "Try again"
         }
       },
       "run": {
@@ -2339,6 +2329,194 @@
             "json": "The recipe is not valid — check the JSON.",
             "save": "Saving the recipe failed."
           }
+        }
+      },
+      "monitor": {
+        "health": {
+          "healthy": "Healthy",
+          "running": "Running",
+          "warning": "Needs attention",
+          "failed": "Failed",
+          "never_run": "Never run"
+        },
+        "schedule": {
+          "scheduled": "Scheduled",
+          "paused": "Paused",
+          "unscheduled": "Not scheduled"
+        },
+        "counts": {
+          "attention": "Needs attention",
+          "running": "Running",
+          "healthy": "Healthy",
+          "never_run": "Never run"
+        },
+        "searchLabel": "Search by agency name or host",
+        "searchPlaceholder": "Agency name or host",
+        "searchAction": "Search",
+        "clearFilters": "Clear filters",
+        "empty": {
+          "none": "No agency crawl is configured yet.",
+          "filtered": "No agency matches these filters."
+        },
+        "dataError": {
+          "title": "Monitoring did not load",
+          "message": "The server could not be reached. Try again.",
+          "retry": "Try again"
+        },
+        "row": {
+          "lastAttempt": "Last attempt: {date}",
+          "lastSuccess": "Last completed run: {date}",
+          "nextRun": "Next run: {date}",
+          "never": "not recorded",
+          "found": "{found} tours found",
+          "noRuns": "No run recorded yet"
+        },
+        "volume": {
+          "change": "{delta} from {previous}",
+          "incomplete": "incomplete data",
+          "noComparison": "No comparison yet"
+        },
+        "trend": {
+          "empty": "No completed run to chart yet.",
+          "point": "{date}: {found} tours, complete coverage",
+          "pointIncomplete": "{date}: {found} tours, incomplete coverage",
+          "partial": "partial",
+          "partialHint": "Runs with incomplete coverage did not see the whole site, so their counts are not comparable with complete runs."
+        },
+        "pager": {
+          "total": "{total} agencies",
+          "position": "Page {page} of {pageCount} · {total} agencies",
+          "previous": "Previous page",
+          "next": "Next page",
+          "runPosition": "Page {page} of {pageCount}",
+          "newer": "Newer",
+          "older": "Older"
+        },
+        "runs": {
+          "empty": "No run recorded for this agency yet.",
+          "dataError": {
+            "title": "Runs did not load",
+            "message": "The server could not be reached. Try again.",
+            "retry": "Try again"
+          },
+          "detailError": {
+            "title": "Run detail did not load",
+            "message": "The server could not be reached. Try again.",
+            "retry": "Try again"
+          },
+          "started": "Started: {date}",
+          "duration": "{seconds}s",
+          "traversalComplete": "Complete coverage",
+          "traversalPartial": "Incomplete coverage",
+          "traversalUnknown": "Coverage unknown",
+          "pages": "{fetched} pages read · {failed} pages failed",
+          "incompleteTitle": "Why coverage was incomplete",
+          "failuresTitle": "Detected failures",
+          "fieldsTitle": "Field quality",
+          "errorTitle": "Error message",
+          "failureField": "Field: {field}",
+          "failurePage": "Page type: {pageType}",
+          "failureCount": "{count} occurrences",
+          "fillRate": "Filled: {rate}",
+          "transformFailed": "{count} transform failures",
+          "lifecycleQueued": "Queued",
+          "lifecycleStarted": "Started",
+          "lifecycleCompleted": "Completed",
+          "lifecycleFailed": "Ended with an error",
+          "lifecycleCanceled": "Canceled",
+          "lifecyclePending": "not yet",
+          "openDebug": "Open debug steps",
+          "adviceRecipe": "No debug trace was stored for this run. Review this site's extraction recipe.",
+          "adviceRerun": "No debug trace was stored for this run. Run it again from the Websites tab."
+        },
+        "counters": {
+          "found": "{value} found",
+          "created": "{value} new",
+          "updated": "{value} updated",
+          "unchanged": "{value} unchanged",
+          "rejected": "{value} rejected",
+          "candidateRemoved": "{value} missing once",
+          "removed": "{value} removed",
+          "reactivated": "{value} back"
+        },
+        "incompleteReasons": {
+          "LIMIT_TRUNCATED": "A traversal limit stopped the run early.",
+          "PAGE_FAILED": "One or more pages could not be read.",
+          "NAVIGATION_BROKEN": "Navigation never reached part of the site.",
+          "IDENTITY_REJECTED": "Some tours had no stable identity."
+        },
+        "failureClasses": {
+          "FETCH_FAILED": "Page fetch failed",
+          "FETCH_BLOCKED": "Page access was blocked",
+          "DETECT_FAILED": "Page type was not recognised",
+          "NAV_BROKEN": "Navigation rule matched nothing",
+          "FIELD_MISSING": "Field was not found",
+          "FIELD_INVALID": "Field value was invalid",
+          "VOLUME_ANOMALY": "Tour count was unusual"
+        },
+        "detail": {
+          "back": "Back to monitoring",
+          "title": "Agency crawl monitoring",
+          "refresh": "Refresh",
+          "trendTitle": "Tour volume trend",
+          "trendIntro": "The last ten completed runs, oldest to newest.",
+          "noNextRun": "Next run: none",
+          "dataError": {
+            "title": "Agency data did not load",
+            "message": "This agency has no crawled website, or the server could not be reached.",
+            "retry": "Try again"
+          },
+          "tabs": {
+            "label": "Agency monitoring sections",
+            "runs": "Runs",
+            "changes": "Tour changes"
+          }
+        },
+        "changeKinds": {
+          "created": "Added",
+          "updated": "Updated",
+          "reactivated": "Restored",
+          "missing_once": "Missing once",
+          "removed": "Removed from listing"
+        },
+        "tourPresence": {
+          "active": "Seen",
+          "candidate_removed": "Missing once",
+          "removed": "Removed from listing"
+        },
+        "changes": {
+          "searchLabel": "Search tour title or source URL",
+          "searchPlaceholder": "Tour title or URL",
+          "searchAction": "Search",
+          "kindLabel": "Change type",
+          "kindAll": "All changes",
+          "clearFilters": "Clear filters",
+          "empty": "No tour change has been recorded for this agency yet.",
+          "emptyFiltered": "No change matches these filters.",
+          "dataError": {
+            "title": "Tour changes did not load",
+            "message": "The server could not be reached. Try again.",
+            "retry": "Try again"
+          },
+          "timelineError": {
+            "title": "This tour's history did not load",
+            "message": "The server could not be reached. Try again.",
+            "retry": "Try again"
+          },
+          "runGroup": "{count, plural, one {# change} other {# changes}} in this run",
+          "openRun": "Run detail",
+          "openTimeline": "Show this tour's history",
+          "untitled": "Untitled",
+          "currentTitle": "Current state",
+          "lastSeen": "Last seen: {date}",
+          "timelineEmpty": "No event is recorded for this tour.",
+          "runTitle": "Tours changed",
+          "unrecorded": "Tour-level changes were not recorded for this run.",
+          "none": "No tour content or source status changed.",
+          "shownOf": "{shown, number} of {total, number} events",
+          "total": "{total, plural, one {# change} other {# changes}}",
+          "newer": "Newer",
+          "older": "Older"
         }
       }
     },

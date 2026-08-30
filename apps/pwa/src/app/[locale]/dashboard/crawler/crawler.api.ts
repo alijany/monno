@@ -11,12 +11,18 @@ import {
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
 import {
+  AgencyCrawlDetailResponse,
+  AgencyCrawlHealthFilter,
+  AgencyCrawlRunDetail,
+  AgencyCrawlSummaryResponse,
+  AgencyTourChangesResponse,
+  TourChangeKind,
+  TourChangeTimelineResponse,
   CreateAgencyChannelDto,
   CreateAgencyDto,
   CreateCrawlTargetDto,
   CreateRecipeDto,
   CrawlJob,
-  CrawlJobsResponse,
   CrawlSchedule,
   CrawlTarget,
   CreateJobDto,
@@ -25,6 +31,7 @@ import {
   ProviderMetadata,
   RecipeStatus,
   RecipeVersion,
+  IN_FLIGHT_JOB_STATUSES,
   RegressionRunResult,
   SiteSample,
   UpsertScheduleDto,
@@ -206,16 +213,137 @@ export function useEnqueueJob(targetId: number) {
   return useSwrMutationHelper(swr);
 }
 
-export function useCrawlJobs(targetId?: number) {
-  const query = targetId ? `?targetId=${targetId}&limit=10` : '?limit=10';
-  const swr = useSWR<CrawlJobsResponse>(`/crawler/jobs${query}`, fetcher);
-  return useSwrHelper(swr);
-}
-
 /** Single job with its full debug trace (GET /crawler/jobs/:id). */
 export function useCrawlJob(jobId?: number) {
   const swr = useSWR<CrawlJob>(
     jobId ? `/crawler/jobs/${jobId}` : null,
+    fetcher,
+  );
+  return useSwrHelper(swr);
+}
+
+// --- crawl monitoring (admin) ------------------------------------------
+
+/** How often a screen with an in-flight run re-reads it. */
+const MONITOR_POLL_MS = 5000;
+
+export interface AgencyCrawlSummaryQuery {
+  page?: number;
+  limit?: number;
+  search?: string;
+  health?: AgencyCrawlHealthFilter;
+}
+
+/** Only the parameters the operator actually set reach the URL (and the cache key). */
+function monitorQuery(query: AgencyCrawlSummaryQuery): string {
+  const params = new URLSearchParams();
+  if (query.page) params.set('page', String(query.page));
+  if (query.limit) params.set('limit', String(query.limit));
+  if (query.search?.trim()) params.set('search', query.search.trim());
+  if (query.health) params.set('health', query.health);
+  const serialized = params.toString();
+  return serialized ? `?${serialized}` : '';
+}
+
+/**
+ * Agency-first crawl health.
+ *
+ * Polls only while something visible is actually in flight, and stops as soon
+ * as it settles: a monitor that refetches forever is a background load on every
+ * open tab, and one that never refetches makes the operator reload to find out
+ * whether the run they just watched start has finished.
+ */
+export function useAgencyCrawlSummary(query: AgencyCrawlSummaryQuery) {
+  const swr = useSWR<AgencyCrawlSummaryResponse>(
+    `/crawler/monitoring/agencies${monitorQuery(query)}`,
+    fetcher,
+    {
+      refreshInterval: (data) =>
+        data?.items.some((row) => row.health === 'running')
+          ? MONITOR_POLL_MS
+          : 0,
+    },
+  );
+  return useSwrHelper(swr);
+}
+
+export function useAgencyCrawlDetail(agencyId?: number, page = 0) {
+  const swr = useSWR<AgencyCrawlDetailResponse>(
+    agencyId
+      ? `/crawler/monitoring/agencies/${agencyId}${page ? `?page=${page}` : ''}`
+      : null,
+    fetcher,
+    {
+      // The header verdict and the newest timeline row are the same fact, so
+      // one condition drives both: either is in flight, or neither polls.
+      refreshInterval: (data) =>
+        data?.health === 'running' ||
+        data?.runs.some((run) => IN_FLIGHT_JOB_STATUSES.includes(run.status))
+          ? MONITOR_POLL_MS
+          : 0,
+    },
+  );
+  return useSwrHelper(swr);
+}
+
+/** One run's lifecycle, counters and bounded diagnosis. */
+export function useCrawlRunDetail(jobId?: number) {
+  const swr = useSWR<AgencyCrawlRunDetail>(
+    jobId ? `/crawler/monitoring/runs/${jobId}` : null,
+    fetcher,
+    {
+      refreshInterval: (data) =>
+        data && IN_FLIGHT_JOB_STATUSES.includes(data.status)
+          ? MONITOR_POLL_MS
+          : 0,
+    },
+  );
+  return useSwrHelper(swr);
+}
+
+/** Only the parameters the operator actually set reach the URL. */
+export interface AgencyTourChangeQuery {
+  page?: number;
+  limit?: number;
+  search?: string;
+  kind?: TourChangeKind;
+}
+
+function changeQuery(query: AgencyTourChangeQuery): string {
+  const params = new URLSearchParams();
+  if (query.page) params.set('page', String(query.page));
+  if (query.limit) params.set('limit', String(query.limit));
+  if (query.search?.trim()) params.set('search', query.search.trim());
+  if (query.kind) params.set('kind', query.kind);
+  const serialized = params.toString();
+  return serialized ? `?${serialized}` : '';
+}
+
+/**
+ * Which tours an agency's crawls created, changed or retired.
+ *
+ * Unpolled on purpose: a change list is a record of decisions already made,
+ * and the run timeline beside it is what watches an attempt in flight.
+ */
+export function useAgencyTourChanges(
+  agencyId: number | undefined,
+  query: AgencyTourChangeQuery,
+) {
+  const swr = useSWR<AgencyTourChangesResponse>(
+    agencyId
+      ? `/crawler/monitoring/agencies/${agencyId}/tour-changes${changeQuery(query)}`
+      : null,
+    fetcher,
+  );
+  return useSwrHelper(swr);
+}
+
+/** One tour's ordered history, loaded only once its row is expanded. */
+export function useTourChangeTimeline(agencyId?: number, tourId?: number) {
+  const swr = useSWR<TourChangeTimelineResponse>(
+    agencyId && tourId
+      ? `/crawler/monitoring/agencies/${agencyId}/tours/${tourId}/changes`
+      : null,
     fetcher,
   );
   return useSwrHelper(swr);

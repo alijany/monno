@@ -3,7 +3,7 @@ import {
   CrawlIncompleteReason,
   CrawlRunHealthReport,
 } from 'src/crawler/jobs/crawl-health.types';
-import { TourSourceStatus } from './tour.constants';
+import { TourChangeKind, TourSourceStatus } from './tour.constants';
 import { TourEntity } from './tour.entity';
 import { TourSink } from './tour.sink';
 
@@ -44,9 +44,13 @@ describe('TourSink source-removal reconciliation', () => {
     } as unknown as TourEntity;
   }
 
-  function build(stored: TourEntity[]) {
+  function build(stored: TourEntity[], recordedChanges: unknown[] = []) {
     const findCalls: Record<string, unknown>[] = [];
     const flush = jest.fn(async () => undefined);
+    const persisted: Record<string, unknown>[] = [];
+    const persist = jest.fn((entity: Record<string, unknown>) => {
+      persisted.push(entity);
+    });
 
     const tourRepository = {
       count: jest.fn(async () => stored.length),
@@ -69,12 +73,21 @@ describe('TourSink source-removal reconciliation', () => {
         );
       }),
       create: jest.fn((data: Partial<TourEntity>) => ({ ...data })),
-      getEntityManager: () => ({ persist: jest.fn(), flush }),
+      getEntityManager: () => ({ persist, flush }),
+    };
+
+    // The change-history repository. `find` answers what this job already
+    // recorded, which is how a re-processed job is kept from inserting the
+    // same `(job, tour, kind)` row twice.
+    const changeRepository = {
+      find: jest.fn(async () => recordedChanges),
+      create: jest.fn((data: Record<string, unknown>) => ({ ...data })),
     };
 
     const sink = new TourSink(
       tourRepository as never,
       { find: jest.fn(async () => []), create: jest.fn() } as never,
+      changeRepository as never,
       {
         findOne: jest.fn(async () => ({
           id: CHANNEL_ID,
@@ -105,7 +118,21 @@ describe('TourSink source-removal reconciliation', () => {
         } as never,
       );
 
-    return { consume, findCalls, flush, tourRepository };
+    /** Only the change events, in the order the run staged them. */
+    const changes = () =>
+      persisted.filter(
+        (entity) => (entity as { kind?: TourChangeKind }).kind !== undefined,
+      ) as { kind: TourChangeKind; tour: TourEntity; job: { id: number } }[];
+
+    return {
+      consume,
+      findCalls,
+      flush,
+      tourRepository,
+      changeRepository,
+      persisted,
+      changes,
+    };
   }
 
   function channelIdOf(tour: TourEntity): number | undefined {
@@ -237,5 +264,144 @@ describe('TourSink source-removal reconciliation', () => {
     await consume([]);
 
     expect(flush).toHaveBeenCalledTimes(1);
+  });
+  /**
+   * The change history (E1-13). What matters is not that rows appear, but
+   * that they appear for exactly the outcomes an operator can act on, carry
+   * the run that decided them, and never outlive a run that died.
+   */
+  describe('tour change history', () => {
+    it('records a created tour against the committing job', async () => {
+      const { consume, changes } = build([]);
+
+      const result = await consume(['kish-1']);
+
+      expect(result.created).toBe(1);
+      expect(changes().map((change) => change.kind)).toEqual([
+        TourChangeKind.CREATED,
+      ]);
+      expect(changes()[0].job).toEqual({ id: 11 });
+      expect(changes()[0].tour).toMatchObject({ externalId: 'kish-1' });
+    });
+
+    it('records an update only when the content actually moved', async () => {
+      const changed = storedTour({
+        sourceChannel: CHANNEL_ID as never,
+        title: 'Kish 2 nights',
+      });
+      const { consume, changes } = build([changed]);
+
+      const result = await consume(['kish-1']);
+
+      expect(result.updated).toBe(1);
+      expect(changes().map((change) => change.kind)).toEqual([
+        TourChangeKind.UPDATED,
+      ]);
+      expect(changes()[0].tour).toBe(changed);
+    });
+
+    it('records a restored tour that also changed as two facts', async () => {
+      const tour = storedTour({
+        sourceChannel: CHANNEL_ID as never,
+        sourceStatus: TourSourceStatus.REMOVED,
+        title: 'Kish 2 nights',
+      });
+      const { consume, changes } = build([tour]);
+
+      await consume(['kish-1']);
+
+      expect(changes().map((change) => change.kind)).toEqual([
+        TourChangeKind.REACTIVATED,
+        TourChangeKind.UPDATED,
+      ]);
+    });
+
+    it.each([
+      [TourSourceStatus.ACTIVE, TourChangeKind.MISSING_ONCE],
+      [TourSourceStatus.CANDIDATE_REMOVED, TourChangeKind.REMOVED],
+    ])(
+      'records the %s → %s transition it just committed',
+      async (from, kind) => {
+        const tour = storedTour({
+          sourceChannel: CHANNEL_ID as never,
+          sourceStatus: from,
+        });
+        const { consume, changes } = build([tour]);
+
+        await consume([]);
+
+        expect(changes().map((change) => change.kind)).toEqual([kind]);
+        expect(changes()[0].tour).toBe(tour);
+      },
+    );
+
+    it('records nothing for an unchanged tour or a rejected item', async () => {
+      const tour = storedTour({ sourceChannel: CHANNEL_ID as never });
+      const { consume, changes } = build([tour]);
+
+      const result = await consume(['kish-1', '']);
+
+      expect(result.unchanged).toBe(1);
+      expect(result.rejected).toBe(1);
+      expect(changes()).toHaveLength(0);
+    });
+
+    it('records no absence an incomplete run never reconciled', async () => {
+      const tour = storedTour({ sourceChannel: CHANNEL_ID as never });
+      const { consume, changes } = build([tour]);
+
+      await consume([], {
+        ...completeRun(),
+        traversal: {
+          complete: false,
+          reasons: [CrawlIncompleteReason.PAGE_FAILED],
+        },
+      });
+
+      expect(tour.sourceStatus).toBe(TourSourceStatus.ACTIVE);
+      expect(changes()).toHaveLength(0);
+    });
+
+    it('commits neither the event nor the transition when the run throws', async () => {
+      const tour = storedTour({ sourceChannel: CHANNEL_ID as never });
+      const { consume, tourRepository, flush, changes } = build([tour]);
+      tourRepository.find.mockRejectedValue(new Error('connection lost'));
+
+      await expect(consume(['kish-1', 'kish-2'])).rejects.toThrow(
+        'connection lost',
+      );
+
+      // Staged beside the tour it describes, and never flushed: the event and
+      // the tour mutation share one unit of work, so neither survives.
+      expect(changes().map((change) => change.kind)).toEqual([
+        TourChangeKind.CREATED,
+      ]);
+      expect(flush).not.toHaveBeenCalled();
+    });
+
+    it('adds nothing twice when the same job is processed again', async () => {
+      const tour = storedTour({
+        sourceChannel: CHANNEL_ID as never,
+        sourceStatus: TourSourceStatus.CANDIDATE_REMOVED,
+      });
+      const { consume, changes, changeRepository } = build(
+        [tour],
+        [{ tour: { id: 1 }, kind: TourChangeKind.REACTIVATED }],
+      );
+
+      const result = await consume(['kish-1']);
+
+      expect(changeRepository.find).toHaveBeenCalledWith({ job: 11 });
+      expect(result.reactivated).toBe(1);
+      expect(changes()).toHaveLength(0);
+    });
+
+    it('marks the run as one that recorded history at all', async () => {
+      const { consume } = build([]);
+
+      await expect(consume([])).resolves.toMatchObject({
+        changesRecorded: true,
+      });
+    });
   });
 });

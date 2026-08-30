@@ -2,10 +2,14 @@
 
 import { useTranslations } from 'next-intl';
 import {
+  AgencyCrawlHealth,
+  AgencyCrawlScheduleState,
   CrawlJobStatus,
   CrawlTargetStatus,
   RecipeStatus,
   TargetAccessibility,
+  TourChangeKind,
+  TourSourceStatus,
 } from './crawler.types';
 
 type Tone = { bg: string; text: string; dot: string };
@@ -114,4 +118,90 @@ export function GateBadge({ gatePassed }: { gatePassed?: boolean }) {
   if (gatePassed === true) return <StatusPill tone={EMERALD} label={t('passed')} />;
   if (gatePassed === false) return <StatusPill tone={RED} label={t('failed')} />;
   return <StatusPill tone={SLATE} label={t('unvalidated')} />;
+}
+
+/**
+ * The operator's crawl verdict for one agency.
+ *
+ * Amber rather than red for `warning` on purpose: a run that completed but did
+ * not cover the whole site needs looking at, and calling it a failure next to
+ * a crawl that genuinely could not run costs the operator the difference.
+ */
+export function CrawlHealthPill({ health }: { health: AgencyCrawlHealth }) {
+  const t = useTranslations('dashboard.crawler.monitor.health');
+  type Key = Parameters<typeof t>[0];
+  const map: Record<AgencyCrawlHealth, [Tone, Key, boolean]> = {
+    healthy: [EMERALD, 'healthy', false],
+    running: [SKY, 'running', true],
+    warning: [AMBER, 'warning', false],
+    failed: [RED, 'failed', false],
+    never_run: [SLATE, 'never_run', false],
+  };
+  const entry = map[health];
+  if (!entry) return <StatusPill tone={SLATE} label={health} />;
+  const [tone, key, live] = entry;
+  return <StatusPill tone={tone} label={t(key)} live={live} />;
+}
+
+/** Whether the crawl repeats — deliberately never a health signal. */
+export function CrawlSchedulePill({
+  state,
+}: {
+  state: AgencyCrawlScheduleState;
+}) {
+  const t = useTranslations('dashboard.crawler.monitor.schedule');
+  type Key = Parameters<typeof t>[0];
+  const map: Record<AgencyCrawlScheduleState, [Tone, Key]> = {
+    scheduled: [SKY, 'scheduled'],
+    paused: [SLATE, 'paused'],
+    unscheduled: [AMBER, 'unscheduled'],
+  };
+  const entry = map[state];
+  if (!entry) return <StatusPill tone={SLATE} label={state} />;
+  const [tone, key] = entry;
+  return <StatusPill tone={tone} label={t(key)} />;
+}
+
+/**
+ * What one run did to one tour.
+ *
+ * `missing_once` is amber and `removed` is red because they are different
+ * decisions with different consequences: the first tour is still on the public
+ * site awaiting a second complete read, and only the second is gone from the
+ * listing. Collapsing them into one colour would cost the operator exactly the
+ * distinction this history exists to show.
+ */
+export function TourChangePill({ kind }: { kind: TourChangeKind }) {
+  const t = useTranslations('dashboard.crawler.monitor.changeKinds');
+  type Key = Parameters<typeof t>[0];
+  const map: Record<TourChangeKind, [Tone, Key]> = {
+    created: [SKY, 'created'],
+    updated: [SLATE, 'updated'],
+    reactivated: [EMERALD, 'reactivated'],
+    missing_once: [AMBER, 'missing_once'],
+    removed: [RED, 'removed'],
+  };
+  const entry = map[kind];
+  if (!entry) return <StatusPill tone={SLATE} label={kind} />;
+  const [tone, key] = entry;
+  return <StatusPill tone={tone} label={t(key)} />;
+}
+
+/**
+ * Where the tour stands *now* — a current fact, never a historical event.
+ * Uses the same three words the agency's own inventory already uses, so one
+ * tour does not have two vocabularies across two screens.
+ */
+export function TourPresencePill({ status }: { status: TourSourceStatus }) {
+  const t = useTranslations('dashboard.crawler.monitor.tourPresence');
+  type Key = Parameters<typeof t>[0];
+  const map: Record<TourSourceStatus, [Tone, Key]> = {
+    active: [EMERALD, 'active'],
+    candidate_removed: [AMBER, 'candidate_removed'],
+    removed: [RED, 'removed'],
+  };
+  const entry = map[status];
+  if (!entry) return <StatusPill tone={SLATE} label={status} />;
+  const [tone, key] = entry;
+  return <StatusPill tone={tone} label={t(key)} />;
 }

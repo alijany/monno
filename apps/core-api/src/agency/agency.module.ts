@@ -5,10 +5,13 @@ import { InstagramAccountEntity } from 'src/instagram/instagram-account.entity';
 import { NotificationModule } from 'src/notification/notification.module';
 import { RolesEntity } from 'src/roles/roles.entity';
 import { SmsModule } from 'src/sms/sms.module';
+import { TourChangeEntity } from 'src/tour/tour-change.entity';
 import { TourEntity } from 'src/tour/tour.entity';
 import { UserEntity } from 'src/user/user.entity';
 import { AgencyChannelEntity } from './agency-channel.entity';
 import { AgencyController } from './agency.controller';
+import { AgencyCrawlMonitorController } from './agency.crawl-monitor.controller';
+import { AgencyCrawlMonitorService } from './agency.crawl-monitor.service';
 import { AgencyEntity } from './agency.entity';
 import { AgencyMeController } from './agency.me.controller';
 import { AgencyMemberService } from './agency.member.service';
@@ -33,7 +36,8 @@ import { AgencySuspensionGuard } from './guards/agency-suspension.guard';
 @Module({
   // InstagramAccountEntity, TourEntity, RolesEntity and UserEntity are
   // registered (not their modules imported) so the review queue can read
-  // connection state, the website card its tour count, and membership its rows
+  // connection state, the website card its tour count, the crawl monitor which
+  // tours a run changed, and membership its rows
   // — InstagramModule already depends on this one, and entity registration
   // provides a repository without creating a module edge.
   imports: [
@@ -42,6 +46,7 @@ import { AgencySuspensionGuard } from './guards/agency-suspension.guard';
       AgencyChannelEntity,
       InstagramAccountEntity,
       TourEntity,
+      TourChangeEntity,
       RolesEntity,
       UserEntity,
     ]),
@@ -61,6 +66,7 @@ import { AgencySuspensionGuard } from './guards/agency-suspension.guard';
     AgencyService,
     AgencyMemberService,
     AgencyOverviewService,
+    AgencyCrawlMonitorService,
     AgencyNotifier,
     AgencyContextGuard,
     AgencyPermissionsGuard,
@@ -71,6 +77,9 @@ import { AgencySuspensionGuard } from './guards/agency-suspension.guard';
   // match before `/agencies/:id`, which would otherwise swallow them and fail
   // them through `ParseIntPipe`.
   controllers: [
+    // A distinct `crawler/monitoring` prefix, so staff-wide crawl reads never
+    // compete with `/agencies/:id` for a path segment.
+    AgencyCrawlMonitorController,
     AgencyMeController,
     AgencyMembersController,
     AgencyMembershipsController,

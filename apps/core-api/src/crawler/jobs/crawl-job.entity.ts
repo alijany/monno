@@ -18,6 +18,13 @@ export interface CrawlJobStats {
   removed?: number;
   reactivated?: number;
   /**
+   * True when the sink recorded per-record change history for this run (see
+   * `CrawlSinkResult.changesRecorded`). Absent on every run that predates
+   * that recording, which is what keeps "changed nothing" and "was never
+   * recorded" two different answers.
+   */
+  changesRecorded?: boolean;
+  /**
    * Structured run health (per-field fill rates, typed failures) — the
    * crawler→AI drift/repair contract. Populated by providers that support
    * it (the recipe executor always does).

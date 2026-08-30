@@ -90,20 +90,16 @@ export interface CrawlJob {
   created_at: string;
 }
 
-export interface CrawlJobsResponse {
-  items: CrawlJob[];
-  meta: { page: number; limit: number; total: number; pageCount: number };
-}
-
 export interface CreateJobDto {
   params?: Record<string, unknown>;
 }
 
 /**
- * The two operator questions this screen answers: what is configured and what
- * has run lately. Deployment health is outside the product surface.
+ * The two operator questions this screen answers: what is configured, and how
+ * the configured crawls are doing. Deployment health is outside the product
+ * surface.
  */
-export const CRAWLER_TABS = ['websites', 'runs'] as const;
+export const CRAWLER_TABS = ['websites', 'monitoring'] as const;
 
 export type CrawlerTab = (typeof CRAWLER_TABS)[number];
 
@@ -266,3 +262,253 @@ export interface ValidateRecipeResponse {
   queued: true;
   jobId: string | number;
 }
+
+// --- crawl monitoring (mirrors apps/core-api/src/agency/dtos/agency-crawl-monitor.dto.ts) ---
+
+/**
+ * One agency's crawl verdict. Not the job status: a run can be `completed` and
+ * still have seen half the site, so `warning` is a real, separate answer and
+ * `completed` alone never renders as healthy.
+ */
+export type AgencyCrawlHealth =
+  | 'running'
+  | 'failed'
+  | 'warning'
+  | 'healthy'
+  | 'never_run';
+
+/** Kept apart from health: a paused crawl can still have read cleanly. */
+export type AgencyCrawlScheduleState = 'scheduled' | 'paused' | 'unscheduled';
+
+/** The health values the filter offers; `attention` is failed + warning. */
+export const CRAWL_HEALTH_FILTERS = [
+  'attention',
+  'running',
+  'healthy',
+  'never_run',
+] as const;
+
+export type AgencyCrawlHealthFilter = (typeof CRAWL_HEALTH_FILTERS)[number];
+
+export type CrawlVolumeDirection =
+  | 'increase'
+  | 'decrease'
+  | 'unchanged'
+  /** Fewer than two completed runs — "no comparison yet". */
+  | 'none';
+
+export interface CrawlVolumeComparison {
+  direction: CrawlVolumeDirection;
+  latest?: number;
+  previous?: number;
+  delta?: number;
+  /**
+   * False when either endpoint's traversal was incomplete or unreported. A
+   * decrease measured against a partial crawl is not evidence of lost tours,
+   * so the UI must present it as incomplete data rather than as a change.
+   */
+  reliable: boolean;
+}
+
+export interface CrawlVolumePoint {
+  jobId: number;
+  at: string;
+  found: number;
+  complete: boolean;
+}
+
+export interface CrawlRunCounters {
+  found: number;
+  created: number;
+  updated: number;
+  unchanged: number;
+  rejected: number;
+  /** Missing once and still public — never labeled "removed". */
+  candidateRemoved: number;
+  removed: number;
+  reactivated: number;
+}
+
+export interface AgencyCrawlRun {
+  id: number;
+  status: CrawlJobStatus;
+  queuedAt: string;
+  startedAt?: string;
+  finishedAt?: string;
+  durationMs?: number;
+  counters: CrawlRunCounters;
+  /** Undefined when the run reported no traversal at all. */
+  traversalComplete?: boolean;
+  debugAvailable: boolean;
+}
+
+/** Failure taxonomy (mirror of the backend `CrawlFailureClass`). */
+export type CrawlFailureClass =
+  | 'FETCH_FAILED'
+  | 'FETCH_BLOCKED'
+  | 'DETECT_FAILED'
+  | 'NAV_BROKEN'
+  | 'FIELD_MISSING'
+  | 'FIELD_INVALID'
+  | 'VOLUME_ANOMALY';
+
+/** Why a run could not observe the complete inventory. */
+export type CrawlIncompleteReason =
+  | 'LIMIT_TRUNCATED'
+  | 'PAGE_FAILED'
+  | 'NAVIGATION_BROKEN'
+  | 'IDENTITY_REJECTED';
+
+export interface AgencyCrawlFailure {
+  class: CrawlFailureClass;
+  pageType?: string;
+  field?: string;
+  url?: string;
+  count?: number;
+  evidence?: string;
+}
+
+export interface AgencyCrawlFieldIssue {
+  field: string;
+  fillRate: number;
+  transformFailed: number;
+}
+
+export interface AgencyCrawlRunDetail extends AgencyCrawlRun {
+  error?: string;
+  pagesFetched?: number;
+  pagesFailed?: number;
+  incompleteReasons: CrawlIncompleteReason[];
+  failures: AgencyCrawlFailure[];
+  fieldIssues: AgencyCrawlFieldIssue[];
+  /**
+   * False for a run older than change recording. An empty `changes` under it
+   * means "this run never said", which is not the same answer as "nothing
+   * changed" and must never be rendered as one.
+   */
+  changesRecorded: boolean;
+  /** Bounded; `changesTotal` is the real count. */
+  changes: TourChangeRow[];
+  changesTotal: number;
+}
+
+// --- per-tour change history (E1-13) ---
+
+/** Where a tour stands in its source channel right now. */
+export type TourSourceStatus = 'active' | 'candidate_removed' | 'removed';
+
+/**
+ * One meaningful thing a run did to one tour. Unchanged observations are
+ * deliberately not events — freshness is `sourceSeenAt`, not a history row.
+ */
+export const TOUR_CHANGE_KINDS = [
+  'created',
+  'updated',
+  'reactivated',
+  'missing_once',
+  'removed',
+] as const;
+
+export type TourChangeKind = (typeof TOUR_CHANGE_KINDS)[number];
+
+/** The affected tour and its *current* presence — not its state at the time. */
+export interface TourChangeTourRef {
+  id: number;
+  title?: string;
+  sourceUrl?: string;
+  sourceStatus: TourSourceStatus;
+  sourceSeenAt: string;
+}
+
+export interface TourChangeRow {
+  id: number;
+  kind: TourChangeKind;
+  at: string;
+  jobId: number;
+  jobStatus: CrawlJobStatus;
+  tour: TourChangeTourRef;
+}
+
+export interface AgencyTourChangesResponse {
+  items: TourChangeRow[];
+  meta: PageMeta;
+}
+
+export interface TourChangeTimelineResponse {
+  tour: TourChangeTourRef;
+  /** Newest first, bounded by the server. */
+  events: TourChangeRow[];
+  total: number;
+}
+
+export interface AgencyCrawlSource {
+  channelId: number;
+  targetId: number;
+  host: string;
+  address: string;
+}
+
+export interface AgencyCrawlSchedule {
+  state: AgencyCrawlScheduleState;
+  cron?: string;
+  timezone?: string;
+  nextRunAt?: string;
+}
+
+export interface AgencyCrawlSummaryRow {
+  agencyId: number;
+  agencyName: string;
+  source: AgencyCrawlSource;
+  health: AgencyCrawlHealth;
+  schedule: AgencyCrawlSchedule;
+  lastAttemptAt?: string;
+  lastSuccessAt?: string;
+  latestFound?: number;
+  volume: CrawlVolumeComparison;
+}
+
+export interface AgencyCrawlHealthCounts {
+  needsAttention: number;
+  running: number;
+  healthy: number;
+  neverRun: number;
+}
+
+export interface PageMeta {
+  page: number;
+  limit: number;
+  total: number;
+  pageCount: number;
+}
+
+export interface AgencyCrawlSummaryResponse {
+  /** Over every configured agency, not over the filtered page. */
+  counts: AgencyCrawlHealthCounts;
+  items: AgencyCrawlSummaryRow[];
+  meta: PageMeta;
+}
+
+/**
+ * The two questions one agency's monitoring page answers: how its runs went,
+ * and which tours those runs actually changed.
+ */
+export const AGENCY_MONITOR_TABS = ['runs', 'changes'] as const;
+
+export type AgencyMonitorTab = (typeof AGENCY_MONITOR_TABS)[number];
+
+export interface AgencyCrawlDetailResponse extends AgencyCrawlSummaryRow {
+  /** Oldest to newest. */
+  trend: CrawlVolumePoint[];
+  runs: AgencyCrawlRun[];
+  runsMeta: PageMeta;
+}
+
+/**
+ * The statuses that mean an attempt is still in flight — the one condition
+ * that turns polling on, in both the list and the detail.
+ */
+export const IN_FLIGHT_JOB_STATUSES: CrawlJobStatus[] = [
+  CrawlJobStatus.PENDING,
+  CrawlJobStatus.QUEUED,
+  CrawlJobStatus.RUNNING,
+];

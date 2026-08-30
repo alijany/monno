@@ -2195,7 +2195,7 @@
       "tabs": {
         "label": "بخش‌های صفحهٔ خزش",
         "websites": "وب‌سایت‌ها",
-        "runs": "اجراهای اخیر"
+        "monitoring": "پایش خزش"
       },
       "empty": {
         "websites": "هنوز هیچ وب‌سایتی برای خزش پیکربندی نشده است.",
@@ -2212,16 +2212,6 @@
           "run": "اجرای خزش",
           "schedule": "زمان‌بندی",
           "recipes": "دستورالعمل‌ها"
-        }
-      },
-      "jobs": {
-        "empty": "هنوز خزشی اجرا نشده است.",
-        "stats": "{found} یافت / {created} جدید",
-        "openDebug": "مشاهدهٔ گام‌های اشکال‌زدایی",
-        "dataError": {
-          "title": "اجراها بارگذاری نشد",
-          "message": "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.",
-          "retry": "تلاش دوباره"
         }
       },
       "run": {
@@ -2339,6 +2329,194 @@
             "json": "دستورالعمل معتبر نیست — JSON را بررسی کنید.",
             "save": "ذخیرهٔ دستورالعمل ناموفق بود."
           }
+        }
+      },
+      "monitor": {
+        "health": {
+          "healthy": "سالم",
+          "running": "در حال اجرا",
+          "warning": "نیازمند بررسی",
+          "failed": "ناموفق",
+          "never_run": "هنوز اجرا نشده"
+        },
+        "schedule": {
+          "scheduled": "زمان‌بندی‌شده",
+          "paused": "متوقف",
+          "unscheduled": "بدون زمان‌بندی"
+        },
+        "counts": {
+          "attention": "نیازمند بررسی",
+          "running": "در حال اجرا",
+          "healthy": "سالم",
+          "never_run": "هنوز اجرا نشده"
+        },
+        "searchLabel": "جست‌وجوی نام آژانس یا دامنه",
+        "searchPlaceholder": "نام آژانس یا دامنه",
+        "searchAction": "جست‌وجو",
+        "clearFilters": "حذف فیلترها",
+        "empty": {
+          "none": "هنوز خزش هیچ آژانسی پیکربندی نشده است.",
+          "filtered": "آژانسی با این فیلترها پیدا نشد."
+        },
+        "dataError": {
+          "title": "پایش بارگذاری نشد",
+          "message": "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.",
+          "retry": "تلاش دوباره"
+        },
+        "row": {
+          "lastAttempt": "آخرین تلاش: {date}",
+          "lastSuccess": "آخرین اجرای کامل‌شده: {date}",
+          "nextRun": "اجرای بعدی: {date}",
+          "never": "ثبت نشده",
+          "found": "{found} تور یافت شد",
+          "noRuns": "هنوز اجرایی ثبت نشده"
+        },
+        "volume": {
+          "change": "{delta} نسبت به {previous}",
+          "incomplete": "دادهٔ ناقص",
+          "noComparison": "هنوز مقایسه‌ای نیست"
+        },
+        "trend": {
+          "empty": "هنوز اجرای کامل‌شده‌ای برای نمایش روند نیست.",
+          "point": "{date}: {found} تور، پوشش کامل",
+          "pointIncomplete": "{date}: {found} تور، پوشش ناقص",
+          "partial": "ناقص",
+          "partialHint": "اجراهای با پوشش ناقص همهٔ سایت را ندیده‌اند؛ عدد آن‌ها با اجراهای کامل قابل مقایسه نیست."
+        },
+        "pager": {
+          "total": "{total} آژانس",
+          "position": "صفحهٔ {page} از {pageCount} · {total} آژانس",
+          "previous": "صفحهٔ قبل",
+          "next": "صفحهٔ بعد",
+          "runPosition": "صفحهٔ {page} از {pageCount}",
+          "newer": "جدیدتر",
+          "older": "قدیمی‌تر"
+        },
+        "runs": {
+          "empty": "هنوز اجرایی برای این آژانس ثبت نشده است.",
+          "dataError": {
+            "title": "اجراها بارگذاری نشد",
+            "message": "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.",
+            "retry": "تلاش دوباره"
+          },
+          "detailError": {
+            "title": "جزئیات اجرا بارگذاری نشد",
+            "message": "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.",
+            "retry": "تلاش دوباره"
+          },
+          "started": "شروع: {date}",
+          "duration": "{seconds} ثانیه",
+          "traversalComplete": "پوشش کامل",
+          "traversalPartial": "پوشش ناقص",
+          "traversalUnknown": "پوشش نامشخص",
+          "pages": "{fetched} صفحه خوانده شد · {failed} صفحه ناموفق",
+          "incompleteTitle": "دلیل پوشش ناقص",
+          "failuresTitle": "خطاهای شناسایی‌شده",
+          "fieldsTitle": "کیفیت فیلدها",
+          "errorTitle": "پیام خطا",
+          "failureField": "فیلد: {field}",
+          "failurePage": "نوع صفحه: {pageType}",
+          "failureCount": "{count} مورد",
+          "fillRate": "پر شده: {rate}",
+          "transformFailed": "{count} تبدیل ناموفق",
+          "lifecycleQueued": "در صف",
+          "lifecycleStarted": "شروع",
+          "lifecycleCompleted": "تکمیل",
+          "lifecycleFailed": "پایان با خطا",
+          "lifecycleCanceled": "لغو",
+          "lifecyclePending": "هنوز نه",
+          "openDebug": "مشاهدهٔ گام‌های اشکال‌زدایی",
+          "adviceRecipe": "برای این اجرا رد اشکال‌زدایی ذخیره نشده است. دستور استخراج این سایت را بازبینی کنید.",
+          "adviceRerun": "برای این اجرا رد اشکال‌زدایی ذخیره نشده است. از بخش وب‌سایت‌ها دوباره اجرا کنید."
+        },
+        "counters": {
+          "found": "{value} یافت",
+          "created": "{value} جدید",
+          "updated": "{value} به‌روز",
+          "unchanged": "{value} بدون تغییر",
+          "rejected": "{value} ردشده",
+          "candidateRemoved": "{value} یک بار پیدا نشد",
+          "removed": "{value} حذف‌شده",
+          "reactivated": "{value} بازگشته"
+        },
+        "incompleteReasons": {
+          "LIMIT_TRUNCATED": "سقف پیمایش، اجرا را زودتر متوقف کرد.",
+          "PAGE_FAILED": "یک یا چند صفحه خوانده نشد.",
+          "NAVIGATION_BROKEN": "مسیر پیمایش به بخشی از سایت نرسید.",
+          "IDENTITY_REJECTED": "برخی تورها شناسهٔ پایدار نداشتند."
+        },
+        "failureClasses": {
+          "FETCH_FAILED": "دریافت صفحه ناموفق بود",
+          "FETCH_BLOCKED": "دسترسی به صفحه مسدود شد",
+          "DETECT_FAILED": "نوع صفحه تشخیص داده نشد",
+          "NAV_BROKEN": "مسیر پیمایش کار نکرد",
+          "FIELD_MISSING": "فیلد پیدا نشد",
+          "FIELD_INVALID": "مقدار فیلد نامعتبر بود",
+          "VOLUME_ANOMALY": "تعداد تورها غیرعادی بود"
+        },
+        "detail": {
+          "back": "بازگشت به پایش",
+          "title": "پایش خزش آژانس",
+          "refresh": "به‌روزرسانی",
+          "trendTitle": "روند تعداد تور",
+          "trendIntro": "ده اجرای کامل‌شدهٔ اخیر، از قدیمی به جدید.",
+          "noNextRun": "اجرای بعدی: ندارد",
+          "dataError": {
+            "title": "اطلاعات آژانس بارگذاری نشد",
+            "message": "این آژانس وب‌سایت خزش‌شده‌ای ندارد یا ارتباط با سرور برقرار نشد.",
+            "retry": "تلاش دوباره"
+          },
+          "tabs": {
+            "label": "بخش‌های پایش آژانس",
+            "runs": "اجراها",
+            "changes": "تغییرهای تورها"
+          }
+        },
+        "changeKinds": {
+          "created": "افزوده شد",
+          "updated": "به‌روز شد",
+          "reactivated": "بازگشت",
+          "missing_once": "یک بار پیدا نشد",
+          "removed": "حذف‌شده از فهرست"
+        },
+        "tourPresence": {
+          "active": "دیده‌شده",
+          "candidate_removed": "یک بار پیدا نشد",
+          "removed": "حذف‌شده از فهرست"
+        },
+        "changes": {
+          "searchLabel": "جست‌وجوی عنوان تور یا نشانی منبع",
+          "searchPlaceholder": "عنوان تور یا نشانی",
+          "searchAction": "جست‌وجو",
+          "kindLabel": "نوع تغییر",
+          "kindAll": "همهٔ تغییرها",
+          "clearFilters": "حذف فیلترها",
+          "empty": "هنوز تغییری در تورهای این آژانس ثبت نشده است.",
+          "emptyFiltered": "تغییری با این فیلترها پیدا نشد.",
+          "dataError": {
+            "title": "تغییرهای تورها بارگذاری نشد",
+            "message": "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.",
+            "retry": "تلاش دوباره"
+          },
+          "timelineError": {
+            "title": "تاریخچهٔ این تور بارگذاری نشد",
+            "message": "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.",
+            "retry": "تلاش دوباره"
+          },
+          "runGroup": "{count, number} تغییر در این اجرا",
+          "openRun": "جزئیات اجرا",
+          "openTimeline": "نمایش تاریخچهٔ این تور",
+          "untitled": "بدون عنوان",
+          "currentTitle": "وضعیت کنونی",
+          "lastSeen": "آخرین بار دیده‌شده: {date}",
+          "timelineEmpty": "برای این تور رویداد ثبت‌شده‌ای نیست.",
+          "runTitle": "تورهای تغییرکرده",
+          "unrecorded": "تغییرهای تورها برای این اجرا ثبت نشده است.",
+          "none": "هیچ محتوا یا وضعیت منبعی تغییر نکرد.",
+          "shownOf": "{shown, number} از {total, number} رویداد",
+          "total": "{total, number} تغییر",
+          "newer": "جدیدتر",
+          "older": "قدیمی‌تر"
         }
       }
     },

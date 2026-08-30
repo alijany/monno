@@ -189,6 +189,36 @@ Run outcomes are counted as `created` / `updated` / `unchanged` / `rejected` /
 total remains only as the sum of `unchanged` and `rejected` for the admin job row; it
 conflated an unchanged tour with an item we refused, so it answers nothing on its own.
 
+### Per-tour change history (E1-13)
+
+Those counters say *how many*; they cannot name the tour a run retired. `TourChangeEntity`
+does, as one row per `(job, tour, kind)` with `kind` one of `created`, `updated`,
+`missing_once`, `removed`, `reactivated` — written by `TourSink` inside the same unit of
+work as the tour mutation, so a run that dies leaves neither the transition nor a row
+claiming it. The uniqueness constraint plus a per-run read of what is already recorded is
+what makes re-processing a job idempotent.
+
+Three rules define the contract and none may be relaxed:
+
+- **Changes only.** An unchanged tour seen on every scheduled run records nothing;
+  freshness is `sourceSeenAt` plus the run aggregates. One observation row per tour per
+  crawl would turn a diagnostic history into a second raw crawl log, and is deferred until
+  a pilot investigation proves the changes-only stream insufficient.
+- **No absence event an incomplete run did not commit.** `missing_once` and `removed`
+  exist only where the same complete run performed the matching `sourceStatus`
+  transition, so the event stream inherits the reconciliation safety rule above rather
+  than restating it.
+- **History starts when recording starts.** A run records `stats.changesRecorded` when
+  the sink ran with history enabled. A run without it never said anything about
+  individual tours, and the monitor says exactly that instead of rendering an empty list
+  as "nothing changed". No migration synthesizes past events: current rows cannot prove
+  which run caused a transition.
+
+The event carries who/when/which run/which transition and nothing else — no raw payload,
+field values, recipe rule, or snapshot. The tour's current row supplies the bounded
+identifying title and source URL, and its current source presence is presented as a
+current fact, kept visually apart from the historical events.
+
 ## 5. The failure contract (crawler → AI)
 
 This is the piece that makes *partial* regeneration possible. Failures are typed, scoped
@@ -212,6 +242,35 @@ this — old rule + failure + fresh snapshot — not "here is the whole site, st
 must persist across **N consecutive runs** before a repair job is queued (one weird
 deploy day at the agency shouldn't burn tokens). M failed repair attempts → human review
 queue in the dashboard. Fetch-class failures never trigger AI.
+
+### Reading the same evidence as an operator verdict (E1-13)
+
+The failure contract has a second consumer besides repair: a person deciding which
+agency to look at next. `crawler/monitoring/*` derives **one health verdict per
+configured agency** from the newest *non-canceled* job, in this precedence — `running`
+(pending/queued/running), `failed`, `warning`, `healthy`, `never_run`.
+
+Two rules in that derivation are the whole point, and neither may be relaxed:
+
+- **`COMPLETED` is not health.** A completed run is `warning` unless it carries a health
+  report *and* `traversal.complete` *and* no typed failure *and* zero rejected items. A
+  run with no report at all is `warning`, never `healthy`: the provider never said what
+  it saw, so a clean verdict would be invented.
+- **A volume change is only a change when both endpoints are complete.** `found` is
+  compared between consecutive completed runs, but the comparison is marked unreliable
+  unless both runs reported a complete traversal — a run that saw half the site finding
+  half the tours is evidence about the run, not about the agency's inventory.
+
+Ownership is resolved through `AgencyChannelEntity.crawlTarget`, so a target no website
+channel links to cannot appear in an agency answer, and `CrawlTargetEntity` gains no
+`agencyId`. The read model therefore lives in the agency module (beside
+`AgencyOverviewService`, the other cross-domain composition) rather than in
+`CrawlerModule`, which stays domain-agnostic and never imports an agency.
+
+`snapshotRef`, `ruleId` and `recipeVersion` are repair inputs and stay out of the
+operator projection; run detail carries the typed failure class, page type, field, URL,
+count and a bounded evidence sample, plus a bounded error string and whether a debug
+trace exists — never the trace itself.
 
 ## 6. Where AI actually runs (three points, all outside the crawl path)
 

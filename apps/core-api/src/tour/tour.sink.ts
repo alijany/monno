@@ -18,10 +18,12 @@ import {
 } from 'src/locations/locations.resolver.service';
 import {
   TourCapacityStatus,
+  TourChangeKind,
   TourLocationResolution,
   TourPriceBasis,
   TourSourceStatus,
 } from './tour.constants';
+import { TourChangeEntity } from './tour-change.entity';
 import { TourEntity } from './tour.entity';
 import { TourImageMirrorService } from './tour.image-mirror.service';
 import { TourVariantEntity } from './tour-variant.entity';
@@ -74,7 +76,7 @@ export interface TourItemData {
 
 /** Every outcome of one run, before the legacy `skipped` total is derived. */
 type TourSinkCounts = Required<
-  Omit<CrawlSinkResult, 'skipped' | 'fieldHealth'>
+  Omit<CrawlSinkResult, 'skipped' | 'fieldHealth' | 'changesRecorded'>
 >;
 
 /** A variant coerced into typed fields, ready to upsert. */
@@ -106,6 +108,11 @@ interface MappedVariant {
  * confirmation (`removed`). Seeing a missing tour again restores it in the
  * same run. Content and lifecycle share the single flush below, so a failure
  * cannot leave half a removal decision behind.
+ *
+ * Every meaningful outcome also leaves a {@link TourChangeEntity} in that same
+ * unit of work (E1-13), which is what lets an operator ask *which* tours a run
+ * created, changed or retired. Unchanged tours, rejected items and the
+ * absences an incomplete run deliberately did not reconcile record nothing.
  */
 @Injectable()
 export class TourSink implements CrawlResultSink {
@@ -116,6 +123,8 @@ export class TourSink implements CrawlResultSink {
     private readonly tourRepository: EntityRepository<TourEntity>,
     @InjectRepository(TourVariantEntity)
     private readonly variantRepository: EntityRepository<TourVariantEntity>,
+    @InjectRepository(TourChangeEntity)
+    private readonly changeRepository: EntityRepository<TourChangeEntity>,
     @InjectRepository(AgencyChannelEntity)
     private readonly channelRepository: EntityRepository<AgencyChannelEntity>,
     private readonly locationResolver: LocationResolverService,
@@ -169,6 +178,16 @@ export class TourSink implements CrawlResultSink {
     const stagedUploads: string[] = [];
     const orphanedImages: string[] = [];
     const seenAt = new Date();
+    /**
+     * The `(tour, kind)` events this job already recorded, so a re-processed
+     * job adds nothing twice — the in-memory half of the unique constraint on
+     * `(job, tour, kind)`, which would otherwise fail the whole re-run.
+     */
+    const recorded = new Set<string>(
+      (await this.changeRepository.find({ job: ctx.job.id })).map(
+        (change) => `${change.tour.id}:${change.kind}`,
+      ),
+    );
 
     try {
       for (const item of items) {
@@ -226,16 +245,32 @@ export class TourSink implements CrawlResultSink {
           tour.fingerprint = computeTourFingerprint(tour);
           this.em().persist(tour);
           counts.created += 1;
+          this.recordChange(
+            ctx,
+            tour,
+            TourChangeKind.CREATED,
+            recorded,
+            `new:${item.externalId}`,
+          );
         } else {
           existing.sourceSeenAt = seenAt;
           // Seeing it again ends the grace period in this same run — the site
           // is the authority, and a tour that came back needs no manual repair.
           if (existing.sourceStatus !== TourSourceStatus.ACTIVE) {
             counts.reactivated += 1;
+            this.recordChange(
+              ctx,
+              existing,
+              TourChangeKind.REACTIVATED,
+              recorded,
+            );
           }
           existing.sourceStatus = TourSourceStatus.ACTIVE;
           if (this.applyChanges(existing, fields, item)) {
             counts.updated += 1;
+            // A restored tour whose content also moved is two facts, and the
+            // timeline says both: it came back, and it came back different.
+            this.recordChange(ctx, existing, TourChangeKind.UPDATED, recorded);
           } else {
             counts.unchanged += 1;
           }
@@ -246,7 +281,7 @@ export class TourSink implements CrawlResultSink {
         await this.upsertVariants(tour, variants, seenAt);
       }
 
-      await this.reconcileUnseen(channel, seenTourIds, ctx, counts);
+      await this.reconcileUnseen(channel, seenTourIds, ctx, counts, recorded);
 
       // One flush for content and lifecycle together: a run that dies here
       // must not leave a tour marked removed by a decision nothing else
@@ -268,6 +303,9 @@ export class TourSink implements CrawlResultSink {
     );
     const result: CrawlSinkResult = {
       ...counts,
+      // Recorded by this run, whatever it changed — the only honest way a
+      // later reader tells "changed nothing" from "nothing was recording".
+      changesRecorded: true,
       // Kept only so the admin job row keeps rendering; it is the sum of two
       // unrelated outcomes and answers nothing on its own.
       skipped: counts.unchanged + counts.rejected,
@@ -326,6 +364,7 @@ export class TourSink implements CrawlResultSink {
     seenTourIds: number[],
     ctx: CrawlSinkContext,
     counts: TourSinkCounts,
+    recorded: Set<string>,
   ): Promise<void> {
     if (!ctx.health?.traversal?.complete) {
       this.logger.log(
@@ -349,9 +388,11 @@ export class TourSink implements CrawlResultSink {
       if (tour.sourceStatus === TourSourceStatus.ACTIVE) {
         tour.sourceStatus = TourSourceStatus.CANDIDATE_REMOVED;
         counts.candidateRemoved += 1;
+        this.recordChange(ctx, tour, TourChangeKind.MISSING_ONCE, recorded);
       } else {
         tour.sourceStatus = TourSourceStatus.REMOVED;
         counts.removed += 1;
+        this.recordChange(ctx, tour, TourChangeKind.REMOVED, recorded);
       }
     }
   }
@@ -411,6 +452,33 @@ export class TourSink implements CrawlResultSink {
           ? resolved.city
           : undefined;
     }
+  }
+
+  /**
+   * Stage one change event beside the mutation that caused it (E1-13).
+   *
+   * Persisted, never flushed here: the event shares the run's single flush, so
+   * a sink that throws leaves neither a changed tour nor an event claiming a
+   * change nothing committed.
+   *
+   * `identity` is only passed for a tour created in this run: it has no id to
+   * deduplicate by yet, and it cannot collide with an earlier attempt of the
+   * same job, because that attempt would have created the row this one is
+   * inserting.
+   */
+  private recordChange(
+    ctx: CrawlSinkContext,
+    tour: TourEntity,
+    kind: TourChangeKind,
+    recorded: Set<string>,
+    identity = String(tour.id),
+  ): void {
+    const key = `${identity}:${kind}`;
+    if (recorded.has(key)) return;
+    recorded.add(key);
+    this.em().persist(
+      this.changeRepository.create({ job: ctx.job, tour, kind }),
+    );
   }
 
   private em() {

@@ -88,10 +88,22 @@ also **authored** there: `RecipesModal` writes a new version from an existing on
 draft, with activation left as its own action. A real agency's *first* recipe is supplied
 during website review instead (`e4-agency-shell.md` §2.9).
 
-E1-13 operational observability hardening is now approved and scheduled: first an
-agency-first crawl health/run monitor over the health already persisted on jobs, then an
-honest changes-only per-tour timeline. `docs/tasks/README.md` owns their execution order.
-This does not restore the removed system-resource dashboard or revive M5 auto-repair.
+E1-13 operational observability hardening is under way. The agency-first crawl monitor
+has landed: `crawler/monitoring/*` derives one health verdict per configured agency from
+the persisted job health (`e1-extraction-engine.md` §5, "Reading the same evidence as an
+operator verdict"), and the crawler dashboard's `Monitoring` tab plus
+`/dashboard/crawler/agencies/[agencyId]` render the ranked queue, the volume trend and
+the run timeline. The changes-only per-tour timeline has landed on top of it:
+`TourChangeEntity` records one row per meaningful sink outcome, and the agency detail's
+`Tour changes` tab groups them by run and expands one tour into its history
+(`e1-extraction-engine.md` §4, "Per-tour change history"). History starts at that
+feature, so runs before it say so rather than reporting nothing changed — expect the tab
+to stay empty until the next crawl of a target. This does not restore the removed
+system-resource dashboard or revive M5 auto-repair.
+
+The next observability question is whether operators need per-observation history or
+retention controls; do not build either before a pilot investigation shows the
+changes-only stream is insufficient.
 
 The next recipe-content correction remains to repair and revalidate the two destination
 rules above — now doable end to end in the dashboard, without the CLI harnesses.

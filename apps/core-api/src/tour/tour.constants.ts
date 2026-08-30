@@ -62,3 +62,30 @@ export const TOUR_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
 /** The public detail page shows a gallery; six is past the point of diminishing returns. */
 export const TOUR_IMAGE_MAX_COUNT = 6;
+
+// --- crawl change history (E1-13) ------------------------------------------
+
+/**
+ * One meaningful thing a crawl run did to one tour.
+ *
+ * Deliberately *not* one row per observation: a tour seen unchanged on every
+ * scheduled run says nothing an operator can act on, and recording it would
+ * turn a diagnostic history into a second raw crawl log. `sourceSeenAt` on the
+ * tour already answers freshness.
+ *
+ * The three lifecycle kinds mirror {@link TourSourceStatus} transitions rather
+ * than its values, because the current value cannot prove which run produced
+ * it (docs/engine/e1-extraction-engine.md §4).
+ */
+export enum TourChangeKind {
+  /** First time this run persisted the tour. */
+  CREATED = 'created',
+  /** Extracted content actually differed from what was stored. */
+  UPDATED = 'updated',
+  /** active → candidate_removed: one complete run did not see it. */
+  MISSING_ONCE = 'missing_once',
+  /** candidate_removed → removed: a second consecutive complete run missed it. */
+  REMOVED = 'removed',
+  /** Seen again after being missing or removed, and restored to active. */
+  REACTIVATED = 'reactivated',
+}

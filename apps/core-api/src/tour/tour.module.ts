@@ -10,6 +10,7 @@ import { S3StorageModule } from 'src/storage/s3-storage.module';
 import { TourAssetService } from './tour.asset.service';
 import { TourImageMirrorService } from './tour.image-mirror.service';
 import { TourController } from './tour.controller';
+import { TourChangeEntity } from './tour-change.entity';
 import { TourEntity } from './tour.entity';
 import { TourVariantEntity } from './tour-variant.entity';
 import { TourMeController } from './tour.me.controller';
@@ -30,6 +31,7 @@ import { TourSink } from './tour.sink';
     MikroOrmModule.forFeature([
       TourEntity,
       TourVariantEntity,
+      TourChangeEntity,
       AgencyEntity,
       AgencyChannelEntity,
     ]),

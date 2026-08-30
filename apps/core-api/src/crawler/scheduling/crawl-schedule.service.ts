@@ -56,6 +56,19 @@ export class CrawlScheduleService
     );
   }
 
+  /**
+   * The schedules of many targets at once, keyed by target id — the same
+   * question {@link getByTarget} answers, asked by a screen that shows every
+   * configured target's next run in one list.
+   */
+  async listByTargets(
+    targetIds: number[],
+  ): Promise<Map<number, CrawlScheduleEntity>> {
+    if (!targetIds.length) return new Map();
+    const [schedules] = await this.findAll({ target: { $in: targetIds } });
+    return new Map(schedules.map((schedule) => [schedule.target.id, schedule]));
+  }
+
   /** Create or replace a target's schedule, then (re)register its cron. */
   async upsert(
     targetId: number,

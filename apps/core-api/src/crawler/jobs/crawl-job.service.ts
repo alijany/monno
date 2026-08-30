@@ -111,6 +111,96 @@ export class CrawlJobService extends BaseRepositoryService<CrawlJobEntity> {
     );
   }
 
+  /**
+   * The newest non-canceled attempt for each of many targets, in one round
+   * trip — {@link latestForTarget} asked once per target is the same question
+   * with N queries, and the operator monitor asks it for every configured
+   * agency on one screen.
+   *
+   * Two steps on purpose: a window function ranks the rows and returns only
+   * ids, then the ORM hydrates those ids. The alternative — reading whole job
+   * rows in SQL — would bypass entity mapping for the `stats` JSON that the
+   * health verdict is computed from.
+   */
+  async latestForTargets(
+    targetIds: number[],
+  ): Promise<Map<number, CrawlJobEntity>> {
+    const jobs = await this.rankedForTargets(targetIds, 1, [
+      CrawlJobStatus.CANCELED,
+    ]);
+    return new Map(
+      [...jobs.entries()].map(([targetId, rows]) => [targetId, rows[0]]),
+    );
+  }
+
+  /**
+   * The newest `perTarget` *completed* runs for each of many targets, newest
+   * first — the volume history a trend and a run-to-run comparison read.
+   */
+  completedForTargets(
+    targetIds: number[],
+    perTarget: number,
+  ): Promise<Map<number, CrawlJobEntity[]>> {
+    return this.rankedForTargets(targetIds, perTarget, undefined, [
+      CrawlJobStatus.COMPLETED,
+    ]);
+  }
+
+  /**
+   * Per-target top-N by recency. `exclude` and `only` are mutually exclusive
+   * ways to say which statuses count; both are inlined as bound placeholders,
+   * never interpolated.
+   */
+  private async rankedForTargets(
+    targetIds: number[],
+    perTarget: number,
+    exclude?: CrawlJobStatus[],
+    only?: CrawlJobStatus[],
+  ): Promise<Map<number, CrawlJobEntity[]>> {
+    const grouped = new Map<number, CrawlJobEntity[]>();
+    if (!targetIds.length) return grouped;
+
+    const params: unknown[] = [...targetIds];
+    let statusFilter = '';
+    if (exclude?.length) {
+      statusFilter = ` AND status NOT IN (${exclude.map(() => '?').join(',')})`;
+      params.push(...exclude);
+    } else if (only?.length) {
+      statusFilter = ` AND status IN (${only.map(() => '?').join(',')})`;
+      params.push(...only);
+    }
+    params.push(perTarget);
+
+    const ranked = await this.em.getConnection().execute<{ id: number }[]>(
+      `SELECT id FROM (
+         SELECT id,
+                row_number() OVER (
+                  PARTITION BY target_id ORDER BY created_at DESC, id DESC
+                ) AS rn
+           FROM crawl_job_entity
+          WHERE target_id IN (${targetIds
+            .map(() => '?')
+            .join(',')})${statusFilter}
+       ) ranked
+        WHERE rn <= ?`,
+      params,
+    );
+    if (!ranked.length) return grouped;
+
+    const [jobs] = await this.findAll(
+      { id: { $in: ranked.map((row) => row.id) } },
+      { orderBy: { created_at: 'DESC', id: 'DESC' } },
+    );
+
+    for (const job of jobs) {
+      const targetId = job.target.id;
+      const rows = grouped.get(targetId);
+      if (rows) rows.push(job);
+      else grouped.set(targetId, [job]);
+    }
+    return grouped;
+  }
+
   async search(filters: CrawlJobFilterDto) {
     const { page = 0, limit = 10, targetId, status } = filters;
     const where: FilterQuery<CrawlJobEntity> = {};
