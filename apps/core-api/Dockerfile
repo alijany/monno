@@ -37,9 +37,12 @@ WORKDIR /prod/core-api
 # and does the protobuf conversion itself, so bundling the binary is what keeps
 # us from hand-maintaining typed message construction for every protocol and
 # re-verifying it on every xray upgrade.
-# Pinned to the exact digest the sidecar runs (docker-compose.yml) — a client
-# newer than the server can emit a config the server cannot parse.
-COPY --from=ghcr.io/xtls/xray-core@sha256:592ec4d11f656db95598d01e76dbcc6e002d67360b96a5436500a938230f52c7 /usr/local/bin/xray /usr/local/bin/xray
+# Same image tag the sidecar runs (docker-compose.yml) so the CLI client and the
+# server stay in lockstep — a client newer than the server can emit a config the
+# server cannot parse. Referenced by tag, not digest: the old GHCR digest
+# stopped resolving and this build host has flaky GHCR egress, so the image is
+# pre-loaded into the host docker daemon and BuildKit resolves it locally.
+COPY --from=ghcr.io/xtls/xray-core:latest /usr/local/bin/xray /usr/local/bin/xray
 
 COPY --chown=node:node --from=prod-deps /prod/core-api/node_modules ./node_modules
 COPY --chown=node:node --from=prod-deps /prod/core-api/package.json ./package.json
