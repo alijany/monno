@@ -84,10 +84,14 @@ steps:
     commands:
       - cp -r /environments/. ./
       # docker compose auto-loads PROJECT_NAME from the copied .env
+      # --build rebuilds api/pwa from this checkout every deploy (without it
+      # `up` reuses the first image it ever built and code changes never ship).
+      # --remove-orphans drops services dropped from the compose file (e.g. a
+      # profile-gated xray left running by an earlier revision).
       # --wait blocks until api and pwa report healthy; a crash-looping or
       # bad-migration container makes this exit non-zero instead of going green.
       - |
-        if ! docker compose up -d --wait --wait-timeout 180; then
+        if ! docker compose up -d --build --remove-orphans --wait --wait-timeout 180; then
           echo "=== deploy failed: containers did not become healthy ==="
           docker compose ps
           docker compose logs --tail=80
