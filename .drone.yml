@@ -37,7 +37,6 @@ steps:
 
           Branch:  ${DRONE_BRANCH}
           Commit:  ${DRONE_COMMIT_SHA}
-          Message: "${DRONE_COMMIT_MESSAGE}"
           Author:  ${DRONE_COMMIT_AUTHOR}
           Build:   #${DRONE_BUILD_NUMBER}
           Link:    ${DRONE_BUILD_LINK}
@@ -127,7 +126,6 @@ steps:
 
           Branch:  ${DRONE_BRANCH}
           Commit:  ${DRONE_COMMIT_SHA}
-          Message: "${DRONE_COMMIT_MESSAGE}"
           Author:  ${DRONE_COMMIT_AUTHOR}
           Build:   #${DRONE_BUILD_NUMBER}
           Link:    ${DRONE_BUILD_LINK}
@@ -159,7 +157,6 @@ steps:
 
           Branch:  ${DRONE_BRANCH}
           Commit:  ${DRONE_COMMIT_SHA}
-          Message: "${DRONE_COMMIT_MESSAGE}"
           Author:  ${DRONE_COMMIT_AUTHOR}
           Build:   #${DRONE_BUILD_NUMBER}
           Link:    ${DRONE_BUILD_LINK}
