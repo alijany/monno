@@ -162,13 +162,20 @@ services:
   # tidiness: Xray's API has NO authentication of any kind, so whoever reaches
   # port 10085 controls this deployment's routing. Never add a `ports:` entry or
   # a Traefik label here.
+  #
+  # Behind the `proxy` profile so a plain `docker compose up` (the Drone deploy)
+  # skips it: it is only needed at OUTBOUND_PROXY_MODE=require, and the relative
+  # bind mount below does not survive Drone's dind + host-socket path resolution
+  # (compose hands the host daemon `./docker/xray/...`, which resolves to a path
+  # that does not exist and Docker then creates as an empty directory). When
+  # enabling the outbound proxy, bake the config into an image instead of the
+  # bind mount, then run `docker compose --profile proxy up -d`.
   xray:
+    profiles: ["proxy"]
     container_name: ${PROJECT_NAME}-xray
-    # The registry digest 592ec4d1… (26.3.27) stopped resolving on GHCR and this
-    # host has flaky GHCR egress, so the image is pre-loaded onto the host
-    # daemon from a known-good copy. `pull_policy: missing` makes compose use
-    # that local image and never reach for the registry. Re-pin to a fresh
-    # digest and drop pull_policy once GHCR access here is reliable.
+    # Digest 592ec4d1… (26.3.27) stopped resolving on GHCR and this host has
+    # flaky GHCR egress, so the image is pre-loaded onto the host daemon from a
+    # known-good copy. `pull_policy: missing` uses that local image.
     image: ghcr.io/xtls/xray-core:latest
     pull_policy: missing
     restart: always

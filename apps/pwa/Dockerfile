@@ -27,6 +27,11 @@ RUN apk add --no-cache dumb-init
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=8000
+# Next's standalone server binds to $HOSTNAME, and Docker sets that to the
+# container id — so without this it listens only on the container's eth0 IP and
+# the compose healthcheck (127.0.0.1) gets ECONNREFUSED. Pin it to all
+# interfaces; the runtime PORT still comes from the env file.
+ENV HOSTNAME=0.0.0.0
 ENV NEXT_TELEMETRY_DISABLED=1
 
 COPY --chown=node:node --from=builder /app/apps/pwa/.next/standalone ./
