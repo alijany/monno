@@ -25,6 +25,8 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
+| 1 | [`2026-08-30-deploy-provision-safety-hardening.md`](2026-08-30-deploy-provision-safety-hardening.md) | ready | — | — |
+| 2 | [`2026-08-30-drone-deploy-health-gate.md`](2026-08-30-drone-deploy-health-gate.md) | ready | — | — |
 
 When closing work, delete its queue row without replacing it with a completion summary.
 Record only changed durable facts in their owning engine, state, or product document; Git
