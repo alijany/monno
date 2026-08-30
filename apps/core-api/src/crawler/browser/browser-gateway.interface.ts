@@ -22,7 +22,7 @@ export interface BrowserGateway {
   /** Whether a browser backend is configured/reachable. */
   isAvailable(): Promise<boolean>;
 
-  /** Structured availability info for monitoring/dashboard surfaces. */
+  /** Structured availability info for browser-backed providers. */
   health(): Promise<BrowserHealth>;
 
   createTab(options: CreateTabOptions): Promise<BrowserTab>;

@@ -39,7 +39,8 @@ CAMOFOX_API_KEY=...                      # required by some endpoints (cookies/s
 PROXY_HOST= PROXY_PORT= PROXY_USERNAME= PROXY_PASSWORD= PROXY_STRATEGY=backconnect
 ```
 
-The devcontainer runs the `camofox` service alongside the stack. Its REST API is
+The devcontainer runs the `camofox` service alongside the stack. Production Compose keeps
+the service disabled and the production environment leaves `CAMOFOX_BASE_URL` empty. Its REST API is
 available to the application container at `http://camofox:9377`. From a browser
 tab running inside Camofox, use `http://db/` to reach nginx/frontend because the
 `app` container shares the `db` service's network namespace; `localhost` inside
@@ -47,7 +48,7 @@ that browser refers to the Camofox container itself.
 
 ### Custom image: GeoIP forced on
 
-Both compose files build the `camofox` service from **`./comuafox`** rather than pulling the
+The retained Compose definitions build the `camofox` service from **`./comuafox`** rather than pulling the
 stock image. The stock `@askjo/camofox-browser` image only enables Camoufox's GeoIP alignment
 when a proxy is configured; with no proxy it hard-codes a US locale/timezone/geolocation on
 every context, which is a glaring mismatch on a non-US IP and gets flagged by bot detection on
@@ -61,7 +62,7 @@ failed runtime download leaves an empty directory that prevents later browser la
 ```ts
 interface BrowserGateway {
   isAvailable(): Promise<boolean>;
-  health(): Promise<BrowserHealth>;            // structured availability for the dashboard
+  health(): Promise<BrowserHealth>;            // internal availability check
   createTab(opts: { sessionId; url? }): Promise<BrowserTab>;
   navigate(tabId, url): Promise<void>;
   snapshot(tabId): Promise<PageSnapshot>;      // accessibility text + refs
@@ -117,8 +118,8 @@ Failures are mapped to a typed `BrowserGatewayError` (`operation`, `status`, `tr
 Tunables: `CAMOFOX_TIMEOUT_MS`, `CAMOFOX_MAX_RETRIES`, `CAMOFOX_RETRY_DELAY_MS`,
 `CAMOFOX_HEALTH_TIMEOUT_MS`.
 
-Browser availability is surfaced on the dashboard via `GET /crawler/targets/browser`
-(→ `gateway.health()`) and a status pill in the crawler page header.
+Browser availability is checked internally through `gateway.health()`/`isAvailable()`; it
+is not exposed as a product health endpoint or dashboard status.
 
 ## Swapping the backend
 

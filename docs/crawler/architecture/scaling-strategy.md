@@ -18,7 +18,8 @@ re-derive it.
 ## Browser fleet (Camoufox)
 
 - The `BrowserGateway` is an HTTP client, so browser capacity scales independently of the
-  API. Run N Camoufox sidecars behind a load balancer, or one per worker.
+  API. The current production Compose does not run a sidecar; when browser crawling is
+  enabled again, run N Camoufox sidecars behind a load balancer, or one per worker.
 - **Proxies.** Camoufox supports residential/back-connect proxies via env
   (`PROXY_*`, `PROXY_STRATEGY=backconnect`). Rotate proxies per target/session to spread load
   and reduce blocking.
@@ -31,25 +32,6 @@ re-derive it.
   for durable logins, or with the `saveSession`/`resetSession` port for non-interactive
   sessions — see
   [authentication-lifecycle.md](./authentication-lifecycle.md#session-persistence--reset).
-
-## Resource metrics & capacity model
-
-- `ResourceMetricsService` (`crawler/metrics/`) continuously samples API-container cgroup
-  CPU/RAM (`cgroup.reader.ts`) and Node process stats, plus the Camoufox `/health` tab/session
-  counts, every `CRAWLER_METRICS_INTERVAL_MS` (default 5s). `GET /crawler/metrics` returns the
-  latest snapshot + derived gauges (CPU cores, memory, per-tab overhead); `GET
-  /crawler/metrics/history` returns the raw ring buffer for charting concurrency sweeps.
-- **cAdvisor (optional).** Camoufox's own `/health` only reports its Node *sidecar* memory,
-  not the child Firefox process that actually holds the per-tab cost. When `CADVISOR_BASE_URL`
-  is set, `CadvisorClient` scrapes the Camoufox container's true cgroup CPU/RAM from cAdvisor,
-  so per-tab overhead becomes a measured number instead of a tab-count estimate. A commented
-  `cadvisor` service is included in `docker-compose.yml`.
-- **Per-job accounting.** The processor opens a `beginJob()`/`endJob()` window around each
-  crawl and persists the result onto `CrawlJobEntity.stats.resource` (wall time, API CPU-ms,
-  peak memory/tabs, items/minute, CPU-seconds/item) — the "cost per crawl" half of the model,
-  usable to reason about how many concurrent jobs a given host can sustain.
-- The dashboard's `MetricsPanel` polls `GET /crawler/metrics` every 5s and renders the live
-  gauges; values that need cAdvisor read "—" until it's configured.
 
 ## Multi-site
 
@@ -76,8 +58,8 @@ re-derive it.
 
 ## Observability
 
-- Per-job timing/stats (`CrawlJobEntity.stats`), a step-by-step debug trace with screenshots
-  (see [crawler-lifecycle.md](./crawler-lifecycle.md#debug-mode)), and live resource gauges
-  (above) all ship today.
+- Per-job result stats (`CrawlJobEntity.stats`) and a step-by-step debug trace (with
+  screenshots when supplied by a browser provider) ship today — see
+  [crawler-lifecycle.md](./crawler-lifecycle.md#debug-mode).
 - Future: surface queue depth and failure rate on the dashboard; alert on repeated
   target-level failures or accessibility changes.

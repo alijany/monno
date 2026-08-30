@@ -28,3 +28,11 @@ ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 RUN npm install -g @playwright/mcp@latest \
     && "$(npm root -g)/@playwright/mcp/node_modules/.bin/playwright" install --with-deps chromium \
     && chmod -R o+rx /ms-playwright
+
+# The xray CLI, used by core-api's src/proxy/ purely as an API client against
+# the xray sidecar — it never runs a proxy in here. Pinned to the same digest
+# the sidecar runs in both compose files; a client newer than the server can
+# emit a config the server cannot parse. This mirrors the COPY in
+# apps/core-api/Dockerfile so the control plane behaves the same locally as in
+# production, instead of failing with ENOENT only on a developer's machine.
+COPY --from=ghcr.io/xtls/xray-core@sha256:592ec4d11f656db95598d01e76dbcc6e002d67360b96a5436500a938230f52c7 /usr/local/bin/xray /usr/local/bin/xray

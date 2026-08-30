@@ -12,7 +12,7 @@ import {
  * Trivial {@link CrawlerAuthProvider} for public, no-login targets
  * (`requiresAuth: false`). `checkSession` always reports logged-in since
  * there is nothing to re-validate; `startLogin`/`submitOtp` throw so a public
- * target accidentally wired into the dashboard's OTP login UI fails loudly
+ * target accidentally wired into the OTP login API fails loudly
  * instead of silently doing nothing.
  */
 export class NoopCrawlerAuthProvider implements CrawlerAuthProvider {

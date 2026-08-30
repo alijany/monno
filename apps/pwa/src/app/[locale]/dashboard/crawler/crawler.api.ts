@@ -11,8 +11,6 @@ import {
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
 import {
-  AuthView,
-  BrowserHealth,
   CreateAgencyChannelDto,
   CreateAgencyDto,
   CreateCrawlTargetDto,
@@ -22,7 +20,6 @@ import {
   CrawlSchedule,
   CrawlTarget,
   CreateJobDto,
-  MetricsSnapshot,
   PilotAgency,
   PilotAgencyChannel,
   ProviderMetadata,
@@ -146,73 +143,6 @@ export function useRecipeSamples(recipeId: number | null) {
 export function useCrawlerProviders() {
   const swr = useSWR<ProviderMetadata[]>('/crawler/targets/providers', fetcher);
   return useSwrHelper(swr);
-}
-
-export function useBrowserStatus() {
-  const swr = useSWR<BrowserHealth>('/crawler/targets/browser', fetcher, {
-    refreshInterval: 30_000,
-  });
-  return useSwrHelper(swr);
-}
-
-// --- resource metrics (capacity model) --------------------------------
-
-export function useCrawlerMetrics() {
-  const swr = useSWR<MetricsSnapshot>('/crawler/metrics', fetcher, {
-    refreshInterval: 5_000,
-  });
-  return useSwrHelper(swr);
-}
-
-// --- auth (interactive OTP) -------------------------------------------
-
-export function useTargetAuth(targetId?: number) {
-  const swr = useSWR<AuthView>(
-    targetId ? `/crawler/targets/${targetId}/auth` : null,
-    fetcher,
-  );
-  return useSwrHelper(swr);
-}
-
-export function useStartLogin(targetId: number) {
-  const swr = useSWRMutation(
-    `/crawler/targets/${targetId}/auth/start`,
-    postFetcher<{ phone: string }, AuthView>,
-  );
-  return useSwrMutationHelper(swr);
-}
-
-export function useVerifyOtp(targetId: number) {
-  const swr = useSWRMutation(
-    `/crawler/targets/${targetId}/auth/verify`,
-    postFetcher<{ otp: string }, AuthView>,
-  );
-  return useSwrMutationHelper(swr);
-}
-
-export function useLogoutTarget(targetId: number) {
-  const swr = useSWRMutation(
-    `/crawler/targets/${targetId}/auth/logout`,
-    postFetcher<undefined, AuthView>,
-  );
-  return useSwrMutationHelper(swr);
-}
-
-export function useReconcileSession(targetId: number) {
-  const swr = useSWRMutation(
-    `/crawler/targets/${targetId}/auth/reconcile`,
-    postFetcher<undefined, AuthView>,
-  );
-  return useSwrMutationHelper(swr);
-}
-
-/** Hard-reset the persisted browser profile (destroys Camoufox profile/cookies). */
-export function useResetSession(targetId: number) {
-  const swr = useSWRMutation(
-    `/crawler/targets/${targetId}/auth/reset`,
-    postFetcher<undefined, AuthView>,
-  );
-  return useSwrMutationHelper(swr);
 }
 
 // --- scheduling (admin) ------------------------------------------------

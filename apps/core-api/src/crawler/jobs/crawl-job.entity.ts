@@ -1,7 +1,6 @@
 import { Entity, Enum, ManyToOne, Property } from '@mikro-orm/core';
 import { BaseEntity } from 'src/libs/orm/orm.entity.base';
 import { CrawlJobStatus } from '../crawler.constants';
-import { JobResourceStats } from '../metrics/resource-metrics.types';
 import { CrawlTargetEntity } from '../targets/crawl-target.entity';
 import { CrawlRunHealthReport } from './crawl-health.types';
 
@@ -18,11 +17,6 @@ export interface CrawlJobStats {
   candidateRemoved?: number;
   removed?: number;
   reactivated?: number;
-  /**
-   * Measured resource cost of this run (CPU/RAM/throughput) — the per-crawl
-   * half of the data-driven capacity model. Populated by the processor.
-   */
-  resource?: JobResourceStats;
   /**
    * Structured run health (per-field fill rates, typed failures) — the
    * crawler→AI drift/repair contract. Populated by providers that support

@@ -1,13 +1,10 @@
 import { HttpModule } from '@nestjs/axios';
 import { BullModule } from '@nestjs/bull';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
-import { Module, OnModuleInit } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { S3StorageModule } from '../storage/s3-storage.module';
 import { BROWSER_GATEWAY, CRAWL_JOBS_QUEUE } from './crawler.constants';
 import { CamofoxBrowserGateway } from './browser/camofox.browser.gateway';
-import { CadvisorClient } from './metrics/cadvisor.client';
-import { CrawlerMetricsController } from './metrics/crawler-metrics.controller';
-import { ResourceMetricsService } from './metrics/resource-metrics.service';
 import { CrawlJobController } from './jobs/crawl-job.controller';
 import { CrawlJobEntity } from './jobs/crawl-job.entity';
 import { CrawlJobProcessor } from './jobs/crawl-job.processor';
@@ -62,7 +59,6 @@ import { CrawlTargetService } from './targets/crawl-target.service';
     CrawlTargetController,
     CrawlJobController,
     CrawlScheduleController,
-    CrawlerMetricsController,
   ],
   providers: [
     // services
@@ -76,9 +72,6 @@ import { CrawlTargetService } from './targets/crawl-target.service';
     CrawlerProviderRegistry,
     CrawlResultSinkRegistry,
     CrawlGateRegistry,
-    // resource metrics (capacity model)
-    CadvisorClient,
-    ResourceMetricsService,
     // queue worker
     CrawlJobProcessor,
   ],
@@ -94,15 +87,7 @@ import { CrawlTargetService } from './targets/crawl-target.service';
     CrawlerProviderRegistry,
     CrawlResultSinkRegistry,
     CrawlGateRegistry,
-    ResourceMetricsService,
     BROWSER_GATEWAY,
   ],
 })
-export class CrawlerModule implements OnModuleInit {
-  constructor(private readonly metrics: ResourceMetricsService) {}
-
-  onModuleInit(): void {
-    // Begin continuous resource sampling as soon as the engine is wired up.
-    this.metrics.start();
-  }
-}
+export class CrawlerModule {}

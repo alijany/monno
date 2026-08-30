@@ -80,7 +80,7 @@ export interface BrowserCookie {
   sameSite?: 'Strict' | 'Lax' | 'None';
 }
 
-/** Health/availability snapshot of the browser backend, surfaced on the dashboard. */
+/** Health/availability snapshot used by browser-backed providers. */
 export interface BrowserHealth {
   /** Backend is configured and reachable. */
   available: boolean;

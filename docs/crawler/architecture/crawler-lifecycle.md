@@ -13,8 +13,9 @@ Reachability (`TargetAccessibility`): `ONLINE · OFFLINE · UNKNOWN`
 
 ## 2. (Optional) authentication
 
-If `target.requiresAuth` is true, an operator must establish a session first via the
-interactive OTP flow — see [authentication-lifecycle.md](./authentication-lifecycle.md).
+If `target.requiresAuth` is true, its provider can use the retained session/auth APIs. The
+current dashboard does not expose browser login controls because the deployed service does
+not run Camoufox — see [authentication-lifecycle.md](./authentication-lifecycle.md).
 
 ## 3. Job creation & enqueue
 
@@ -56,10 +57,7 @@ was attempted, and a stop is not an error to chase.
 On success the target is set back to `READY` and `lastCrawledAt` is stamped. On failure the
 target goes to `ERROR` with `lastError`.
 
-The processor also opens a `ResourceMetricsService.beginJob()` accounting window before
-calling the provider and closes it with `endJob()` after, persisting measured CPU/RAM/
-throughput onto `stats.resource` — see [scaling-strategy.md](./scaling-strategy.md#resource-metrics--capacity-model).
-And it hands the provider a `saveSession` port on `CrawlContext` so a provider can persist
+The processor hands the provider a `saveSession` port on `CrawlContext` so a provider can persist
 refreshed session material (cookies, warm-up tokens) without touching the DB directly — see
 [authentication-lifecycle.md](./authentication-lifecycle.md#session-persistence--reset).
 

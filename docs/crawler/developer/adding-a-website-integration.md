@@ -36,8 +36,9 @@ End-to-end checklist for onboarding a new target site. Builds on
 ## Frontend
 
 The dashboard is **data-driven** — it lists whatever targets the API returns, so a new
-target appears automatically with status pills, login (if `requiresAuth`), run (with a
-debug-mode toggle), and scheduling. No per-site UI is required.
+target appears automatically with status pills, run (with a debug-mode toggle), and
+scheduling. Browser login/session controls are intentionally absent from the current
+deployment surface.
 
 Only touch the frontend if the site needs bespoke config UI or a domain-specific results view
 (then add a route under `apps/pwa/src/app/[locale]/dashboard/<domain>/`).
@@ -52,6 +53,6 @@ Only touch the frontend if the site needs bespoke config UI or a domain-specific
 ## Verify
 
 `lint` both apps (per the root `AGENTS.md`, this also type-checks), start the API (target
-seeds + migrates), then exercise the flow: optional login → enqueue job → records appear via
-your domain's search endpoint. Try one run with the debug toggle on and confirm the trace
+seeds + migrates), then exercise the flow: enqueue job → records appear via your domain's
+search endpoint. Try one run with the debug toggle on and confirm the trace
 shows up in the job list.

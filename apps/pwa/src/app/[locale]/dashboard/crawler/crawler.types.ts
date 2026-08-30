@@ -14,13 +14,6 @@ export enum TargetAccessibility {
   UNKNOWN = 'unknown',
 }
 
-export enum CrawlerAuthStatus {
-  LOGIN_REQUIRED = 'login_required',
-  OTP_PENDING = 'otp_pending',
-  LOGGED_IN = 'logged_in',
-  ERROR = 'error',
-}
-
 export enum CrawlJobStatus {
   PENDING = 'pending',
   QUEUED = 'queued',
@@ -44,80 +37,10 @@ export interface CrawlTarget {
   config?: Record<string, unknown>;
 }
 
-export interface AuthView {
-  targetId: number;
-  authStatus: CrawlerAuthStatus;
-  phone?: string;
-  expiresAt?: string;
-  lastError?: string;
-}
-
 export interface ProviderMetadata {
   siteKey: string;
   displayName: string;
   requiresAuth: boolean;
-}
-
-export interface BrowserHealth {
-  available: boolean;
-  configured: boolean;
-  engine?: string;
-  browserConnected?: boolean;
-  activeTabs?: number;
-  activeSessions?: number;
-  error?: string;
-}
-
-// --- resource metrics (capacity model) --------------------------------
-// Mirror of apps/core-api/src/crawler/metrics/resource-metrics.types.ts
-
-export interface ResourceSample {
-  at: number;
-  api: {
-    cgroupMemBytes?: number;
-    cgroupMemLimitBytes?: number | null;
-    cgroupCpuUsageUsec?: number;
-    nodeRssBytes: number;
-    nodeHeapUsedBytes: number;
-    nodeCpuUsec: number;
-  };
-  browser: {
-    available: boolean;
-    browserRunning?: boolean;
-    activeTabs?: number;
-    activeSessions?: number;
-    sidecarRssMb?: number;
-    containerMemBytes?: number;
-    containerCpuUsec?: number;
-  };
-}
-
-export interface DerivedMetrics {
-  windowMs: number;
-  apiCpuCores?: number;
-  browserCpuCores?: number;
-  apiMemMb?: number;
-  browserMemMb?: number;
-  activeTabs?: number;
-  memMbPerTab?: number;
-  cpuCoresPerTab?: number;
-}
-
-export interface MetricsSnapshot {
-  sample: ResourceSample;
-  derived: DerivedMetrics;
-  host: { cpuCount: number; totalMemMb: number };
-}
-
-export interface JobResourceStats {
-  wallMs: number;
-  apiCpuMs: number;
-  peakApiMemMb?: number;
-  peakBrowserMemMb?: number;
-  peakActiveTabs?: number;
-  items?: number;
-  itemsPerMinute?: number;
-  apiCpuSecPerItem?: number;
 }
 
 export interface CrawlSchedule {
@@ -126,8 +49,6 @@ export interface CrawlSchedule {
   enabled: boolean;
   cron: string;
   timezone: string;
-  crawlDelayMs?: number;
-  maxScrolls?: number;
   lastRunAt?: string;
   lastJobId?: number;
   nextRunAt?: string;
@@ -136,8 +57,6 @@ export interface CrawlSchedule {
 export interface UpsertScheduleDto {
   cron: string;
   timezone?: string;
-  crawlDelayMs?: number;
-  maxScrolls?: number;
   enabled?: boolean;
 }
 
@@ -146,7 +65,6 @@ export interface CrawlJobStats {
   created?: number;
   updated?: number;
   skipped?: number;
-  resource?: JobResourceStats;
 }
 
 /** One persisted debug breadcrumb (mirror of backend CrawlDebugStep). */
@@ -182,10 +100,10 @@ export interface CreateJobDto {
 }
 
 /**
- * The three questions this screen answers, in the order an operator asks them:
- * what is configured, what has run lately, and is the machinery healthy.
+ * The two operator questions this screen answers: what is configured and what
+ * has run lately. Deployment health is outside the product surface.
  */
-export const CRAWLER_TABS = ['websites', 'runs', 'health'] as const;
+export const CRAWLER_TABS = ['websites', 'runs'] as const;
 
 export type CrawlerTab = (typeof CRAWLER_TABS)[number];
 

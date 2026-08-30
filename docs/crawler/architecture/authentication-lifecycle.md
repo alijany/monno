@@ -2,8 +2,9 @@
 
 Some target sites require a logged-in session before crawling. Login is **OTP-based and
 interactive**: a human starts it, the target sends a one-time code to a phone, and the human
-enters that code back in the dashboard. The platform models this as a per-target state
-machine.
+enters that code through a client of the retained auth API. The current dashboard does not
+expose this flow because its deployment does not run the browser sidecar. The platform
+models authentication as a per-target state machine.
 
 ## State machine
 
@@ -53,9 +54,9 @@ Not every site needs the interactive OTP flow — some providers (e.g. one that 
   .../auth/reset`) — hard-resets a target: destroys the server-side Camoufox profile/cookies
   (`BrowserGateway.destroySession`) and clears the session row back to `LOGIN_REQUIRED`, even
   if there's no `sessionData` to speak of. Use it when a profile gets stuck
-  blocked/CAPTCHA'd — the dashboard exposes this as the "بازنشانی نشست" button on each target
-  card. Unlike `logout`, it always destroys the profile, so the next crawl starts completely
-  clean.
+  blocked/CAPTCHA'd. Unlike `logout`, it always destroys the profile, so the next crawl
+  starts completely clean. The API remains available for browser-enabled environments, but
+  the current dashboard does not expose this action.
 
 ## Components
 
@@ -63,7 +64,6 @@ Not every site needs the interactive OTP flow — some providers (e.g. one that 
 |---|---|---|
 | `CrawlSessionService` | `sessions/crawl-session.service.ts` | Owns transitions; persists state; delegates the actual auth work |
 | `CrawlerAuthProvider` | `providers/crawler-auth.interface.ts` | Site-specific auth strategy (implemented by your domain module) |
-| OTP modal | `apps/pwa/.../crawler.component.otp-login-modal.tsx` | Two-step UI: phone → code |
 
 See [browser-gateway-camofox.md](../developer/browser-gateway-camofox.md) and
 [authentication-providers.md](../developer/authentication-providers.md) for how to implement

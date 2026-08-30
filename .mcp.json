@@ -1,8 +1,8 @@
 {
   "mcpServers": {
     "playwright": {
-      "command": "playwright-mcp",
-      "args": ["--browser", "chromium", "--headless"],
+      "command": "bash",
+      "args": [".devcontainer/playwright-mcp.sh", "--headless"],
       "env": {
         "PLAYWRIGHT_BROWSERS_PATH": "/ms-playwright"
       }

@@ -30,7 +30,7 @@ const CRON_PRESETS = [
   { key: 'weekly', value: '0 2 * * 6' },
 ] as const;
 
-/** Admin schedule manager for one target: cron, politeness, run-now, delete. */
+/** Admin schedule manager for one target: cron, run-now, and delete. */
 export function ScheduleModal({
   target,
   isOpen,
@@ -48,8 +48,6 @@ export function ScheduleModal({
   const [enabled, setEnabled] = useState(false);
   const [cron, setCron] = useState('0 */6 * * *');
   const [timezone, setTimezone] = useState('Asia/Tehran');
-  const [maxScrolls, setMaxScrolls] = useState('');
-  const [crawlDelayMs, setCrawlDelayMs] = useState('');
   const [hint, setHint] = useState<string | undefined>();
 
   // Hydrate the form from the loaded schedule (once per open / data change).
@@ -60,10 +58,6 @@ export function ScheduleModal({
       setEnabled(data.enabled);
       setCron(data.cron);
       setTimezone(data.timezone);
-      setMaxScrolls(data.maxScrolls != null ? String(data.maxScrolls) : '');
-      setCrawlDelayMs(
-        data.crawlDelayMs != null ? String(data.crawlDelayMs) : '',
-      );
     }
   }, [isOpen, data]);
 
@@ -76,8 +70,6 @@ export function ScheduleModal({
       await upsert.submit({
         cron: cron.trim(),
         timezone: timezone.trim() || 'UTC',
-        maxScrolls: maxScrolls ? Number(maxScrolls) : undefined,
-        crawlDelayMs: crawlDelayMs ? Number(crawlDelayMs) : undefined,
         enabled,
       });
       setHint(t('saved'));
@@ -167,7 +159,7 @@ export function ScheduleModal({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3">
           <Input
             label={t('timezoneLabel')}
             value={timezone}
@@ -175,23 +167,6 @@ export function ScheduleModal({
             placeholder="Asia/Tehran"
             dir="ltr"
             className="ltr:text-left"
-          />
-          <Input
-            label={t('maxScrollsLabel')}
-            type="number"
-            value={maxScrolls}
-            onChange={(e) => setMaxScrolls(e.target.value)}
-            placeholder={t('defaultPlaceholder')}
-            min={1}
-            max={50}
-          />
-          <Input
-            label={t('crawlDelayLabel')}
-            type="number"
-            value={crawlDelayMs}
-            onChange={(e) => setCrawlDelayMs(e.target.value)}
-            placeholder={t('defaultPlaceholder')}
-            min={0}
           />
         </div>
 

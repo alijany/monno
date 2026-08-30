@@ -2,22 +2,24 @@
 
 This directory documents the **AI-friendly crawling infrastructure** included in this
 boilerplate: a domain-agnostic engine for running scheduled or one-off crawl jobs against any
-number of target websites, with an admin dashboard, interactive OTP auth (plus non-interactive
-session persistence/reset), a step-by-step debug mode, and a live resource-metrics panel.
+number of target websites, with an admin dashboard, browser-session infrastructure, and a
+step-by-step debug mode.
 
 > **Status.** The engine (`core-api/src/crawler/`) is complete and ships with **no concrete
 > site provider** — it's a foundation, not a worked example. Plug in your own domain module
 > (entity + `CrawlResultSink` + one or more `CrawlerProvider`s) to onboard a real site; see
 > [adding-a-website-integration.md](./developer/adding-a-website-integration.md). Everything
 > else — targets, sessions (+ persistence/reset), the job queue/worker, scheduling,
-> **debug-mode screenshots**, a GeoIP-patched Camoufox image (`comuafox/`), and the
-> **resource-metrics/capacity model** — is live and dashboard-controlled today. See
+> **debug traces**, and a GeoIP-patched Camoufox image (`comuafox/`) — remains available to
+> providers. The current deployment does not run the Camoufox sidecar or expose its controls
+> in the dashboard. See
 > [roadmap.md](./roadmap.md).
 
 ## How the docs are organized
 
 ### Architecture
 - [overview.md](./architecture/overview.md) — components, module map, key abstractions
+- [lightweight-deployment-profile.md](./lightweight-deployment-profile.md) — why production currently runs without Camoufox
 - [crawler-lifecycle.md](./architecture/crawler-lifecycle.md) — target → job → provider → sink, plus debug mode
 - [authentication-lifecycle.md](./architecture/authentication-lifecycle.md) — interactive OTP state machine
 - [data-flow.md](./architecture/data-flow.md) — the raw → persisted seam a domain module implements
@@ -41,6 +43,6 @@ session persistence/reset), a step-by-step debug mode, and a live resource-metri
 - Frontend dashboard: `apps/pwa/src/app/[locale]/dashboard/crawler/`
 - No domain module ships by default — see
   [adding-a-website-integration.md](./developer/adding-a-website-integration.md) to add one.
-- Run any job with `debug: true` in its params to get a step-by-step trace with screenshots,
-  inspectable from the dashboard's job list — see
+- Run any job with `debug: true` in its params to get a step-by-step trace (and screenshots
+  when a browser-backed provider supplies them), inspectable from the dashboard's job list — see
   [crawler-lifecycle.md](./architecture/crawler-lifecycle.md#debug-mode).

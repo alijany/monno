@@ -47,14 +47,16 @@ The fastest path to revenue *and* to unblocking all inbound work is the same art
 
 Status legend: ✅ built · 🔨 active · 🅿 parked (§5).
 
-### E1 — Tour engine ✅ (done for MVP)
+### E1 — Tour engine ✅ (MVP core done; observability hardening queued)
 
-Structured tour store + website extraction via hand-written, validated recipes. All
-detail in `docs/e1-state.md` and `docs/engine/e1-extraction-engine.md`. Remaining item:
-the **validation frontend** (surface `recipe.validation` in the dashboard). Parked
-post-MVP: E1-2/E1-5 (Telegram inputs), E1-7 (IG ingestion), E1-8 (dedup — fingerprints
-are stored from day one so it stays possible), M4 recipe generation, M5 auto-repair,
-M6 browser engine.
+Structured tour store + website extraction via hand-written, validated recipes, including
+the validation frontend. All detail lives in `docs/e1-state.md` and
+`docs/engine/e1-extraction-engine.md`. Parked post-MVP: E1-2/E1-5 (Telegram inputs), E1-7
+(IG ingestion), E1-8 (dedup — fingerprints are stored from day one so it stays possible),
+M4 recipe generation, M5 auto-repair, and M6 browser engine. **E1-13** is an approved
+operational hardening slice for the first agency cohort: an agency-first crawl health/run
+monitor followed by a changes-only per-tour crawl timeline. It does not revive system
+resource monitoring or M5 auto-repair; the task queue owns its execution order.
 
 ### E2 — Instagram suite 🔨 (the MVP product)
 

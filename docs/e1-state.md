@@ -88,7 +88,12 @@ also **authored** there: `RecipesModal` writes a new version from an existing on
 draft, with activation left as its own action. A real agency's *first* recipe is supplied
 during website review instead (`e4-agency-shell.md` §2.9).
 
-So the next real work is content, not surface: repair and revalidate the two destination
+E1-13 operational observability hardening is now approved and scheduled: first an
+agency-first crawl health/run monitor over the health already persisted on jobs, then an
+honest changes-only per-tour timeline. `docs/tasks/README.md` owns their execution order.
+This does not restore the removed system-resource dashboard or revive M5 auto-repair.
+
+The next recipe-content correction remains to repair and revalidate the two destination
 rules above — now doable end to end in the dashboard, without the CLI harnesses.
 
 Post-V1, revive M4 → M5 → M6 in that order. The existing pilot recipes are M4's examples;

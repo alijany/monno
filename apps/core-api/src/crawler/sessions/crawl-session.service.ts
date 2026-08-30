@@ -68,7 +68,7 @@ export class CrawlSessionService extends BaseRepositoryService<CrawlSessionEntit
 
   async getStatus(targetId: number): Promise<CrawlSessionEntity> {
     const session = await this.getOrCreate(targetId);
-    // Cheap, side-effecting expiry check so the dashboard auto-prompts re-login.
+    // Cheap, side-effecting expiry check for clients of the session API.
     if (await this.applyExpiry(session)) await this.persistAndFlush(session);
     return session;
   }
@@ -76,7 +76,7 @@ export class CrawlSessionService extends BaseRepositoryService<CrawlSessionEntit
   /**
    * Reconcile a session against reality: expire it if past `expiresAt`, then
    * (if still logged in) ask the provider to validate it live. On failure the
-   * session flips to LOGIN_REQUIRED so the dashboard prompts a re-login.
+   * session flips to LOGIN_REQUIRED so a browser-enabled client can re-login.
    */
   async reconcile(targetId: number): Promise<CrawlSessionEntity> {
     const session = await this.getOrCreate(targetId);

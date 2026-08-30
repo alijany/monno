@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl';
 import {
   CrawlJobStatus,
   CrawlTargetStatus,
-  CrawlerAuthStatus,
   RecipeStatus,
   TargetAccessibility,
 } from './crawler.types';
@@ -55,21 +54,6 @@ export function TargetStatusPill({ status }: { status: CrawlTargetStatus }) {
     [CrawlTargetStatus.RUNNING]: [SKY, 'running', true],
     [CrawlTargetStatus.ERROR]: [RED, 'error', false],
     [CrawlTargetStatus.NOT_CONFIGURED]: [SLATE, 'not_configured', false],
-  };
-  const entry = map[status];
-  if (!entry) return <StatusPill tone={SLATE} label={status} />;
-  const [tone, key, live] = entry;
-  return <StatusPill tone={tone} label={t(key)} live={live} />;
-}
-
-export function AuthStatusPill({ status }: { status: CrawlerAuthStatus }) {
-  const t = useTranslations('dashboard.crawler.authStatus');
-  type Key = Parameters<typeof t>[0];
-  const map: Record<CrawlerAuthStatus, [Tone, Key, boolean]> = {
-    [CrawlerAuthStatus.LOGGED_IN]: [EMERALD, 'logged_in', false],
-    [CrawlerAuthStatus.OTP_PENDING]: [AMBER, 'otp_pending', true],
-    [CrawlerAuthStatus.LOGIN_REQUIRED]: [SLATE, 'login_required', false],
-    [CrawlerAuthStatus.ERROR]: [RED, 'error', false],
   };
   const entry = map[status];
   if (!entry) return <StatusPill tone={SLATE} label={status} />;

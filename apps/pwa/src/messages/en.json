@@ -2135,12 +2135,6 @@
         "error": "Error",
         "not_configured": "Not configured"
       },
-      "authStatus": {
-        "logged_in": "Signed in",
-        "otp_pending": "Waiting for code",
-        "login_required": "Sign-in required",
-        "error": "Sign-in error"
-      },
       "accessibility": {
         "online": "Reachable",
         "offline": "Unreachable",
@@ -2165,13 +2159,6 @@
         "passed": "Gate: passed",
         "failed": "Gate: failed",
         "unvalidated": "Not validated"
-      },
-      "browser": {
-        "checking": "Checking browser…",
-        "notConfigured": "Browser not configured",
-        "unavailable": "Browser unavailable",
-        "ready": "Browser ready",
-        "readyWithTabs": "Browser ready · {count} active tabs"
       },
       "title": "Website crawling",
       "intro": "Monitor agency website crawling and create temporary sites for testing.",
@@ -2208,8 +2195,7 @@
       "tabs": {
         "label": "Crawling page sections",
         "websites": "Websites",
-        "runs": "Recent runs",
-        "health": "System health"
+        "runs": "Recent runs"
       },
       "empty": {
         "websites": "No websites are configured for crawling yet.",
@@ -2225,26 +2211,7 @@
         "actions": {
           "run": "Run crawl",
           "schedule": "Schedule",
-          "recipes": "Recipes",
-          "login": "Sign in",
-          "manageSession": "Manage session",
-          "loginFirst": "Sign in first",
-          "checkSession": "Check session",
-          "checkingSession": "Checking…",
-          "resetSession": "Reset session",
-          "resettingSession": "Resetting…"
-        },
-        "session": {
-          "valid": "The session is valid.",
-          "expired": "The session has expired; please sign in again.",
-          "checkFailed": "Checking the session failed.",
-          "reset": "Session reset; the next crawl warms a fresh profile.",
-          "resetFailed": "Resetting the session failed."
-        },
-        "resetConfirm": {
-          "title": "Reset browser session",
-          "message": "Reset the browser session for “{name}”? The stored profile and cookies are deleted and the next crawl starts from a fresh profile.",
-          "confirm": "Reset session"
+          "recipes": "Recipes"
         }
       },
       "jobs": {
@@ -2257,37 +2224,10 @@
           "retry": "Try again"
         }
       },
-      "metrics": {
-        "title": "Crawler resources",
-        "refreshNote": "Refreshes every 5 seconds",
-        "apiCpu": "API CPU",
-        "apiMemory": "API memory",
-        "browserCpu": "Browser CPU",
-        "browserMemory": "Browser memory",
-        "activeTabs": "Active tabs",
-        "memoryPerTab": "Memory per tab",
-        "cpuPerTab": "CPU per tab",
-        "browserSessions": "Browser sessions",
-        "cores": "cores",
-        "ofCores": "of {count} cores",
-        "hostTotal": "Host total {mb} MB",
-        "needsCadvisor": "Needs cAdvisor",
-        "browserOff": "Browser is off",
-        "estimated": "Estimated",
-        "dataError": {
-          "title": "Resources could not be loaded",
-          "message": "We could not reach the server. Please try again.",
-          "retry": "Try again"
-        }
-      },
       "run": {
         "title": "Run crawl — {name}",
-        "maxScrollsLabel": "Scroll depth",
-        "crawlDelayLabel": "Delay between actions (ms)",
-        "defaultPlaceholder": "Default",
-        "paramsHint": "Scroll depth caps how many scrolls are used to load more items. The delay is the pause between fetching each item.",
         "debugLabel": "Debug mode",
-        "debugHint": "Records each crawl step with a screenshot (useful when a site blocks us).",
+        "debugHint": "Records crawl steps and visited URLs for troubleshooting.",
         "action": "Run crawl",
         "queueing": "Queueing…",
         "queued": "The crawl has been queued.",
@@ -2301,9 +2241,6 @@
         "enabledHint": "Run the crawl automatically on this schedule",
         "cronLabel": "Cron expression",
         "timezoneLabel": "Time zone",
-        "maxScrollsLabel": "Scroll depth",
-        "crawlDelayLabel": "Delay between items (ms)",
-        "defaultPlaceholder": "Default",
         "presets": {
           "hourly": "Hourly",
           "sixHourly": "Every 6 hours",
@@ -2325,21 +2262,6 @@
           "save": "Saving failed.",
           "run": "Running failed.",
           "delete": "Deleting failed."
-        }
-      },
-      "login": {
-        "title": "Sign in to {name}",
-        "phoneLabel": "Mobile number of the target account",
-        "otpLabel": "One-time code",
-        "sendCode": "Send code",
-        "sending": "Sending…",
-        "verify": "Verify and sign in",
-        "verifying": "Checking…",
-        "codeSent": "A code has been sent. Enter it below.",
-        "errors": {
-          "start": "Could not start the sign-in flow.",
-          "verify": "Could not verify the code.",
-          "invalidCode": "That code is not valid."
         }
       },
       "debug": {

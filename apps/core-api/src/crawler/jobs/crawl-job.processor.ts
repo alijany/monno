@@ -7,7 +7,6 @@ import {
   CrawlJobStatus,
   CrawlTargetStatus,
 } from '../crawler.constants';
-import { ResourceMetricsService } from '../metrics/resource-metrics.service';
 import { CrawlGateRegistry } from '../gate/crawl-gate.registry';
 import { CrawlerProviderRegistry } from '../providers/crawler-provider.registry';
 import { CrawlResultSinkRegistry } from '../sink/crawl-sink.registry';
@@ -43,7 +42,6 @@ export class CrawlJobProcessor {
     private readonly registry: CrawlerProviderRegistry,
     private readonly sinks: CrawlResultSinkRegistry,
     private readonly gates: CrawlGateRegistry,
-    private readonly metrics: ResourceMetricsService,
     private readonly s3: S3StorageService,
   ) {}
 
@@ -93,10 +91,6 @@ export class CrawlJobProcessor {
     // executor always does) hand their report in via the context port.
     let health: CrawlJobStats['health'];
 
-    // Open a resource-accounting window so this run's measured CPU/RAM/throughput
-    // is persisted onto the job (the per-crawl half of the capacity model).
-    const accounting = this.metrics.beginJob();
-
     // Debug mode (set via job params): record step-by-step breadcrumbs +
     // screenshots so a run can be inspected from the dashboard. The recorder
     // uploads screenshots to object storage and never throws.
@@ -127,10 +121,6 @@ export class CrawlJobProcessor {
         },
       });
 
-      // Take a fresh sample so peak tabs/memory reflect the just-finished crawl.
-      await this.metrics.sampleOnce().catch(() => undefined);
-      this.metrics.observePeaks(accounting);
-
       // The report goes to the sink before it is persisted: a sink that
       // reconciles what it *didn't* receive needs to know whether this run
       // actually saw the whole source.
@@ -140,7 +130,6 @@ export class CrawlJobProcessor {
         health,
       });
       stats = { found: items.length, ...result };
-      stats.resource = this.metrics.endJob(accounting, items.length);
       // Fold the sink's own per-field stats (DB-backed work the executor can't
       // do) into the run's health report, so both kinds of field health live
       // in one place for drift detection.
@@ -163,8 +152,6 @@ export class CrawlJobProcessor {
       const message = err?.message ?? String(err);
       crawlJob.status = CrawlJobStatus.FAILED;
       crawlJob.error = message;
-      this.metrics.observePeaks(accounting);
-      stats.resource = this.metrics.endJob(accounting, stats.found ?? 0);
       stats.health = health;
       crawlJob.stats = stats;
       if (recorder) crawlJob.debug = recorder.getSteps();

@@ -20,7 +20,7 @@ S3/RustFS for debug screenshots) and exposes everything over HTTP.
 ```mermaid
 flowchart TB
     subgraph PWA["apps/pwa"]
-        UI1["/dashboard/crawler\ntargets · browser status · OTP login · run job (+debug toggle)"]
+        UI1["/dashboard/crawler\ntargets · schedules · runs (+debug toggle)"]
     end
 
     subgraph ENGINE["core-api/src/crawler (generic engine)"]
@@ -71,7 +71,7 @@ providers can call into via `ctx.recordStep()` — see [crawler-lifecycle.md](./
 | Area | Path | Responsibility |
 |---|---|---|
 | Constants/enums | `crawler.constants.ts` | Generic status enums, queue name, `BROWSER_GATEWAY` token |
-| Targets | `targets/` | Registered sites: entity, CRUD, status, browser-health endpoint |
+| Targets | `targets/` | Registered sites: entity, CRUD, status |
 | Sessions | `sessions/` | Interactive OTP state machine, session storage |
 | Jobs | `jobs/` | Job entity, Bull producer (`CrawlJobService`) + worker (`CrawlJobProcessor`), debug recorder |
 | Scheduling | `scheduling/` | `CrawlScheduleEntity` + service (cron via `SchedulerRegistry`) + admin API |
@@ -79,7 +79,6 @@ providers can call into via `ctx.recordStep()` — see [crawler-lifecycle.md](./
 | Sink | `sink/` | `CrawlResultSink` interface + registry (the domain seam) |
 | Gate | `gate/` | `CrawlGate` interface + registry — the domain's answer to "may this target be read right now?" |
 | Browser | `browser/` | `BrowserGateway` interface + `CamofoxBrowserGateway` HTTP client |
-| Metrics | `metrics/` | `ResourceMetricsService` (capacity model) + `CadvisorClient` + `GET /crawler/metrics` |
 
 ### Domain module (you write this)
 
@@ -134,12 +133,7 @@ full checklist.
    any DB access of its own — see
    [authentication-lifecycle.md](./authentication-lifecycle.md#session-persistence--reset).
 
-8. **`ResourceMetricsService`** (`crawler/metrics/resource-metrics.service.ts`)
-   Samples CPU/RAM continuously and accounts per-job cost (`beginJob`/`endJob`), powering
-   `GET /crawler/metrics` and the dashboard's live gauges — see
-   [scaling-strategy.md](./scaling-strategy.md#resource-metrics--capacity-model).
-
-9. **`CheerioCrawlerProvider`** (`crawler/providers/cheerio/cheerio-crawler.provider.ts`)
+8. **`CheerioCrawlerProvider`** (`crawler/providers/cheerio/cheerio-crawler.provider.ts`)
    An optional abstract base for public, SSR-rendered sites — a lightweight alternative to a
    `BrowserGateway`-driven provider. Handles HTTP fetch (with retry/backoff), pagination, and
    debug-step recording generically; a subclass only implements selector-based parsing. See

@@ -44,4 +44,41 @@ update status instead of deleting history when a hypothesis is rejected.
 
 ## Entries
 
-_No observations recorded._
+### FR-20260830-001 — Crawler monitoring visual baseline
+
+- Observed friction: The registered Playwright MCP failed on its first navigation because it
+  looked for `chrome-for-testing` under `/home/node/.cache/ms-playwright`, although the
+  repository MCP configuration points through `.devcontainer/playwright-mcp.sh` and sets
+  `PLAYWRIGHT_BROWSERS_PATH=/ms-playwright`.
+- Impact: `medium` — The running crawler page could not be visually audited at desktop and
+  mobile viewports; the audit continued from code, persisted contracts and design docs.
+- Evidence: `mcp__playwright__browser_navigate` reported the missing executable at
+  `/home/node/.cache/ms-playwright/chromium-1237/chrome-linux64/chrome`; `.mcp.json` names
+  the repository wrapper.
+- Suspected cause: The active MCP process was started without the current repository wrapper
+  or before its configuration changed.
+- Confidence: `medium`.
+- Follow-up 2026-08-30, confirmed: reproduced the reported path directly —
+  `playwright-core.chromium.executablePath()` with no `PLAYWRIGHT_BROWSERS_PATH` returns
+  `/home/node/.cache/ms-playwright/chromium-1237/chrome-linux64/chrome`, exactly the evidence
+  above, and the correct build is present at `/ms-playwright/chromium-1237`. So the cause is
+  environment propagation, not a missing or wrong browser: a client that does not apply
+  `.mcp.json`'s `env` block resolves the user cache and then downloads a second copy. The
+  wrapper is the fix and it now hardcodes the shared path, exports it, and selects the
+  revision `@playwright/mcp` pins rather than the newest build present — the previous
+  `sort -V | tail -1` would have silently launched a mismatched binary after an upgrade
+  instead of failing. Verified passing with the variable set, unset, and under `env -i`.
+- Confidence after follow-up: `high`.
+- Related artifacts: `.mcp.json`, `.devcontainer/playwright-mcp.sh`,
+  `.devcontainer/README.md` section "Validate rendered pages with Playwright".
+- Expected path: Navigate to the already-running authenticated crawler route with the
+  repository-registered Playwright server and capture a snapshot/screenshot.
+- Actual path: Navigation stopped before a browser opened; repository guidance explicitly
+  says not to install a second browser when the wrapper should resolve the baked image.
+- Recurrence key: `playwright-mcp-bypasses-repository-browser-wrapper`.
+- Resolution during task: Unresolved at the time; no browser installation or access bypass
+  was added. Resolved 2026-08-30 by hardening `.devcontainer/playwright-mcp.sh` (above).
+- Potential follow-up: none. A recurrence now fails loudly naming the expected revision,
+  rather than silently downloading into the runtime user's home.
+- Task outcome: `partially succeeded`.
+- Status: `resolved`.

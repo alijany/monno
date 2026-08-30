@@ -3,7 +3,6 @@ import {
   Controller,
   Delete,
   Get,
-  Inject,
   Param,
   ParseIntPipe,
   Patch,
@@ -14,8 +13,6 @@ import { Roles } from 'src/auth/decorators/roles.decorator';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { RolesGuard } from 'src/auth/guards/roles.guard';
 import { Role } from 'src/roles/roles.constants';
-import { BrowserGateway } from '../browser/browser-gateway.interface';
-import { BROWSER_GATEWAY } from '../crawler.constants';
 import { CrawlJobService } from '../jobs/crawl-job.service';
 import { CreateCrawlJobDto } from '../jobs/dtos/crawl-job.dto';
 import { CrawlerProviderRegistry } from '../providers/crawler-provider.registry';
@@ -53,19 +50,12 @@ export class CrawlTargetController {
     private readonly sessionService: CrawlSessionService,
     private readonly jobService: CrawlJobService,
     private readonly registry: CrawlerProviderRegistry,
-    @Inject(BROWSER_GATEWAY) private readonly browser: BrowserGateway,
   ) {}
 
   /** Registered provider implementations (for "available crawlers" UI). */
   @Get('providers')
   listProviders() {
     return this.registry.list().map((p) => p.metadata);
-  }
-
-  /** Browser backend (Camoufox) availability for the dashboard. */
-  @Get('browser')
-  browserHealth() {
-    return this.browser.health();
   }
 
   @Post()

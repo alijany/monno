@@ -606,7 +606,13 @@ routes in `dashboard.constants.route-groups.tsx`):
   from `statsquery`. There is no per-upstream `alive`: this xray version exposes
   observatory health only in its log, and under `leastPing` exactly one tag is ever
   selected, so a synthesised health field would mislead the operator deciding whether to
-  refresh their list. ⚠️ **Xray's API is unauthenticated**; the sidecar must stay on the
+  refresh their list. The operator surface for all of this is `/dashboard/proxies`
+  (admin-only): the pool is managed there rather than over SSH, which is the whole reason
+  upstreams are application state. It reads reachability from the reconcile report, not
+  from the list: `GET /proxies` deliberately still returns the configured rows when the
+  sidecar is unreachable, so only `POST /proxies/reconcile` can tell "no upstreams
+  configured" apart from "xray is down" — two states that mean opposite things.
+  ⚠️ **Xray's API is unauthenticated**; the sidecar must stay on the
   internal `app` network with no published ports. See `docker/xray/README.md`.
 - **Transport failures are classified by phase, not by endpoint.** When no response
   arrives, `OutboundTransportError` carries `connect` (nothing was written — proxy

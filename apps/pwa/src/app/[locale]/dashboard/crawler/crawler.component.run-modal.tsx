@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Input, ToggleSwitch } from '@/ui/atoms';
+import { Button, ToggleSwitch } from '@/ui/atoms';
 import { Modal } from '@/ui/atoms/ui.modal';
 import { IconBug, IconPlayerPlay, IconX } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
@@ -17,9 +17,9 @@ interface RunCrawlModalProps {
 }
 
 /**
- * Configure and start a one-off crawl job: scroll depth, the delay between
- * actions, and an optional debug trace. Maps to
- * `POST /crawler/targets/:id/jobs` ({ params: { maxScrolls, crawlDelayMs, debug } }).
+ * Start a one-off crawl job with an optional provider-independent debug trace.
+ * Recipe limits and politeness live in the active recipe, so this surface does
+ * not expose browser scroll/action controls that the HTTP executor ignores.
  */
 export function RunCrawlModal({
   target,
@@ -31,8 +31,6 @@ export function RunCrawlModal({
   const errorMessage = useApiErrorMessage();
   const enqueue = useEnqueueJob(target.id);
 
-  const [maxScrolls, setMaxScrolls] = useState('25');
-  const [crawlDelayMs, setCrawlDelayMs] = useState('');
   const [debug, setDebug] = useState(false);
   const [hint, setHint] = useState<string | undefined>();
 
@@ -45,8 +43,6 @@ export function RunCrawlModal({
     try {
       await enqueue.submit({
         params: {
-          maxScrolls: Number(maxScrolls) || 25,
-          ...(crawlDelayMs ? { crawlDelayMs: Number(crawlDelayMs) } : {}),
           ...(debug ? { debug: true } : {}),
         },
       });
@@ -73,27 +69,6 @@ export function RunCrawlModal({
             <IconX className="size-5" />
           </Button>
         </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Input
-            label={t('maxScrollsLabel')}
-            type="number"
-            value={maxScrolls}
-            onChange={(e) => setMaxScrolls(e.target.value)}
-            min={1}
-            max={50}
-          />
-          <Input
-            label={t('crawlDelayLabel')}
-            type="number"
-            value={crawlDelayMs}
-            onChange={(e) => setCrawlDelayMs(e.target.value)}
-            placeholder={t('defaultPlaceholder')}
-            min={0}
-          />
-        </div>
-
-        <p className="text-[11px] leading-5 text-slate-500">{t('paramsHint')}</p>
 
         <div className="flex items-start justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2.5">
           <div className="flex min-w-0 flex-col">

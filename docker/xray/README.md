@@ -5,10 +5,17 @@ origin IP: `src/instagram/` (the only code that talks to Meta) and the Telegram
 notification channel. Everything else — SMS especially, which is a domestic
 provider — keeps dialling direct.
 
-`config.template.json` is a **template**, not the running config. The live file
-is server-provisioned at `/opt/xray/config.json` and mounted read-only, exactly
-as `/opt/xray` is used for the Camoufox sidecar. It never enters the repository,
-because upstream credentials are what makes it work.
+`config.template.json` **is** the running config. Both `docker-compose.yml` and
+`.devcontainer/docker-compose.yml` mount this file read-only at
+`/opt/xray/config.json`, so production and local development run the same
+bootstrap from the same pinned image.
+
+It was once server-provisioned and kept out of the repository, because upstream
+credentials were what made it work. They no longer live here: upstreams are rows
+in Postgres, encrypted, pushed into the sidecar over its API at runtime by
+`apps/core-api/src/proxy/`. Nothing secret remains in this file, and a
+deployment therefore needs no manual provisioning step. A server that genuinely
+needs a bespoke bootstrap can override that one volume.
 
 ## Why it is shaped this way
 
@@ -76,19 +83,25 @@ right after upstreams are added.
 
 ## Running it locally
 
-The image's entrypoint is the binary itself (`/usr/local/bin/xray`, non-root
-65532), so the arguments are bare flags — there is no `run` subcommand to pass:
+The devcontainer runs this sidecar as the `xray` service, so there is nothing to
+start by hand: it is reachable from the app container as `xray` on :1080
+(SOCKS5), :1081 (HTTP) and :10085 (control API), and `XRAY_API_ADDR` already
+defaults to `xray:10085`. `.devcontainer/README.md` has the end-to-end loop.
 
-```bash
-docker run --rm -v "$PWD/docker/xray/config.template.json:/opt/xray/config.json:ro" \
-  -p 1080:1080 ghcr.io/xtls/xray-core:latest -config /opt/xray/config.json
-```
-
-Then prove the fail-closed order still holds — with an empty pool this must
-print `000`, and a `302` means the outbound order regressed and the origin IP is
+Prove the fail-closed order still holds — with an empty pool this must print
+`000`, and a `302` means the outbound order regressed and the origin IP is
 leaking:
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' --max-time 10 \
-  --socks5-hostname 127.0.0.1:1080 https://www.instagram.com/favicon.ico
+  --socks5-hostname xray:1080 https://www.instagram.com/favicon.ico
+```
+
+To run it outside Compose, note that the image's entrypoint is the binary itself
+(`/usr/local/bin/xray`, non-root 65532), so the arguments are bare flags — there
+is no `run` subcommand to pass:
+
+```bash
+docker run --rm -v "$PWD/docker/xray/config.template.json:/opt/xray/config.json:ro" \
+  -p 1080:1080 ghcr.io/xtls/xray-core:latest -config /opt/xray/config.json
 ```
