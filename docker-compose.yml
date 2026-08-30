@@ -164,26 +164,23 @@ services:
   # a Traefik label here.
   #
   # Behind the `proxy` profile so a plain `docker compose up` (the Drone deploy)
-  # skips it: it is only needed at OUTBOUND_PROXY_MODE=require, and the relative
-  # bind mount below does not survive Drone's dind + host-socket path resolution
-  # (compose hands the host daemon `./docker/xray/...`, which resolves to a path
-  # that does not exist and Docker then creates as an empty directory). When
-  # enabling the outbound proxy, bake the config into an image instead of the
-  # bind mount, then run `docker compose --profile proxy up -d`.
+  # skips it unless OUTBOUND_PROXY_MODE=require (see .drone.yml, which passes
+  # --profile proxy exactly then).
   xray:
     profiles: ["proxy"]
     container_name: ${PROJECT_NAME}-xray
-    # Digest 592ec4d1… (26.3.27) stopped resolving on GHCR and this host has
-    # flaky GHCR egress, so the image is pre-loaded onto the host daemon from a
-    # known-good copy. `pull_policy: missing` uses that local image.
-    image: ghcr.io/xtls/xray-core:latest
-    pull_policy: missing
+    # Built from docker/xray/Dockerfile, which bakes the config into the image
+    # instead of bind-mounting it — see that file for why a bind mount breaks
+    # under the Drone deploy. Digest 592ec4d1… (26.3.27) stopped resolving on
+    # GHCR and this host has flaky GHCR egress, so `ghcr.io/xtls/xray-core:latest`
+    # is pre-loaded onto the host daemon from a known-good copy; the build's
+    # `FROM` resolves against that local image without touching the network.
+    build:
+      context: ./docker/xray
     restart: always
     command: ["-config", "/opt/xray/config.json"]
     networks:
       - app
-    volumes:
-      - ./docker/xray/config.template.json:/opt/xray/config.json:ro
     security_opt:
       - no-new-privileges:true
 
