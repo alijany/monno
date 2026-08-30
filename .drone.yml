@@ -2,28 +2,49 @@ kind: pipeline
 type: docker
 name: default
 
+# Deploy notifications go out by email through the self-hosted Stalwart server
+# at mail.veravoy.com (STARTTLS on 587, real Let's Encrypt cert).
+#
+# Required Drone secrets (set per-repo in the Drone UI, never commit them):
+#   email_username    dedicated sending account, e.g. noreply@veravoy.com
+#   email_password    that account's per-app password
+#   email_from        display From, MUST match email_username or one of its
+#                     aliases, e.g. "دیار۳۶۰ <noreply@veravoy.com>"
+#   email_recipients  comma-separated notification targets, e.g. ops@…,dev@…
+#
+# The `from` address must match the authenticated account or Stalwart rejects
+# the message with `501 5.5.4`. Keep TLS verification on (skip_verify unset) —
+# the server presents a valid chain.
+
 steps:
-  # - name: send telegram notification
-  #   image: appleboy/drone-telegram
-  #   settings:
-  #     token:
-  #       from_secret: token
-  #     to:
-  #       from_secret: user
-  #     message: |
-  #       🚀 *شروع فرآیند بروزرسانی*
+  - name: notify-start
+    image: drillster/drone-email
+    settings:
+      host: mail.veravoy.com
+      port: 587
+      username:
+        from_secret: email_username
+      password:
+        from_secret: email_password
+      from:
+        from_secret: email_from
+      recipients:
+        from_secret: email_recipients
+      recipients_only: true
+      subject: "🚀 شروع بروزرسانی — ${DRONE_REPO} #${DRONE_BUILD_NUMBER}"
+      body: |
+        🚀 شروع فرآیند بروزرسانی
 
-  #       📂 مخزن: `${DRONE_REPO}`
-  #       🌿 برنچ: `${DRONE_BRANCH}`
-  #       📌 پیام کامیت: "${DRONE_COMMIT_MESSAGE}"
-  #       ✍️ توسعه دهنده: `${DRONE_COMMIT_AUTHOR}`
-  #       🔢 شماره ساخت: `${DRONE_BUILD_NUMBER}`
+        📂 مخزن: ${DRONE_REPO}
+        🌿 برنچ: ${DRONE_BRANCH}
+        📌 پیام کامیت: "${DRONE_COMMIT_MESSAGE}"
+        ✍️ توسعه دهنده: ${DRONE_COMMIT_AUTHOR}
+        🔢 شماره ساخت: ${DRONE_BUILD_NUMBER}
 
-  #       *لطفاً منتظر پایان بروزرسانی باشید...*
-  #     parse_mode: Markdown
-  #   when:
-  #     branch:
-  #       - prd
+        لطفاً منتظر پایان بروزرسانی باشید...
+    when:
+      branch:
+        - prd
 
   - name: build base
     image: docker:dind
@@ -78,55 +99,73 @@ steps:
       - build base
 
 
-  # - name: notify-success
-  #   image: appleboy/drone-telegram
-  #   when:
-  #     status:
-  #       - success
-  #   settings:
-  #     token:
-  #       from_secret: token
-  #     to:
-  #       from_secret: user
-  #     message: |
-  #       ✅ *بروزرسانی با موفقیت انجام شد*
+  - name: notify-success
+    image: drillster/drone-email
+    when:
+      status:
+        - success
+    settings:
+      host: mail.veravoy.com
+      port: 587
+      username:
+        from_secret: email_username
+      password:
+        from_secret: email_password
+      from:
+        from_secret: email_from
+      recipients:
+        from_secret: email_recipients
+      recipients_only: true
+      subject: "✅ بروزرسانی موفق — ${DRONE_REPO} #${DRONE_BUILD_NUMBER}"
+      body: |
+        ✅ بروزرسانی با موفقیت انجام شد
 
-  #       📂 مخزن: `${DRONE_REPO}`
-  #       🌿 برنچ: `${DRONE_BRANCH}`
-  #       📌 پیام کامیت: "${DRONE_COMMIT_MESSAGE}"
-  #       ✍️ توسعه دهنده: `${DRONE_COMMIT_AUTHOR}`
-  #       🔢 شماره ساخت: `${DRONE_BUILD_NUMBER}`
-  #     parse_mode: Markdown
-  #   depends_on:
-  #     - build and deploy
+        📂 مخزن: ${DRONE_REPO}
+        🌿 برنچ: ${DRONE_BRANCH}
+        📌 پیام کامیت: "${DRONE_COMMIT_MESSAGE}"
+        ✍️ توسعه دهنده: ${DRONE_COMMIT_AUTHOR}
+        🔢 شماره ساخت: ${DRONE_BUILD_NUMBER}
+    depends_on:
+      - build and deploy
 
-  # - name: notify-failure
-  #   image: appleboy/drone-telegram
-  #   when:
-  #     status:
-  #       - failure
-  #   settings:
-  #     token:
-  #       from_secret: token
-  #     to:
-  #       from_secret: user
-  #     message: |
-  #       ❌ *بروز رسانی با خطا مواجه شد*
+  - name: notify-failure
+    image: drillster/drone-email
+    when:
+      status:
+        - failure
+    settings:
+      host: mail.veravoy.com
+      port: 587
+      username:
+        from_secret: email_username
+      password:
+        from_secret: email_password
+      from:
+        from_secret: email_from
+      recipients:
+        from_secret: email_recipients
+      recipients_only: true
+      subject: "❌ بروزرسانی ناموفق — ${DRONE_REPO} #${DRONE_BUILD_NUMBER}"
+      body: |
+        ❌ بروز رسانی با خطا مواجه شد
 
-  #       📂 مخزن: `${DRONE_REPO}`
-  #       🌿 برنچ: `${DRONE_BRANCH}`
-  #       📌 پیام کامیت: "${DRONE_COMMIT_MESSAGE}"
-  #       ✍️ توسعه دهنده: `${DRONE_COMMIT_AUTHOR}`
-  #       🔢 شماره ساخت: `${DRONE_BUILD_NUMBER}`
-  #     parse_mode: Markdown
-  #   depends_on:
-  #     - build and deploy
+        📂 مخزن: ${DRONE_REPO}
+        🌿 برنچ: ${DRONE_BRANCH}
+        📌 پیام کامیت: "${DRONE_COMMIT_MESSAGE}"
+        ✍️ توسعه دهنده: ${DRONE_COMMIT_AUTHOR}
+        🔢 شماره ساخت: ${DRONE_BUILD_NUMBER}
+    depends_on:
+      - build and deploy
 
+# `push` is the normal path; `custom` lets you kick a deploy by hand without a
+# commit — `drone build create <repo> --branch prd` (CLI) or the "New Build"
+# button in the Drone UI. Custom builds still honor the `branch: prd` filter.
 trigger:
   branch:
     - prd
   event:
     - push
+    - custom
 
 volumes:
   - name: dockersock

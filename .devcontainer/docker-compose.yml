@@ -54,14 +54,14 @@ services:
   # repo-root .env (gitignored, not this dir's .env.example — see
   # docs/e2-state.md, E2-M0). `required: false` means this container just
   # idles/retries harmlessly if that var isn't set, so it doesn't block
-  # devcontainer startup for anyone not working on E2.
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    network_mode: service:app
-    env_file:
-      - path: ../.env
-        required: false
-    command: ['tunnel', '--no-autoupdate', 'run']
+  # # devcontainer startup for anyone not working on E2.
+  # cloudflared:
+  #   image: cloudflare/cloudflared:latest
+  #   network_mode: service:app
+  #   env_file:
+  #     - path: ../.env
+  #       required: false
+  #   command: ['tunnel', '--no-autoupdate', 'run']
 
   # xray outbound sidecar — the local counterpart of the production service in
   # ../docker-compose.yml, running the same pinned image and the same committed
