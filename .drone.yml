@@ -3,31 +3,30 @@ type: docker
 name: default
 
 # Deploy notifications go out by email through the self-hosted Stalwart server
-# at mail.veravoy.com (STARTTLS on 587, real Let's Encrypt cert).
+# at mail.veravoy.com. Submission uses port 2525, not 587: the CZ VPS this runner
+# lives on filters outbound 25/465/587 to any host outside its provider
+# allowlist, so the standard ports time out. Stalwart also listens on 2525
+# (non-standard, unfiltered) and a full authenticated submission over it works
+# from this box. real Let's Encrypt cert; keep TLS verification on.
+#
+# The sending account (noreply@veravoy.com) and the From are hardcoded below
+# because the envelope sender must resolve to the authenticated account or
+# Stalwart rejects with `501 5.5.4`.
 #
 # Required Drone secrets (set per-repo in the Drone UI, never commit them):
-#   email_username    dedicated sending account, e.g. noreply@veravoy.com
-#   email_password    that account's per-app password
-#   email_from        display From, MUST match email_username or one of its
-#                     aliases, e.g. "Veravoy <noreply@veravoy.com>"
+#   email_password    the noreply@veravoy.com account's per-app password
 #   email_recipients  comma-separated notification targets, e.g. ops@…,dev@…
-#
-# The `from` address must match the authenticated account or Stalwart rejects
-# the message with `501 5.5.4`. Keep TLS verification on (skip_verify unset) —
-# the server presents a valid chain.
 
 steps:
   - name: notify-start
     image: drillster/drone-email
     settings:
       host: mail.veravoy.com
-      port: 587
-      username:
-        from_secret: email_username
+      port: 2525
+      username: noreply@veravoy.com
       password:
         from_secret: email_password
-      from:
-        from_secret: email_from
+      from: "Veravoy <noreply@veravoy.com>"
       recipients:
         from_secret: email_recipients
       recipients_only: true
@@ -128,13 +127,11 @@ steps:
         - success
     settings:
       host: mail.veravoy.com
-      port: 587
-      username:
-        from_secret: email_username
+      port: 2525
+      username: noreply@veravoy.com
       password:
         from_secret: email_password
-      from:
-        from_secret: email_from
+      from: "Veravoy <noreply@veravoy.com>"
       recipients:
         from_secret: email_recipients
       recipients_only: true
@@ -169,13 +166,11 @@ steps:
         - failure
     settings:
       host: mail.veravoy.com
-      port: 587
-      username:
-        from_secret: email_username
+      port: 2525
+      username: noreply@veravoy.com
       password:
         from_secret: email_password
-      from:
-        from_secret: email_from
+      from: "Veravoy <noreply@veravoy.com>"
       recipients:
         from_secret: email_recipients
       recipients_only: true
