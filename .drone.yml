@@ -109,7 +109,7 @@ steps:
       - |
         PROFILE_ARGS=""
         if [ "$OUTBOUND_PROXY_MODE" = "require" ]; then PROFILE_ARGS="--profile proxy"; fi
-        if ! docker compose $PROFILE_ARGS up -d --build --remove-orphans --wait --wait-timeout 180; then
+        if ! docker compose $PROFILE_ARGS up -d --build --remove-orphans --wait --wait-timeout 300; then
           echo "=== deploy failed: containers did not become healthy ==="
           docker compose ps
           docker compose logs --tail=80
