@@ -2,6 +2,7 @@ import { Cache, CACHE_MANAGER } from '@nestjs/cache-manager';
 import { HttpService } from '@nestjs/axios';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { AxiosError } from 'axios';
 import crypto from 'crypto';
 import { firstValueFrom } from 'rxjs';
 import { ConnectedProfile } from './instagram.account.service';
@@ -18,6 +19,85 @@ const STATE_TTL_SECONDS = 600;
 export interface OAuthState {
   agencyId: number;
   userId: number;
+}
+
+/** Which of the three round trips in {@link InstagramOAuthService.exchangeCode} failed. */
+export type ExchangeStep = 'short_lived_token' | 'long_lived_token' | 'profile';
+
+/**
+ * A Meta call in the code exchange answered with an error. Carries the parts
+ * useful for debugging a failed connect (which step, HTTP status, Meta's own
+ * `error` object, `fbtrace_id`) so the callback handler can log them instead of
+ * the bare `Request failed with status code 400`.
+ */
+export class InstagramExchangeError extends Error {
+  constructor(
+    readonly step: ExchangeStep,
+    readonly httpStatus: number | undefined,
+    /** Known-safe fields only — never the whole body, which can echo a token. */
+    readonly meta: Record<string, unknown> | undefined,
+    readonly fbtraceId: string | undefined,
+    /** Redacted, truncated body for the cases where `meta` could not be parsed. */
+    readonly rawBody: string | undefined,
+  ) {
+    super(`Instagram ${step} exchange failed (status ${httpStatus ?? 'n/a'})`);
+    this.name = 'InstagramExchangeError';
+  }
+}
+
+/** Strip token-shaped values before a response body reaches the log. */
+function redactSecrets(input: string): string {
+  return input
+    .replace(
+      /("(?:access_token|code|client_secret)"\s*:\s*")[^"]+(")/gi,
+      '$1***$2',
+    )
+    .replace(/((?:access_token|code|client_secret)=)[^&\s"]+/gi, '$1***');
+}
+
+/** Turn an axios rejection from a Meta call into an {@link InstagramExchangeError}. */
+function exchangeFailure(step: ExchangeStep, err: unknown): never {
+  const response = (err as AxiosError)?.response;
+
+  if (!response) {
+    // No response: a transport failure (already classified by the outbound
+    // interceptor). Leave it untouched.
+    throw err;
+  }
+
+  const data = response.data as Record<string, any> | undefined;
+  // Two shapes: graph.instagram.com nests `error: { message, type, code,
+  // error_subcode, fbtrace_id }`; the token endpoint flattens to
+  // `error_message` / `error_type` / `code`.
+  const nested = data?.error as Record<string, any> | undefined;
+  const meta = nested
+    ? {
+        message: nested.message,
+        type: nested.type,
+        code: nested.code,
+        error_subcode: nested.error_subcode,
+      }
+    : data?.error_message
+    ? {
+        message: data.error_message,
+        type: data.error_type,
+        code: data.code,
+      }
+    : undefined;
+
+  const rawBody = meta
+    ? undefined
+    : redactSecrets(
+        typeof data === 'string' ? data : JSON.stringify(data ?? {}),
+      ).slice(0, 800);
+
+  throw new InstagramExchangeError(
+    step,
+    response.status,
+    meta,
+    nested?.fbtrace_id,
+    rawBody,
+  );
 }
 
 /**
@@ -92,7 +172,7 @@ export class InstagramOAuthService {
 
     const shortLived = await firstValueFrom(
       this.httpService.post(TOKEN_EXCHANGE_URL, shortLivedForm),
-    );
+    ).catch((err) => exchangeFailure('short_lived_token', err));
     // Read `permissions` but never `user_id` — see the class comment.
     const grantedScopes: string[] = Array.isArray(shortLived.data?.permissions)
       ? shortLived.data.permissions
@@ -106,7 +186,7 @@ export class InstagramOAuthService {
           access_token: shortLived.data.access_token,
         },
       }),
-    );
+    ).catch((err) => exchangeFailure('long_lived_token', err));
 
     const accessToken: string = longLived.data.access_token;
     const expiresInSeconds: number | undefined = longLived.data.expires_in;
@@ -118,7 +198,7 @@ export class InstagramOAuthService {
           access_token: accessToken,
         },
       }),
-    );
+    ).catch((err) => exchangeFailure('profile', err));
 
     this.logger.log(
       `Instagram business login exchanged for @${profile.data.username} (expires in ${expiresInSeconds}s)`,

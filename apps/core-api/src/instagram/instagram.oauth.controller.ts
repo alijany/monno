@@ -14,7 +14,10 @@ import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import { TokenCipherService } from 'src/libs/crypto/crypto.service.token-cipher';
 import { UserEntity } from 'src/user/user.entity';
 import { InstagramAccountService } from './instagram.account.service';
-import { InstagramOAuthService } from './instagram.oauth.service';
+import {
+  InstagramExchangeError,
+  InstagramOAuthService,
+} from './instagram.oauth.service';
 import { CodedServiceUnavailableException } from 'src/libs/error/error.exception.coded';
 
 /** Machine-readable outcomes; the panel owns the wording. */
@@ -126,11 +129,25 @@ export class InstagramOAuthController {
       }
 
       // Never log the payload itself — a failed exchange can still echo a token.
-      this.logger.error(
-        `Instagram OAuth callback failed for agency ${resolved.agencyId}: ${
-          err?.response?.data?.error_message ?? err?.message ?? 'unknown error'
-        }`,
-      );
+      // `InstagramExchangeError` has already reduced Meta's response to a
+      // secret-safe summary; anything else falls back to its message.
+      if (err instanceof InstagramExchangeError) {
+        this.logger.error(
+          `Instagram OAuth callback failed for agency ${resolved.agencyId}: ` +
+            `step=${err.step} status=${err.httpStatus ?? 'n/a'} ` +
+            `meta=${JSON.stringify(err.meta ?? {})} ` +
+            `fbtrace_id=${err.fbtraceId ?? 'n/a'}` +
+            (err.rawBody ? ` body=${err.rawBody}` : ''),
+        );
+      } else {
+        this.logger.error(
+          `Instagram OAuth callback failed for agency ${resolved.agencyId}: ${
+            err?.response?.data?.error_message ??
+            err?.message ??
+            'unknown error'
+          }`,
+        );
+      }
       return this.back(res, 'exchange_failed');
     }
   }
