@@ -94,7 +94,7 @@ auth); automation must select `n`.
 |---|---|---|
 | DNS | — | `SETUP_DNS_PRIMARY=1.1.1.1`, `SETUP_DNS_SECONDARY=8.8.8.8` |
 | Docker registry | `SETUP_DOCKER_REGISTRY_MIRROR` | — |
-| Drone | `SETUP_DRONE_HOST`, `SETUP_GITHUB_CLIENT_ID`, `SETUP_GITHUB_CLIENT_SECRET`, `SETUP_GITHUB_ADMIN_USERNAME`; `SETUP_RECREATE_DRONE` if the container exists | RPC secret is generated |
+| Drone | `SETUP_DRONE_HOST`, `SETUP_GITHUB_CLIENT_ID`, `SETUP_GITHUB_CLIENT_SECRET`, `SETUP_GITHUB_ADMIN_USERNAME`; `SETUP_RECREATE_DRONE` if the container exists | RPC secret is generated. Registration is closed; `SETUP_DRONE_USER_FILTER` (comma-separated GitHub logins/orgs allowed to sign in) defaults to `SETUP_GITHUB_ADMIN_USERNAME` |
 | Portainer | `SETUP_PORTAINER_EXPOSURE` (`traefik` \| `host`); `SETUP_PORTAINER_DOMAIN` for `traefik`; `SETUP_RECREATE_PORTAINER` if it exists | `SETUP_PORTAINER_VOLUME=portainer_data`, `SETUP_PORTAINER_PORT=9000` (host) |
 | Traefik | `SETUP_TRAEFIK_EMAIL`, `SETUP_TRAEFIK_REDIRECT`, `SETUP_TRAEFIK_DASHBOARD`; `SETUP_TRAEFIK_DASHBOARD_DOMAIN` + `SETUP_TRAEFIK_DASHBOARD_PASSWORD` if the dashboard is enabled; `SETUP_RECREATE_TRAEFIK` if it exists | HTTP `8080` / HTTPS `8443` (`SETUP_TRAEFIK_HTTP_PORT` / `_HTTPS_PORT`), `SETUP_TRAEFIK_DASHBOARD_USER=admin`, `TRAEFIK_IMAGE` default |
 | Redis | `SETUP_REDIS_EXPOSURE` (`none` \| `loopback`); `SETUP_RECREATE_REDIS` if it exists | `SETUP_REDIS_VOLUME=redis_data`, `SETUP_REDIS_PORT=6379` (loopback); absent `SETUP_REDIS_PASSWORD` → generate |
