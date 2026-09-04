@@ -78,11 +78,11 @@ services:
   # To route the API's Meta/Telegram calls through it locally, set
   # OUTBOUND_PROXY_MODE=require and OUTBOUND_PROXY_URL=socks5h://xray:1080 in
   # apps/core-api/.env. Left unset, this container just idles.
-  xray:
-    image: ghcr.io/xtls/xray-core@sha256:592ec4d11f656db95598d01e76dbcc6e002d67360b96a5436500a938230f52c7  # 26.3.27
-    command: ['-config', '/opt/xray/config.json']
-    volumes:
-      - ../docker/xray/config.template.json:/opt/xray/config.json:ro
+  # xray:
+  #   image: ghcr.io/xtls/xray-core@sha256:592ec4d11f656db95598d01e76dbcc6e002d67360b96a5436500a938230f52c7  # 26.3.27
+  #   command: ['-config', '/opt/xray/config.json']
+  #   volumes:
+  #     - ../docker/xray/config.template.json:/opt/xray/config.json:ro
 
   # Optional Camoufox stealth-browser sidecar for the crawler. Only needed by
   # providers that drive a real browser. Built from ../comuafox, which patches
