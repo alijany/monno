@@ -19,22 +19,42 @@ One stage-1 proof remains: a real scheduled publish from a deployed environment 
 asset URL Meta can fetch, followed by the review screencast. That is an operational step,
 not a product-code gap.
 
-**Inbound remains externally blocked.** Meta delivers only dashboard test webhooks while
-the app is unpublished, including for admins, developers, and testers. Production DMs and
-comments become testable only after stage-1 App Review publishes the app. Outbound
-publishing works while unpublished.
+**Inbound is no longer blocked by reachability or publication** (verified 2026-09-05).
+The devcontainer's `cloudflared` service publishes core-api at `https://api.veravoy.com`,
+and Meta completed the callback handshake against it (`facebookplatform/1.0` → `200`).
+The app has since been moved out of test mode. Setup and pitfalls:
+`.devcontainer/README.md`.
+
+**What now gates live events is subscription state, not permission.** Delivery needs two
+independent layers, and only the second is visible in our code:
+
+1. The app-level webhook field subscription, configured in the Meta dashboard.
+2. A **per-account** subscription: `POST /{ig-user-id}/subscribed_apps` with
+   `subscribed_fields`. Without it Meta delivers nothing for that account, silently — no
+   error, no retry, no log line anywhere in our stack.
+
+As of 2026-09-05 the connected account `veravoy_com` (app-scoped id `28319154404364131`)
+returns `subscribed_fields: ["messages"]`. **`comments` is not subscribed**, which is the
+live reason comment events have never arrived — not the app review status previously
+recorded here. DM ingestion (E2-M1) can be proven against live traffic now; comment-to-DM
+(E2-M5.1) cannot until that field is added.
+
+**Nothing in `apps/core-api/` ever calls `subscribed_apps`.** The current subscription was
+established out of band, so a newly connected agency would land in the same silent
+non-delivery state. Onboarding cannot be considered complete until the OAuth connect flow
+subscribes the account it just connected; see `engine/e2-engagement-agent.md`.
 
 ## Milestones
 
 | Milestone | Status | Outcome / gate |
 |---|---|---|
-| E2-M0 | outbound ✅; inbound blocked | OAuth, webhook verification, publish transport, limits investigated |
-| E2-M1 | not built | Idempotent conversation/message ingestion; can start with fixtures, live proof needs publishing |
+| E2-M0 | outbound ✅; inbound reachable ✅ | OAuth, webhook verification, publish transport, limits investigated; live callback handshake proven 2026-09-05 |
+| E2-M1 | not built; **live proof now possible** | Idempotent conversation/message ingestion; `messages` is subscribed, so this can be built against real traffic |
 | E2-M2 | blocked on publish | Operator console, manual send, policy kernel; Human Agent approval required |
 | E2-M3 | blocked on publish | HITL answer drafts, numeric-claim guard, qualification, handoff |
 | E2-M4 | not built | Lead attribution and qualified-lead counter |
 | E2-M5 | first slice ✅ | Compose → schedule → publish → permalink; one real deployed publish remains |
-| E2-M5.1 | built; live proof blocked | Signed comment webhook → one private reply for matching keyword |
+| E2-M5.1 | built; blocked on `comments` subscription | Signed comment webhook → one private reply for matching keyword |
 | E2-M6 | deferred | Insights and planner analytics |
 
 ## What exists
@@ -76,10 +96,13 @@ the send path and cannot be edited away.
 3. For feature work before approval, either add the now-unblocked planner tour picker or
    scaffold E2-M1 entities and idempotent ingestion against signed fixtures. Neither is a
    substitute for the real stage-1 publish.
-4. After the app is published, verify real DM/comment delivery and the in-window send path,
-   then run comment-to-DM once on a live post. Use that flow for stage-2 review of messaging,
+4. Subscribe the connected account to `comments` (it currently carries `messages` only),
+   then make the OAuth connect flow do this itself for every account it connects. Until
+   the second half lands, every new agency onboards into silent non-delivery.
+5. Verify real DM/comment delivery and the in-window send path against live traffic, then
+   run comment-to-DM once on a live post. Use that flow for stage-2 review of messaging,
    comments, and Human Agent.
-5. Continue M2 → M3 → M4 only after real inbound confirms the connector contract.
+6. Continue M2 → M3 → M4 only after real inbound confirms the connector contract.
 
 Business Verification, reviewer credentials/SMS delivery, deployment/provider choices,
 and real contact addresses are founder-owned parallel tracks. Do not add an

@@ -86,6 +86,59 @@ before navigating. Access tokens last 15 minutes.
 creates a real user row, so reuse an existing development number. Delete the row
 if validation does create one.
 
+## Receive Instagram webhooks and OAuth callbacks
+
+Meta cannot reach `localhost`, so both the OAuth callback (browser-mediated) and
+webhook deliveries (server-to-server) need a public HTTPS origin. The optional
+`cloudflared` service publishes **core-api only** at `https://api.veravoy.com`
+through the remotely-managed Cloudflare Tunnel `veravoy-core-api`.
+
+It needs `TUNNEL_TOKEN` in the repository-root `.env` (gitignored; the name is
+fixed by cloudflared, not ours). Without it the container idles harmlessly, so
+it never blocks startup for anyone not working on E2.
+
+```bash
+# The Compose project name is dynamic — see "Troubleshoot container reachability".
+docker compose -p <project> -f .devcontainer/docker-compose.yml up -d --no-deps cloudflared
+docker logs <project>-cloudflared-1 | grep 'Registered tunnel connection'   # expect 4
+```
+
+Ingress is **remotely managed**: the routing table lives in Cloudflare, not in a
+local config file, and maps `api.veravoy.com` → `http://localhost:4000`. Two
+consequences worth knowing before you debug the wrong layer:
+
+- It points at core-api directly, **not** nginx `:80`. Only `/api/v1/` is
+  publicly reachable; the frontend is not published. Keep it that way — do not
+  repoint ingress at nginx to "make it consistent".
+- `cloudflared` shares the app container's network namespace
+  (`network_mode: service:app`), so its `localhost:4000` is the same loopback
+  `pnpm dev:back` binds. If core-api is down you get a Cloudflare **502**, which
+  is a stopped API, not a broken tunnel.
+
+Verify the path Meta actually uses — the subscription handshake echoes
+`hub.challenge` back verbatim:
+
+```bash
+TOKEN=$(grep '^INSTAGRAM_WEBHOOK_VERIFY_TOKEN=' apps/core-api/.env | cut -d= -f2)
+curl -s "https://api.veravoy.com/api/v1/instagram/webhook?hub.mode=subscribe&hub.challenge=ok&hub.verify_token=$TOKEN"
+# -> ok
+```
+
+`POST` deliveries are rejected unless signed with `INSTAGRAM_APP_SECRET` over the
+raw body; an unsigned probe returning `403` is the guard working, not a failure.
+Sign a test payload with
+`openssl dgst -sha256 -hmac "$INSTAGRAM_APP_SECRET"` and send it as
+`X-Hub-Signature-256: sha256=<digest>`. Use a non-`comments` payload unless you
+intend to exercise auto-reply: a well-formed `comments` change enqueues a real
+private reply.
+
+DNS is a **proxied** CNAME (`api` → `<tunnel-id>.cfargotunnel.com`). Proxied is
+required; a DNS-only record does not route to a tunnel.
+
+This makes the devcontainer reachable. It does not change what Meta chooses to
+send: while the app is unpublished, only dashboard test deliveries arrive. See
+`docs/e2-state.md`.
+
 ## Exercise the outbound proxy sidecar
 
 The `xray` service runs the committed `docker/xray/config.template.json` and is

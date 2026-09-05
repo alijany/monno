@@ -50,18 +50,20 @@ services:
 
   # Cloudflare Tunnel — exposes core-api at https://api.veravoy.com so Meta's
   # Instagram OAuth redirect + webhook callbacks can reach the devcontainer
-  # (they can't reach localhost). Requires CLOUDFLARE_TUNNEL_TOKEN in the
-  # repo-root .env (gitignored, not this dir's .env.example — see
-  # docs/e2-state.md, E2-M0). `required: false` means this container just
-  # idles/retries harmlessly if that var isn't set, so it doesn't block
-  # # devcontainer startup for anyone not working on E2.
-  # cloudflared:
-  #   image: cloudflare/cloudflared:latest
-  #   network_mode: service:app
-  #   env_file:
-  #     - path: ../.env
-  #       required: false
-  #   command: ['tunnel', '--no-autoupdate', 'run']
+  # (they can't reach localhost). Requires TUNNEL_TOKEN in the repo-root .env
+  # (gitignored, not this dir's .env.example — see docs/e2-state.md, E2-M0).
+  # That name is cloudflared's own, not ours: it reads the token straight from
+  # its environment, so renaming it silently disables the tunnel.
+  # `required: false` means this container just idles/retries harmlessly if that
+  # var isn't set, so it doesn't block devcontainer startup for anyone not
+  # working on E2.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    network_mode: service:app
+    env_file:
+      - path: ../.env
+        required: false
+    command: ['tunnel', '--no-autoupdate', 'run']
 
   # xray outbound sidecar — the local counterpart of the production service in
   # ../docker-compose.yml, running the same pinned image and the same committed

@@ -92,6 +92,24 @@ for events to flow. Batches up to 1000 updates; Meta retries failures for 36h.
 ⇒ idempotent ingestion keyed on platform IDs (retries guarantee duplicates), raw-body
 signature verification, and a public tunnel for devcontainer development.
 
+**Subscription is two layers, and the app owns the second one.** A Live app with a
+verified callback still receives nothing until each connected account is subscribed
+individually with `POST /<IG_ID>/subscribed_apps?subscribed_fields=...`, readable back
+with `GET /<IG_ID>/subscribed_apps`. Fields are per account, so an account can carry
+`messages` and not `comments` — which is exactly the state found on `veravoy_com` on
+2026-09-05, and the real reason comment events never arrived.
+
+This failure mode is silent by construction: Meta does not deliver, does not error, and
+does not retry, so no log line in our stack distinguishes "not subscribed" from "nobody
+commented". Two consequences bind the design:
+
+- **Connect must subscribe.** The OAuth callback is the only moment we hold a fresh token
+  and know the account is new, so subscribing belongs there rather than in an operator
+  step someone can forget. An account connected without it is silently inert.
+- **Subscription state is diagnostic data.** Before investigating a missing-events report,
+  read `subscribed_apps` back for that account; treat a field's absence as the first
+  hypothesis, not a last resort.
+
 **Content publishing:** two-step — create a media container (`POST /<IG_ID>/media`, media
 fetched by Meta from a **publicly reachable URL**), poll container status, then
 `POST /<IG_ID>/media_publish`. Images JPEG-only; carousels ≤10 items; reels and stories
@@ -620,8 +638,11 @@ routes in `dashboard.constants.route-groups.tsx`):
   signal resolves to `inflight`, because on this API variant a duplicate post cannot be
   deleted and a DM cannot be unsent, so a wrong `connect` is unrecoverable while a wrong
   `inflight` only asks a person to check Instagram. Consumers in §8.
-- **Dev webhook ingress:** public HTTPS tunnel (e.g. cloudflared) documented in the
-  devcontainer setup; webhooks don't reach localhost.
+- **Dev webhook ingress:** public HTTPS tunnel (cloudflared) exposing core-api at
+  `https://api.$DOMAIN`; webhooks don't reach localhost. Built and proven against a real
+  Meta handshake 2026-09-05; setup, guards and pitfalls in `.devcontainer/README.md`.
+  Ingress points at core-api's port directly, never nginx, so the public hostname carries
+  `/api/v1` only and never the frontend.
 - **No `sharp` dependency yet.** v1 accepts plain JPEG inside Meta's stated bounds and
   validates rather than converting (§8.1 decision 13), so no native dependency entered
   the image — the API reads JPEG dimensions from the file header itself.
