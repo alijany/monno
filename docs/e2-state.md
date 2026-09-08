@@ -7,13 +7,16 @@ architecture is in `engine/e2-engagement-agent.md`; agency ownership and onboard
 
 ## Snapshot
 
-The minimum reviewable V1 product is built. An agency can sign up, connect Instagram,
+The original publishing/keyword-automation V1 slice is built. The expanded four-permission review increment approved on 2026-09-07 is not yet built. An agency can sign up, connect Instagram,
 manage its tours, compose an image/caption, schedule in its own timezone, publish through its
 stored token, and see the permalink. A published post can be armed with a Persian keyword
 for exactly-once comment-to-DM automation.
 
-The current development direction is UX optimization and completion of fa/en localization
-before more feature work. See `engine/localization.md`.
+The approved next direction is the four-permission review increment in
+`product/mvp.md` §2: truthful connection health, publish proof, comment management and
+manual text DMs. UX/localization requirements apply to every new surface. Task order and
+dependencies are owned by `tasks/README.md`; this approval does not mark implementation
+or external review complete.
 
 One stage-1 proof remains: a real scheduled publish from a deployed environment whose
 asset URL Meta can fetch, followed by the review screencast. That is an operational step,
@@ -50,8 +53,8 @@ subscribes the account it just connected; see `engine/e2-engagement-agent.md`.
 |---|---|---|
 | E2-M0 | outbound ✅; inbound reachable ✅ | OAuth, webhook verification, publish transport, limits investigated; live callback handshake proven 2026-09-05 |
 | E2-M1 | not built; **live proof now possible** | Idempotent conversation/message ingestion; `messages` is subscribed, so this can be built against real traffic |
-| E2-M2 | blocked on publish | Operator console, manual send, policy kernel; Human Agent approval required |
-| E2-M3 | blocked on publish | HITL answer drafts, numeric-claim guard, qualification, handoff |
+| E2-M2 | manual subset approved; not built | Standard-window manual inbox + send guard first; Human Agent is later |
+| E2-M3 | after manual inbox | HITL answer drafts, numeric-claim guard, qualification, handoff |
 | E2-M4 | not built | Lead attribution and qualified-lead counter |
 | E2-M5 | first slice ✅ | Compose → schedule → publish → permalink; one real deployed publish remains |
 | E2-M5.1 | built; blocked on `comments` subscription | Signed comment webhook → one private reply for matching keyword |
@@ -89,20 +92,12 @@ the send path and cannot be edited away.
 
 ## Next work and gates
 
-1. Complete the selected UX/localization work. The remaining migration inventory and
-   verification rules are in `engine/localization.md`.
-2. Operationally run one real scheduled publish with a public asset, record the stage-1
-   journey, complete Business Verification, and submit content-publish/basic scopes.
-3. For feature work before approval, either add the now-unblocked planner tour picker or
-   scaffold E2-M1 entities and idempotent ingestion against signed fixtures. Neither is a
-   substitute for the real stage-1 publish.
-4. Subscribe the connected account to `comments` (it currently carries `messages` only),
-   then make the OAuth connect flow do this itself for every account it connects. Until
-   the second half lands, every new agency onboards into silent non-delivery.
-5. Verify real DM/comment delivery and the in-window send path against live traffic, then
-   run comment-to-DM once on a live post. Use that flow for stage-2 review of messaging,
-   comments, and Human Agent.
-6. Continue M2 → M3 → M4 only after real inbound confirms the connector contract.
+The approved sequence and task dependencies are in `tasks/README.md`; product scope is
+in `product/mvp.md` §2. First resolve the Meta contract, then connection health and account
+subscriptions. Publishing proof can be prepared before comments/manual DM evidence.
+Current caveats: grant storage can contain assumed scopes; comments update/review wording
+is unresolved; the saved reference does not explicitly require a custom inbox. None of
+the new inbox or grant-verification work should be described as implemented yet.
 
 Business Verification, reviewer credentials/SMS delivery, deployment/provider choices,
 and real contact addresses are founder-owned parallel tracks. Do not add an

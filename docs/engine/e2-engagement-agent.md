@@ -46,25 +46,20 @@ Page** — only an IG professional (Business/Creator) account. The Facebook-Logi
 adds only things we don't need in MVP (ads, hashtag search, story insights, tagging).
 ⇒ Agency onboarding = one OAuth screen on their IG account; no Facebook asset dance.
 
-**Scopes:** `instagram_business_basic`, `instagram_business_manage_messages`,
-`instagram_business_manage_comments`, `instagram_business_content_publish`,
-`instagram_business_manage_insights`. Tokens are Instagram User tokens: short-lived from
-OAuth, exchanged for a **long-lived (~60 days) token, refreshable** before expiry.
-⇒ Encrypted token store + scheduled refresh job; reconnect flow for revoked tokens.
+**Requested scopes:** the approved next review increment targets
+`instagram_business_basic`, `instagram_business_content_publish`,
+`instagram_business_manage_comments`, and `instagram_business_manage_messages`.
+Current code still requests insights as a fifth scope; the connection brief removes that
+request. See §2026-09 review increment for scope, evidence and implementation boundaries.
+Tokens are Instagram User tokens; current code stores the long-lived exchange result,
+while automatic refresh remains deferred (do not describe it as implemented).
 
-**Access levels:** Standard Access serves only accounts with roles on the app (our own
-pages); serving third-party agencies requires **Advanced Access = App Review + Business
-Verification**. ⚠️ **Corrected by M0 evidence (2026-07-30):** the original assumption
-that Standard Access suffices for phase 0 "without App Review" is **false for anything
-webhook-driven** — an *unpublished* app receives **no production webhooks at all**,
-explicitly including for admins/developers/testers (only dashboard Test payloads).
-Outbound (OAuth, content publish) works while unpublished; inbound does not. Publishing
-therefore gates phase 0 itself. ⇒ The plan is a **staged App Review** (see
-`docs/product/mvp.md` §2): stage 1 submits the demonstrable content-publish journey to
-get the app published, stage 2 submits messaging/comments + Human Agent once real
-inbound flows can be captured. Business Verification (Canadian entity, standard path)
-runs in parallel from day one. Whether `comments` webhooks deliver at our access level
-once published is still untested — fallback: poll comments for phase 0.
+**Access and live evidence:** app-level approval, account token grants and webhook field
+subscriptions are independent. Do not infer Advanced Access from an OAuth success. The
+2026-09-05 account observations and external blockers live in `docs/e2-state.md`; they
+supersede earlier statements that all inbound work is blocked on publishing the app.
+Basic/publishing can be prepared first; four-permission submission readiness requires
+real comments and direct-message journeys. Human Agent is a later increment.
 
 **Messaging rules (the policy kernel encodes exactly these):**
 - Conversations are **user-initiated only** — no cold DMs, ever.
@@ -81,9 +76,10 @@ once published is still untested — fallback: poll comments for phase 0.
   general Graph "Business Use Case" budget 4800 × impressions / 24h.
 - DMs inactive >30 days in the Requests folder stop being returned by the API. ⇒ ingest
   via webhooks in real time; deep backfill is not possible — don't promise it.
-- App Review for messaging requires demonstrating a **custom inbox** that renders
-  received messages and sends replies. ⇒ the operator console *is* the review artifact;
-  record the screencast during phase 0.
+- The user-saved Permissions Reference asks for login, sending a message, native
+  Instagram receipt and a cURL demonstration; it does not explicitly require a custom
+  inbox. Our manual inbox is an approved product decision that provides a clear
+  messaging use case, not a claim about that reference's mandatory UI.
 
 **Webhooks:** fields `messages`, `comments` (mentions arrive inside `comments`),
 `messaging_seen`, reactions, postbacks, etc. Endpoint = public HTTPS, GET verification +
@@ -533,19 +529,20 @@ presentation only.
    own `sent` rows — Meta's counters lag, exactly as they do for the publish quota (§8.1,
    decision 5). Capacity is checked *before* claiming, so a comment refused for capacity
    leaves no row and a later delivery can still answer it.
-9. **We do not store the comment text.** A row exists only for a comment we acted on, and
-   it holds the commenter's handle (public under the post) and what we sent — not a copy
-   of what a stranger wrote. A non-matching comment leaves no trace, and costs no
-   idempotency either: a retry simply fails to match again.
+9. **Existing automation does not store comment text.** A row exists only for a comment we acted on, and
+   it holds the commenter's handle (public under the post), outcome and timestamps,
+   but not the incoming text or the outgoing message body. A non-matching comment leaves no trace, and costs no
+   idempotency either: a retry simply fails to match again. The approved comment workspace
+   changes this deliberately: it stores comments for agency moderation and extends the
+   data-deletion handling; see §2026-09 review increment. This is not implemented yet.
 10. **`attempts: 1`, like the publish path.** A DM cannot be unsent. A failed claim keeps
     its row rather than freeing the comment for another go, because Meta may have accepted
     the send before failing to tell us.
 
-**⚠️ Built but unproven against Meta.** Comment webhooks do not flow until the app is
-published (§2), and `instagram_business_manage_messages` / `_manage_comments` are
-**stage-2** review permissions. This feature therefore ships *armed*, not *demonstrated*:
-it is the use case stage 2 is submitted on, and the stage-2 screencast is the first time
-it can run for real. What **was** verified locally, by replaying signed payloads against
+**Built but not yet proven against live comments.** The current subscription blocker
+is recorded in `docs/e2-state.md`. Private-reply API permission requirements and the
+reference page's comments screencast wording must be reconciled by the contract brief;
+do not infer the requirement from the `/messages` endpoint name. What **was** verified locally, by replaying signed payloads against
 the running API (2026-08-07): a tampered signature is rejected 403; unknown media, a
 non-matching comment and the agency's own comment each do nothing; a match on
 `سلام، اطلاعـات؟` against a rule armed with `اطلاعات` claims the comment and reaches
@@ -682,13 +679,10 @@ M5→E2-9, M6→E2-10.
 
 ## 12. Risks & open questions
 
-- **The publish gate** — the make-or-break platform risk (`docs/product/mvp.md` §7):
-  an unpublished app gets no inbound webhooks (M0 evidence, §2 above), so App Review
-  stage 1 gates all conversation work. Mitigation is the staged-review critical path;
-  Business Verification is standard-path (Canadian entity) and starts immediately.
-- **Comments webhook access level** — docs suggest Advanced Access even for own
-  accounts; if M0 confirms, phase 0 falls back to polling comments (fine at own-page
-  scale under BUC limits).
+- **Review and subscription readiness** — the live account subscription evidence in
+  `docs/e2-state.md` supersedes the earlier publication-only blocker. Resolve the saved
+  reference's comment-update inconsistency and prove the four approved journeys; app
+  approval, grant verification and field delivery are independently checked.
 - **Media reachability for publishing** — Meta must fetch assets from our storage;
   self-hosted RustFS may be unreachable from Meta's fetchers. **Reassigned 2026-08-07
   (founder): this is a production/deployment question, not a build one.** M5 ships the
@@ -709,3 +703,83 @@ M5→E2-9, M6→E2-10.
 - **Open (product):** what "post planning" grows into after v1 — templates/visual
   generation, best-time-to-post from insights, multi-account calendars — deliberately
   out of MVP; v1 is calendar + compose-from-tour + reliable scheduled publishing.
+
+
+## 2026-09 review increment
+
+**Approved 2026-09-07; planned, not implemented.** Deliver an agency-facing publishing,
+comment-management and manual-DM product for four permissions. Scope is owned by
+`../product/mvp.md` §2; task order/status by `../tasks/README.md`. AI drafts, lead
+qualification, Insights and Human Agent are later work. Approval is an external outcome;
+this increment produces verifiable behavior and submission evidence.
+
+### Permission target and source limitations
+
+| Dashboard permission | Agency use / evidence |
+|---|---|
+| `instagram_business_basic` | Login, consent and connected account identity |
+| `instagram_business_content_publish` | Compose photo/caption/hashtag, scheduled feed publication, permalink |
+| `instagram_business_manage_comments` | Read comments, public reply/delete, existing keyword private reply |
+| `instagram_business_manage_messages` | Receive customer DM, display conversation, send manual reply, native receipt |
+
+The latter three depend on basic according to the founder-supplied
+[Permissions Reference snapshot](../../Permissions%20Reference%20-%20App%20Development%20with%20Meta.html).
+That saved source is currently a user-provided root file; preserve it and ensure it is
+available to a cold checkout before relying on it. Its upstream is
+[Meta Permissions Reference](https://developers.facebook.com/docs/permissions).
+The comments row contains publishing prose and asks for create/update/delete in the
+screencast. **Comment update support and acceptable review evidence are unresolved.**
+The saved messages row does not mandate a custom inbox. Insights and Human Agent do not
+appear in this snapshot; absence here is not evidence that they do not exist.
+
+The [Meta-owned Private Replies guide](https://www.postman.com/meta/instagram/documentation/6yqw8pt/instagram-api?entity=request-23987686-af579d08-121e-4897-8f45-5fd41ace49df)
+lists basic + comments for the one reply addressed to `recipient.comment_id`. Ordinary
+DM is a separate contract. The first brief must record version-specific primary-source
+references before implementation; the four-scope target includes messages because the
+approved increment adds ordinary DM, not because a private reply necessarily needs it.
+
+Use Instagram Login scope names, not Facebook Login/Page permissions. Account webhook
+fields for this increment are `comments` and `messages`; the connection task owns
+per-account subscription and read-back. App-level field selection is operational setup.
+Future Insights adds `instagram_business_manage_insights`; future extended human support
+adds the separately approved Human Agent feature. Neither is requested in this increment.
+
+### Agency UX and extension boundaries
+
+- Connection settings remain under Agency. Show capability health for publishing,
+  comments and DMs with owner recovery actions; do not expose app-review jargon in
+  everyday screens or present assumed grants as verified.
+- One `/dashboard/inbox` entry (“صندوق پیام” / “Inbox”) contains Comments and Direct
+  messages as they land. Direct messages becomes the default when implemented. Inbox
+  replaces Profile in the agency mobile bar; Profile remains in the drawer/account
+  navigation. Desktop list/detail becomes a context-preserving detail route on mobile.
+- The first comment surface covers planner-published posts. Planner links into the
+  selected post's comments. Public replies and automated private replies have visibly
+  different outcomes. Reply/delete are supported only after their API contract is
+  confirmed; never implement fake edit by deleting and recreating.
+- Direct messages initially support text, local history and manual replies during the
+  valid response window. Unknown send outcomes never become success or automatic retry.
+  Unsupported incoming attachments have an explicit placeholder.
+- Add stable account/participant/message/media identifiers and optional existing tour
+  relationships; do not infer attribution from usernames. These real data relationships
+  support later AI drafts and leads without adding unused abstractions or empty panels.
+- Comment and DM data belong in an `engagement/` backend module; `instagram/` owns Meta
+  transport and `publishing/` keeps its existing unique private-reply claim. Extend the
+  email-based deletion handling with an internal data-removal service/procedure for
+  newly stored text and participant data. Minimal comment-ID claims remain to prevent
+  duplicate sending after replay. Do not introduce a public callback solely for review
+  or assume the instructions page proves operational handling.
+- Agency owners and members can operate via an explicit engagement write capability;
+  suspension keeps reads but refuses sends and deletion. Privacy and account isolation
+  are part of the behavior, not a reviewer-only mode.
+
+### Review evidence contract
+
+Capture real agency UI, relevant API outcomes and matching native Instagram results;
+fixtures alone prove neither permissions nor delivery. Record the four per-permission
+walkthroughs and a redacted messaging cURL example with placeholders. Keep credentials
+and raw tokens out of scripts, screenshots and repository files. Check deployed login,
+contact details, privacy/deletion handling and Business Verification/access status as
+separate operational facts. Prepare material for founder submission; no claim that
+screencasts guarantee approval. The final evidence brief owns completion checks, and
+unresolved mandatory review wording remains an explicit submission blocker.

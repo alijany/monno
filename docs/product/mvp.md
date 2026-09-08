@@ -14,34 +14,39 @@ is parked (§5): the page-ads business keeps running manually off-platform, bill
 software usage counter plus manual invoices, and the B2C index stays a phase-2
 architecture constraint only.
 
-Rationale: the binding constraints are Meta's publish gate (an unpublished app receives
-**no inbound webhooks**, discovered 2026-07-30) and team capacity — not missing features.
-The fastest path to revenue *and* to unblocking all inbound work is the same artifact: a
-**minimum reviewable product** that passes Meta App Review.
+Rationale: build a minimum useful agency product with demonstrable Meta API use.
+Current live blockers are recorded in `docs/e2-state.md`; the earlier publication-only
+explanation is superseded by the 2026-09-05 subscription evidence.
 
-## 2. Critical path (the plan in one list)
+## 2. Critical path (approved revision, 2026-09-07)
 
-1. **Business Verification — start now, runs in parallel.** Canadian entity, standard
-   path. App Dashboard → Settings → Basic → Verification → Business portfolio →
-   Security Center with company documents.
-2. **Minimum reviewable product:**
-   - ✅ **E4 agency shell**: signup/login, profile, Instagram connection, review and
-     activation, website/crawl consent, and own-tour management.
-   - ✅ **E2-M5 post planner v1** with real UI (connect account → compose → schedule →
-     publish → permalink), shaped as the review screencast. Open: one real deployed
-     publish, which is an operational proof rather than a build item.
-   - ✅ **E7 public pages** on veravoy.com: privacy policy, data-deletion
-     instructions/callback, terms, B2C tour directory and about page, and B2B agency
-     landing with persisted demo/contact inquiry capture.
-   - 🔨 **UX and fa/en localization pass** before submission; this improves the built
-     surfaces without expanding the feature scope (`engine/localization.md`).
-3. **Stage-1 App Review** (content-publish + basic scopes) → **app published** →
-   production webhooks start flowing to our own accounts.
-4. **E2-M1…M4** (connector/store, operator console + policy kernel, answer engine, lead
-   seam) — scaffolded against fixtures before publish, verified live after.
-5. **Stage-2 App Review**: messaging + comments permissions + **Human Agent** feature,
-   with real captured flows as evidence.
-6. **Phase-0 gates on our own pages**, then onboard 3–5 founding agencies.
+The next increment prepares **four permissions**: `instagram_business_basic`,
+`instagram_business_content_publish`, `instagram_business_manage_comments`, and
+`instagram_business_manage_messages`. It adds a useful manual operating surface before
+AI drafts and lead qualification. It is approved work, not a completed milestone.
+
+1. Resolve the Instagram Login operation/permission contract, including inconsistent
+   comment-update screencast wording in the supplied Permissions Reference.
+2. Make connection capability health truthful and per-account comment/message webhook
+   subscriptions recoverable. Align OAuth to the four-permission target.
+3. Prove the existing scheduled photo publication from a reachable deployment; prepare
+   basic/publishing evidence independently of the later inbox work.
+4. Add agency comment management for planner-published posts: list, public reply,
+   confirmed deletion, and visible results for existing keyword private replies.
+   Comment editing is not approved without a confirmed supported API contract.
+5. Add text DM ingestion/history and manual response with the standard response-window
+   guard. Use one Inbox product surface with Comments and Direct messages. Preserve
+   source relationships for later tour assistance and leads.
+6. Prepare real per-permission reviewer journeys and evidence. Founder-owned deployment,
+   reviewer access, Business Verification and submission run alongside the product work.
+7. Continue AI drafts/qualification/handoff and attribution (remaining M2/M3/M4), then
+   validate phase-0 outcomes. Insights (E2-10) and Human Agent are separate later review
+   increments, not prerequisites for the manual inbox's standard-window replies.
+
+The detailed UX/API decisions live in `engine/e2-engagement-agent.md` §2026-09 review
+increment; `tasks/README.md` alone owns execution order and dependencies. Existing public
+privacy, terms and deletion pages must be checked against actual new data handling;
+their presence is not proof that a deletion callback or workflow is implemented.
 
 ## 3. Epics
 

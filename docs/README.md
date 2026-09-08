@@ -11,18 +11,17 @@ website ingestion, agency-owned tour management, stored tour media, the first po
 slice, and comment-to-DM automation. Tour media is now reachable for compose-from-tour;
 the remaining work there is the planner's tour-picker UI.
 
-**Current development direction (2026-08-12): UX optimization and completion of the
-fa/en localization pass.** Start with `engine/localization.md` and `apps/pwa/AGENTS.md`.
-Do not reopen product architecture while doing copy, layout, bidi, formatting, or other
-presentation work unless the existing contract makes the requested UX impossible.
+**Current approved direction (2026-09-07): prepare the four-permission Instagram review
+increment.** Complete truthful connection health and account subscriptions, prove existing
+publishing, then add comment management and manual text DMs with agency-focused UX.
+Scope: `product/mvp.md` §2. Design: `engine/e2-engagement-agent.md` §2026-09 review increment.
+Execution order and blockers: `tasks/README.md`. Localization and the PWA design language
+apply throughout; AI, leads, Insights and Human Agent remain later increments.
 
-The remaining Meta stage-1 proof is operational: publish once from a deployed environment
-whose asset URLs Meta can reach, then record and submit the screencast. Business
-Verification, reviewer credentials/SMS delivery, deployment, and real contact addresses
-are founder-owned tracks, not reasons to add product workarounds.
-
-Feature work after the optimization pass is routed from `e2-state.md`. The engagement
-agent's inbound milestones remain gated on Meta publishing the app.
+The 2026-09-05 inbound findings in `e2-state.md` supersede the old publication-only gate:
+the connected account lacks the comments subscription and OAuth does not yet establish
+subscriptions. Business Verification, reviewer access and real deployed evidence remain
+separate operational tracks. The expanded review increment is approved, not built.
 
 ## Read only what the task needs
 

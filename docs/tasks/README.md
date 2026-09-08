@@ -25,7 +25,12 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| _empty_ | | | | |
+| 1 | [Resolve Meta contract](2026-09-07-instagram-review-contract.md) | ready | — | Amendments to dependent briefs and engine review-contract section |
+| 2 | [Connect with truthful capability health](2026-09-07-instagram-connection-readiness.md) | blocked | #1: verified grant/subscription contract | #4/#5: Instagram transport/module and capability interfaces; #3: publishing guards |
+| 3 | [Prove deployed publishing](2026-09-07-instagram-publish-proof.md) | blocked | #2; reachable deployment and authorized test publication | #4: planner post detail; #2: publishing guards |
+| 4 | [Manage post comments](2026-09-07-instagram-comment-workspace.md) | blocked | #1: supported operations/review clarification; #2 | #5: engagement module, webhook receiver, inbox shell/navigation, write capability |
+| 5 | [Read and answer DMs](2026-09-07-instagram-manual-inbox.md) | blocked | #2 and #4 | #4: engagement module, webhook receiver, inbox shell/navigation, write capability |
+| 6 | [Prepare four-permission review evidence](2026-09-07-instagram-review-evidence.md) | blocked | #1–#5; reviewer access, authorized live test actions and any unresolved mandatory review wording | Same feature copy if #2–#5 require fixes; run after those changes |
 
 When closing work, delete its queue row without replacing it with a completion summary.
 Record only changed durable facts in their owning engine, state, or product document; Git
