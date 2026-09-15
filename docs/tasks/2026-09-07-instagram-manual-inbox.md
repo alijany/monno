@@ -42,6 +42,10 @@ Use existing claim/error principles for ordinary sends: a client request key map
 Receive only supported events since connection/ingestion became active; explain that old history may be missing. Load older locally stored messages with pagination, not a promised historic Instagram backfill. Use a short bounded SWR refresh while visible and refresh on focus; no new realtime infrastructure. Append arrivals without stealing focus, overwriting drafts or forcing scroll when reading older messages.
 Link comment-origin conversations to an existing comment/media/tour only using confirmed account-scoped participant/message identifiers; never match usernames or ask AI to guess. Missing origin is allowed. Display a compact source post/tour link when known. This is the seam for future drafts and leads; no AI card or qualification fields yet. Extend the comment task's privacy/deletion integration to conversation/message data.
 
+### Contract findings applied (2026-09-15)
+
+Use M2 for recipient.id text sends and M1 for the distinct private-reply eligibility. The response carries recipient_id and message_id. W3 contains Facebook Login prerequisites, so its messaging[].message.is_echo example must not be treated as verified Instagram Login v21.0 evidence. For the proven ordinary text/API-echo path, messages alone delivered the matching is_echo event; do not add message_echoes. Treat unproven self-test variants as ineligible to open the response window. Unknown, future, deletion, echo and self-test timestamps must never open the ordinary response window; never substitute receipt time. Add signed fixtures from the selected variant/version before clearing this gate.
+
 ## 4. Scope
 
 **In:**
@@ -59,7 +63,7 @@ Link comment-origin conversations to an existing comment/media/tour only using c
 
 ## 5. Decisions and blockers
 
-Depends on connection and comment workspace (shared owning module, navigation and privacy/deletion integration). Contract task must supply supported messaging shapes; no remaining product choice.
+Depends on connection and comment workspace. R3 ordinary incoming text and API-generated echo were live-verified on v21.0 on 2026-09-15; use the two redacted fixtures linked in the engine findings. R4 remains an operational gate for live customer rollout; standard text-send behavior is established in M2.
 
 ## 6. Verification bar
 

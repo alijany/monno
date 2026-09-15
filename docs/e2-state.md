@@ -36,11 +36,16 @@ independent layers, and only the second is visible in our code:
    `subscribed_fields`. Without it Meta delivers nothing for that account, silently — no
    error, no retry, no log line anywhere in our stack.
 
-As of 2026-09-05 the connected account `veravoy_com` (app-scoped id `28319154404364131`)
-returns `subscribed_fields: ["messages"]`. **`comments` is not subscribed**, which is the
-live reason comment events have never arrived — not the app review status previously
-recorded here. DM ingestion (E2-M1) can be proven against live traffic now; comment-to-DM
-(E2-M5.1) cannot until that field is added.
+On 2026-09-15 an authorized test-account probe verified GET v21.0 account
+`subscribed_apps`, added `comments` while preserving `messages`, and read both fields
+back successfully for `veravoy_com`. R1 is now proven on the test account. The public
+callback handshake also returned the expected challenge. Real inbound text DM, ordinary API reply and its matching is_echo event were verified;
+the user confirmed native receipt. v21.0 comment read/public reply/private reply/delete
+also succeeded on a native test photo. A subsequent uniquely labelled comment was
+captured through the signed webhook receiver and matched by comment and media ID in the
+Bull queue. The app-level field is configured at webhook v25.0, while outbound Graph
+calls remain v21.0. Probe details and the resolved R1–R3 decisions: engine §Authorized
+test-account probe.
 
 **Nothing in `apps/core-api/` ever calls `subscribed_apps`.** The current subscription was
 established out of band, so a newly connected agency would land in the same silent
@@ -57,7 +62,7 @@ subscribes the account it just connected; see `engine/e2-engagement-agent.md`.
 | E2-M3 | after manual inbox | HITL answer drafts, numeric-claim guard, qualification, handoff |
 | E2-M4 | not built | Lead attribution and qualified-lead counter |
 | E2-M5 | first slice ✅ | Compose → schedule → publish → permalink; one real deployed publish remains |
-| E2-M5.1 | built; blocked on `comments` subscription | Signed comment webhook → one private reply for matching keyword |
+| E2-M5.1 | built; webhook ingestion proven, planner automation proof pending | Signed comment webhook → one private reply for matching keyword |
 | E2-M6 | deferred | Insights and planner analytics |
 
 ## What exists
@@ -93,10 +98,15 @@ the send path and cannot be edited away.
 ## Next work and gates
 
 The approved sequence and task dependencies are in `tasks/README.md`; product scope is
-in `product/mvp.md` §2. First resolve the Meta contract, then connection health and account
-subscriptions. Publishing proof can be prepared before comments/manual DM evidence.
-Current caveats: grant storage can contain assumed scopes; comments update/review wording
-is unresolved; the saved reference does not explicitly require a custom inbox. None of
+in `product/mvp.md` §2. The contract investigation is recorded in the engine’s “Meta contract findings — checked
+2026-09-15” section. R1 subscription read-back and the R3 DM/echo/comment event paths now
+have live evidence. R2 is resolved by the pre-launch decision to require reconnect for
+any connection without verified OAuth grant evidence; task #2 is ready. Publishing proof
+can be prepared before comments/manual DM evidence.
+Current caveats: grant storage can contain assumed scopes and misses the documented
+nested CSV grant shape. Comment update documents hide/unhide, not text edit; review
+wording remains R5. Comment notification time is not creation time. Deletion operations
+have no operational plan yet (founder confirmed 2026-09-15, R4). The saved reference does not explicitly require a custom inbox. None of
 the new inbox or grant-verification work should be described as implemented yet.
 
 Business Verification, reviewer credentials/SMS delivery, deployment/provider choices,

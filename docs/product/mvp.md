@@ -25,8 +25,12 @@ The next increment prepares **four permissions**: `instagram_business_basic`,
 `instagram_business_manage_messages`. It adds a useful manual operating surface before
 AI drafts and lead qualification. It is approved work, not a completed milestone.
 
-1. Resolve the Instagram Login operation/permission contract, including inconsistent
-   comment-update screencast wording in the supplied Permissions Reference.
+1. Use the resolved connector evidence and decisions from the engine’s 2026-09-15
+   findings: subscription read-back and DM/echo/comment webhook behavior are live-proven;
+   unverifiable pre-launch connections reconnect instead of receiving compatibility
+   handling. Operational deletion handling and comment-review wording remain later review
+   gates. Documented comment update is hide/unhide; text editing is not part of the
+   approved first surface.
 2. Make connection capability health truthful and per-account comment/message webhook
    subscriptions recoverable. Align OAuth to the four-permission target.
 3. Prove the existing scheduled photo publication from a reachable deployment; prepare

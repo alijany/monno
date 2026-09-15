@@ -1,7 +1,7 @@
 # Task — Manage post comments in the agency inbox
 
 **Written:** 2026-09-07 · **Product backlog:** E2-1 / E2-M5.1 (`docs/product/mvp.md`)
-**Depends on:** 2026-09-07-instagram-review-contract.md; 2026-09-07-instagram-connection-readiness.md
+**Depends on:** `docs/engine/e2-engagement-agent.md` §Meta contract findings — checked 2026-09-15; 2026-09-07-instagram-connection-readiness.md
 **Source:** Founder approval, 2026-09-07: prepare the agency product for four Instagram permissions through real publishing, comment management and manual messaging; preserve a useful product path to later AI/leads.
 
 ## 0. Working set
@@ -42,10 +42,14 @@ Only matching comments produce an automation claim today; there is no comment li
 Create `/dashboard/inbox?tab=comments` labelled “صندوق پیام” / “Inbox”. Initially expose only the built Comments tab; the manual-inbox task adds Direct messages. Put Inbox in the agency sidebar and replace Profile in the agency five-slot mobile bar; Profile stays reachable in the drawer/account menu. Preserve the other four destinations.
 Desktop uses list/detail; mobile opens one detail view with a clear back action preserving selected post, filters and scroll. Start with posts published by our planner: a post selector, paginated comments, sender, timestamp and post thumbnail/caption/permalink. Planner post detail links directly to this post's comments. Explain this coverage in empty-state copy; do not imply all historic Instagram content is synced.
 New owning `engagement/` module stores account-scoped comment records keyed by Instagram IDs, parent/reply relation, media ID and optional existing PublishedMedia link. The Instagram module remains transport-only. Explicit refresh loads supported comment pages for the selected owned post; webhook and read-back upserts converge without duplicating or losing comments. Unknown media must never be assigned to another agency; ignore outside supported planner coverage in this slice.
-Show All / Needs reply filters. Needs reply means no recorded public business reply and not deleted; a private automation result is a separate badge and does not close it. Reply composer states “پاسخ عمومی زیر پست” and preserves draft on failure. Store outgoing intent and external result so double-click/network ambiguity cannot cause a silent repeat. Delete uses ConfirmModal naming the comment; do not claim undo. Meta refusal leaves content visible with error; confirmed deletion leaves a minimal tombstone and clears comment text. No edit button unless the contract task resolves a supported operation and amends this brief.
+Show All / Needs reply filters. Needs reply means no recorded public business reply and not deleted; a private automation result is a separate badge and does not close it. Reply composer states “پاسخ عمومی زیر پست” and preserves draft on failure. Store outgoing intent and external result so double-click/network ambiguity cannot cause a silent repeat. Delete uses ConfirmModal naming the comment; do not claim undo. Meta refusal leaves content visible with error; confirmed deletion leaves a minimal tombstone and clears comment text. No text-edit button: the endpoint reference documents hide/unhide as update; adding that action requires a separate scope decision.
 Display automation outcome beside the triggering comment: pending, sent, failed or outcome unknown; snapshot the actual outgoing text for new attempts only and retain returned message/recipient IDs when supplied. Do not fabricate old message bodies. Preserve normalization, disclosure, limits and current unique claim. Native echoes must reconcile with our public reply rows.
-Add `ENGAGEMENT_WRITE` for owner/member; reads follow existing agency access and suspended agencies remain read-only. The product currently publishes email-based deletion instructions; a public callback is not part of this task. Provide an internal engagement-data removal service callable from the existing operational handling path (or a documented operator procedure if no handler exists), scoped by agency/account and verified participant ID. Remove new comment text, outgoing snapshots and participant identifiers for an accepted deletion request; retain only the minimum account/comment-ID claim needed to prevent a replay from sending again. Document that tombstone purpose accurately and test its behavior. Larger agency/tour/account erasure remains the existing operational commitment; do not build a new deletion portal. Confirm the operational request handler in task 1 before live customer rollout.
+Add `ENGAGEMENT_WRITE` for owner/member; reads follow existing agency access and suspended agencies remain read-only. The product currently publishes email-based deletion instructions; a public callback is not part of this task. Provide an internal engagement-data removal service callable from the existing operational handling path (or a documented operator procedure if no handler exists), scoped by agency/account and verified participant ID. Remove new comment text, outgoing snapshots and participant identifiers for an accepted deletion request; retain only the minimum account/comment-ID claim needed to prevent a replay from sending again. Document that tombstone purpose accurately and test its behavior. Larger agency/tour/account erasure remains the existing operational commitment; do not build a new deletion portal. The founder confirmed no deletion-operation plan exists yet; name an operator and test the procedure before live customer rollout (R4).
 Future AI/lead work consumes stable account/media/author IDs and optional tour relation; no reserved empty panels or future controls.
+
+### Contract findings applied (2026-09-15)
+
+Follow C1–C3 and M1 in the recorded findings: GET media/comments, GET comment/replies, POST comment/replies with message, DELETE comment; read author/media/timestamp via the comment node. No text-edit API was established; hide/unhide is the documented update and remains out of this approved first slice. Before private sending, use verified comment creation timestamp from the comment read/stored evidence: entry.time and Date.now() are not valid substitutes. Resolve time before acquiring the send claim; a failed read does not consume an attempt. Preserve both recipient_id and message_id from successful private replies. Treat any envelope/version mismatch as R3, not a reason to accept arbitrary Facebook Login payloads. R4 requires a named deletion operator before live customer data rollout.
 
 ## 4. Scope
 
@@ -65,7 +69,13 @@ Future AI/lead work consumes stable account/media/author IDs and optional tour r
 
 ## 5. Decisions and blockers
 
-Blocked until the contract task resolves supported comment operations and review wording, and connection readiness lands. Recommended edit decision: omit unsupported edit and record the review limitation; never emulate it by delete/recreate.
+Depends on connection readiness. R3 is resolved for this slice: a uniquely labelled
+comment was matched by comment/media ID after the signed webhook receiver normalized and
+enqueued it. The app-level webhook field is v25.0; reply/list/delete and private-reply
+request/response shapes were verified separately through Graph v21.0 on 2026-09-15
+against an account-owned native test photo. This does not prove the planner UI. Text
+editing is omitted; R5 is a submission wording gate rather than authority to add
+hide/unhide. R4 gates live customer rollout, not fixture-based construction.
 
 ## 6. Verification bar
 

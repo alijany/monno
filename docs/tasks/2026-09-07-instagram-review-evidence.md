@@ -1,7 +1,7 @@
 # Task — Prepare reproducible evidence for four-permission App Review
 
 **Written:** 2026-09-07 · **Product backlog:** E2-M0 / E2-1 / E2-4 / E2-9 (`docs/product/mvp.md`)
-**Depends on:** all five preceding briefs
+**Depends on:** connection, publishing, comment workspace and manual inbox briefs; recorded contract findings
 **Source:** Founder approval, 2026-09-07: prepare the agency product for four Instagram permissions through real publishing, comment management and manual messaging; preserve a useful product path to later AI/leads.
 
 ## 0. Working set
@@ -41,6 +41,10 @@ Prepare one coherent agency journey with separately addressable evidence for eac
 Keep scripts, evidence references, required permission/access-level list and the resolved comments-review caveat in the engine review section. Use only a designated test agency/account. Capture rendered fa/en correctness; the reviewer walkthrough can be English. Verify reviewer login through the real deployed auth route with operationally supplied credentials/OTP delivery. Check privacy, terms, the existing email-based deletion instructions and actual data-removal handling for new comment/message records; confirm displayed contact details are real. If these are missing, record the specific owner/input and leave the package incomplete. The current product uses an instructions URL; do not introduce a callback requirement or claim a callback exists.
 Fix only inaccurate submission text or feature claims in this task. A newly discovered functional defect returns to its owning task or a new approved brief. Prepare materials for founder submission; do not submit the app, change app mode, send credentials or contact Meta on the founder's behalf. Real publish/reply/delete/DM recording requires explicit authorization for the designated test actions. Business verification and access approval must be read from actual dashboard evidence, never inferred from token scopes.
 Basic/publishing evidence may be prepared as soon as task 3 lands, but mark the four-permission package complete only after all required flows and reviewer-access prerequisites are real.
+
+### Contract findings applied (2026-09-15)
+
+Use the engine's source register and R1–R5 evidence gates. R5: comment update means hide/unhide in the endpoint reference; our approved first UI offers reply/delete, not text editing. Do not claim that this necessarily satisfies the saved screencast wording. Resolve any mandatory dashboard requirement with Meta or a separately approved scope amendment. R3 has live DM, echo and v25.0 comment-delivery evidence. Confirm R4 (mailbox operator and actual deletion handling) and permission approval independently. The saved HTML is tracked and unchanged; no dedicated deletion callback is claimed.
 
 ## 4. Scope
 

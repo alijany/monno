@@ -724,18 +724,18 @@ this increment produces verifiable behavior and submission evidence.
 
 The latter three depend on basic according to the founder-supplied
 [Permissions Reference snapshot](../../Permissions%20Reference%20-%20App%20Development%20with%20Meta.html).
-That saved source is currently a user-provided root file; preserve it and ensure it is
-available to a cold checkout before relying on it. Its upstream is
+The saved source is tracked in the repository; preserve it unchanged. Its upstream is
 [Meta Permissions Reference](https://developers.facebook.com/docs/permissions).
 The comments row contains publishing prose and asks for create/update/delete in the
-screencast. **Comment update support and acceptable review evidence are unresolved.**
+screencast. The endpoint reference documents update as hide/unhide, not text editing.
+The supported first UI stays reply/delete; acceptance of that narrower screencast remains
+a submission clarification, not an instruction to invent editing.
 The saved messages row does not mandate a custom inbox. Insights and Human Agent do not
 appear in this snapshot; absence here is not evidence that they do not exist.
 
 The [Meta-owned Private Replies guide](https://www.postman.com/meta/instagram/documentation/6yqw8pt/instagram-api?entity=request-23987686-af579d08-121e-4897-8f45-5fd41ace49df)
 lists basic + comments for the one reply addressed to `recipient.comment_id`. Ordinary
-DM is a separate contract. The first brief must record version-specific primary-source
-references before implementation; the four-scope target includes messages because the
+DM is a separate contract. The findings below record source/version limitations; the four-scope target includes messages because the
 approved increment adds ordinary DM, not because a private reply necessarily needs it.
 
 Use Instagram Login scope names, not Facebook Login/Page permissions. Account webhook
@@ -783,3 +783,258 @@ contact details, privacy/deletion handling and Business Verification/access stat
 separate operational facts. Prepare material for founder submission; no claim that
 screencasts guarantee approval. The final evidence brief owns completion checks, and
 unresolved mandatory review wording remains an explicit submission blocker.
+
+
+### Meta contract findings — checked 2026-09-15
+
+**Evidence boundary.** Documentation research only: no token inspection, Graph API calls,
+subscription mutation, live send/delete, dashboard approval inspection or mailbox access.
+Current transport in `instagram.publish.service.ts` and `instagram.messaging.service.ts`
+is pinned to `https://graph.instagram.com/v21.0`; OAuth exchange/profile endpoints are
+unversioned. The retrieved current guides show **v25.0** examples, and the general webhook
+reference defaults to **v26.0**. They establish current documented operations, **not tested
+v21.0 compatibility**. Keep v21.0 until an explicit migration decision; where the table
+below lacks version-specific evidence, dependent readiness remains blocked. Do not treat a
+URL with a version suffix as proof that the returned page actually selected that version.
+
+Primary guides were fetched directly from Meta with `?locale=en_US` after the browsing
+reader failed on several URLs. No third-party mirror supplied the contracts. The saved
+Permissions Reference was also parsed locally; its SHA-256 is
+`e5d985188b39635eff7a01efa53019e052f51df3d8d1256455a1e5d0327edd4f`.
+
+#### Source register
+
+All entries checked 2026-09-15. Links use Meta's current documentation routes. Source
+numbers below identify exact evidence, not a claim that a live request was performed.
+
+| ID | Primary source | What it establishes / limitation |
+|---|---|---|
+| C1 | [Comment Moderation](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/comment-moderation/) | Both login variants explicitly separated; list/reply/delete plus hide/unhide; v25.0 examples |
+| C2 | [IG Comment](https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-comment/) | Read fields; updating is hide/unhide; delete returns success; has contradictory token prose noted below |
+| C3 | [IG Comment Replies](https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-comment/replies/) | Read replies and create reply with message text |
+| M1 | [Private Replies](https://developers.facebook.com/documentation/instagram-platform/private-replies/) | Login-specific scopes, recipient.comment_id, response IDs, one reply and time windows |
+| M2 | [Send Messages](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/messaging-api/) | Instagram Login ordinary send, recipient.id, response IDs and 24-hour window |
+| A1 | [Business Login](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login/) | Short-lived exchange returns actual granted permissions; response example is data array + comma-separated permissions |
+| A2 | [Get Started](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/get-started/) | Read /me?fields=user_id,username; does not document grant enumeration |
+| W1 | [Setup Webhooks Subscriptions](https://developers.facebook.com/documentation/instagram-platform/webhooks/) | Account POST subscribed_apps, field permissions, success response, notification timestamps; v25.0 examples |
+| W2 | [Instagram webhook reference](https://developers.facebook.com/docs/graph-api/webhooks/reference/instagram/) | General field schema; returned version is v26.0, not v21.0 |
+| W3 | [Instagram Messaging webhooks](https://developers.facebook.com/documentation/business-messaging/instagram-messaging/webhooks/) | messaging array / mid / is_echo examples, but prerequisites are Facebook Login scopes; do not silently import as a verified Instagram Login v21.0 contract |
+
+#### Operation matrix
+
+In this table **B** = `instagram_business_basic`, **C** =
+`instagram_business_manage_comments`, **M** = `instagram_business_manage_messages`.
+Paths are relative to `https://graph.instagram.com/{version}` unless stated otherwise;
+use the connected account's Instagram User token. Request/response shapes are normalized
+summaries; source examples are not all valid copy-paste JSON.
+
+| Operation | Required scopes | Request → relevant result | Evidence / implementation decision |
+|---|---|---|---|
+| List post comments | B + C | GET /{media-id}/comments → data[{id,text,timestamp}], paginate returned cursors | C1; request only supported fields, scope media to connected account |
+| Read one comment / author | B + C | GET /{comment-id}?fields=id,text,timestamp,from,media,hidden → selected fields; from has id/username | C2; use actual creation timestamp for private-reply eligibility |
+| List public replies | B + C | GET /{comment-id}/replies → data[{id,text,...}] | C3; paginate and reconcile with own outgoing IDs |
+| Reply publicly | B + C | POST /{comment-id}/replies with message=<text> → {id:<reply-id>} | C1/C3; this creates a reply, not an edit |
+| Hide / unhide | B + C | POST /{comment-id}?hide=true or false → {success:true} | C2; documented update. Out of approved first workspace scope |
+| Delete comment | B + C | DELETE /{comment-id} → {success:true} | C1/C2; non-live media owned by connected account only; permission failure stays visible |
+| Edit comment text | No documented operation established | No prescribed request | C2 Updating only documents hide/unhide. Omit edit; never emulate by delete/recreate |
+| One private reply | B + C | POST /{ig-id}/messages with {recipient:{comment_id},message:{text}} → {recipient_id,message_id} | M1; keep both IDs as strings. One attempt per comment; post/reel within 7 days of creation; Live only while live, outside this release |
+| Ordinary text DM | B + M | POST /{ig-id}/messages with {recipient:{id:<IGSID>},message:{text}} → {recipient_id,message_id} | M2; user must initiate; reply within 24 hours of their message. No Human Agent tag |
+| OAuth grant evidence | Login requests target scopes | POST https://api.instagram.com/oauth/access_token, existing client_id/client_secret/grant_type=authorization_code/redirect_uri/code → data[0].{access_token,user_id,permissions:<CSV>} in A1 example | A1; parse authenticated response, never copy requested scopes into grants |
+| Subscribe account | B+C for comments; B+M for messages | POST /{ig-id}/subscribed_apps?subscribed_fields=comments,messages → {success:true}; /me is also documented | W1; app-level configuration is a different layer |
+| Read subscription state | Live-proven on the authorized test account | GET /{ig-id}/subscribed_apps returned data[{id,subscribed_fields}] after POST | R1 resolved for the selected implementation; app-level subscription remains separate |
+| Recheck grants on existing token | No verified enumeration/debug request established | No reinspection request prescribed; token validity and subscription read-back remain separate checks | R2 resolved by requiring reconnect for any unverifiable pre-launch connection |
+
+C2's delete paragraph says a token from the comment creator, whereas its limitations and
+C1 constrain moderation to the owner of the media. **Product decision:** only moderate
+planner posts owned by the connected agency; validate that account's token in later live
+proof. Never attempt deletion on third-party media based on authorship. This doc wording
+conflict is not evidence that arbitrary comment authors can delete through our app.
+
+**Grant parsing decision:** accept A1's documented single `data[0]` token record and its
+comma-separated `permissions`. The current top-level/array handling is an unverified
+pre-launch assumption and receives no compatibility path. Validate one unambiguous token
+record; parse CSV by trimming, splitting and deduplicating scope names, and fail the
+connection when the response is missing, multiple or malformed. Keep token and grant
+provenance together, including check time. The token
+response's numeric user_id must not replace the existing string identity from /me.
+An omitted scope is missing/not granted, not proof the user explicitly declined it. No
+reconnect or subscription success may automatically promote unrelated scopes to granted.
+
+#### Webhook ingestion and response-window decisions
+
+- W1 defines `entry.time` as **notification emission time**, not the triggering change's
+  creation time. Current `extractComments()` uses it and falls back to Date.now(); neither
+  proves the comment creation time. Read the comment's `timestamp` from C2 or a previously
+  verified stored value before private sending. If it cannot be established, defer/refuse
+  the attempt without replacing the timestamp with now or consuming a send claim.
+- Instagram Login comments use `value.id`; the Facebook Login example uses
+  `value.comment_id`. C1's displayed Instagram envelope is abbreviated/malformed and
+  cannot alone validate the current `entry[].changes[]` envelope. W2 does not settle the
+  v21.0 wire format. Preserve existing verified fixtures and require version-specific
+  or signed test-account evidence before asserting complete envelope compatibility.
+- The ordinary-message candidate is object=instagram, entry[].id, entry[].messaging[]
+  with sender.id, recipient.id, timestamp, message.mid and optional text/attachments.
+  W3 shows millisecond timestamps and message.is_echo, but uses Facebook Login
+  prerequisites. W1's Instagram Login test setup also mentions is_echo/is_self, and its
+  subscription table exposes a separate `message_echoes` field (with comments permission).
+  The later live probe established that `messages` delivered the matching echo without a
+  separate `message_echoes` subscription for this test account.
+- The parser must distinguish real incoming
+  customer events from outgoing echoes and self-test events. Only verified inbound
+  customer time opens/extends the 24h window; missing/invalid/future timestamps, deletion
+  events and echoes never use receipt time to extend it. Duplicate messages do not reset
+  the window; an older arrival cannot move latestInboundAt backwards.
+- On send success, persist recipient_id and message_id and reconcile by account + message
+  ID, not username. Current private-reply transport discards recipient_id and callers do
+  not preserve the returned message ID: extend both in the workspace task. Private reply
+  alone does not open ordinary DM eligibility. Later incoming customer responses do.
+
+#### Deletion operation and retained claims
+
+Observed code: `data-deletion.content.en.tsx` and its Persian counterpart instruct users
+to email `privacy@veravoy.com`, provide agency/Instagram identification, undergo ownership
+verification as needed, and receive completion within 30 days. `page.tsx` deliberately
+uses an instructions URL instead of a signed-request callback. Repository searches found
+no dedicated engagement deletion handler, assigned mailbox operator or completion record.
+This proves the published procedure, **not that someone monitors or executes it**.
+
+The approved implementation must provide an internal, agency/account/verified-participant
+scoped erasure service or operator procedure for comments, conversations, message bodies,
+outgoing snapshots and cached copies. Resolve identity before removing participant links;
+an unverified email username is not sufficient deletion authorization. Keep only the
+minimum account/comment-ID claim needed to prevent duplicate private sending after replay,
+with its purpose documented; do not call such tombstones anonymous or total erasure.
+Verify deletion against replicas/caches and identify backup/log retention under the
+existing operational policy. A public callback is not a new requirement.
+
+**R4 — operational process not established:** on 2026-09-15 the founder confirmed there
+is no plan yet and invited a recommendation. Recommended initial operation: founder or
+one named delegate monitors the mailbox; records request date and agency/account scope;
+verifies the requester through the agency's authenticated owner or evidence tied to the
+Instagram participant; runs the planned internal removal procedure; records what was
+removed and any minimal retention; sends completion confirmation within the published
+30 days. Record case metadata without copying message bodies. Nomination of the operator
+and one tested exercise remain pending. This gates live customer rollout and review
+evidence, not construction of the internal erasure mechanism. It is a recommendation,
+not a claim that staffing or a new workflow has been approved or implemented.
+
+#### Remaining evidence gates and how to clear them
+
+| Gate | Status / evidence | Decision or remaining action |
+|---|---|---|
+| R1 | Resolved 2026-09-15: authorized account read-back returned app identity and subscribed_fields | Implement the proven account subscription/read-back contract; do not equate it with app approval |
+| R2 | Resolved by product decision 2026-09-15: the app is pre-launch and has no customer tokens requiring compatibility | Persist fresh OAuth grant evidence; mark unverifiable connections unknown and require owner reconnect. “Check connection” checks token validity/identity and subscriptions, not grant enumeration |
+| R3 | Resolved for the first slice 2026-09-15: live inbound DM, API reply echo and v25.0 app-field comment delivery captured | Use the redacted fixtures and documented version boundary; keep unsupported event variants fail-closed |
+| R4 | Deletion mailbox owner and tested handling | Founder/operator confirmation and exercise of the described removal procedure before live customer rollout |
+| R5 | Reviewer interpretation of saved “update comment” screencast wording | Show supported public reply/delete use case; if dashboard requires update, ask Meta whether hide/unhide qualifies or seek separately approved scope. No assurance of acceptance and no fictitious text edit |
+
+Each disputed operation now has either primary evidence or one of these explicit gates.
+The documentation investigation can close while downstream implementation/submission
+remains blocked. These gates are not evidence of denied permissions. No platform or app
+behavior was changed during this investigation.
+
+
+### Authorized test-account probe — 2026-09-15
+
+The founder authorized test-account API actions in the local environment. The public
+webhook handshake returned 200 and echoed the challenge. The running backend was reused;
+no API version or application code was changed. Tokens were decrypted only in process
+memory using the existing cipher format; no token/ciphertext was printed or committed.
+
+- Connected account: `veravoy_com`, Business, local account row 2 / agency 9.
+  GET v21.0/me returned user_id `17841444116876098`, app-scoped id
+  `28319154404364131`, and the expected username.
+- **R1 read-back is now live-proven for this token/account:** GET
+  `v21.0/17841444116876098/subscribed_apps` and GET `v21.0/me/subscribed_apps`
+  return HTTP 200 with `data:[{id:"18082480019470563",subscribed_fields:[...]}]`.
+  Before mutation the fields were `["messages"]`. POST to the account edge with
+  `subscribed_fields=messages,comments` returned `{success:true}`; both read-back
+  forms then returned `["messages","comments"]`. Treat the returned record ID as
+  an opaque subscription/app record identifier; do not confuse it with either IG
+  user identifier. This proves account subscription state, not App Review approval.
+- **The R2 probe found no reinspection endpoint:** GET v21.0/me/permissions returned HTTP 400 / code 100,
+  nonexisting field. GET v21.0/debug_token using the IG user token returned HTTP 403 /
+  code 10. The Instagram app-id/secret pair used as an app token returned HTTP 400 /
+  code 190. These probes do not establish a usable grant enumeration method and do
+  not prove that messaging/publishing permissions are absent. The existing four/five
+  stored scope values remain unsuitable as independent grant evidence. The founder then
+  resolved R2 for this pre-launch product: no compatibility behavior is required;
+  unverifiable connections remain unknown and must reconnect through the corrected OAuth
+  flow. “Check connection” verifies identity/token usability and subscription state only.
+- GET v21.0/{ig-id}/media returned an empty data array. The agency has no scheduled
+  post rows, so there is no configured comment auto-reply for this test account.
+- **R3 was pending user-generated events at this stage of the probe.** The subsequent
+  DM, echo and comment evidence is recorded below.
+
+No changes were made to stored grants, encrypted token or account identity. Only the
+account's remote webhook subscription was changed, preserving messages and adding
+comments. R1 no longer blocks the read-back contract, and the subsequent pre-launch
+reconnect decision resolves R2. The evidence below resolves the required R3
+text-message, echo and comment shapes for the test account.
+
+
+#### R3 direct-message and echo proof
+
+The test user sent the requested text DM; the existing signature-validating receiver
+accepted an `object:instagram` body with `entry[].messaging[]`, sender/recipient IDs,
+millisecond `timestamp`, and `message:{mid,text}`. A v21.0 POST to the connected
+account's `/messages` using `recipient.id` returned HTTP 200 with `recipient_id` and
+`message_id`. The user confirmed the test reply arrived in native Instagram.
+
+The matching outgoing echo arrived through the existing **messages** subscription,
+without adding `message_echoes`: same envelope, business as sender, customer as recipient,
+`message.is_echo:true`, and mid equal to the Send API message_id. This proves ordinary
+incoming text and API-generated outgoing echo for this account. It does not prove every
+self-test/attachment/deletion variant or delivery under every app configuration.
+
+Redacted shape fixtures (identifiers replaced consistently; timestamps retained):
+- [Inbound text](../../apps/core-api/src/instagram/fixtures/2026-09-15-direct-message.json)
+- [Outgoing echo](../../apps/core-api/src/instagram/fixtures/2026-09-15-outgoing-echo.json)
+
+These are parsed/redacted bodies, not original signed payloads. Signature acceptance was
+observed through the existing receiver; changed fixtures must be signed with a local test
+secret when replayed. Never replay their original signatures or claim they are live data.
+The manual inbox uses these shapes and keeps comments/messages as the first subscription
+set. Self-test flags and unsupported event variants must fail closed for response-window
+eligibility.
+
+
+#### Comment API proof on the designated native test post
+
+The user published a test photo in native Instagram and added the agreed comment from a
+second account. Against v21.0, all following calls returned HTTP 200:
+
+1. GET media/comments found the exact test comment with creation timestamp.
+2. GET comment?fields=id,text,timestamp,from,media returned all requested fields.
+3. POST comment/replies created our explicitly labelled public test reply; GET
+   comment/replies returned that reply ID.
+4. POST account/messages with recipient.comment_id sent one private test reply and
+   returned recipient_id/message_id. This token holds unverified stored scope claims,
+   so success does not isolate the minimum required scope set.
+5. DELETE **our public test reply** returned success:true; a second GET replies
+   confirmed its absence. The user's original comment and photo were not deleted.
+
+This verifies the selected version's list/read/public-reply/private-reply/delete API
+shapes on an account-owned photo. It is connector proof, not proof of the future agency
+comment UI, scheduled-post automation or automatic webhook ingestion. The photo was
+created natively, not by our planner. No hide/unhide or text-edit operation was tested.
+
+The operator's dashboard screenshot confirms the app-level `comments` field is
+Subscribed with webhook version **v25.0**. This differs from the **v21.0 outbound
+Graph calls** above; the captured webhook is therefore v25.0 evidence.
+
+For the final uniquely labelled comment, Graph read returned comment ID
+`17941442670089549`, media ID `18101073998199299`, text `تایید دریافت`, and timestamp
+`2026-09-15T10:03:43+0000`. At the same time, the queue sequence advanced from 13 to 14
+and its payload contained the same comment ID, media ID and text. This proves delivery
+through the public signed receiver, comment extraction and Bull enqueue for the designated
+test account. A redacted normalized fixture is retained at
+[Comment event](../../apps/core-api/src/instagram/fixtures/2026-09-15-comment-event.json).
+It is queue data after controller normalization, not a raw Meta envelope and not a
+replayable signed request.
+
+The controller logs raw events only when no comments are extracted; successfully
+extracted comments therefore do not produce the DM-style log line. The worker also
+silently skips a native post absent from the planner, so lack of an automatic reply on
+this photo is expected. R3 is resolved for the first implementation slice; attachments,
+deletions and other event variants remain outside that slice.

@@ -19,8 +19,8 @@ Execution order and blockers: `tasks/README.md`. Localization and the PWA design
 apply throughout; AI, leads, Insights and Human Agent remain later increments.
 
 The 2026-09-05 inbound findings in `e2-state.md` supersede the old publication-only gate:
-the connected account lacks the comments subscription and OAuth does not yet establish
-subscriptions. Business Verification, reviewer access and real deployed evidence remain
+the test account now has comments/messages subscriptions established by the 2026-09-15
+probe, but OAuth does not yet establish subscriptions for newly connected accounts. Business Verification, reviewer access and real deployed evidence remain
 separate operational tracks. The expanded review increment is approved, not built.
 
 ## Read only what the task needs

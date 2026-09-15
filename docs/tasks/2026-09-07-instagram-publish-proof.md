@@ -37,6 +37,10 @@ The UI/transport exist. E2 state records that one deployed scheduled publish rem
 Use existing planner and account health. Confirm a public asset is fetchable by Meta and schedule one designated test post with caption and hashtag text. Verify the stored post transition, API result, permalink and native Instagram post. Fix only reproducible defects preventing this existing journey; preserve existing publish safety.
 The post detail keeps “scheduled”, “publishing”, “published”, “failed” or unknown outcome distinct and offers only safe next actions. Capture the real login/consent and publish journey for the review evidence task. Any reproduction fix outside this outcome becomes a scoped follow-up rather than a formatting sweep. Obtain explicit authorization for the concrete live test publication before sending; do all reversible preparation first.
 
+### Contract findings applied (2026-09-15)
+
+Use the engine findings' version boundary: the repository transports remain v21.0, while currently fetched guides show v25.0 examples. Prove the configured version on the designated account; an automatic upgrade is outside this brief. The four-scope target is unchanged; this proof does not assert other scopes were granted or Advanced Access approved.
+
 ## 4. Scope
 
 **In:**
