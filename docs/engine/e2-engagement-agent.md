@@ -661,7 +661,7 @@ routes in `dashboard.constants.route-groups.tsx`):
 | E2-M2 | Operator console v1 — manual mode + policy kernel | send service (window / tag / private-reply-once / disclosure / rate cap), inbox UI, manual replies | operators run our pages from the console; out-of-window send provably refused; human baseline handling-time recorded |
 | E2-M3 | Answer engine (HITL drafts) | grounding, numeric-claim guard, qualification tracking, handoff triggers, `agent_draft` usage metering | phase-0 exit gate instrumentable: ≥60% approve-without-edit, zero numeric-guard breaches sent, leads/week countable |
 | E2-M4 | Lead seam to E3 | minimal `LeadEntity`, source-attribution chain, E3-5 counter | qualified conversation → lead row with full chain (message→conversation→media→tour→agency) ≤5 min |
-| E2-M5 | Post planner v1 ✅ **first slice 2026-08-07** | scheduled publish pipeline, calendar + compose, media→tour mapping (§8.1) | a planned post publishes on schedule on our page; **outstanding:** the live publish itself, and the tier-1 comment half, which needs M1 |
+| E2-M5 | Post planner v1 ✅ **live proof 2026-09-21** | scheduled publish pipeline, calendar + compose, media→tour mapping (§8.1) | planner post 2 traversed dispatcher/worker, Meta fetched the public RustFS JPEG and returned native media/permalink |
 | E2-M6 | Insights + planner analytics (P1) | insights snapshots, per-post performance + leads-per-post | real metrics visible for ≥10 published posts |
 
 Backlog mapping: M1→E2-1, M2→E2-4/E2-5(enforcement), M3→E2-2/E2-3/E2-5, M4→E3-1/E3-5,
@@ -798,6 +798,15 @@ public business reply; a private automation outcome is shown separately. Inbox r
 Profile in the agency mobile bar, while Profile remains available from account navigation.
 Owner and member roles receive `ENGAGEMENT_WRITE`; suspended agencies retain the read
 routes but the shared suspension guard refuses refresh, reply and deletion.
+
+**Live test-account proof — 2026-09-21:** planner post 2 published as native media
+`17974763684930452`. A signed replay of its authorized secondary-account test comment
+converged on the stored row, read the verified creation timestamp, claimed once and sent
+the configured private reply; the account holder confirmed native receipt. A public reply
+then returned an Instagram ID and appeared in Graph refresh. Meta confirmed deletion of
+the top-level test comment, the next refresh returned no remote records, and the local row
+became a text/author-cleared tombstone. The R4 exercise subsequently cleared the private
+send identifiers/snapshot and related public-reply text while retaining the replay claim.
 
 ### Review evidence contract
 
@@ -949,16 +958,15 @@ text or participant/send identifiers; then send completion confirmation under th
 30-day policy. Database backups and infrastructure logs remain subject to the existing
 operational retention policy and must be checked as part of the exercise.
 
-**R4 — operational process not established:** on 2026-09-15 the founder confirmed there
-is no plan yet and invited a recommendation. Recommended initial operation: founder or
-one named delegate monitors the mailbox; records request date and agency/account scope;
-verifies the requester through the agency's authenticated owner or evidence tied to the
-Instagram participant; runs the planned internal removal procedure; records what was
-removed and any minimal retention; sends completion confirmation within the published
-30 days. Record case metadata without copying message bodies. Nomination of the operator
-and one tested exercise remain pending. This gates live customer rollout and review
-evidence, not construction of the internal erasure mechanism. It is a recommendation,
-not a claim that staffing or a new workflow has been approved or implemented.
+**R4 — resolved 2026-09-21:** the PM is the named operator for
+`privacy@veravoy.com`. The procedure was exercised against the authorized test
+participant after a live private reply, public reply and confirmed comment deletion. The
+service retained the scoped comment-ID replay claim while clearing the participant ID and
+username, private outgoing snapshot, recipient/message IDs, and related public-reply text.
+The PM records request/scope/count metadata without copying message bodies and sends
+completion confirmation within the published 30 days. Backup/log retention remains part
+of each operational check. This establishes the initial operation; it does not turn the
+retained replay claim into total erasure or anonymity.
 
 #### Remaining evidence gates and how to clear them
 
@@ -967,7 +975,7 @@ not a claim that staffing or a new workflow has been approved or implemented.
 | R1 | Resolved 2026-09-15: authorized account read-back returned app identity and subscribed_fields | Implement the proven account subscription/read-back contract; do not equate it with app approval |
 | R2 | Resolved by product decision 2026-09-15: the app is pre-launch and has no customer tokens requiring compatibility | Persist fresh OAuth grant evidence; mark unverifiable connections unknown and require owner reconnect. “Check connection” checks token validity/identity and subscriptions, not grant enumeration |
 | R3 | Resolved for the first slice 2026-09-15: live inbound DM, API reply echo and v25.0 app-field comment delivery captured | Use the redacted fixtures and documented version boundary; keep unsupported event variants fail-closed |
-| R4 | Deletion mailbox owner and tested handling | Founder/operator confirmation and exercise of the described removal procedure before live customer rollout |
+| R4 | Resolved 2026-09-21: PM owns the deletion mailbox; scoped erasure procedure exercised on authorized test data | Re-exercise after material storage/retention changes |
 | R5 | Reviewer interpretation of saved “update comment” screencast wording | Show supported public reply/delete use case; if dashboard requires update, ask Meta whether hide/unhide qualifies or seek separately approved scope. No assurance of acceptance and no fictitious text edit |
 
 Each disputed operation now has either primary evidence or one of these explicit gates.

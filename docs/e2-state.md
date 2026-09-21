@@ -20,9 +20,11 @@ manual text DMs. UX/localization requirements apply to every new surface. Task o
 dependencies are owned by `tasks/README.md`; this approval does not mark implementation
 or external review complete.
 
-One stage-1 proof remains: a real scheduled publish from a deployed environment whose
-asset URL Meta can fetch, followed by the review screencast. That is an operational step,
-not a product-code gap.
+The stage-1 publish proof completed on 2026-09-21: planner post 2 traversed the dispatcher
+and worker, Meta fetched its JPEG from `s3-dev.veravoy.com`, and Graph returned media
+`17974763684930452` with the native permalink
+`https://www.instagram.com/p/DdjpmWQjR6D/`. The localized planner → published detail →
+comment inbox path was then rendered at 390px/fa and 1280px/en.
 
 **Inbound is no longer blocked by reachability or publication** (verified 2026-09-05).
 The devcontainer's `cloudflared` service publishes core-api at `https://api.veravoy.com`,
@@ -65,8 +67,8 @@ read back `comments` and `messages`, and reported publishing, comments and messa
 | E2-M2 | manual subset approved; not built | Standard-window manual inbox + send guard first; Human Agent is later |
 | E2-M3 | after manual inbox | HITL answer drafts, numeric-claim guard, qualification, handoff |
 | E2-M4 | not built | Lead attribution and qualified-lead counter |
-| E2-M5 | first slice ✅ | Compose → schedule → publish → permalink; one real deployed publish remains |
-| E2-M5.1 | workspace built; live planner journey pending | Signed comment webhook persistence, keyword private reply, and planner-owned list/public-reply/delete workspace |
+| E2-M5 | proof complete ✅ (2026-09-21) | Planner → dispatcher/worker → public RustFS asset → native Instagram media/permalink |
+| E2-M5.1 | live proof complete ✅ (2026-09-21) | Signed comment persistence, native-received keyword private reply, and planner-owned list/public-reply/delete workspace |
 | E2-M6 | deferred | Insights and planner analytics |
 
 ## What exists
@@ -113,16 +115,18 @@ in `product/mvp.md` §2. The contract investigation is recorded in the engine’
 2026-09-15” section. R1 subscription read-back and the R3 DM/echo/comment event paths now
 have live evidence. R2 is resolved by the pre-launch decision to require reconnect for
 any connection without verified OAuth grant evidence; the authorized test account's
-fresh reconnect/read-back completed successfully on 2026-09-19. Publishing proof can be
-prepared before comments/manual DM evidence.
+fresh reconnect/read-back completed successfully on 2026-09-19. The deployed publishing
+proof completed on 2026-09-21.
 Current caveats: any other legacy grant storage remains intentionally unknown until reconnect.
 Comment update documents hide/unhide, not text edit; review wording remains R5. Comment
 notification time is not creation time, so private automation now requires the comment-node
-timestamp before claiming. The internal deletion primitive and procedure exist, but a
-named mailbox operator and one exercised case remain missing (R4). The development test
-account currently has no planner-published post, so native public reply/delete proof still
-needs a designated planner comment and explicit outbound authorization. The saved reference
-does not explicitly require a custom inbox.
+timestamp before claiming. R4 is resolved: the PM owns `privacy@veravoy.com`, and on
+2026-09-21 the internal procedure was exercised on the authorized test participant after
+a live private reply/public reply/delete journey. It retained the replay-prevention claim
+while clearing participant identifiers, private send IDs/snapshot and the related public
+reply text. The live Graph journey accepted and read back the private reply and public
+reply, then confirmed deletion; the account holder also confirmed the private message in
+native Instagram. The saved reference does not explicitly require a custom inbox.
 
 Business Verification, reviewer credentials/SMS delivery, deployment/provider choices,
 and real contact addresses are founder-owned parallel tracks. Do not add an

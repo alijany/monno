@@ -19,9 +19,18 @@ export class EngagementDataRemovalService {
       account: accountId,
       authorId: participantId,
     });
-    const participantCommentIds = participantComments
-      .map((comment) => comment.igCommentId)
-      .filter((id): id is string => !!id);
+    const participantClaims = await this.em.find(CommentAutoReplyEntity, {
+      agency: agencyId,
+      account: accountId,
+      commenterId: participantId,
+    });
+    const participantCommentIds = [
+      ...new Set(
+        [...participantComments, ...participantClaims]
+          .map((record) => record.igCommentId)
+          .filter((id): id is string => !!id),
+      ),
+    ];
     const participantRows = await this.em.nativeUpdate(
       EngagementCommentEntity,
       { agency: agencyId, account: accountId, authorId: participantId },

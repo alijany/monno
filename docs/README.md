@@ -25,8 +25,9 @@ per-account subscriptions, and exposes per-capability health. A fresh authorized
 reconnect on 2026-09-19 verified the live grant response, token identity and both
 subscriptions; publishing, comments and messages all reported ready. Business
 Verification, reviewer access and real deployed evidence remain separate operational
-tracks. The planner-owned comment workspace is implemented and fixture/runtime validated;
-its live planner reply/delete proof, the publishing proof and the manual-DM slice remain.
+tracks. The deployed planner publish proof completed on 2026-09-21, and the planner-owned
+comment workspace has live Graph private-reply/public-reply/delete evidence plus localized
+runtime validation; native private-message receipt was confirmed. The manual-DM slice remains.
 
 ## Read only what the task needs
 

@@ -44,6 +44,29 @@ update status instead of deleting history when a hypothesis is rejected.
 
 ## Entries
 
+### FR-20260921-001 — Internal engagement-erasure exercise
+
+- Observed friction: The documented instruction to invoke the internal erasure service in
+  an application request context had no executable precedent. Direct `node` could not
+  resolve the app's `express` dependency; `pnpm exec ts-node` then created the application
+  but MikroORM refused use of the global entity manager outside a request context.
+- Impact: `low` — The operational exercise required two failed invocations before it ran.
+- Evidence: The first command failed with `Cannot find module 'express'`; the second with
+  `Using global EntityManager instance methods for context specific actions is disallowed`.
+- Suspected cause: Package-manager resolution and MikroORM context requirements are both
+  implicit when an exported internal service is run outside HTTP/Bull lifecycles.
+- Confidence: `high`.
+- Related artifacts: `docs/engine/e2-engagement-agent.md` deletion procedure,
+  `apps/core-api/src/engagement/engagement.data-removal.service.ts`.
+- Expected path: Start an application context and execute the scoped internal primitive.
+- Actual path: The successful invocation required `pnpm exec ts-node` plus an explicit
+  `RequestContext.create(...)` wrapper.
+- Recurrence key: `internal-service-one-off-request-context`.
+- Resolution during task: The procedure ran successfully inside an explicit MikroORM
+  request context; no production bypass or endpoint was added.
+- Task outcome: `succeeded`.
+- Status: `observed`.
+
 ### FR-20260919-001 — Instagram connection Playwright validation
 
 - Observed friction: The registered Playwright MCP again failed on its first navigation
