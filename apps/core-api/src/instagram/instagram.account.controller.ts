@@ -1,4 +1,4 @@
-import { Controller, Delete, Get } from '@nestjs/common';
+import { Controller, Delete, Get, Post } from '@nestjs/common';
 import { AgencyEntity } from 'src/agency/agency.entity';
 import { AgencyPermission } from 'src/agency/agency.permissions';
 import { CurrentAgency } from 'src/agency/decorators/current-agency.decorator';
@@ -11,6 +11,8 @@ import {
   toInstagramConnectionResponse,
 } from './dtos/instagram-account.dto';
 import { InstagramAccountService } from './instagram.account.service';
+import { InstagramCapabilityService } from './instagram.capability.service';
+import { CodedNotFoundException } from 'src/libs/error/error.exception.coded';
 
 /**
  * The agency's view of its own Instagram connection (E4-1). Scoped to the
@@ -22,7 +24,10 @@ import { InstagramAccountService } from './instagram.account.service';
 @Controller('instagram/account')
 @AgencyScoped(AgencyPermission.INSTAGRAM_CONNECT)
 export class InstagramAccountController {
-  constructor(private readonly accountService: InstagramAccountService) {}
+  constructor(
+    private readonly accountService: InstagramAccountService,
+    private readonly capabilities: InstagramCapabilityService,
+  ) {}
 
   /**
    * Always 200. "No agency yet" and "agency without a connection" are ordinary
@@ -46,5 +51,22 @@ export class InstagramAccountController {
   async disconnect(@CurrentAgency() agency: AgencyEntity) {
     await this.accountService.disconnect(agency.id);
     return { disconnected: true };
+  }
+
+  /** Owner-only recovery: validate identity, retry subscriptions, then read back. */
+  @Post('repair')
+  async repair(
+    @CurrentAgency() agency: AgencyEntity,
+  ): Promise<InstagramConnectionResponse> {
+    const account = await this.accountService.findForAgency(agency.id);
+    if (!account) {
+      throw new CodedNotFoundException(
+        'instagram.account.not_connected',
+        'No Instagram account is connected.',
+      );
+    }
+
+    await this.capabilities.repair(account);
+    return toInstagramConnectionResponse(account);
   }
 }

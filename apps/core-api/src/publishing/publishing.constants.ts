@@ -107,6 +107,8 @@ export enum CommentReplyStatus {
   PENDING = 'pending',
   SENT = 'sent',
   FAILED = 'failed',
+  /** Request left our control and Meta's acceptance could not be determined. */
+  UNKNOWN = 'unknown',
 }
 
 /** Where a `PublishedMediaEntity` row came from. */

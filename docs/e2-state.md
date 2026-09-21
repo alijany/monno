@@ -7,7 +7,9 @@ architecture is in `engine/e2-engagement-agent.md`; agency ownership and onboard
 
 ## Snapshot
 
-The original publishing/keyword-automation V1 slice is built. The expanded four-permission review increment approved on 2026-09-07 is not yet built. An agency can sign up, connect Instagram,
+The original publishing/keyword-automation V1 slice is built. The connection-health and
+planner-owned comment-management parts of the expanded four-permission review increment
+are implemented; publish proof and manual DMs remain. An agency can sign up, connect Instagram,
 manage its tours, compose an image/caption, schedule in its own timezone, publish through its
 stored token, and see the permalink. A published post can be armed with a Persian keyword
 for exactly-once comment-to-DM automation.
@@ -28,8 +30,7 @@ and Meta completed the callback handshake against it (`facebookplatform/1.0` →
 The app has since been moved out of test mode. Setup and pitfalls:
 `.devcontainer/README.md`.
 
-**What now gates live events is subscription state, not permission.** Delivery needs two
-independent layers, and only the second is visible in our code:
+**Live event delivery has two independent subscription layers:**
 
 1. The app-level webhook field subscription, configured in the Meta dashboard.
 2. A **per-account** subscription: `POST /{ig-user-id}/subscribed_apps` with
@@ -47,10 +48,13 @@ Bull queue. The app-level field is configured at webhook v25.0, while outbound G
 calls remain v21.0. Probe details and the resolved R1–R3 decisions: engine §Authorized
 test-account probe.
 
-**Nothing in `apps/core-api/` ever calls `subscribed_apps`.** The current subscription was
-established out of band, so a newly connected agency would land in the same silent
-non-delivery state. Onboarding cannot be considered complete until the OAuth connect flow
-subscribes the account it just connected; see `engine/e2-engagement-agent.md`.
+The OAuth callback now subscribes verified comment/message capabilities and reads the
+account state back; an owner-only repair action revalidates token identity and retries the
+same idempotent operation. Grant, token-check and subscription evidence are persisted
+separately, so a subscription outage does not disable publishing and an old assumed grant
+cannot become verified through repair. On 2026-09-19 `veravoy_com` completed a fresh
+OAuth reconnect: the API persisted verified grant provenance, validated token identity,
+read back `comments` and `messages`, and reported publishing, comments and messages ready.
 
 ## Milestones
 
@@ -62,16 +66,23 @@ subscribes the account it just connected; see `engine/e2-engagement-agent.md`.
 | E2-M3 | after manual inbox | HITL answer drafts, numeric-claim guard, qualification, handoff |
 | E2-M4 | not built | Lead attribution and qualified-lead counter |
 | E2-M5 | first slice ✅ | Compose → schedule → publish → permalink; one real deployed publish remains |
-| E2-M5.1 | built; webhook ingestion proven, planner automation proof pending | Signed comment webhook → one private reply for matching keyword |
+| E2-M5.1 | workspace built; live planner journey pending | Signed comment webhook persistence, keyword private reply, and planner-owned list/public-reply/delete workspace |
 | E2-M6 | deferred | Insights and planner analytics |
 
 ## What exists
 
 - `apps/core-api/src/instagram/` — OAuth, encrypted connected-account identity/token,
+  verified grant and per-capability health, recoverable account subscriptions,
   signature-verified webhook receiver, publish transport, private-reply transport.
 - `apps/core-api/src/publishing/` — `ScheduledPost`/`PublishedMedia`, media storage,
   Postgres-backed schedule, due-post dispatcher, single-attempt publish jobs, permalink
   read-back, comment auto-reply rule and claim.
+- `apps/core-api/src/engagement/` — planner-media comment persistence, refresh,
+  idempotent public reply, confirmed-delete tombstones, automation outcome projection and
+  the internal verified-participant erasure primitive.
+- `apps/pwa/src/app/[locale]/dashboard/inbox/` — localized planner-post selector and
+  paginated comment detail with All / Needs reply, public reply/delete and distinct
+  private-automation outcomes.
 - `apps/pwa/src/app/[locale]/dashboard/planner/` — Jalali/Gregorian locale-aware month
   planner, a list view of the same month for what a day cell cannot hold, and the compose
   flow.
@@ -101,13 +112,17 @@ The approved sequence and task dependencies are in `tasks/README.md`; product sc
 in `product/mvp.md` §2. The contract investigation is recorded in the engine’s “Meta contract findings — checked
 2026-09-15” section. R1 subscription read-back and the R3 DM/echo/comment event paths now
 have live evidence. R2 is resolved by the pre-launch decision to require reconnect for
-any connection without verified OAuth grant evidence; task #2 is ready. Publishing proof
-can be prepared before comments/manual DM evidence.
-Current caveats: grant storage can contain assumed scopes and misses the documented
-nested CSV grant shape. Comment update documents hide/unhide, not text edit; review
-wording remains R5. Comment notification time is not creation time. Deletion operations
-have no operational plan yet (founder confirmed 2026-09-15, R4). The saved reference does not explicitly require a custom inbox. None of
-the new inbox or grant-verification work should be described as implemented yet.
+any connection without verified OAuth grant evidence; the authorized test account's
+fresh reconnect/read-back completed successfully on 2026-09-19. Publishing proof can be
+prepared before comments/manual DM evidence.
+Current caveats: any other legacy grant storage remains intentionally unknown until reconnect.
+Comment update documents hide/unhide, not text edit; review wording remains R5. Comment
+notification time is not creation time, so private automation now requires the comment-node
+timestamp before claiming. The internal deletion primitive and procedure exist, but a
+named mailbox operator and one exercised case remain missing (R4). The development test
+account currently has no planner-published post, so native public reply/delete proof still
+needs a designated planner comment and explicit outbound authorization. The saved reference
+does not explicitly require a custom inbox.
 
 Business Verification, reviewer credentials/SMS delivery, deployment/provider choices,
 and real contact addresses are founder-owned parallel tracks. Do not add an

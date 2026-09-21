@@ -15,11 +15,66 @@ export enum InstagramAccountStatus {
  */
 export const INSTAGRAM_SCOPES = [
   'instagram_business_basic',
-  'instagram_business_manage_messages',
-  'instagram_business_manage_comments',
   'instagram_business_content_publish',
-  'instagram_business_manage_insights',
+  'instagram_business_manage_comments',
+  'instagram_business_manage_messages',
 ] as const;
+
+export type InstagramScope = (typeof INSTAGRAM_SCOPES)[number];
+
+export const INSTAGRAM_SUBSCRIPTION_FIELDS = ['comments', 'messages'] as const;
+export type InstagramSubscriptionField =
+  (typeof INSTAGRAM_SUBSCRIPTION_FIELDS)[number];
+
+export enum InstagramGrantSource {
+  OAUTH_TOKEN_RESPONSE = 'oauth_token_response',
+}
+
+export enum InstagramSubscriptionCheckStatus {
+  VERIFIED = 'verified',
+  UNAVAILABLE = 'unavailable',
+}
+
+export enum InstagramTokenCheckStatus {
+  VERIFIED = 'verified',
+  UNAVAILABLE = 'unavailable',
+}
+
+export type InstagramCapabilityName = 'publishing' | 'comments' | 'messages';
+
+export type InstagramCapabilityStatus =
+  | 'ready'
+  | 'needs_action'
+  | 'unable_to_check';
+
+export type InstagramCapabilityReason =
+  | 'ready'
+  | 'token_expired'
+  | 'token_unavailable'
+  | 'grant_unknown'
+  | 'permission_missing'
+  | 'subscription_missing'
+  | 'subscription_unavailable';
+
+export const INSTAGRAM_CAPABILITY_REQUIREMENTS: Record<
+  InstagramCapabilityName,
+  {
+    scopes: readonly InstagramScope[];
+    subscription?: InstagramSubscriptionField;
+  }
+> = {
+  publishing: {
+    scopes: ['instagram_business_basic', 'instagram_business_content_publish'],
+  },
+  comments: {
+    scopes: ['instagram_business_basic', 'instagram_business_manage_comments'],
+    subscription: 'comments',
+  },
+  messages: {
+    scopes: ['instagram_business_basic', 'instagram_business_manage_messages'],
+    subscription: 'messages',
+  },
+};
 
 /** Below this, the UI nags to reconnect — a token that dies mid-schedule is a failed publish. */
 export const TOKEN_EXPIRY_WARNING_DAYS = 7;
@@ -45,6 +100,4 @@ export interface InstagramCommentEvent {
   /** IGSID of the commenter. Absent on malformed or partial payloads. */
   commenterId?: string;
   commenterUsername?: string;
-  /** Epoch ms. The private-reply window is measured from here, not from now. */
-  commentAtMs: number;
 }

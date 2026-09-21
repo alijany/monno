@@ -42,3 +42,12 @@ export function useDisconnectInstagram() {
     ),
   );
 }
+
+export function useRepairInstagram() {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      `${INSTAGRAM_CONNECTION_KEY}/repair`,
+      postFetcher<Record<string, never>, InstagramConnection>,
+    ),
+  );
+}

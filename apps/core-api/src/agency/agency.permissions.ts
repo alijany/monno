@@ -18,6 +18,8 @@ export enum AgencyPermission {
   TOUR_WRITE = 'tour:write',
   /** Compose, schedule, edit, cancel and publish posts. */
   POST_WRITE = 'post:write',
+  /** Public comment replies/deletes and later manual inbox sends. */
+  ENGAGEMENT_WRITE = 'engagement:write',
   MEMBER_READ = 'member:read',
   /** Invite, change a role, remove, transfer ownership. */
   MEMBER_MANAGE = 'member:manage',
@@ -42,6 +44,7 @@ export const AGENCY_ROLE_PERMISSIONS: Partial<
     AgencyPermission.MEMBER_READ,
     AgencyPermission.TOUR_WRITE,
     AgencyPermission.POST_WRITE,
+    AgencyPermission.ENGAGEMENT_WRITE,
   ],
 };
 

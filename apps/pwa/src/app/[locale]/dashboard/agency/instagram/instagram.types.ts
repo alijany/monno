@@ -1,4 +1,32 @@
 export type InstagramAccountStatus = 'connected' | 'expired' | 'revoked';
+export type InstagramCapabilityName = 'publishing' | 'comments' | 'messages';
+export type InstagramCapabilityStatus =
+  | 'ready'
+  | 'needs_action'
+  | 'unable_to_check';
+export type InstagramCapabilityReason =
+  | 'ready'
+  | 'token_expired'
+  | 'token_unavailable'
+  | 'grant_unknown'
+  | 'permission_missing'
+  | 'subscription_missing'
+  | 'subscription_unavailable';
+
+export interface InstagramCapability {
+  status: InstagramCapabilityStatus;
+  reason: InstagramCapabilityReason;
+  checkedAt?: string;
+}
+
+export const instagramCapabilityTone: Record<
+  InstagramCapabilityStatus,
+  string
+> = {
+  ready: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
+  needs_action: 'bg-amber-50 text-amber-700 ring-amber-100',
+  unable_to_check: 'bg-slate-50 text-slate-600 ring-slate-200',
+};
 
 export interface InstagramAccount {
   id: number;
@@ -10,8 +38,13 @@ export interface InstagramAccount {
   scopes: string[];
   /** Non-empty when the connection predates a scope we now request. */
   missingScopes: string[];
+  grantsVerifiedAt?: string;
+  subscribedFields: string[];
+  subscriptionCheckedAt?: string;
+  capabilities: Record<InstagramCapabilityName, InstagramCapability>;
   connectedAt?: string;
   tokenExpiresAt?: string;
+  tokenCheckedAt?: string;
   expiresInDays: number | null;
   expiringSoon: boolean;
 }

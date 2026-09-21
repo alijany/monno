@@ -3,6 +3,8 @@ import { Process, Processor } from '@nestjs/bull';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bull';
 import { AgencyStatus } from 'src/agency/agency.constants';
+import { EngagementService } from 'src/engagement/engagement.service';
+import { EngagementCommentDirection } from 'src/engagement/engagement.constants';
 import { InstagramAccountService } from 'src/instagram/instagram.account.service';
 import {
   InstagramAccountStatus,
@@ -45,6 +47,7 @@ export class CommentAutoReplyProcessor {
     private readonly autoReplies: CommentAutoReplyService,
     private readonly accounts: InstagramAccountService,
     private readonly messaging: InstagramMessagingService,
+    private readonly engagement: EngagementService,
   ) {}
 
   @Process()
@@ -52,15 +55,16 @@ export class CommentAutoReplyProcessor {
   async handle(job: Job<InstagramCommentEvent>): Promise<void> {
     const event = job.data;
 
+    // Persistence is the first durable consequence of every supported comment,
+    // not a side effect of matching the optional private-reply keyword.
+    const stored = await this.engagement.ingestWebhook(event);
+    if (!stored) return;
+
     const post = await this.autoReplies.findArmedPost(event.igMediaId);
     if (!post) return;
 
     // The agency answering their own post must not DM the agency.
-    if (
-      event.commenterId &&
-      (event.commenterId === post.account.igUserId ||
-        event.commenterId === post.account.appScopedId)
-    ) {
+    if (stored.direction === EngagementCommentDirection.BUSINESS) {
       return;
     }
 
@@ -75,7 +79,13 @@ export class CommentAutoReplyProcessor {
       return;
     }
 
-    if (!this.autoReplies.matches(post.autoReplyKeyword, event.text)) return;
+    if (
+      !this.autoReplies.matches(
+        post.autoReplyKeyword,
+        stored.text ?? event.text,
+      )
+    )
+      return;
 
     const body = post.autoReplyMessage?.trim();
     if (!body) {
@@ -87,6 +97,16 @@ export class CommentAutoReplyProcessor {
       return;
     }
 
+    // Webhook entry.time is notification time, not comment creation time. A
+    // failed Graph read leaves the comment visible for manual handling but
+    // cannot spend its one private-reply claim against a guessed window.
+    if (!stored.commentedAt) {
+      this.logger.warn(
+        `Comment ${event.igCommentId} has no verified creation time; not replying.`,
+      );
+      return;
+    }
+
     if (post.account.status !== InstagramAccountStatus.CONNECTED) {
       this.logger.warn(
         `Post ${post.id}: account @${post.account.username} is ${post.account.status}; not replying.`,
@@ -94,8 +114,23 @@ export class CommentAutoReplyProcessor {
       return;
     }
 
-    // Checked before claiming, so a comment refused for capacity leaves no row
-    // and can be answered by a later delivery if there is room then.
+    let token: string;
+    try {
+      token = this.accounts.getAccessTokenForCapability(
+        post.account,
+        'comments',
+      );
+    } catch (err) {
+      this.logger.warn(
+        `Post ${post.id}: comment capability unavailable; not replying: ${
+          (err as Error).message
+        }`,
+      );
+      return;
+    }
+
+    // Checked before claiming, so a comment refused for capability or capacity
+    // leaves no row and can be answered by a later delivery after recovery.
     if (!(await this.autoReplies.hasHourlyCapacity(post.account.id))) {
       this.logger.warn(
         `Account ${post.account.id} is at the hourly private-reply cap; not replying to ${event.igCommentId}.`,
@@ -103,27 +138,29 @@ export class CommentAutoReplyProcessor {
       return;
     }
 
-    const claim = await this.autoReplies.claim(post, event);
+    const message = this.autoReplies.composeMessage(body);
+    const claim = await this.autoReplies.claim(
+      post,
+      {
+        ...event,
+        text: stored.text ?? event.text,
+        commenterId: stored.authorId ?? event.commenterId,
+        commenterUsername: stored.authorUsername ?? event.commenterUsername,
+      },
+      message,
+    );
     if (!claim) return;
 
-    let token: string;
     try {
-      token = this.accounts.getAccessToken(post.account);
-    } catch (err) {
-      await this.autoReplies.markFailed(claim, (err as Error).message);
-      return;
-    }
-
-    try {
-      await this.messaging.sendPrivateReply(
+      const result = await this.messaging.sendPrivateReply(
         token,
         event.igCommentId,
-        this.autoReplies.composeMessage(body),
-        new Date(event.commentAtMs),
+        message,
+        stored.commentedAt,
         PRIVATE_REPLY_WINDOW_MS,
       );
 
-      await this.autoReplies.markSent(claim);
+      await this.autoReplies.markSent(claim, result);
 
       this.logger.log(
         `Auto-replied to @${event.commenterUsername ?? 'unknown'} on post ${
@@ -139,12 +176,17 @@ export class CommentAutoReplyProcessor {
       // claim row stays as the record that this comment has had its one reply
       // attempt (`attempts: 1` on the queue does the rest).
       if (err instanceof OutboundTransportError) {
-        await this.autoReplies.markFailed(
-          claim,
-          err.phase === 'connect'
-            ? `Could not reach Instagram; no message was sent. ${err.message}`
-            : `The connection dropped after the message was sent; the outcome is unknown. ${err.message}`,
-        );
+        if (err.phase === 'connect') {
+          await this.autoReplies.markFailed(
+            claim,
+            `Could not reach Instagram; no message was sent. ${err.message}`,
+          );
+        } else {
+          await this.autoReplies.markUnknown(
+            claim,
+            `The connection dropped after the message was sent; the outcome is unknown. ${err.message}`,
+          );
+        }
         return;
       }
 

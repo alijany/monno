@@ -61,14 +61,19 @@ export class CommentAutoReplyEntity extends BaseEntity {
   @Property({ nullable: true })
   commenterId?: string;
 
-  /**
-   * Shown in the panel so "۱۲ نفر پاسخ گرفتند" can be checked against the post.
-   * Their handle is public under the post; **the comment text is deliberately
-   * not stored** — we keep what we need to prove what we sent, not a copy of
-   * what strangers wrote.
-   */
+  /** Shown beside the triggering comment in the agency workspace. */
   @Property({ nullable: true })
   commenterUsername?: string;
+
+  /** Exact disclosed message attempted for new claims; old rows stay unknown. */
+  @Property({ type: 'text', nullable: true })
+  messageText?: string;
+
+  @Property({ nullable: true })
+  recipientId?: string;
+
+  @Property({ nullable: true })
+  messageId?: string;
 
   @Enum({ items: () => CommentReplyStatus })
   @Index()
@@ -80,4 +85,8 @@ export class CommentAutoReplyEntity extends BaseEntity {
   /** Meta's own words, token-scrubbed — same convention as a failed publish. */
   @Property({ type: 'text', nullable: true })
   failureDetail?: string;
+
+  /** Privacy erasure keeps the comment-id claim but removes personal content. */
+  @Property({ type: 'timestamp', nullable: true })
+  erasedAt?: Date;
 }

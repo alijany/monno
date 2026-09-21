@@ -44,6 +44,29 @@ update status instead of deleting history when a hypothesis is rejected.
 
 ## Entries
 
+### FR-20260919-001 — Instagram connection Playwright validation
+
+- Observed friction: The registered Playwright MCP again failed on its first navigation
+  because it looked for `chrome-for-testing` under `/home/node/.cache/ms-playwright` while
+  the required revision was present under `/ms-playwright`.
+- Impact: `medium` — Browser validation had to switch from the documented MCP flow to a
+  local Playwright script using the baked executable explicitly.
+- Evidence: `mcp__playwright__browser_navigate` reported the missing executable at
+  `/home/node/.cache/ms-playwright/chromium-1237/chrome-linux64/chrome`; the matching binary
+  existed at `/ms-playwright/chromium-1237/chrome-linux64/chrome`.
+- Suspected cause: The active MCP process did not apply the repository wrapper/environment.
+- Confidence: `high`.
+- Related artifacts: `.mcp.json`, `.devcontainer/playwright-mcp.sh`,
+  `.devcontainer/README.md`, FR-20260830-001.
+- Expected path: Open the authenticated Instagram settings route through the registered
+  Playwright MCP and validate both locales and viewports.
+- Actual path: MCP stopped before launching a browser; no additional browser was installed.
+- Recurrence key: `playwright-mcp-bypasses-repository-browser-wrapper`.
+- Resolution during task: Continued with the already-installed Chromium through local
+  Playwright and an explicit executable path.
+- Task outcome: `succeeded`.
+- Status: `observed`.
+
 ### FR-20260830-001 — Crawler monitoring visual baseline
 
 - Observed friction: The registered Playwright MCP failed on its first navigation because it

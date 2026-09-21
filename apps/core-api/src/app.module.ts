@@ -10,6 +10,7 @@ import { AiModule } from './ai/ai.module';
 import { AuthModule } from './auth/auth.module';
 import { CrawlerModule } from './crawler/crawler.module';
 import { ExtractionModule } from './extraction/extraction.module';
+import { EngagementModule } from './engagement/engagement.module';
 import { HealthModule } from './health/health.module';
 import { InstagramModule } from './instagram/instagram.module';
 import { LocationsModule } from './locations/locations.module';
@@ -68,6 +69,7 @@ import { S3StorageModule } from './storage/s3-storage.module';
     AgencyInquiryModule,
     TourModule,
     InstagramModule,
+    EngagementModule,
     PublishingModule,
     ProxyModule,
     LocationsModule,

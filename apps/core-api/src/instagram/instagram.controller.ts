@@ -154,9 +154,6 @@ export class InstagramWebhookController {
 
     for (const entry of body.entry ?? []) {
       const igUserId = entry.id;
-      // Meta reports seconds; every Date in this codebase is ms.
-      const commentAtMs = entry.time ? entry.time * 1000 : Date.now();
-
       for (const change of entry.changes ?? []) {
         if (change.field !== 'comments') continue;
 
@@ -173,7 +170,6 @@ export class InstagramWebhookController {
           text: value.text,
           commenterId: value.from?.id ? String(value.from.id) : undefined,
           commenterUsername: value.from?.username,
-          commentAtMs,
         });
       }
     }

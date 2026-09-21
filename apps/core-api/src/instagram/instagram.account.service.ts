@@ -6,11 +6,19 @@ import { AgencyService } from 'src/agency/agency.service';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
 import { TokenCipherService } from 'src/libs/crypto/crypto.service.token-cipher';
 import { InstagramAccountEntity } from './instagram-account.entity';
-import { InstagramAccountStatus } from './instagram.constants';
 import {
   CodedConflictException,
+  CodedForbiddenException,
   CodedNotFoundException,
 } from 'src/libs/error/error.exception.coded';
+import {
+  InstagramAccountStatus,
+  InstagramCapabilityName,
+  InstagramGrantSource,
+  InstagramSubscriptionCheckStatus,
+  InstagramTokenCheckStatus,
+} from './instagram.constants';
+import { getInstagramCapability } from './dtos/instagram-account.dto';
 
 export interface ConnectedProfile {
   igUserId: string;
@@ -116,7 +124,14 @@ export class InstagramAccountService extends BaseRepositoryService<InstagramAcco
       profile.accessToken,
     );
     account.tokenExpiresAt = tokenExpiresAt;
+    account.tokenCheckStatus = InstagramTokenCheckStatus.VERIFIED;
+    account.tokenCheckedAt = new Date();
     account.scopes = profile.scopes;
+    account.grantSource = InstagramGrantSource.OAUTH_TOKEN_RESPONSE;
+    account.grantsVerifiedAt = new Date();
+    account.subscribedFields = undefined;
+    account.subscriptionCheckStatus = undefined;
+    account.subscriptionCheckedAt = undefined;
     account.status = InstagramAccountStatus.CONNECTED;
     account.connectedAt = new Date();
     account.disconnectedAt = undefined;
@@ -155,7 +170,8 @@ export class InstagramAccountService extends BaseRepositoryService<InstagramAcco
   getAccessToken(account: InstagramAccountEntity): string {
     if (
       account.status !== InstagramAccountStatus.CONNECTED ||
-      !account.accessTokenEncrypted
+      !account.accessTokenEncrypted ||
+      (!!account.tokenExpiresAt && account.tokenExpiresAt <= new Date())
     ) {
       throw new CodedNotFoundException(
         'instagram.account.connection_invalid',
@@ -164,6 +180,60 @@ export class InstagramAccountService extends BaseRepositoryService<InstagramAcco
     }
 
     return this.tokenCipher.decrypt(account.accessTokenEncrypted);
+  }
+
+  /**
+   * Read a credential only after the account has proven the grant and, where
+   * required, its inbound subscription. Workers call this again at execution
+   * time; a green button from minutes earlier is not an authorization check.
+   */
+  getAccessTokenForCapability(
+    account: InstagramAccountEntity,
+    capability: InstagramCapabilityName,
+  ): string {
+    const health = getInstagramCapability(account, capability);
+    if (health.status !== 'ready') {
+      throw new CodedForbiddenException(
+        `instagram.capability.${health.reason}`,
+        `Instagram ${capability} is unavailable: ${health.reason}.`,
+      );
+    }
+
+    return this.getAccessToken(account);
+  }
+
+  getCapability(
+    account: InstagramAccountEntity,
+    capability: InstagramCapabilityName,
+  ) {
+    return getInstagramCapability(account, capability);
+  }
+
+  async recordSubscriptionCheck(
+    account: InstagramAccountEntity,
+    status: InstagramSubscriptionCheckStatus,
+    subscribedFields?: string[],
+  ): Promise<void> {
+    account.subscriptionCheckStatus = status;
+    account.subscriptionCheckedAt = new Date();
+    if (status === InstagramSubscriptionCheckStatus.VERIFIED) {
+      account.subscribedFields = subscribedFields ?? [];
+    }
+    await this.em.persistAndFlush(account);
+  }
+
+  async recordTokenCheck(
+    account: InstagramAccountEntity,
+    status: InstagramTokenCheckStatus,
+  ): Promise<void> {
+    account.tokenCheckStatus = status;
+    account.tokenCheckedAt = new Date();
+    await this.em.persistAndFlush(account);
+  }
+
+  async markTokenInvalid(account: InstagramAccountEntity): Promise<void> {
+    account.status = InstagramAccountStatus.EXPIRED;
+    await this.em.persistAndFlush(account);
   }
 
   private revokeInMemory(account: InstagramAccountEntity): void {

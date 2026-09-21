@@ -1,6 +1,6 @@
 'use client';
 
-import { IconBuildingCommunity, IconBuildingStore, IconCalendarPlus, IconDashboard, IconInbox, IconNotification, IconPlaneDeparture, IconRouter, IconSpider, IconUser, IconUsers } from "@tabler/icons-react";
+import { IconBuildingCommunity, IconBuildingStore, IconCalendarPlus, IconDashboard, IconInbox, IconMessages, IconNotification, IconPlaneDeparture, IconRouter, IconSpider, IconUser, IconUsers } from "@tabler/icons-react";
 import { Role } from "../auth/auth.constants.roles";
 
 /**
@@ -75,6 +75,12 @@ export const RouteItems = {
     roles: false as const,
     icon: <IconCalendarPlus className="size-5" />
   },
+  inbox: {
+    href: "/dashboard/inbox?tab=comments",
+    labelKey: "inbox",
+    roles: false as const,
+    icon: <IconMessages className="size-5" />
+  },
   agencies: {
     href: "/dashboard/agencies",
     labelKey: "agencies",
@@ -136,8 +142,8 @@ export const bottomNavRoutes = {
     RouteItems.dashboard,
     RouteItems.myTours,
     RouteItems.planner,
+    RouteItems.inbox,
     RouteItems.agency,
-    RouteItems.profile,
   ],
   /** The review queues an administrator lives in. */
   admin: [
@@ -162,6 +168,7 @@ export const routeGroups: RouteGroup[] = [
       RouteItems.agency,
       RouteItems.myTours,
       RouteItems.planner,
+      RouteItems.inbox,
     ]
   },
   {

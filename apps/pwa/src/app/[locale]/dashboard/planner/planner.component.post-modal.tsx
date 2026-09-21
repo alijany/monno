@@ -48,6 +48,7 @@ import {
 } from './planner.types';
 import { useViewerTimeZone } from './planner.hook.timezone';
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
+import { Link } from '@/i18n/i18n.navigation';
 
 /**
  * One planned post, in full.
@@ -311,7 +312,7 @@ export function PostModal({
                 </p>
 
                 {post.status === 'published' && (
-                  <PublishedNotice permalink={post.permalink} />
+                  <PublishedNotice permalink={post.permalink} postId={post.id} />
                 )}
 
                 {!isEditing && (
@@ -562,7 +563,13 @@ export function PostModal({
   );
 }
 
-function PublishedNotice({ permalink }: { permalink?: string }) {
+function PublishedNotice({
+  permalink,
+  postId,
+}: {
+  permalink?: string;
+  postId: number;
+}) {
   const t = useTranslations('dashboard.planner.post');
 
   return (
@@ -588,6 +595,14 @@ function PublishedNotice({ permalink }: { permalink?: string }) {
         // is missing, and saying so avoids a false alarm.
         <span className="text-xs text-slate-400">{t('noPermalink')}</span>
       )}
+
+      <Link
+        href={`/dashboard/inbox?tab=comments&post=${postId}`}
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-primary-700 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <IconMessage2Share className="size-4" aria-hidden />
+        {t('manageComments')}
+      </Link>
     </div>
   );
 }

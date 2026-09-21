@@ -12,6 +12,8 @@ import { InstagramOAuthController } from './instagram.oauth.controller';
 import { InstagramMessagingService } from './instagram.messaging.service';
 import { InstagramOAuthService } from './instagram.oauth.service';
 import { InstagramPublishService } from './instagram.publish.service';
+import { InstagramCapabilityService } from './instagram.capability.service';
+import { InstagramCommentsService } from './instagram.comments.service';
 
 /**
  * The only code that talks to Meta (docs/engine/e2-engagement-agent.md §4).
@@ -45,11 +47,15 @@ import { InstagramPublishService } from './instagram.publish.service';
     InstagramMessagingService,
     InstagramOAuthService,
     InstagramAccountService,
+    InstagramCapabilityService,
+    InstagramCommentsService,
   ],
   exports: [
     InstagramAccountService,
     InstagramPublishService,
     InstagramMessagingService,
+    InstagramCapabilityService,
+    InstagramCommentsService,
   ],
 })
 export class InstagramModule {}

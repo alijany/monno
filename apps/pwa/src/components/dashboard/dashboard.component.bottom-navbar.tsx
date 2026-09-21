@@ -46,9 +46,10 @@ export const BottomNavBar: React.FC = () => {
       <div className="max-w-6xl mx-auto px-2 py-2">
         <div className="flex justify-around items-center">
           {visibleItems.map((item) => {
+            const itemPath = item.href.split('?')[0];
             // Match exact path or check if current path is a sub-path (except for dashboard root)
-            const isActive = pathname === item.href ||
-              (item.href !== RouteItems.dashboard.href && pathname.startsWith(item.href));
+            const isActive = pathname === itemPath ||
+              (itemPath !== RouteItems.dashboard.href && pathname.startsWith(itemPath));
 
             return (
               <Link

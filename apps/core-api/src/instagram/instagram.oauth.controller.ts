@@ -19,6 +19,7 @@ import {
   InstagramOAuthService,
 } from './instagram.oauth.service';
 import { CodedServiceUnavailableException } from 'src/libs/error/error.exception.coded';
+import { InstagramCapabilityService } from './instagram.capability.service';
 
 /** Machine-readable outcomes; the panel owns the wording. */
 type CallbackOutcome =
@@ -47,6 +48,7 @@ export class InstagramOAuthController {
     private readonly configService: ConfigService,
     private readonly oauthService: InstagramOAuthService,
     private readonly accountService: InstagramAccountService,
+    private readonly capabilities: InstagramCapabilityService,
     private readonly agencyService: AgencyService,
     private readonly members: AgencyMemberService,
     private readonly tokenCipher: TokenCipherService,
@@ -120,7 +122,10 @@ export class InstagramOAuthController {
       }
 
       const profile = await this.oauthService.exchangeCode(code);
-      await this.accountService.connect(agency, profile);
+      const account = await this.accountService.connect(agency, profile);
+      // Subscription failure is persisted as partial capability health. It
+      // must not roll back the valid identity/token or force another grant.
+      await this.capabilities.repair(account, profile.accessToken);
 
       return this.back(res, 'connected');
     } catch (err) {

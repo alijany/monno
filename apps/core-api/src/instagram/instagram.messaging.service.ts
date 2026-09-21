@@ -22,6 +22,11 @@ export class InstagramSendError extends Error {
   }
 }
 
+export interface InstagramPrivateReplyResult {
+  recipientId?: string;
+  messageId?: string;
+}
+
 /** The token rides as a query parameter on every call; never let it reach a log. */
 function describe(err: unknown): string {
   const response = (err as { response?: { data?: unknown } })?.response?.data;
@@ -68,7 +73,7 @@ export class InstagramMessagingService {
     text: string,
     commentAt: Date,
     windowMs: number,
-  ): Promise<string | undefined> {
+  ): Promise<InstagramPrivateReplyResult> {
     const age = Date.now() - commentAt.getTime();
     if (age > windowMs) {
       throw new InstagramSendError(
@@ -94,6 +99,9 @@ export class InstagramMessagingService {
       const messageId = response.data?.message_id
         ? String(response.data.message_id)
         : undefined;
+      const recipientId = response.data?.recipient_id
+        ? String(response.data.recipient_id)
+        : undefined;
 
       this.logger.log(
         `Private reply sent for comment ${commentId} (mid=${
@@ -101,7 +109,7 @@ export class InstagramMessagingService {
         })`,
       );
 
-      return messageId;
+      return { recipientId, messageId };
     } catch (err) {
       // A proxy outage is not Meta's answer. Left to fall through it would be
       // recorded as a refusal — and a `connect` failure means no DM was sent,

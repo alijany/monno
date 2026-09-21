@@ -47,17 +47,21 @@ export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps)
             <React.Fragment key={index}>
               <div className="mb-4">
                 {/* <div className="text-gray-500 text-sm font-medium mb-2">{group.label}</div> */}
-                {filteredRoutes.map((route) => (
+                {filteredRoutes.map((route) => {
+                  const routePath = route.href.split('?')[0];
+                  const isActive = pathname === routePath;
+                  return (
                   <Link
                     key={route.href}
                     href={route.href}
                     onClick={onClose}
-                    className={`${itemClassName} flex gap-2 items-center p-2 rounded-lg mb-1 transition-colors duration-200 ease-out ${pathname === route.href ? "bg-primary-50 text-primary-700 font-semibold" : "text-slate-700 hover:bg-canvas"}`}
+                    className={`${itemClassName} flex gap-2 items-center p-2 rounded-lg mb-1 transition-colors duration-200 ease-out ${isActive ? "bg-primary-50 text-primary-700 font-semibold" : "text-slate-700 hover:bg-canvas"}`}
                   >
                     {route.icon && route.icon}
                     <div>{t(route.labelKey)}</div>
                   </Link>
-                ))}
+                  );
+                })}
               </div>
               <div className="border-b border-b-line mb-4" />
             </React.Fragment>

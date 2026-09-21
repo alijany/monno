@@ -24,6 +24,11 @@ export interface OAuthState {
 /** Which of the three round trips in {@link InstagramOAuthService.exchangeCode} failed. */
 export type ExchangeStep = 'short_lived_token' | 'long_lived_token' | 'profile';
 
+interface ShortLivedTokenRecord {
+  accessToken: string;
+  permissions: string[];
+}
+
 /**
  * A Meta call in the code exchange answered with an error. Carries the parts
  * useful for debugging a failed connect (which step, HTTP status, Meta's own
@@ -101,6 +106,87 @@ function exchangeFailure(step: ExchangeStep, err: unknown): never {
 }
 
 /**
+ * Parse the documented envelope or Meta's live top-level response. Both must
+ * carry explicit grant evidence; requested scopes are never a fallback.
+ */
+export function parseShortLivedTokenResponse(
+  body: unknown,
+): ShortLivedTokenRecord {
+  const object = asRecord(body);
+  const data = object?.data;
+  let record: Record<string, unknown> | undefined;
+
+  if (Array.isArray(data)) {
+    if (data.length !== 1) throw malformedTokenResponse(body);
+    record = asRecord(data[0]);
+  } else if (data === undefined) {
+    // Live callback evidence (2026-09-19) for the configured Instagram app:
+    // { access_token, user_id, permissions }. The identity is still read from
+    // /me because numeric ids in this response are unsafe to parse as JS nums.
+    record = object;
+  }
+
+  if (!record) {
+    throw malformedTokenResponse(body);
+  }
+
+  const accessToken = record.access_token;
+  if (typeof accessToken !== 'string' || !accessToken.trim()) {
+    throw malformedTokenResponse(body);
+  }
+
+  const permissions = record.permissions;
+  const parsed = Array.isArray(permissions)
+    ? permissions.map((scope) =>
+        typeof scope === 'string' ? scope.trim() : '',
+      )
+    : typeof permissions === 'string'
+    ? permissions.split(',').map((scope) => scope.trim())
+    : [];
+  if (!parsed.length || parsed.some((scope) => !scope)) {
+    throw malformedTokenResponse(body);
+  }
+
+  return { accessToken, permissions: [...new Set(parsed)] };
+}
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+/**
+ * Describe only the response's structure. Field values can contain a token or
+ * user id, so they must never enter the callback log.
+ */
+function malformedTokenResponse(body: unknown): InstagramExchangeError {
+  const object = asRecord(body);
+  const data = object?.data;
+  const first = Array.isArray(data) ? data[0] : undefined;
+  const record = asRecord(first) ?? (data === undefined ? object : undefined);
+
+  return new InstagramExchangeError(
+    'short_lived_token',
+    200,
+    {
+      message: 'Malformed Instagram token response',
+      response_type: Array.isArray(body) ? 'array' : typeof body,
+      response_keys: object ? Object.keys(object).sort() : [],
+      data_type: Array.isArray(data) ? 'array' : typeof data,
+      data_length: Array.isArray(data) ? data.length : undefined,
+      record_keys: record ? Object.keys(record).sort() : [],
+      access_token_type: typeof record?.access_token,
+      permissions_type: Array.isArray(record?.permissions)
+        ? 'array'
+        : typeof record?.permissions,
+    },
+    undefined,
+    undefined,
+  );
+}
+
+/**
  * The Instagram business-login dance (E4-1), owning the two things that make it
  * safe to run from an authenticated panel:
  *
@@ -174,16 +260,14 @@ export class InstagramOAuthService {
       this.httpService.post(TOKEN_EXCHANGE_URL, shortLivedForm),
     ).catch((err) => exchangeFailure('short_lived_token', err));
     // Read `permissions` but never `user_id` — see the class comment.
-    const grantedScopes: string[] = Array.isArray(shortLived.data?.permissions)
-      ? shortLived.data.permissions
-      : [...INSTAGRAM_SCOPES];
+    const shortLivedToken = parseShortLivedTokenResponse(shortLived.data);
 
     const longLived = await firstValueFrom(
       this.httpService.get(LONG_LIVED_EXCHANGE_URL, {
         params: {
           grant_type: 'ig_exchange_token',
           client_secret: this.appSecret,
-          access_token: shortLived.data.access_token,
+          access_token: shortLivedToken.accessToken,
         },
       }),
     ).catch((err) => exchangeFailure('long_lived_token', err));
@@ -211,7 +295,7 @@ export class InstagramOAuthService {
       accountType: profile.data.account_type,
       accessToken,
       expiresInSeconds,
-      scopes: grantedScopes,
+      scopes: shortLivedToken.permissions,
     };
   }
 

@@ -108,7 +108,10 @@ export class PublishingProcessor {
 
     let token: string;
     try {
-      token = this.accounts.getAccessToken(post.account);
+      token = this.accounts.getAccessTokenForCapability(
+        post.account,
+        'publishing',
+      );
     } catch (err) {
       await this.fail(
         post.id,

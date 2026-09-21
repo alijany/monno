@@ -20,8 +20,13 @@ apply throughout; AI, leads, Insights and Human Agent remain later increments.
 
 The 2026-09-05 inbound findings in `e2-state.md` supersede the old publication-only gate:
 the test account now has comments/messages subscriptions established by the 2026-09-15
-probe, but OAuth does not yet establish subscriptions for newly connected accounts. Business Verification, reviewer access and real deployed evidence remain
-separate operational tracks. The expanded review increment is approved, not built.
+probe. OAuth now records the documented grant evidence, establishes and reads back
+per-account subscriptions, and exposes per-capability health. A fresh authorized-account
+reconnect on 2026-09-19 verified the live grant response, token identity and both
+subscriptions; publishing, comments and messages all reported ready. Business
+Verification, reviewer access and real deployed evidence remain separate operational
+tracks. The planner-owned comment workspace is implemented and fixture/runtime validated;
+its live planner reply/delete proof, the publishing proof and the manual-DM slice remain.
 
 ## Read only what the task needs
 

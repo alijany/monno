@@ -109,6 +109,10 @@
         "view": "view",
         "sort": "sort order",
         "channel": "channel",
+        "postId": "post",
+        "filter": "filter",
+        "page": "page",
+        "requestKey": "request id",
         "limit": "result count",
         "offset": "result position"
       },
@@ -285,8 +289,34 @@
         "linked_elsewhere": "This Instagram account is already connected to another agency.",
         "not_connected": "No Instagram account is connected."
       },
+      "capability": {
+        "token_expired": "The Instagram connection has expired or is invalid. Reconnect it.",
+        "token_unavailable": "The Instagram connection cannot be validated right now.",
+        "grant_unknown": "This connection's permissions are unverified. Reconnect it.",
+        "permission_missing": "This connection does not have the permission required for that action.",
+        "subscription_missing": "The event subscription for this capability is incomplete. Check the connection.",
+        "subscription_unavailable": "The subscription for this capability cannot be checked right now."
+      },
       "oauth": {
         "unavailable": "Instagram connection is unavailable right now. Please contact support."
+      }
+    },
+    "engagement": {
+      "post": {
+        "not_found": "That published post was not found for this agency."
+      },
+      "comment": {
+        "not_found": "That comment was not found or can no longer be changed.",
+        "reply_empty": "Write the public reply first.",
+        "request_conflict": "That request id is already in use.",
+        "request_changed": "A submitted reply cannot be changed under the same request.",
+        "reply_not_repeatable": "This reply may already exist, so it will not be sent again.",
+        "reply_in_progress": "This reply is already being sent.",
+        "reply_unavailable": "Instagram could not be reached to send this reply. Try again.",
+        "reply_refused": "Instagram refused this public reply.",
+        "delete_unavailable": "Instagram could not be reached to delete this comment. Try again.",
+        "delete_refused": "Instagram refused to delete this comment.",
+        "refresh_unavailable": "Instagram comments cannot be fetched right now. Try again."
       }
     },
     "publishing": {
@@ -886,7 +916,8 @@
       "proxies": "Outbound proxies",
       "users": "Users",
       "profile": "Profile",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "inbox": "Inbox"
     },
     "profile": {
       "title": "Profile",
@@ -1578,8 +1609,8 @@
         "connectTitle": "Connect your agency's Instagram account",
         "connectBody": "To publish and reply from the panel you need an Instagram business account. Connecting happens through Instagram's official login.",
         "capabilityPublish": "Publish and schedule posts from the panel",
-        "capabilityReply": "Reply to DMs and comments (after Meta approval)",
-        "capabilityInsights": "Post performance reporting",
+        "capabilityComments": "Manage comments and related private replies",
+        "capabilityMessages": "Read and reply to direct messages",
         "connectAction": "Connect Instagram account",
         "connectRedirecting": "Redirecting to Instagram...",
         "connectError": "Could not start the connection. Please try again.",
@@ -1589,6 +1620,10 @@
         "accountTypeNamed": "{type} account",
         "reconnect": "Reconnect",
         "redirecting": "Redirecting...",
+        "checkConnection": "Check connection",
+        "checking": "Checking...",
+        "checked": "Instagram connection status updated.",
+        "checkError": "Could not check the connection. Please try again.",
         "disconnect": "Disconnect",
         "disconnected": "Instagram disconnected.",
         "disconnectError": "Could not disconnect.",
@@ -1605,11 +1640,33 @@
         "expirySoon": "soon",
         "expiryToday": "today",
         "expiryInDays": "in {days} days",
-        "healthy": "Connection is healthy",
+        "healthy": "All capabilities are ready",
+        "tokenHealthy": "Connection identity and token are valid",
         "validForDays": "Valid for {days} more days",
-        "activeScopes": "{count} active permissions",
         "missingScopesTitle": "This connection is missing some required permissions",
         "missingScopesBody": "Reconnecting also enables the new permissions.",
+        "capabilities": {
+          "publishing": "Post publishing",
+          "comments": "Comments",
+          "messages": "Direct messages"
+        },
+        "capabilityStatus": {
+          "ready": "Ready",
+          "needs_action": "Needs action",
+          "unable_to_check": "Unable to check"
+        },
+        "capabilityReason": {
+          "ready": "This capability is ready to use.",
+          "token_expired": "The connection has expired; reconnect it.",
+          "token_unavailable": "Meta did not allow the connection to be validated right now.",
+          "grant_unknown": "The old connection's permissions cannot be verified; reconnect it.",
+          "permission_missing": "The required permission was not confirmed during connection; reconnect it.",
+          "subscription_missing": "The event subscription is incomplete; check the connection.",
+          "subscription_unavailable": "Meta did not allow this capability to be checked right now."
+        },
+        "lastChecked": "Last checked: {date}",
+        "askOwner": "Ask the agency owner to check or reconnect Instagram to recover this capability.",
+        "askOwnerToConnect": "Only the agency owner can connect Instagram.",
         "agencyFirstTitle": "Add your agency profile first",
         "agencyFirstBody": "The Instagram account connects to your agency, so we need to know who your agency is first.",
         "agencyFirstAction": "Add agency profile"
@@ -1930,6 +1987,74 @@
         }
       }
     },
+    "inbox": {
+      "title": "Inbox",
+      "intro": "Read comments on posts published from your calendar and reply publicly.",
+      "tabs": {
+        "comments": "Comments"
+      },
+      "notConnectedTitle": "Instagram is not connected yet",
+      "notConnectedBody": "The agency owner must connect Instagram before comments can be received and managed.",
+      "commentsUnavailableTitle": "Comment access is not ready",
+      "commentsUnavailableBody": "The agency owner needs to check or reconnect Instagram.",
+      "manageConnection": "Manage Instagram connection",
+      "noPublishedPosts": "No calendar post has been published to Instagram yet. This workspace covers only posts published from this calendar.",
+      "postsLoadError": "Published posts could not be loaded.",
+      "commentsLoadError": "Comments for this post could not be loaded.",
+      "postsTitle": "Published posts",
+      "postsScope": "Only posts sent from the publishing calendar",
+      "selectPost": "Select a post to see its comments.",
+      "noCaption": "Post without a caption",
+      "commentCount": "{count, plural, one {# comment} other {# comments}}",
+      "needsReplyCount": "{count, plural, one {# needs reply} other {# need replies}}",
+      "backToPosts": "Back to posts",
+      "viewPost": "View post on Instagram",
+      "refresh": "Fetch comments",
+      "refreshing": "Fetching…",
+      "refreshSuccess": "Comments were synced with Instagram.",
+      "refreshFailed": "Comments could not be fetched from Instagram.",
+      "filters": {
+        "all": "All",
+        "needs_reply": "Needs reply"
+      },
+      "resultCount": "{count, plural, one {# comment} other {# comments}}",
+      "emptyComments": "No comments have been received for this post. Use “Fetch comments” to check Instagram.",
+      "emptyNeedsReply": "Every comment on this post has a public reply.",
+      "unknownAuthor": "Unknown user",
+      "timeUnknown": "Comment time has not been verified with Instagram yet",
+      "deletedTombstone": "This comment was deleted from Instagram.",
+      "deleteComment": "Delete comment",
+      "deleteTitle": "Delete this comment?",
+      "deleteMessage": "The comment from {author} will be deleted from Instagram. This cannot be undone.",
+      "deleteConfirm": "Delete comment",
+      "deleting": "Deleting…",
+      "deleted": "Comment deleted.",
+      "deleteFailed": "The comment could not be deleted.",
+      "publicReply": "Agency public reply",
+      "replyLabel": "Public reply under the post",
+      "replyPlaceholder": "A reply everyone under the post can see…",
+      "sendReply": "Send public reply",
+      "sending": "Sending…",
+      "replySent": "The public reply was posted.",
+      "replyFailed": "The public reply was not sent; your draft is preserved.",
+      "sendStatus": {
+        "received": "Received",
+        "pending": "Sending",
+        "sent": "Sent",
+        "failed": "Failed",
+        "unknown": "Outcome unknown"
+      },
+      "automation": {
+        "title": "Automated private reply",
+        "oldMessageUnknown": "The text of older replies was not stored.",
+        "status": {
+          "pending": "Pending",
+          "sent": "Sent",
+          "failed": "Failed",
+          "unknown": "Outcome unknown"
+        }
+      }
+    },
     "planner": {
       "title": "Publishing calendar",
       "intro": "Write your posts ahead of time and set when they go out; they publish to the agency's Instagram at exactly that hour.",
@@ -2041,6 +2166,7 @@
         "publishedOnInstagram": "Published on Instagram",
         "viewOnInstagram": "View on Instagram",
         "noPermalink": "The link to the post is unavailable, but the post was published.",
+        "manageComments": "Manage comments",
         "attempts": "{count, plural, one {# attempt} other {# attempts}}",
         "showDetail": "Technical details",
         "hideDetail": "Hide technical details",

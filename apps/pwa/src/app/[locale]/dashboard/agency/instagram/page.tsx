@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { useMyAgency } from '../agency.api';
+import { can } from '../agency.types';
 import { useInstagramConnection } from './instagram.api';
 import { InstagramConnectionCard } from './instagram.component.connection-card';
 import { ConnectResult } from './instagram.types';
@@ -46,6 +47,7 @@ function InstagramContent() {
         <InstagramConnectionCard
           account={connection.data?.account ?? null}
           hasAgency={!!agency.data?.agency}
+          canManage={can(agency.data?.membership, 'instagram:connect')}
           onChanged={connection.refresh}
         />
       </DataView>

@@ -9,7 +9,12 @@ import {
 import { AgencyChannelEntity } from 'src/agency/agency-channel.entity';
 import { AgencyEntity } from 'src/agency/agency.entity';
 import { BaseEntity } from 'src/libs/orm/orm.entity.base';
-import { InstagramAccountStatus } from './instagram.constants';
+import {
+  InstagramAccountStatus,
+  InstagramGrantSource,
+  InstagramSubscriptionCheckStatus,
+  InstagramTokenCheckStatus,
+} from './instagram.constants';
 
 /**
  * An agency's connected Instagram business account (E4-1 / E2-M1).
@@ -61,8 +66,32 @@ export class InstagramAccountEntity extends BaseEntity {
   @Property({ type: 'timestamp', nullable: true })
   tokenExpiresAt?: Date;
 
+  @Enum({ items: () => InstagramTokenCheckStatus, nullable: true })
+  tokenCheckStatus?: InstagramTokenCheckStatus;
+
+  @Property({ type: 'timestamp', nullable: true })
+  tokenCheckedAt?: Date;
+
   @Property({ type: 'array', nullable: true })
   scopes?: string[];
+
+  /** Present only when `scopes` came from explicit OAuth token grant evidence. */
+  @Enum({ items: () => InstagramGrantSource, nullable: true })
+  grantSource?: InstagramGrantSource;
+
+  @Property({ type: 'timestamp', nullable: true })
+  grantsVerifiedAt?: Date;
+
+  /** Account webhook fields confirmed by a successful `subscribed_apps` read-back. */
+  @Property({ type: 'array', nullable: true })
+  subscribedFields?: string[];
+
+  @Enum({ items: () => InstagramSubscriptionCheckStatus, nullable: true })
+  subscriptionCheckStatus?: InstagramSubscriptionCheckStatus;
+
+  /** Time of the latest read-back attempt, successful or unavailable. */
+  @Property({ type: 'timestamp', nullable: true })
+  subscriptionCheckedAt?: Date;
 
   @Enum({ items: () => InstagramAccountStatus })
   status: InstagramAccountStatus = InstagramAccountStatus.CONNECTED;

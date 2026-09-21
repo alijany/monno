@@ -49,8 +49,10 @@ adds only things we don't need in MVP (ads, hashtag search, story insights, tagg
 **Requested scopes:** the approved next review increment targets
 `instagram_business_basic`, `instagram_business_content_publish`,
 `instagram_business_manage_comments`, and `instagram_business_manage_messages`.
-Current code still requests insights as a fifth scope; the connection brief removes that
-request. See §2026-09 review increment for scope, evidence and implementation boundaries.
+OAuth requests exactly these four scopes and accepts either the documented single
+`data[0]` record or the live-verified top-level token record, both with explicit
+permissions; it never copies requested scopes into grant evidence. See §2026-09 review
+increment for scope, evidence and implementation boundaries.
 Tokens are Instagram User tokens; current code stores the long-lived exchange result,
 while automatic refresh remains deferred (do not describe it as implemented).
 
@@ -529,12 +531,12 @@ presentation only.
    own `sent` rows — Meta's counters lag, exactly as they do for the publish quota (§8.1,
    decision 5). Capacity is checked *before* claiming, so a comment refused for capacity
    leaves no row and a later delivery can still answer it.
-9. **Existing automation does not store comment text.** A row exists only for a comment we acted on, and
-   it holds the commenter's handle (public under the post), outcome and timestamps,
-   but not the incoming text or the outgoing message body. A non-matching comment leaves no trace, and costs no
-   idempotency either: a retry simply fails to match again. The approved comment workspace
-   changes this deliberately: it stores comments for agency moderation and extends the
-   data-deletion handling; see §2026-09 review increment. This is not implemented yet.
+9. **The comment workspace deliberately stores comment text.** Every supported comment
+   under planner-owned media is now retained for agency moderation, whether or not it
+   matches an automation keyword. New private-reply attempts snapshot the exact disclosed
+   outgoing text and Meta's returned recipient/message IDs; old claims are not backfilled
+   with invented text. The scoped erasure primitive and retained-ID purpose are described
+   in §Deletion operation and retained claims.
 10. **`attempts: 1`, like the publish path.** A DM cannot be unsent. A failed claim keeps
     its row rather than freeing the comment for another go, because Meta may have accepted
     the send before failing to tell us.
@@ -707,8 +709,9 @@ M5→E2-9, M6→E2-10.
 
 ## 2026-09 review increment
 
-**Approved 2026-09-07; planned, not implemented.** Deliver an agency-facing publishing,
-comment-management and manual-DM product for four permissions. Scope is owned by
+**Approved 2026-09-07; connection health and comment workspace implemented; manual DM
+slice pending.**
+Deliver an agency-facing publishing, comment-management and manual-DM product for four permissions. Scope is owned by
 `../product/mvp.md` §2; task order/status by `../tasks/README.md`. AI drafts, lead
 qualification, Insights and Human Agent are later work. Approval is an external outcome;
 this increment produces verifiable behavior and submission evidence.
@@ -749,6 +752,12 @@ adds the separately approved Human Agent feature. Neither is requested in this i
 - Connection settings remain under Agency. Show capability health for publishing,
   comments and DMs with owner recovery actions; do not expose app-review jargon in
   everyday screens or present assumed grants as verified.
+- The account stores OAuth grant source/time, token identity-check state/time and the
+  latest `subscribed_apps` read-back independently. Connect subscribes only fields backed
+  by verified grants; repair revalidates identity and retries/read-backs subscriptions
+  without replacing a grant. A subscription outage leaves publishing usable, while an
+  identity-check outage is explicitly unknown for every capability. Existing rows with
+  no verified grant provenance require reconnect.
 - One `/dashboard/inbox` entry (“صندوق پیام” / “Inbox”) contains Comments and Direct
   messages as they land. Direct messages becomes the default when implemented. Inbox
   replaces Profile in the agency mobile bar; Profile remains in the drawer/account
@@ -772,6 +781,23 @@ adds the separately approved Human Agent feature. Neither is requested in this i
 - Agency owners and members can operate via an explicit engagement write capability;
   suspension keeps reads but refuses sends and deletion. Privacy and account isolation
   are part of the behavior, not a reviewer-only mode.
+
+### Comment workspace implementation (2026-09-21)
+
+`apps/core-api/src/engagement/` owns account/agency/media-scoped comment rows and the
+list, refresh, public-reply and delete policy. `src/instagram/` remains the Graph
+transport. Signed webhook ingestion and explicit refresh converge on the globally unique
+Instagram comment ID; media outside planner-owned `PublishedMedia` is ignored. A public
+reply is first stored as a request-keyed intent. A confirmed Graph result adds its
+Instagram ID; an ambiguous outcome is never silently retried. Confirmed deletion clears
+comment text and participant fields and leaves the minimum media/account/comment tombstone.
+
+The PWA exposes `/dashboard/inbox?tab=comments`, links published planner posts into their
+selected detail, and renders All / Needs reply. Needs reply closes only on a recorded
+public business reply; a private automation outcome is shown separately. Inbox replaces
+Profile in the agency mobile bar, while Profile remains available from account navigation.
+Owner and member roles receive `ENGAGEMENT_WRITE`; suspended agencies retain the read
+routes but the shared suspension guard refuses refresh, reply and deletion.
 
 ### Review evidence contract
 
@@ -839,7 +865,7 @@ summaries; source examples are not all valid copy-paste JSON.
 | Edit comment text | No documented operation established | No prescribed request | C2 Updating only documents hide/unhide. Omit edit; never emulate by delete/recreate |
 | One private reply | B + C | POST /{ig-id}/messages with {recipient:{comment_id},message:{text}} → {recipient_id,message_id} | M1; keep both IDs as strings. One attempt per comment; post/reel within 7 days of creation; Live only while live, outside this release |
 | Ordinary text DM | B + M | POST /{ig-id}/messages with {recipient:{id:<IGSID>},message:{text}} → {recipient_id,message_id} | M2; user must initiate; reply within 24 hours of their message. No Human Agent tag |
-| OAuth grant evidence | Login requests target scopes | POST https://api.instagram.com/oauth/access_token, existing client_id/client_secret/grant_type=authorization_code/redirect_uri/code → data[0].{access_token,user_id,permissions:<CSV>} in A1 example | A1; parse authenticated response, never copy requested scopes into grants |
+| OAuth grant evidence | Login requests target scopes | POST https://api.instagram.com/oauth/access_token, existing client_id/client_secret/grant_type=authorization_code/redirect_uri/code → documented data[0].{access_token,user_id,permissions:<CSV>} or live-observed top-level {access_token,user_id,permissions:[...]} | A1 + authorized reconnect evidence; parse authenticated response, never copy requested scopes into grants |
 | Subscribe account | B+C for comments; B+M for messages | POST /{ig-id}/subscribed_apps?subscribed_fields=comments,messages → {success:true}; /me is also documented | W1; app-level configuration is a different layer |
 | Read subscription state | Live-proven on the authorized test account | GET /{ig-id}/subscribed_apps returned data[{id,subscribed_fields}] after POST | R1 resolved for the selected implementation; app-level subscription remains separate |
 | Recheck grants on existing token | No verified enumeration/debug request established | No reinspection request prescribed; token validity and subscription read-back remain separate checks | R2 resolved by requiring reconnect for any unverifiable pre-launch connection |
@@ -851,22 +877,31 @@ proof. Never attempt deletion on third-party media based on authorship. This doc
 conflict is not evidence that arbitrary comment authors can delete through our app.
 
 **Grant parsing decision:** accept A1's documented single `data[0]` token record and its
-comma-separated `permissions`. The current top-level/array handling is an unverified
-pre-launch assumption and receives no compatibility path. Validate one unambiguous token
-record; parse CSV by trimming, splitting and deduplicating scope names, and fail the
-connection when the response is missing, multiple or malformed. Keep token and grant
-provenance together, including check time. The token
+comma-separated `permissions`, plus the top-level record with a permissions array that
+the authorized reconnect returned on 2026-09-19. The earlier documentation-only decision
+to reject that shape is superseded by live evidence. Validate one unambiguous token
+record; trim and deduplicate scope names, and fail the connection when grant evidence is
+missing, multiple or malformed. Keep token and grant provenance together, including check time. The token
 response's numeric user_id must not replace the existing string identity from /me.
 An omitted scope is missing/not granted, not proof the user explicitly declined it. No
 reconnect or subscription success may automatically promote unrelated scopes to granted.
 
+**Authorized reconnect evidence — 2026-09-19:** `veravoy_com` completed the corrected
+OAuth flow through the public callback. The token endpoint returned the live top-level
+shape above; the requested URL contained exactly the four target scopes, while Meta also
+reported the account's previously held Insights grant. The product neither requests nor
+uses that extra grant in this increment. The account GET and owner repair APIs then
+verified token identity, read back `comments` and `messages`, and reported publishing,
+comments and messages ready. Repair preserved account row 2 and the verified grant time,
+confirming that the recovery operation did not replace the account or grant.
+
 #### Webhook ingestion and response-window decisions
 
 - W1 defines `entry.time` as **notification emission time**, not the triggering change's
-  creation time. Current `extractComments()` uses it and falls back to Date.now(); neither
-  proves the comment creation time. Read the comment's `timestamp` from C2 or a previously
-  verified stored value before private sending. If it cannot be established, defer/refuse
-  the attempt without replacing the timestamp with now or consuming a send claim.
+  creation time. The receiver therefore does not put it on the normalized comment event.
+  Ingestion persists the event, then reads the comment node and stores C2's `timestamp`.
+  If that read cannot establish creation time, the comment remains available for manual
+  handling but private automation refuses before consuming a send claim.
 - Instagram Login comments use `value.id`; the Facebook Login example uses
   `value.comment_id`. C1's displayed Instagram envelope is abbreviated/malformed and
   cannot alone validate the current `entry[].changes[]` envelope. W2 does not settle the
@@ -884,10 +919,10 @@ reconnect or subscription success may automatically promote unrelated scopes to 
   customer time opens/extends the 24h window; missing/invalid/future timestamps, deletion
   events and echoes never use receipt time to extend it. Duplicate messages do not reset
   the window; an older arrival cannot move latestInboundAt backwards.
-- On send success, persist recipient_id and message_id and reconcile by account + message
-  ID, not username. Current private-reply transport discards recipient_id and callers do
-  not preserve the returned message ID: extend both in the workspace task. Private reply
-  alone does not open ordinary DM eligibility. Later incoming customer responses do.
+- On private-reply success, the transport and claim now persist both `recipient_id` and
+  `message_id`; future ordinary-message echo reconciliation must use account + message ID,
+  not username. Private reply alone does not open ordinary DM eligibility. Later incoming
+  customer responses do.
 
 #### Deletion operation and retained claims
 
@@ -898,14 +933,21 @@ uses an instructions URL instead of a signed-request callback. Repository search
 no dedicated engagement deletion handler, assigned mailbox operator or completion record.
 This proves the published procedure, **not that someone monitors or executes it**.
 
-The approved implementation must provide an internal, agency/account/verified-participant
-scoped erasure service or operator procedure for comments, conversations, message bodies,
-outgoing snapshots and cached copies. Resolve identity before removing participant links;
-an unverified email username is not sufficient deletion authorization. Keep only the
-minimum account/comment-ID claim needed to prevent duplicate private sending after replay,
-with its purpose documented; do not call such tombstones anonymous or total erasure.
-Verify deletion against replicas/caches and identify backup/log retention under the
-existing operational policy. A public callback is not a new requirement.
+`EngagementDataRemovalService.eraseParticipant(agencyId, accountId, participantId)` is the
+internal primitive for an accepted, identity-verified request. It clears incoming comment
+text and participant identifiers, related public-reply text/failure snapshots, and private
+automation message/recipient/message IDs. It deliberately retains the scoped account/media
+relationship and Instagram comment-ID claims: those IDs are the minimum replay tombstones
+that stop a later webhook from sending the same private reply again. This is not total
+erasure or anonymization. There is no public callback or operator endpoint in this slice.
+
+Until a dedicated handler exists, the operator procedure is: verify the participant ID and
+agency/account scope through the authenticated agency owner or Instagram-bound evidence;
+invoke the service inside an application request context; record case metadata and the
+returned row counts without copying message bodies; verify the affected records contain no
+text or participant/send identifiers; then send completion confirmation under the existing
+30-day policy. Database backups and infrastructure logs remain subject to the existing
+operational retention policy and must be checked as part of the exercise.
 
 **R4 — operational process not established:** on 2026-09-15 the founder confirmed there
 is no plan yet and invited a recommendation. Recommended initial operation: founder or

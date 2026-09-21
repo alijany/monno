@@ -1,6 +1,7 @@
 import { BullModule } from '@nestjs/bull';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
+import { EngagementModule } from 'src/engagement/engagement.module';
 import { AgencyModule } from 'src/agency/agency.module';
 import { InstagramModule } from 'src/instagram/instagram.module';
 import { S3StorageModule } from 'src/storage/s3-storage.module';
@@ -48,6 +49,7 @@ import { ScheduledPostEntity } from './scheduled-post.entity';
       TourEntity,
     ]),
     AgencyModule,
+    EngagementModule,
     InstagramModule,
     S3StorageModule,
   ],

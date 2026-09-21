@@ -14,6 +14,7 @@ import {
   ScheduledPostStatus,
 } from './publishing.constants';
 import { ScheduledPostEntity } from './scheduled-post.entity';
+import { InstagramPrivateReplyResult } from 'src/instagram/instagram.messaging.service';
 
 /**
  * Fold away everything two people typing "the same word" can differ by.
@@ -112,6 +113,7 @@ export class CommentAutoReplyService extends BaseRepositoryService<CommentAutoRe
   async claim(
     post: ScheduledPostEntity,
     event: InstagramCommentEvent,
+    messageText: string,
   ): Promise<CommentAutoReplyEntity | null> {
     const claim = this.repository.create({
       agency: post.agency,
@@ -121,6 +123,7 @@ export class CommentAutoReplyService extends BaseRepositoryService<CommentAutoRe
       igMediaId: event.igMediaId,
       commenterId: event.commenterId,
       commenterUsername: event.commenterUsername,
+      messageText,
       status: CommentReplyStatus.PENDING,
     });
 
@@ -142,9 +145,23 @@ export class CommentAutoReplyService extends BaseRepositoryService<CommentAutoRe
     }
   }
 
-  async markSent(claim: CommentAutoReplyEntity): Promise<void> {
+  async markSent(
+    claim: CommentAutoReplyEntity,
+    result: InstagramPrivateReplyResult,
+  ): Promise<void> {
     claim.status = CommentReplyStatus.SENT;
     claim.sentAt = new Date();
+    claim.recipientId = result.recipientId;
+    claim.messageId = result.messageId;
+    await this.em.persistAndFlush(claim);
+  }
+
+  async markUnknown(
+    claim: CommentAutoReplyEntity,
+    detail?: string,
+  ): Promise<void> {
+    claim.status = CommentReplyStatus.UNKNOWN;
+    claim.failureDetail = detail;
     await this.em.persistAndFlush(claim);
   }
 

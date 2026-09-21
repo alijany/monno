@@ -1,6 +1,7 @@
 'use client';
 
 import { Link } from '@/i18n/i18n.navigation';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button } from '@/ui/atoms';
 import { ConfirmModal } from '@/ui/molecules/confirm-modal';
@@ -9,35 +10,53 @@ import {
   IconBrandInstagram,
   IconCircleCheckFilled,
   IconClockExclamation,
+  IconMessageCircle,
+  IconMessages,
+  IconPhoto,
   IconPlugConnected,
   IconPlugConnectedX,
+  IconRefresh,
   IconShieldLock,
 } from '@tabler/icons-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'react-toastify';
-import { useDisconnectInstagram, useInstagramAuthorizeUrl } from './instagram.api';
-import { InstagramAccount } from './instagram.types';
-import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
+import {
+  useDisconnectInstagram,
+  useInstagramAuthorizeUrl,
+  useRepairInstagram,
+} from './instagram.api';
+import {
+  InstagramAccount,
+  InstagramCapability,
+  InstagramCapabilityName,
+  instagramCapabilityTone,
+} from './instagram.types';
 
-/**
- * What the agency actually gets, in their words rather than Meta's scope names.
- * Shown *before* connecting: the authorize screen asks for five permissions and
- * an agency handing over its most valuable asset deserves to know why.
- */
 const CAPABILITY_KEYS = [
   'capabilityPublish',
-  'capabilityReply',
-  'capabilityInsights',
+  'capabilityComments',
+  'capabilityMessages',
 ] as const;
+
+const CAPABILITIES: {
+  name: InstagramCapabilityName;
+  icon: typeof IconPhoto;
+}[] = [
+  { name: 'publishing', icon: IconPhoto },
+  { name: 'comments', icon: IconMessageCircle },
+  { name: 'messages', icon: IconMessages },
+];
 
 export function InstagramConnectionCard({
   account,
   hasAgency,
+  canManage,
   onChanged,
 }: {
   account: InstagramAccount | null;
   hasAgency: boolean;
+  canManage: boolean;
   onChanged: () => void;
 }) {
   const t = useTranslations('dashboard.instagram.card');
@@ -48,11 +67,11 @@ export function InstagramConnectionCard({
     useInstagramAuthorizeUrl();
   const { submit: disconnect, isLoading: isDisconnecting } =
     useDisconnectInstagram();
+  const { submit: repair, isLoading: isRepairing } = useRepairInstagram();
 
   const startConnect = async () => {
     try {
       const { url } = await requestUrl({});
-      // Full navigation, not a fetch: the agency has to authorize on Meta.
       window.location.href = url;
     } catch (error) {
       toast.error(errorMessage(error, t('connectError')));
@@ -70,23 +89,48 @@ export function InstagramConnectionCard({
     }
   };
 
-  if (!hasAgency) {
-    return <AgencyFirstNotice />;
-  }
+  const handleRepair = async () => {
+    try {
+      await repair({});
+      onChanged();
+      toast.success(t('checked'));
+    } catch (error) {
+      toast.error(errorMessage(error, t('checkError')));
+    }
+  };
+
+  if (!hasAgency) return <AgencyFirstNotice />;
 
   if (!account || account.status === 'revoked') {
     return (
-      <DisconnectedCard onConnect={startConnect} isLoading={isRedirecting} />
+      <DisconnectedCard
+        onConnect={startConnect}
+        isLoading={isRedirecting}
+        canManage={canManage}
+      />
     );
   }
 
+  const capabilityValues = Object.values(account.capabilities);
   const isExpired = account.status === 'expired';
   const needsReconnect =
-    isExpired || account.expiringSoon || account.missingScopes.length > 0;
+    isExpired ||
+    account.expiringSoon ||
+    capabilityValues.some((capability) =>
+      ['token_expired', 'grant_unknown', 'permission_missing'].includes(
+        capability.reason,
+      ),
+    );
+  const needsRepair =
+    !needsReconnect &&
+    capabilityValues.some((capability) => capability.status !== 'ready');
+  const hasCapabilityIssue = capabilityValues.some(
+    (capability) => capability.status !== 'ready',
+  );
 
   return (
     <>
-      <section className="rounded-3xl border border-slate-200/70 bg-white p-5 lg:p-6 shadow-sm">
+      <section className="rounded-2xl border border-line bg-white p-4 lg:p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <span
@@ -97,7 +141,7 @@ export function InstagramConnectionCard({
                   : 'bg-gradient-to-br from-fuchsia-500 to-orange-400 text-white',
               )}
             >
-              <IconBrandInstagram className="size-7" />
+              <IconBrandInstagram className="size-7" aria-hidden />
             </span>
             <div>
               <div className="flex items-center gap-2">
@@ -116,36 +160,44 @@ export function InstagramConnectionCard({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {needsReconnect && (
+          {canManage && (
+            <div className="flex flex-wrap items-center gap-2">
+              {needsReconnect && (
+                <Button
+                  size="sm"
+                  onClick={startConnect}
+                  disabled={isRedirecting}
+                  className="gap-1.5"
+                >
+                  <IconPlugConnected className="size-4" aria-hidden />
+                  {isRedirecting ? t('redirecting') : t('reconnect')}
+                </Button>
+              )}
+              {needsRepair && (
+                <Button
+                  size="sm"
+                  onClick={handleRepair}
+                  disabled={isRepairing}
+                  className="gap-1.5"
+                >
+                  <IconRefresh className="size-4" aria-hidden />
+                  {isRepairing ? t('checking') : t('checkConnection')}
+                </Button>
+              )}
               <Button
                 size="sm"
-                onClick={startConnect}
-                disabled={isRedirecting}
-                className="gap-1.5"
+                variant="outline"
+                onClick={() => setConfirmOpen(true)}
+                className="gap-1.5 border-line text-slate-600 hover:bg-canvas"
               >
-                <IconPlugConnected className="size-4" />
-                {isRedirecting ? t('redirecting') : t('reconnect')}
+                <IconPlugConnectedX className="size-4" aria-hidden />
+                {t('disconnect')}
               </Button>
-            )}
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setConfirmOpen(true)}
-              className="gap-1.5 border-slate-200 text-slate-600 hover:bg-slate-50"
-            >
-              <IconPlugConnectedX className="size-4" />
-              {t('disconnect')}
-            </Button>
-          </div>
+            </div>
+          )}
         </div>
 
-        {/*
-          The health line. A long-lived token dies after ~۶۰ روز, and a token
-          that dies unnoticed is a scheduled post that silently fails — so
-          expiry is stated plainly instead of being discovered later.
-        */}
-        <div className="mt-5 border-t border-slate-100 pt-4">
+        <div className="mt-5 border-t border-line pt-4">
           {isExpired ? (
             <Notice
               tone="danger"
@@ -166,7 +218,7 @@ export function InstagramConnectionCard({
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-slate-500">
               <span className="inline-flex items-center gap-1.5">
                 <IconCircleCheckFilled className="size-4 text-emerald-500" />
-                {t('healthy')}
+                {t(hasCapabilityIssue ? 'tokenHealthy' : 'healthy')}
               </span>
               {account.expiresInDays !== null && (
                 <span>
@@ -175,24 +227,26 @@ export function InstagramConnectionCard({
                   })}
                 </span>
               )}
-              <span>
-                {t('activeScopes', {
-                  count: format.number(account.scopes.length),
-                })}
-              </span>
             </div>
           )}
-
-          {account.missingScopes.length > 0 && !isExpired && (
-            <Notice
-              className="mt-3"
-              tone="warning"
-              icon={<IconAlertTriangle className="size-5 shrink-0" />}
-              title={t('missingScopesTitle')}
-              body={t('missingScopesBody')}
-            />
-          )}
         </div>
+
+        <div className="mt-4 grid gap-2 border-t border-line pt-4">
+          {CAPABILITIES.map(({ name, icon: Icon }) => (
+            <CapabilityHealth
+              key={name}
+              name={name}
+              capability={account.capabilities[name]}
+              icon={<Icon className="size-5" aria-hidden />}
+            />
+          ))}
+        </div>
+
+        {!canManage && hasCapabilityIssue && (
+          <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600">
+            {t('askOwner')}
+          </div>
+        )}
       </section>
 
       <ConfirmModal
@@ -211,20 +265,69 @@ export function InstagramConnectionCard({
   );
 }
 
+function CapabilityHealth({
+  name,
+  capability,
+  icon,
+}: {
+  name: InstagramCapabilityName;
+  capability: InstagramCapability;
+  icon: React.ReactNode;
+}) {
+  const t = useTranslations('dashboard.instagram.card');
+  const format = useFormatter();
+
+  return (
+    <div className="flex items-start gap-3 rounded-xl bg-slate-50 px-3 py-2.5">
+      <span className="mt-0.5 text-slate-400">{icon}</span>
+      <div className="min-w-0 grow">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[13px] font-semibold text-slate-900">
+            {t(`capabilities.${name}`)}
+          </p>
+          <span
+            className={cn(
+              'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1',
+              instagramCapabilityTone[capability.status],
+            )}
+          >
+            {t(`capabilityStatus.${capability.status}`)}
+          </span>
+        </div>
+        <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+          {t(`capabilityReason.${capability.reason}`)}
+        </p>
+        {capability.checkedAt && (
+          <p className="mt-1 text-[11px] text-slate-400">
+            {t('lastChecked', {
+              date: format.dateTime(new Date(capability.checkedAt), {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+              }),
+            })}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function DisconnectedCard({
   onConnect,
   isLoading,
+  canManage,
 }: {
   onConnect: () => void;
   isLoading: boolean;
+  canManage: boolean;
 }) {
   const t = useTranslations('dashboard.instagram.card');
 
   return (
-    <section className="rounded-3xl border border-slate-200/70 bg-white p-5 lg:p-6 shadow-sm">
+    <section className="rounded-2xl border border-line bg-white p-4 lg:p-5">
       <div className="flex items-start gap-4">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500 to-orange-400 text-white">
-          <IconBrandInstagram className="size-7" />
+          <IconBrandInstagram className="size-7" aria-hidden />
         </span>
         <div className="grow">
           <h2 className="font-bold text-slate-900">{t('connectTitle')}</h2>
@@ -232,7 +335,7 @@ function DisconnectedCard({
             {t('connectBody')}
           </p>
 
-          <ul className="mt-4 space-y-2">
+          <ul className="mt-4 grid gap-2">
             {CAPABILITY_KEYS.map((key) => (
               <li
                 key={key}
@@ -244,18 +347,23 @@ function DisconnectedCard({
             ))}
           </ul>
 
-          <Button
-            onClick={onConnect}
-            disabled={isLoading}
-            className="mt-5 gap-2"
-          >
-            <IconBrandInstagram className="size-5" />
-            {isLoading ? t('connectRedirecting') : t('connectAction')}
-          </Button>
+          {canManage ? (
+            <Button
+              onClick={onConnect}
+              disabled={isLoading}
+              className="mt-5 gap-2"
+            >
+              <IconBrandInstagram className="size-5" aria-hidden />
+              {isLoading ? t('connectRedirecting') : t('connectAction')}
+            </Button>
+          ) : (
+            <div className="mt-4 rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600">
+              {t('askOwnerToConnect')}
+            </div>
+          )}
 
-          {/* Account safety is the first objection every agency raises. */}
           <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-slate-500">
-            <IconShieldLock className="mt-0.5 size-4 shrink-0" />
+            <IconShieldLock className="mt-0.5 size-4 shrink-0" aria-hidden />
             {t('passwordNote')}
           </p>
         </div>
@@ -268,13 +376,11 @@ function AgencyFirstNotice() {
   const t = useTranslations('dashboard.instagram.card');
 
   return (
-    <section className="rounded-3xl border border-dashed border-slate-300 bg-white p-6 text-center">
+    <section className="rounded-2xl border border-dashed border-line bg-white p-6 text-center">
       <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
-        <IconBrandInstagram className="size-7" />
+        <IconBrandInstagram className="size-7" aria-hidden />
       </span>
-      <h2 className="mt-4 font-bold text-slate-900">
-        {t('agencyFirstTitle')}
-      </h2>
+      <h2 className="mt-4 font-bold text-slate-900">{t('agencyFirstTitle')}</h2>
       <p className="mx-auto mt-1 max-w-md text-sm leading-6 text-slate-600">
         {t('agencyFirstBody')}
       </p>
@@ -289,11 +395,10 @@ function StatusPill({ account }: { account: InstagramAccount }) {
   const t = useTranslations('dashboard.instagram.card');
   const tone =
     account.status === 'expired'
-      ? 'bg-red-50 text-red-600 ring-red-100'
+      ? 'bg-red-50 text-red-700 ring-red-100'
       : account.expiringSoon
         ? 'bg-amber-50 text-amber-700 ring-amber-100'
-        : 'bg-emerald-50 text-emerald-600 ring-emerald-100';
-
+        : 'bg-emerald-50 text-emerald-700 ring-emerald-100';
   const label =
     account.status === 'expired'
       ? t('statusExpired')
@@ -318,22 +423,19 @@ function Notice({
   icon,
   title,
   body,
-  className,
 }: {
   tone: 'warning' | 'danger';
   icon: React.ReactNode;
   title: string;
   body: string;
-  className?: string;
 }) {
   return (
     <div
       className={cn(
-        'flex items-start gap-3 rounded-2xl p-3.5',
+        'flex items-start gap-3 rounded-xl p-3.5',
         tone === 'danger'
           ? 'bg-red-50 text-red-700'
           : 'bg-amber-50 text-amber-800',
-        className,
       )}
     >
       {icon}
@@ -345,11 +447,6 @@ function Notice({
   );
 }
 
-/**
- * "today" reads better than "in 0 days" on the last day of a token's life.
- * Takes the translator and formatter rather than reaching for a locale itself,
- * so the digits follow the reader's language like every other number here.
- */
 function expiryPhrase(
   t: ReturnType<typeof useTranslations<'dashboard.instagram.card'>>,
   format: ReturnType<typeof useFormatter>,

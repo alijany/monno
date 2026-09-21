@@ -136,6 +136,10 @@ export class PublishingController {
       );
     }
 
+    // A stored token is not enough: publishing must have verified basic and
+    // content-publish grants before a post can enter the durable schedule.
+    this.accounts.getAccessTokenForCapability(account, 'publishing');
+
     const post = await this.posts.createForAgency(agency, account, dto, file);
 
     // Publish-now takes the same path a scheduled post takes; it only skips the
