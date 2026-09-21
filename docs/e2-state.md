@@ -7,12 +7,13 @@ architecture is in `engine/e2-engagement-agent.md`; agency ownership and onboard
 
 ## Snapshot
 
-The original publishing/keyword-automation V1 slice is built. The connection-health and
-planner-owned comment-management parts of the expanded four-permission review increment
-are implemented; publish proof and manual DMs remain. An agency can sign up, connect Instagram,
+The original publishing/keyword-automation V1 slice is built. The connection-health,
+planner-owned comment-management and manual direct-message parts of the expanded
+four-permission review increment are implemented. An agency can sign up, connect Instagram,
 manage its tours, compose an image/caption, schedule in its own timezone, publish through its
 stored token, and see the permalink. A published post can be armed with a Persian keyword
-for exactly-once comment-to-DM automation.
+for exactly-once comment-to-DM automation. Live authorized-send proof of the manual inbox
+remains a founder-owned follow-up, not an implementation gap.
 
 The approved next direction is the four-permission review increment in
 `product/mvp.md` §2: truthful connection health, publish proof, comment management and
@@ -63,8 +64,8 @@ read back `comments` and `messages`, and reported publishing, comments and messa
 | Milestone | Status | Outcome / gate |
 |---|---|---|
 | E2-M0 | outbound ✅; inbound reachable ✅ | OAuth, webhook verification, publish transport, limits investigated; live callback handshake proven 2026-09-05 |
-| E2-M1 | not built; **live proof now possible** | Idempotent conversation/message ingestion; `messages` is subscribed, so this can be built against real traffic |
-| E2-M2 | manual subset approved; not built | Standard-window manual inbox + send guard first; Human Agent is later |
+| E2-M1 | implemented (2026-09-21); live send proof pending | Idempotent conversation/message ingestion in `engagement/`; webhook messaging events durably enqueued and persisted before ack |
+| E2-M2 | implemented (2026-09-21); live send proof pending | Manual inbox with 24h response-window guard, ordinary text send and request-key idempotency; Human Agent is later |
 | E2-M3 | after manual inbox | HITL answer drafts, numeric-claim guard, qualification, handoff |
 | E2-M4 | not built | Lead attribution and qualified-lead counter |
 | E2-M5 | proof complete ✅ (2026-09-21) | Planner → dispatcher/worker → public RustFS asset → native Instagram media/permalink |
@@ -80,11 +81,15 @@ read back `comments` and `messages`, and reported publishing, comments and messa
   Postgres-backed schedule, due-post dispatcher, single-attempt publish jobs, permalink
   read-back, comment auto-reply rule and claim.
 - `apps/core-api/src/engagement/` — planner-media comment persistence, refresh,
-  idempotent public reply, confirmed-delete tombstones, automation outcome projection and
-  the internal verified-participant erasure primitive.
+  idempotent public reply, confirmed-delete tombstones, automation outcome projection,
+  the internal verified-participant erasure primitive, and (since 2026-09-21) durable
+  DM conversation/message ingestion, the 24h ordinary response-window guard and
+  request-keyed text send.
 - `apps/pwa/src/app/[locale]/dashboard/inbox/` — localized planner-post selector and
   paginated comment detail with All / Needs reply, public reply/delete and distinct
-  private-automation outcomes.
+  private-automation outcomes; a Direct messages tab (default) with All / Needs reply /
+  Awaiting customer, a per-conversation composer with expiry countdown and disabled-reason
+  states, an unsupported-attachment placeholder and a confirmed-comment-origin source link.
 - `apps/pwa/src/app/[locale]/dashboard/planner/` — Jalali/Gregorian locale-aware month
   planner, a list view of the same month for what a day cell cannot hold, and the compose
   flow.
@@ -107,6 +112,16 @@ Comment auto-reply verifies `X-Hub-Signature-256` against the raw body and claim
 Instagram comment ID in a unique row before sending. Keyword matching normalizes Persian
 and Arabic code-point variants, kashida, and digit scripts; the disclosure is appended by
 the send path and cannot be edited away.
+
+The manual DM inbox (implemented 2026-09-21) reuses the comment webhook's signature and
+"ack fast, enqueue, dedup by id" shape for a parallel `instagram-message` queue. Every
+messaging event (real inbound, outgoing echo, or self-test) converges on the unique
+`platformMessageId`; only a verified, non-echo customer timestamp can move a
+conversation's `latestInboundAt` forward, and a late or out-of-order delivery can never
+move it backwards. The 24h window, ordinary text send and idempotent request-key retry
+were exercised locally against signed test webhooks and a real (proxy-blocked) send
+attempt; live authorized send/native-receipt proof — the brief's own explicit
+prerequisite — remains outstanding.
 
 ## Next work and gates
 

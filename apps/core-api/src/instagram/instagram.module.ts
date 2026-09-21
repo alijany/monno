@@ -2,6 +2,7 @@ import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { BullModule } from '@nestjs/bull';
 import { Module } from '@nestjs/common';
 import { AgencyModule } from 'src/agency/agency.module';
+import { INSTAGRAM_MESSAGE_QUEUE } from 'src/engagement/engagement.constants';
 import { OutboundHttpModule } from 'src/libs/outbound/outbound.module';
 import { COMMENT_REPLY_QUEUE } from 'src/publishing/publishing.constants';
 import { InstagramAccountEntity } from './instagram-account.entity';
@@ -26,15 +27,19 @@ import { InstagramCommentsService } from './instagram.comments.service';
  * route that posted straight from a config token is gone — an unaudited publish
  * path is a permanent post on a real account with no delete endpoint to undo it.
  *
- * The webhook receiver only *produces* onto `instagram-comment`; who acts on a
- * comment is `src/publishing/`'s business. Importing the queue name rather than
- * the module keeps the dependency one-way and the module graph acyclic.
+ * The webhook receiver only *produces* onto `instagram-comment` and
+ * `instagram-message`; who acts on either is `src/publishing/`'s and
+ * `src/engagement/`'s business respectively. Importing the queue name rather
+ * than the module keeps the dependency one-way and the module graph acyclic.
  */
 @Module({
   imports: [
     OutboundHttpModule.forFeature(),
     AgencyModule,
-    BullModule.registerQueue({ name: COMMENT_REPLY_QUEUE }),
+    BullModule.registerQueue(
+      { name: COMMENT_REPLY_QUEUE },
+      { name: INSTAGRAM_MESSAGE_QUEUE },
+    ),
     MikroOrmModule.forFeature([InstagramAccountEntity]),
   ],
   controllers: [

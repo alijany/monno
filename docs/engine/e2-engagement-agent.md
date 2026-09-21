@@ -808,6 +808,54 @@ the top-level test comment, the next refresh returned no remote records, and the
 became a text/author-cleared tombstone. The R4 exercise subsequently cleared the private
 send identifiers/snapshot and related public-reply text while retaining the replay claim.
 
+### Manual DM inbox implementation (2026-09-21)
+
+`ConversationEntity`/`MessageEntity` join `EngagementCommentEntity` in
+`apps/core-api/src/engagement/`; `src/instagram/` gained only a parallel `messaging[]`
+extractor on the existing signed webhook receiver and an ordinary `sendText` transport
+beside `sendPrivateReply`. A new `instagram-message` Bull queue mirrors
+`instagram-comment`'s "ack fast, one job per event, dedup by id" shape, with the
+processor persisting before any policy decision, exactly like `ingestWebhook` for
+comments.
+
+Every messaging event — real inbound, an outgoing echo of our own send, or a
+self-test artifact (`sender === recipient`, dropped at extraction) — converges on the
+unique `platformMessageId`. Only a verified, non-echo customer-direction timestamp may
+move a conversation's `latestInboundAt`, and only forward: a future timestamp is
+rejected outright, and a late or duplicate delivery can never move it backwards. The
+24h response window (`RESPONSE_WINDOW_MS`) is computed from that stored fact alone, and
+is rechecked at send time alongside account connectivity — never cached from an earlier
+read. An operator send is a request-keyed intent identical in shape to the public-reply
+claim: `OutboundTransportError`'s `connect`/`inflight` phases map to `FAILED`
+(retryable, offer manual retry) and `UNKNOWN` (never auto-retried) respectively.
+
+Comment-origin linking uses only a confirmed account-scoped match: at conversation
+creation, the participant's IGSID is looked up against existing top-level customer
+comments for the same account, and the resulting `PublishedMedia`/comment-id relation
+is stored once — never refreshed by username guessing, and a miss stays permanently
+unlinked (`docs/engine/e2-engagement-agent.md` §"Agency UX and extension boundaries").
+`EngagementDataRemovalService.eraseParticipant` was extended in place: message text and
+conversation preview clear on request, while `participantId`/`platformMessageId` are
+kept as the same kind of replay/routing claim `igCommentId` already is for comments.
+
+The PWA's `/dashboard/inbox` gained a real two-tab switch (Direct messages is now the
+default, per the decided UX; comments remain reachable via `?tab=comments` and the
+planner's existing deep link). The conversation list offers All / Needs reply /
+Awaiting customer; the thread composer shows a live relative-time countdown with a
+precise tooltip, disables with a stated reason after expiry or a disconnected account,
+and renders an explicit placeholder for an attachment-only event instead of an empty
+bubble. Per-conversation drafts and the pending send's request key are held in memory,
+scoped to the signed-in agency, and reset when the acting agency changes.
+
+**Local verification — 2026-09-21:** signed test webhooks (matching the fixture shape)
+exercised inbound ingestion, echo convergence, a future-timestamp rejection, an
+already-expired window, and an attachment-only placeholder against the running
+devcontainer stack; a real send attempt through the unconfigured outbound proxy
+produced a genuine `connect`-phase failure, and a same-request-key retry converged on
+the same message row rather than duplicating it. This is local/simulated evidence, not
+the brief's own required live-authorized send and native-receipt proof, which remains a
+founder-owned follow-up gate (§"Remaining evidence gates").
+
 ### Review evidence contract
 
 Capture real agency UI, relevant API outcomes and matching native Instagram results;

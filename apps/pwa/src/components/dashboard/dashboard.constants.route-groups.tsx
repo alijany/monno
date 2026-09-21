@@ -76,7 +76,7 @@ export const RouteItems = {
     icon: <IconCalendarPlus className="size-5" />
   },
   inbox: {
-    href: "/dashboard/inbox?tab=comments",
+    href: "/dashboard/inbox",
     labelKey: "inbox",
     roles: false as const,
     icon: <IconMessages className="size-5" />

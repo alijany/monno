@@ -101,3 +101,25 @@ export interface InstagramCommentEvent {
   commenterId?: string;
   commenterUsername?: string;
 }
+
+/**
+ * One `messaging[]` entry out of a webhook batch — an ordinary inbound DM, an
+ * outgoing-echo of our own send, or a self-test event. Declared here for the
+ * same reason as {@link InstagramCommentEvent}: this module produces it,
+ * `src/engagement/` decides what it means.
+ *
+ * `timestamp` is the message's own send time in milliseconds (distinct from
+ * `entry.time`, which is notification-emission time) — but it is still
+ * untrusted input and must be range-checked before it can move a response
+ * window (engine doc §"Webhook ingestion and response-window decisions").
+ */
+export interface InstagramMessageEvent {
+  igUserId: string;
+  senderId: string;
+  recipientId: string;
+  platformMessageId: string;
+  timestamp?: number;
+  /** Absent for an unsupported (attachment-only) event. */
+  text?: string;
+  isEcho: boolean;
+}

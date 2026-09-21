@@ -10,9 +10,11 @@ describe('InstagramWebhookController signed ingestion', () => {
     ),
   };
   const queue = { add: jest.fn().mockResolvedValue(undefined) };
+  const messageQueue = { add: jest.fn().mockResolvedValue(undefined) };
   const controller = new InstagramWebhookController(
     config as never,
     queue as never,
+    messageQueue as never,
   );
   const body = {
     object: 'instagram',
@@ -74,5 +76,91 @@ describe('InstagramWebhookController signed ingestion', () => {
       controller.receive(request('sha256=bad') as never),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(queue.add).not.toHaveBeenCalled();
+  });
+
+  describe('messaging events', () => {
+    function messagingRequest(entry: Record<string, unknown>) {
+      const messagingBody = { object: 'instagram', entry: [entry] };
+      const rawBody = Buffer.from(JSON.stringify(messagingBody));
+      return {
+        body: messagingBody,
+        rawBody,
+        headers: {
+          'x-hub-signature-256': `sha256=${crypto
+            .createHmac('sha256', secret)
+            .update(rawBody)
+            .digest('hex')}`,
+        },
+      };
+    }
+
+    it('queues an ordinary inbound message keyed by account and mid', async () => {
+      await controller.receive(
+        messagingRequest({
+          id: 'business-1',
+          messaging: [
+            {
+              sender: { id: 'customer-1' },
+              recipient: { id: 'business-1' },
+              timestamp: 1_795_000_000_000,
+              message: { mid: 'mid-1', text: 'hi' },
+            },
+          ],
+        }) as never,
+      );
+
+      expect(messageQueue.add).toHaveBeenCalledWith(
+        expect.objectContaining({
+          senderId: 'customer-1',
+          recipientId: 'business-1',
+          platformMessageId: 'mid-1',
+          text: 'hi',
+          isEcho: false,
+        }),
+        expect.objectContaining({
+          jobId: 'message:business-1:mid-1',
+          attempts: 1,
+        }),
+      );
+    });
+
+    it('queues an outgoing echo with isEcho set', async () => {
+      await controller.receive(
+        messagingRequest({
+          id: 'business-1',
+          messaging: [
+            {
+              sender: { id: 'business-1' },
+              recipient: { id: 'customer-1' },
+              timestamp: 1_795_000_001_000,
+              message: { mid: 'mid-2', text: 'reply', is_echo: true },
+            },
+          ],
+        }) as never,
+      );
+
+      expect(messageQueue.add).toHaveBeenCalledWith(
+        expect.objectContaining({ platformMessageId: 'mid-2', isEcho: true }),
+        expect.objectContaining({ jobId: 'message:business-1:mid-2' }),
+      );
+    });
+
+    it('drops a self-test event where sender equals recipient', async () => {
+      await controller.receive(
+        messagingRequest({
+          id: 'business-1',
+          messaging: [
+            {
+              sender: { id: 'business-1' },
+              recipient: { id: 'business-1' },
+              timestamp: 1_795_000_002_000,
+              message: { mid: 'mid-3', text: 'self test' },
+            },
+          ],
+        }) as never,
+      );
+
+      expect(messageQueue.add).not.toHaveBeenCalled();
+    });
   });
 });

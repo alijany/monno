@@ -27,6 +27,8 @@ export interface InstagramPrivateReplyResult {
   messageId?: string;
 }
 
+export type InstagramTextSendResult = InstagramPrivateReplyResult;
+
 /** The token rides as a query parameter on every call; never let it reach a log. */
 function describe(err: unknown): string {
   const response = (err as { response?: { data?: unknown } })?.response?.data;
@@ -125,6 +127,56 @@ export class InstagramMessagingService {
       // quota to be told the same thing.
       throw new InstagramSendError(
         `Private reply to comment ${commentId} was refused`,
+        !status || status >= 500,
+        detail,
+      );
+    }
+  }
+
+  /**
+   * Ordinary DM to `recipientId` (M2). Unlike {@link sendPrivateReply}, there is
+   * no window check here: the 24h rule is measured from the customer's own
+   * latest verified message, which only the database-backed caller
+   * (`src/engagement/`) knows — this transport just sends what it is told.
+   */
+  async sendText(
+    token: string,
+    recipientId: string,
+    text: string,
+  ): Promise<InstagramTextSendResult> {
+    try {
+      const response = await firstValueFrom(
+        this.httpService.post(
+          `${GRAPH_BASE}/me/messages`,
+          {
+            recipient: { id: recipientId },
+            message: { text },
+          },
+          { params: { access_token: token } },
+        ),
+      );
+
+      const messageId = response.data?.message_id
+        ? String(response.data.message_id)
+        : undefined;
+      const returnedRecipientId = response.data?.recipient_id
+        ? String(response.data.recipient_id)
+        : undefined;
+
+      this.logger.log(
+        `Text message sent to ${recipientId} (mid=${messageId ?? 'n/a'})`,
+      );
+
+      return { recipientId: returnedRecipientId, messageId };
+    } catch (err) {
+      if (err instanceof OutboundTransportError) throw err;
+
+      const detail = describe(err);
+      const status = (err as { response?: { status?: number } })?.response
+        ?.status;
+
+      throw new InstagramSendError(
+        `Message to ${recipientId} was refused`,
         !status || status >= 500,
         detail,
       );

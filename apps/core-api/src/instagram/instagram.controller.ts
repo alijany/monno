@@ -14,8 +14,12 @@ import { ConfigService } from '@nestjs/config';
 import { Queue } from 'bull';
 import crypto from 'crypto';
 import { Request } from 'express';
+import { INSTAGRAM_MESSAGE_QUEUE } from 'src/engagement/engagement.constants';
 import { COMMENT_REPLY_QUEUE } from 'src/publishing/publishing.constants';
-import { InstagramCommentEvent } from './instagram.constants';
+import {
+  InstagramCommentEvent,
+  InstagramMessageEvent,
+} from './instagram.constants';
 
 /** Shape of the batches Meta posts. Only the parts we read are described. */
 interface WebhookBody {
@@ -33,6 +37,17 @@ interface WebhookBody {
         media?: { id?: string };
       };
     }[];
+    messaging?: {
+      sender?: { id?: string };
+      recipient?: { id?: string };
+      /** Milliseconds — the message's own send time, not `entry.time`. */
+      timestamp?: number;
+      message?: {
+        mid?: string;
+        text?: string;
+        is_echo?: boolean;
+      };
+    }[];
   }[];
 }
 
@@ -44,6 +59,8 @@ export class InstagramWebhookController {
     private readonly configService: ConfigService,
     @InjectQueue(COMMENT_REPLY_QUEUE)
     private readonly commentQueue: Queue<InstagramCommentEvent>,
+    @InjectQueue(INSTAGRAM_MESSAGE_QUEUE)
+    private readonly messageQueue: Queue<InstagramMessageEvent>,
   ) {}
 
   @Get()
@@ -75,6 +92,7 @@ export class InstagramWebhookController {
 
     const body = request.body as WebhookBody;
     const events = this.extractComments(body);
+    const messageEvents = this.extractMessages(body);
 
     for (const event of events) {
       // One job per comment, keyed by the comment id: Bull will not hold two
@@ -87,9 +105,18 @@ export class InstagramWebhookController {
       });
     }
 
-    if (!events.length) {
-      // Still the M0 surface for everything else — messages, mentions, echoes.
-      // Ingestion of those into Conversation/Message is M1 (docs/e2-state.md).
+    for (const event of messageEvents) {
+      // Keyed by account + mid: an inbound message, its outgoing echo and a
+      // retried delivery of either all collapse onto one job.
+      await this.messageQueue.add(event, {
+        jobId: `message:${event.igUserId}:${event.platformMessageId}`,
+        attempts: 1,
+        removeOnComplete: true,
+      });
+    }
+
+    if (!events.length && !messageEvents.length) {
+      // Still the M0 surface for everything else — mentions, story replies.
       this.logger.log(`Instagram webhook event: ${JSON.stringify(body)}`);
     }
 
@@ -170,6 +197,52 @@ export class InstagramWebhookController {
           text: value.text,
           commenterId: value.from?.id ? String(value.from.id) : undefined,
           commenterUsername: value.from?.username,
+        });
+      }
+    }
+
+    return events;
+  }
+
+  /**
+   * Pull `messaging[]` entries out of a batch: ordinary inbound text, an
+   * outgoing-echo of our own send, or a self-test/malformed event.
+   *
+   * Dropped rather than guessed at: a sender, recipient and message id are the
+   * minimum a conversation can be keyed on, and `sender === recipient` is never
+   * a real customer (a self-test artifact, per the engine doc's webhook
+   * findings) so it is dropped here rather than left for the service to
+   * misclassify.
+   */
+  private extractMessages(body: WebhookBody): InstagramMessageEvent[] {
+    if (body?.object !== 'instagram') return [];
+
+    const events: InstagramMessageEvent[] = [];
+
+    for (const entry of body.entry ?? []) {
+      const igUserId = entry.id;
+      for (const item of entry.messaging ?? []) {
+        const senderId = item.sender?.id;
+        const recipientId = item.recipient?.id;
+        const platformMessageId = item.message?.mid;
+
+        if (
+          !igUserId ||
+          !senderId ||
+          !recipientId ||
+          !platformMessageId ||
+          senderId === recipientId
+        )
+          continue;
+
+        events.push({
+          igUserId: String(igUserId),
+          senderId: String(senderId),
+          recipientId: String(recipientId),
+          platformMessageId: String(platformMessageId),
+          timestamp: item.timestamp,
+          text: item.message?.text,
+          isEcho: !!item.message?.is_echo,
         });
       }
     }

@@ -1,7 +1,9 @@
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { CommentAutoReplyEntity } from 'src/publishing/comment-auto-reply.entity';
+import { ConversationEntity } from './conversation.entity';
 import { EngagementCommentEntity } from './engagement-comment.entity';
+import { MessageEntity } from './message.entity';
 
 /** Internal operator primitive for an accepted, identity-verified deletion request. */
 @Injectable()
@@ -12,7 +14,12 @@ export class EngagementDataRemovalService {
     agencyId: number,
     accountId: number,
     participantId: string,
-  ): Promise<{ comments: number; claims: number }> {
+  ): Promise<{
+    comments: number;
+    claims: number;
+    conversations: number;
+    messages: number;
+  }> {
     const erasedAt = new Date();
     const participantComments = await this.em.find(EngagementCommentEntity, {
       agency: agencyId,
@@ -74,6 +81,34 @@ export class EngagementDataRemovalService {
       },
     );
 
-    return { comments: participantRows + replyRows, claims };
+    // `participantId` on ConversationEntity is kept, unlike EngagementComment's
+    // `authorId`: it is the Send API routing address and the unique claim that
+    // stops a later message from this person opening a second thread, the same
+    // role `igCommentId` plays for comments. Only the readable content clears.
+    const participantConversations = await this.em.find(ConversationEntity, {
+      agency: agencyId,
+      account: accountId,
+      participantId,
+    });
+    const conversationIds = participantConversations.map((row) => row.id);
+    const conversations = await this.em.nativeUpdate(
+      ConversationEntity,
+      { agency: agencyId, account: accountId, participantId },
+      { lastMessagePreview: null, erasedAt, updated_at: erasedAt },
+    );
+    const messages = conversationIds.length
+      ? await this.em.nativeUpdate(
+          MessageEntity,
+          { conversation: { $in: conversationIds } },
+          { text: null, failureDetail: null, erasedAt, updated_at: erasedAt },
+        )
+      : 0;
+
+    return {
+      comments: participantRows + replyRows,
+      claims,
+      conversations,
+      messages,
+    };
   }
 }

@@ -1990,8 +1990,10 @@
     "inbox": {
       "title": "Inbox",
       "intro": "Read comments on posts published from your calendar and reply publicly.",
+      "introDirect": "Read direct messages from customers who messaged you and reply within the allowed window.",
       "tabs": {
-        "comments": "Comments"
+        "comments": "Comments",
+        "directMessages": "Direct messages"
       },
       "notConnectedTitle": "Instagram is not connected yet",
       "notConnectedBody": "The agency owner must connect Instagram before comments can be received and managed.",
@@ -2053,6 +2055,38 @@
           "failed": "Failed",
           "unknown": "Outcome unknown"
         }
+      },
+      "messagesUnavailableTitle": "Direct message access is not ready",
+      "messagesUnavailableBody": "The agency owner needs to check or reconnect Instagram.",
+      "conversationsTitle": "Direct message conversations",
+      "selectConversation": "Select a conversation to see its messages.",
+      "dmFilters": {
+        "all": "All",
+        "needs_reply": "Needs reply",
+        "awaiting_customer": "Awaiting customer"
+      },
+      "emptyConversations": "No direct message has been received yet.",
+      "emptyNeedsReplyConversations": "Every conversation has been answered.",
+      "emptyAwaitingCustomer": "No conversation is waiting on the customer.",
+      "directConversation": "Direct message #{id}",
+      "noMessagesYet": "No message yet.",
+      "unsupportedPlaceholder": "This message includes an attachment that cannot be shown yet.",
+      "backToConversations": "Back to conversations",
+      "viewSourcePost": "View source post",
+      "emptyMessages": "No message in this conversation yet.",
+      "messagesLoadError": "Messages for this conversation could not be loaded.",
+      "loadOlderMessages": "Load older messages",
+      "loadingOlderMessages": "Loading…",
+      "messagePlaceholder": "A message the customer will receive on Instagram…",
+      "sendMessage": "Send message",
+      "messageSent": "The message was sent.",
+      "messageSendFailed": "The message was not sent; your draft is preserved.",
+      "messageTimeUnknown": "Message time has not been verified with Instagram yet",
+      "window": {
+        "expiresIn": "Reply window closes {time}",
+        "expired": "The 24-hour reply window for this customer has closed. A new message from them reopens it.",
+        "noInbound": "No message has been received from this contact yet to open a reply window.",
+        "accountUnavailable": "This agency's Instagram connection is not currently valid."
       }
     },
     "planner": {

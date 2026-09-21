@@ -25,8 +25,7 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| 5 | [Read and answer DMs](2026-09-07-instagram-manual-inbox.md) | ready | — (ordinary DM/echo contract live-verified) | — |
-| 6 | [Prepare four-permission review evidence](2026-09-07-instagram-review-evidence.md) | blocked | #5; R5 review wording; reviewer access + authorized live evidence | Same feature copy if #5 requires fixes; run after it |
+| 6 | [Prepare four-permission review evidence](2026-09-07-instagram-review-evidence.md) | blocked | R5 review wording; reviewer access + authorized live evidence | — |
 
 When closing work, delete its queue row without replacing it with a completion summary.
 Record only changed durable facts in their owning engine, state, or product document; Git
