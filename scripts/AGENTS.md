@@ -18,5 +18,6 @@ script — an agent deploys by landing code on `prd`.
 
 ## Loose helpers
 
-`clear-db.sh`, `gen-env.sh` are local developer conveniences, not part of any
+`clear-db.sh`, `gen-env.sh`, and `db-backup.sh` (with its `db-backup-media.mjs`
+helper; see `.devcontainer/README.md`) are local developer conveniences, not part of any
 deploy path.

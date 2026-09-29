@@ -194,6 +194,28 @@ find scripts/setup -name '*.sh' -print0 | xargs -0 -n1 bash -n   # parse-only
 If `shellcheck` is missing, rebuild the devcontainer rather than installing it
 ad hoc — the point is that the documented environment provides the gate.
 
+## Share a database snapshot
+
+`scripts/db-backup.sh` bundles the core-api Postgres database and every object
+in its RustFS bucket into one archive that a teammate can import:
+
+```bash
+pnpm db:export                           # -> backups/app-<date>-<commit>.tar.gz
+pnpm db:export demo-data                 # -> backups/demo-data.tar.gz
+pnpm db:import backups/demo-data.tar.gz  # asks before replacing; add -y to skip
+```
+
+Import **replaces** the local database and all bucket contents, then asks you
+to restart the API so newer migrations apply. The archive records the commit
+it was taken on; if your branch is older than that commit, the database may
+contain migrations your code does not know, so update your branch first.
+Archives are not sanitized — they carry your local tokens, DMs, and personal
+data — so share them only with team members. `backups/` is gitignored.
+
+Settings come from `apps/core-api/.env`; an exported variable such as
+`POSTGRES_DB` or `S3_BUCKET_NAME` overrides it, which is how to restore into a
+scratch database or bucket.
+
 ## Troubleshoot container reachability
 
 Dev Containers assigns the Compose project name dynamically. If plain

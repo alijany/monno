@@ -147,3 +147,6 @@ apps/core-api/src/locations/tools/.geonames-tmp/
 # Local-only credential scratch: SSH keys and the mail-server reference.
 # Never commit — contains private keys and admin passwords.
 temp/
+
+# Local db-backup snapshots (scripts/db-backup.sh)
+backups/

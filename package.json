@@ -10,7 +10,10 @@
     "build:front": "pnpm -F pwa build",
     "build:back": "pnpm -F core-api pwa build",
     "lint:front": "pnpm -F pwa lint",
-    "lint:back": "pnpm -F core-api lint"
+    "lint:back": "pnpm -F core-api lint",
+    "db:export": "bash scripts/db-backup.sh export",
+    "db:import": "bash scripts/db-backup.sh import",
+    "db:clear": "bash scripts/clear-db.sh"
   },
   "workspaces": [
     "apps/*",
