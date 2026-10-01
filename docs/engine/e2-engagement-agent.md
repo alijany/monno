@@ -265,17 +265,16 @@ Three tiers, in order, recorded on the conversation:
 > **Product note (founder, 2026-08-04):** the planner is a general publishing desk, not
 > a tour-post generator. **Free-form posts are first-class** — the agency composes any
 > content (brand, promo, announcements) with no tour attached. Tour-linking is the
-> *optional* accelerator: it unlocks the grounded AI caption draft and stores the
-> media→tour mapping that gives Pillar A its tier-1 context. Un-linked posts resolve
-> context via tiers 2/3 like any other media. Consequence: **AI caption drafting is
-> offered only on tour-linked composes** (grounding exists, numeric guard applies);
-> free-form captions are human-authored — the agency speaks in its own name.
+> *optional* accelerator: it supplies tour photography and stores the media→tour mapping
+> that gives Pillar A its tier-1 context. The first tour-linked slice (§8.1a, approved
+> 2026-10-01) keeps captions human-authored. Future AI caption drafting is limited to
+> tour-linked composes and requires grounding plus the numeric guard; it is not a
+> prerequisite for choosing a tour. Un-linked posts retain the later tiers 2/3 path.
 
-- **Compose:** free-form (caption + media, human-authored) **or** compose-from-tour:
-  pick tour(s) from the tour read API → LLM caption draft grounded the same
-  way as replies (numeric guard included — a caption is also a claim in the agency's
-  name), editable in the console → attach media (agency upload; sharp → JPEG derivative
-  → storage at a Meta-reachable URL).
+- **Compose:** free-form (caption + media, human-authored), optionally linked to one
+  agency tour. The approved extension chooses one valid gallery image or an upload,
+  keeps the caption manual and stores an independent publishing asset (§8.1a).
+  Generated captions and image transcoding remain separate deferred increments.
 - **Schedule:** calendar UI; a `publish-post` job per post (see §8.1 — the schedule
   itself lives in Postgres, not in the queue).
 - **Publish:** at fire time — quota check → create container → poll
@@ -424,9 +423,10 @@ panel. Backend `apps/core-api/src/publishing/`, panel
 
 **Deferred, in suggested order:**
 
-1. **Tour picker + compose-from-tour** — now unblocked by agency-scoped `GET /tours/me`
-   and crawled-photo mirroring. The FK, mapping row, and ownership validation on `tourId`
-   already exist.
+1. **Tour picker + compose-from-tour** — approved 2026-10-01, not implemented; contract
+   in §8.1a and execution order in `../tasks/README.md`. Agency-scoped reads, mirrored
+   photos, the FK, mapping row and ownership check exist. The picker and safe reuse of
+   gallery bytes in an independent publishing asset remain to build.
 2. **AI caption drafting on tour-linked composes** — depends on the numeric-claim guard
    (E2-2/M3). Shipping grounded captions without it would put an unverified price in the
    agency's own voice, which is exactly what §3's first invariant forbids.
@@ -443,6 +443,61 @@ panel. Backend `apps/core-api/src/publishing/`, panel
    pretending to cover it: the compose modal warns when a slot falls past
    `tokenExpiresAt`, and a dead token at fire time is a `token_invalid` failure, never a
    retry loop.
+
+### 8.1a Optional tour-linked compose (approved 2026-10-01)
+
+E2-9's next slice is one optional tour, one valid image and a manual caption. Founder
+follow-up answers exclude generated text and image conversion/cropping, and schedule it
+after the current work. The queue owns order and prerequisites; this is an approved
+contract, not implemented behavior. Reuse the scoped tour detail and shared reads from
+the preceding E2-11 reference work without changing its viewing-only contract.
+
+**Employee flow.** New post retains the existing free-form path. A quiet "Related tour
+(optional)" section opens a reversible search subview within the composer. Search the
+agency's paginated inventory by the existing title/destination/origin/hotel query, active
+and nearest-departure first, with an explicit closed-tour view. Identity, date, capacity
+and a thumbnail/no-photo state are enough to choose; price and hotel-option selection
+are not part of this flow. Unknown, filled, source-missing and departed states remain
+visible. A known departure day before the selected publishing day produces a warning,
+not a ban on retrospective posts.
+
+Choosing a tour returns to its summary and gallery; no image or text is chosen for the
+employee. They explicitly choose a gallery photo or upload one. Gallery selection runs
+a read-only publishing preflight; failure leaves the previous image intact. No usable
+gallery does not prevent linking with an upload. Replacing the image with an upload
+retains the tour. Change/remove retains text, schedule, keyword settings and uploads;
+if the current image came from the old tour's gallery, confirm before clearing that image
+and applying the change. Cancel retains everything. Retained text is never rewritten;
+changing tours prompts the employee to review it.
+
+Search/back/close preserves unfinished work, parent scroll and focus. Search is a
+temporary composer view, not another stacked selection modal. The mobile commit footer
+remains reachable. Tour-only work also counts as dirty; a fresh compose resets selection.
+Async responses cannot apply an earlier tour/image after the user changes context.
+
+**Media and persistence.** Creation accepts exactly one image source: an upload, optionally
+with `tourId`, or `tourId` plus `tourImageUrl`. Preflight and creation check the owned tour,
+exact current gallery membership and generated agency storage key, then read bounded bytes
+from the configured object store. They never fetch arbitrary request URLs or external
+source photos. Apply the existing plain-JPEG publish contract (§8.1 decision 13), not
+the looser gallery-upload contract. Preflight creates no stored object, post or job;
+creation rechecks and stores a separate publishing asset, cleaning it up on failure.
+Deleting/replacing a tour image after a successful save cannot alter the saved post;
+discarding a post cannot delete its tour's image. No new entity or attribution backfill
+is required.
+
+The existing nullable tour relation survives create/reload and publish-success mapping.
+Saved post detail shows its related tour through the scoped read API, with an unavailable
+state if that record can no longer be read. It still shows the saved image/text and
+ordinary post actions. Tour associations are editable only before initial save in this
+slice; changing saved mappings and importing older media remain separate work.
+
+**Meaning and boundaries.** The relation records the post's subject. It does not establish
+every subsequent conversation/lead's interest, acquisition source, qualification or sale.
+Choosing a tour never creates a lead, enables keyword automation or prepares response
+text. Multiple tours, option selection, AI, conversion/cropping and additional media
+formats remain deferred. Live publishing/review gates are unchanged; local verification
+uses isolated fixtures and mocked outbound transport.
 
 ### 8.2 Comment → DM auto-reply (E2-M5.1, landed 2026-08-07)
 

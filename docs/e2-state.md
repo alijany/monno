@@ -28,6 +28,12 @@ context, and the agency tour API lacks a single-tour GET and some stored referen
 See engine §2026-10 manual tour reference and product E2-11. Staff compose their own
 responses; no AI, reply preparation or saved tour selection is part of this slice.
 
+Optional tour-linked post creation is approved (2026-10-01), not built: one tour, one
+valid gallery image or upload, a manually written caption and a visible saved association.
+Existing nullable links are in place; selection UI and independent gallery-image reuse
+remain. The contract is engine §8.1a; `tasks/README.md` owns the sequence. This does not
+add saved tour selections to the read-only inbox/lead reference.
+
 The stage-1 publish proof completed on 2026-09-21: planner post 2 traversed the dispatcher
 and worker, Meta fetched its JPEG from `s3-dev.veravoy.com`, and Graph returned media
 `17974763684930452` with the native permalink
@@ -77,6 +83,7 @@ read back `comments` and `messages`, and reported publishing, comments and messa
 | E2-M3 | deferred until lead learning informs scope | HITL drafts, numeric-claim guard and handoff; qualification definition remains open |
 | E2-M4 | lead learning approved; not built | Staff-created lead workspace, known-source attribution, first-responder ownership, follow-up and E4-5 metrics; qualified-lead meter deferred |
 | E2-M5 | proof complete ✅ (2026-09-21) | Planner → dispatcher/worker → public RustFS asset → native Instagram media/permalink |
+| E2-9 tour-linked compose | approved; not built | Optional one-tour selection, valid gallery-image reuse or upload, manual caption and saved association |
 | E2-M5.1 | live proof complete ✅ (2026-09-21) | Signed comment persistence, native-received keyword private reply, and planner-owned list/public-reply/delete workspace |
 | E2-M6 | deferred | Insights and planner analytics |
 

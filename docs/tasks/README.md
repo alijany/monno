@@ -32,6 +32,7 @@ region. Merely touching the same translation file is not a conflict when keys ar
 | 11 | [Consult tour facts while reading a conversation](2026-10-01-inbox-tour-reference.md) | blocked | #10 completes the founder-selected lead sequence first; #8 supplies the inbox context | #8 inbox ConversationPanel / source projection; #12 reference extraction |
 | 12 | [Consult tour facts from any lead detail](2026-10-01-lead-tour-reference.md) | blocked | #11 tour reference; #9 lead-detail workflow | #7 / #9 lead-detail component; #11 reference extraction |
 | 6 | [Prepare four-permission review evidence](2026-09-07-instagram-review-evidence.md) | blocked | R5 review wording; reviewer access + authorized live evidence | — |
+| 13 | [Compose a post linked to one agency tour](2026-10-01-planner-tour-picker.md) | blocked | #12 completes the founder-selected sequence and supplies shared tour reads; #11 supplies scoped tour detail | — |
 
 When closing work, delete its queue row without replacing it with a completion summary.
 Record only changed durable facts in their owning engine, state, or product document; Git

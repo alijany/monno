@@ -44,6 +44,25 @@ update status instead of deleting history when a hypothesis is rejected.
 
 ## Entries
 
+### FR-20261001-002 — Planner tour-picker review browser capture
+
+- Observed friction: The registered Playwright MCP failed to list tabs because it looked
+  for Chromium 1237 in the user cache, while the matching executable was in `/ms-playwright`.
+- Impact: `low` — One failed MCP call and a separate local Playwright capture path were
+  needed to inspect the existing authenticated composer.
+- Evidence: `browser_tabs` reported the missing cache executable; local Playwright with
+  `/ms-playwright/chromium-1237/chrome-linux64/chrome` captured 1280px/en and 390px/fa.
+- Confidence: `high`.
+- Related artifacts: `.devcontainer/playwright-mcp.sh`, `.devcontainer/README.md`,
+  `docs/tasks/2026-10-01-planner-tour-picker.md`.
+- Expected path: Capture the composer through the registered Playwright MCP.
+- Actual path: Reused the installed Playwright package and baked browser explicitly.
+- Recurrence key: `playwright-mcp-bypasses-repository-browser-wrapper`.
+- Resolution during task: Real development OTP authentication and local Playwright;
+  no browser installation or runtime configuration change.
+- Task outcome: `succeeded`.
+- Status: `observed`.
+
 ### FR-20261001-001 — Tour reference product review browser capture
 
 - Observed friction: The registered Playwright MCP could not list/open browser tabs

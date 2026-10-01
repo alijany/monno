@@ -134,11 +134,17 @@ Two pillars, one connector; architecture and milestones in
 | E2-4 | HITL console: AI draft → operator approve/edit/send | Deferred during learning | Staff compose manually; AI drafts and their approval UX require a later scope decision |
 | E2-5 | Automatic handoff detection (visa, refunds, negotiation, anger) | Deferred during learning | Staff handle the conversation; future automation must stop and hand off these cases |
 | E2-11 | Read-only agency tour reference in inbox and lead detail | P0 | Find and inspect own tour/option facts without leaving current work; explicit unknowns, no reply preparation or saved selection |
-| E2-9 | ✅ **v1 built 2026-08-07** — Post planner: Jalali calendar, scheduled publish of free-form posts, media→tour mapping recorded (tour picker deferred) | P0 | Live scheduled-publish proof completed 2026-09-21; see `../e2-state.md` |
+| E2-9 | ✅ **v1 built 2026-08-07** — Free-form post planner and media→tour mapping. Optional single-tour compose approved 2026-10-01, not built | P0 | Existing live publish proof complete. Next: choose one own tour, reuse a valid photo or upload, keep caption manual and show the saved association; engine §8.1a |
 | E2-10 | Publishing insights + leads-per-post | P1 | Real metrics for ≥10 published posts |
 | E2-6 | ~~Telegram automation~~ | 🅿 | Descoped 2026-07-17; conversation model stays channel-agnostic |
 | E2-7 | Autonomous Instagram sending | 🅿 | Post-MVP, gated on HITL stability |
 | E2-8 | Per-agency tone presets | 🅿 | Only if phase-0 edit-rate data argues for it |
+
+The approved E2-9 extension adds optional tour selection to New post; free-form composing
+remains first-class. It includes independent storage of the chosen tour photo, not image
+conversion/cropping, generated captions, multiple tours or lead-attribution changes.
+Contract: `../engine/e2-engagement-agent.md` §8.1a Optional tour-linked compose. The task
+queue owns its position after the current work; the E2-11 reference remains viewing-only.
 
 ### E3 — Agency lead management and learning 🔨
 

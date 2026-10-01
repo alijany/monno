@@ -8,8 +8,9 @@ working set; it is not a project history.
 
 The V1 reviewable core is built: public/compliance pages, the agency shell and onboarding,
 website ingestion, agency-owned tour management, stored tour media, the first post-planner
-slice, and comment-to-DM automation. Tour media is now reachable for compose-from-tour;
-the remaining work there is the planner's tour-picker UI.
+slice, and comment-to-DM automation. Optional tour-linked compose is approved but not
+built: the picker and safe gallery-image reuse remain, with captions still manual.
+Contract: `engine/e2-engagement-agent.md` §8.1a; sequence: `tasks/README.md`.
 
 **Current approved direction (2026-10-01): agency lead-management learning.** Agency
 employees explicitly capture leads from conversations or manual sources, take first-response
