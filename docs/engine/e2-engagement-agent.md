@@ -5,6 +5,13 @@ E3-5 qualified-lead counter), and E2-9 (post planner / scheduled publishing, P0)
 E2-10 (publishing insights, P1), which implement the founder scope change of 2026-07-17.
 Companion to `docs/product/mvp.md` (backlog) and `docs/e2-state.md` (living status).
 
+**Current lead contract:** §2026-10 agency lead-management learning phase supersedes
+the earlier five-field qualification → lead → billing sequence for the next increment.
+The agent/qualification proposals below remain future design, not current implementation.
+**Current assistance contract:** §2026-10 manual tour reference supplies read-only facts
+to staff in the inbox and lead detail. It supersedes the proposed AI draft/automatic
+handoff work for this increment; E2-2/4/5 remain later scope.
+
 > **Product note — scope change 2026-07-17 (founder decision).** The MVP ships **no
 > Telegram bot**. E2-6 (Telegram full automation, was P1) is descoped from the MVP
 > entirely; in its place the MVP gets *more post-planning tools and deeper Instagram
@@ -189,10 +196,9 @@ Follows the repo's module-per-feature convention; entities extend `src/libs/orm/
   resolver's tier-1 lookup table; backfill imports the account's existing media so old
   posts can be hand-mapped.
 
-**`src/lead/` (E3 seam, currently empty):** minimal `LeadEntity` — agency, source chain
-(conversation → media → tour), the five qualification fields, status per E3-3, and the
-E3-5 counter (a usage-meter row per qualified lead, active even while free). E2 only
-*emits* leads; delivery to the agency (E3-2) is E3's own work.
+**`src/lead/` (not implemented):** the current record, ownership, history and source
+contracts are in §2026-10 agency lead-management learning phase. The former requirement
+to create a lead only after five-field qualification, with a billing-meter row, is deferred.
 
 ## 5. Ingestion & send pipelines
 
@@ -233,7 +239,7 @@ idempotent upsert + Meta's own 36h retry = E2-1's "no message lost".
      operator notified (notification module), no draft auto-proposed.
   3. *Dispatch check:* draft marked undeliverable-as-automated if the 24h window already
      lapsed (operator can still send with `human_agent` within 7d).
-- **Qualification (E2-3):** extracted `tripFields` merge into
+- **Future qualification proposal (E2-3; deferred, not the learning-phase contract):** extracted `tripFields` merge into
   `conversation.qualification` (destination, date range, pax, budget, phone — phone
   regex-validated). All five present ⇒ emit qualified-lead event → `src/lead/` (M4).
   The draft engine's `askFor` nudges the *next* missing field so the flow advances one
@@ -659,12 +665,12 @@ routes in `dashboard.constants.route-groups.tsx`):
 | E2-M0 | Meta app audit + connection spike | audit the real app (access level, approved scopes, verification status — verify the founder's "API in hand" claim); OAuth connect our own page; webhook tunnel receiving live DM + comment events; echo reply inside window; one test image published via API | the MVP plan's Instagram-API spike questions answered **with evidence**; go/no-go on comments-webhook access level recorded |
 | E2-M1 | Connector + conversation store | entities, idempotent ingest queues, unified inbox read API | 1 week of own-page traffic: zero missing vs the app inbox (E2-1); duplicates collapsed |
 | E2-M2 | Operator console v1 — manual mode + policy kernel | send service (window / tag / private-reply-once / disclosure / rate cap), inbox UI, manual replies | operators run our pages from the console; out-of-window send provably refused; human baseline handling-time recorded |
-| E2-M3 | Answer engine (HITL drafts) | grounding, numeric-claim guard, qualification tracking, handoff triggers, `agent_draft` usage metering | phase-0 exit gate instrumentable: ≥60% approve-without-edit, zero numeric-guard breaches sent, leads/week countable |
-| E2-M4 | Lead seam to E3 | minimal `LeadEntity`, source-attribution chain, E3-5 counter | qualified conversation → lead row with full chain (message→conversation→media→tour→agency) ≤5 min |
+| E2-M3 | Answer engine (later) | grounding, numeric-claim guard, handoff; qualification design revisited after learning | Future AI/HITL evaluation; not a prerequisite for staff-created leads |
+| E2-M4 | Agency lead-management learning | agency-led capture, source evidence, responsibility, follow-up and E4-5 reports | Real handling and data-use evidence; no fixed qualification or E3-5 billing counter |
 | E2-M5 | Post planner v1 ✅ **live proof 2026-09-21** | scheduled publish pipeline, calendar + compose, media→tour mapping (§8.1) | planner post 2 traversed dispatcher/worker, Meta fetched the public RustFS JPEG and returned native media/permalink |
 | E2-M6 | Insights + planner analytics (P1) | insights snapshots, per-post performance + leads-per-post | real metrics visible for ≥10 published posts |
 
-Backlog mapping: M1→E2-1, M2→E2-4/E2-5(enforcement), M3→E2-2/E2-3/E2-5, M4→E3-1/E3-5,
+Backlog mapping: M1→E2-1, M2→E2-4/E2-5(enforcement), M3→E2-2/E2-3/E2-5, M4→E3-1/E3-2/E3-3/E3-6/E4-5 (E3-5 deferred),
 M5→E2-9, M6→E2-10.
 
 **Sequencing decisions:**
@@ -707,10 +713,222 @@ M5→E2-9, M6→E2-10.
   out of MVP; v1 is calendar + compose-from-tour + reliable scheduled publishing.
 
 
+## 2026-10 agency lead-management learning phase
+
+Scope is `../product/mvp.md` §2; `../tasks/README.md` owns sequencing. This section is
+the implementation contract for the approved learning direction, not a claim of built
+functionality. Staff select leads, Instagram is initially the only connected channel,
+and qualification is deliberately unresolved.
+
+### Record and information capture
+
+- A lead is one agency-owned follow-up matter. Creating it manually requires only a short
+  identifying title. Contact name/details, source label, notes and additional information
+  are optional. Use simple staff-named text key/value entries with stable entry IDs for
+  additional information; no seeded travel fields, mandatory template, completeness score,
+  questionnaire, custom form designer or agency-wide schema builder.
+- Manual source labels and contact details are recordkeeping, not `AgencyChannel`
+  connections. Keep capture method (`manual` or `instagram_conversation`) distinct from
+  staff-entered source labels. No connector, delivery status or automatic transcript is
+  implied for an unconnected source.
+- One Instagram conversation may originate several independent leads. Each linked lead
+  stores a staff-selected inbound message as its source anchor, and the known account,
+  conversation and media/tour evidence. The conversion action suggests the latest inbound
+  message and lets staff select another. No identity merging or deduplication by phone,
+  username or participant is introduced. A repeated creation request is idempotent, while
+  an explicit new matter can be created from the same thread.
+- The agency workspace is available without Instagram. Use `/dashboard/leads` and a
+  lead detail at `/dashboard/leads/[id]`; an Instagram source links back to the existing
+  inbox. The existing DM composer remains the send surface. A disconnected account or
+  expired reply window does not disable notes, assignment or recorded follow-up.
+- The existing conversation's `sourceMedia` describes its original thread context. It
+  is not proof that a later independent matter came from that same post/tour. Preserve
+  that context under its own label; lead-specific media/tour attribution needs evidence
+  for the selected matter and otherwise stays unknown.
+
+### Responsibility and response evidence
+
+- Persist the authenticated actor for a panel send when the send intent is created. Keep
+  it through retries and webhook-echo reconciliation. Only a confirmed successful human
+  response can trigger responsibility; opening a lead, drafting, failed/unknown sends,
+  canned automation and unidentifiable native replies do not identify a first responder.
+- A staff member can record an external response they performed. Store both its reported
+  occurrence time and the recording time/actor, and label it staff-reported. This action
+  can assign an unassigned manual lead to that member. It does not send a message.
+- Assign the first evidenced responder once, atomically with the response activity. A
+  lead starts unassigned if no responder is known. A user may explicitly assign/reassign
+  to an accepted agency member; record who changed it and when. An explicit assignment
+  (including clearing one) outranks later automatic claims. Other people's replies never
+  silently replace an owner. If the owner leaves the agency, display unavailable-owner
+  work for reassignment and preserve history; do not invent a routing fallback.
+- Each connected response can be attributed to at most one lead. When composing from a
+  lead, carry that lead context into the inbox; when several leads share the thread,
+  expose a selector and a no-lead option. Sending without lead context remains valid, but
+  it cannot claim or update all linked leads. A single open lead may be preselected
+  visibly. Never infer attribution to multiple matters from shared participant identity.
+- When capture happens after a response, staff may explicitly select a prior confirmed
+  response from the same conversation as evidence for this matter. Validate its relation
+  to the source anchor and preserve its original time/actor. Do not infer this association
+  from timing alone. Older messages without actor evidence remain unknown; creation is
+  never backdated and the selected historical response is marked as retrospectively linked.
+
+### Activity and follow-up
+
+- Store durable, typed activity alongside each successful mutation from the first slice:
+  creation, information changes, manual/observed responses, ownership changes, and later
+  next-action and lifecycle changes. Include agency, lead, actor, occurrence/recording
+  time, evidence kind and source IDs. Creation carries the then-recorded source label and
+  capture method; close carries the then-recorded outcome label and a has-note boolean.
+  Information edits carry changed field IDs/labels and operation kind. Preserve these
+  metric facts from their first implementation without copying note/contact/value bodies.
+  This is an ordinary domain activity table,
+  not an event-sourcing platform or an external analytics dependency.
+- Notes and optional information belong to the lead. A minimal `open`/`closed` lifecycle
+  supports reopen and does not classify sales quality. A lead's next action is optional;
+  when set it requires action text and may have a due time. Completing, rescheduling and clearing it leave distinct
+  events. A due date never grants channel send permission or sends a customer message.
+- Closing may carry an optional staff-authored outcome label and note. The UI may reuse
+  labels the agency already entered but ships no won/lost/qualified presets. Closing
+  cancels an outstanding next action explicitly; reopening does not silently restore it.
+  Outcomes remain agency-reported and are not proof of payment, booking or qualification.
+- Assignment to another person earns one in-app notification to that person; self-claims
+  and no-op retries do not. Due/overdue work is visible in the lead list. Off-platform
+  reminders and background reminder jobs are outside this phase. The notification model
+  in `notifications.md` continues to own delivery behavior.
+- Writes use a dedicated `LEAD_WRITE` capability available to existing agency owners and
+  members; read access follows agency read. Responsibility is work metadata, not a new
+  role or a restriction that hides a colleague's leads.
+- Extend verified-participant removal to linked leads and their readable information,
+  notes, contact data and notification copy/references. A manual lead has its own internal
+  verified-request removal path. Retained non-content history must not leak deleted
+  values, and erased rows do not reappear through conversion/replay or report drill-down.
+
+### Measurement and interpretation
+
+Use the same aggregate service for agency reporting and an admin-only learning report.
+Agencies see only their data; platform staff see per-agency/combined structural aggregates,
+source/outcome labels and field labels, not contact values, note bodies or transcripts.
+Treat these labels as user-authored data, not globally comparable categories.
+
+- Period activity: lead creations by capture/source, response evidence, reassignments,
+  next-action completions/reschedules and closure/reopen events. Current open/unassigned/
+  unavailable-owner/overdue counts are explicitly a current snapshot, not reconstructed
+  history. Period boundaries use recorded timestamps consistently; occurrence timestamps
+  remain available for response latency and staff-reported chronology.
+- Evidenced first-response latency requires a known inbound source anchor and a confirmed response
+  explicitly attributed to the matter. Show observation coverage and exclude unknown,
+  negative or contradictory pairs. Manual response times are separate staff-reported
+  series. A retrospective link must not appear as an immediate new response.
+- Outcome-recording coverage uses distinct leads with a close event in the period and
+  the label/has-note evidence on their latest such close, alongside counts for both.
+  Later corrections/reopens do not rewrite that event. Reopen/reclose does not create new leads. Report raw
+  agency outcome labels without converting them to a universal sales conversion rate.
+- Optional-information reports measure records using a staff-named field and recorded
+  edits. Neither filling nor viewing a field proves usefulness. Use examples and pilot
+  conversations with agencies to interpret it; do not introduce completeness targets.
+- No qualified-lead/billing counter, employee leaderboard, active handling-time estimate
+  from wall-clock gaps, inferred duplicate-person count or cross-channel conversion claim.
+  Manual capture selects a subset of demand; these reports describe recorded work, not
+  every customer contact the agency received.
+
+## 2026-10 manual tour reference
+
+Product scope is `../product/mvp.md` §Manual tour reference (E2-11); the task queue owns
+sequencing after the existing lead work. Founder decisions on 2026-10-01: the same tour
+information is needed in the inbox and lead detail, including work in unconnected
+channels; the first version is **viewing only**, without preparing response text.
+
+### Employee flow and context
+
+- Provide a clearly named "Tour information" entry in a selected DM conversation and
+  in lead detail. It opens search and detail in place. It is available without a lead
+  in the inbox, and without Instagram in the lead workspace. The expired DM window
+  restricts sending, not reading the agency's tour catalogue.
+- Search only the acting agency's tours using the existing title/destination/origin/hotel
+  query. Default to active tours by nearest departure; reuse capacity filtering and an
+  explicit closed-tour view for older enquiries. Unknown dates/capacity stay visible and
+  labelled. Paginate through the matching inventory instead of searching only loaded rows.
+- Result rows show identifying title/route, dates, price context, capacity and hotel-option
+  count. Opening an option shows that option's own facts, without mixing the cheapest
+  price with a different hotel/room. Looking at a tour is a temporary view, not selection
+  for a lead, booking, quote or sales recommendation.
+- At desktop widths that support two useful panes, retain the conversation/lead beside
+  the reference. In the inbox, temporarily replace the conversation-list pane with the
+  tour pane instead of squeezing a third column into the existing narrow main area.
+  Return restores the list/filter/scroll and selected conversation. On narrow screens,
+  use the existing accessible modal/sheet pattern with an explicit return control;
+  keep the parent mounted and its work intact. Search → tour → options has a reversible
+  back path. Closing restores focus to the trigger.
+- Preserve the conversation draft, send request key, selected lead, loaded message
+  history and scroll; preserve unfinished notes/fields/next-action edits on a lead.
+  Merely opening/closing the reference never submits a form. Clear transient tour state
+  when the acting agency or parent conversation/lead changes; no localStorage persistence.
+- A verified existing source-to-tour relationship may offer "Tour from the source post"
+  as a shortcut, using the scoped detail read. Conversation origin stays labelled as
+  thread context, not the current lead's acquisition source. Unlinked/free-form posts,
+  manual leads or absent evidence start with search. Do not infer a match from messages,
+  titles or staff-entered lead fields, create mappings, or depend on the planner tour picker.
+
+### Information and truthfulness
+
+Use the agency projection (`MyTour`), not admin/raw extraction responses. Extend its
+read-only fields and add `GET /tours/me/:id` through the existing scoped getter. List and
+detail use the same projection; unknown/foreign/deleted IDs do not leak another agency's
+tour. The detail remains readable for a source-removed or departed tour with its warning.
+This is agency read access, independent of `TOUR_WRITE`, `LEAD_WRITE` or send eligibility.
+
+Show decision facts in this order, progressively revealing longer sections:
+
+1. Identity/route, departure and return dates (raw source date text when unparsed), nights,
+   and tour capacity. Do not infer a return date, flight schedule or remaining seat count.
+2. Hotel/room options, each with hotel name/stars, room basis, stated flight type,
+   amount, currency, **its own price basis**, capacity and any human confirmation time.
+   Preserve option order. A tour-level flight may be labelled as shared when an option
+   has no override; do not substitute a tour-level price/basis for missing option facts.
+3. Stored services and existing photos, plus the source link and the public tour link
+   only when `listedPublicly` is true. Missing services do not mean "none included".
+   Missing visa/baggage/refund/child-price terms are not supplied from generic knowledge.
+4. Source/manual provenance, source-presence warning, last source observation when there
+   is a reread source, record update time, and capacity-confirmation time separately.
+   None of these is a price-valid-until date or a promise of live availability. A recently
+   fetched API response must not look like a recently verified price.
+
+Stored fields currently missing from the agency projection are `services`, source
+observation time, and option `flightType`/`priceBasis`; expose them with the same explicit
+unknown semantics as existing facts. Manual records have no crawl-observation label.
+Missing price/basis/capacity must remain visible, including zero/absent distinctions already
+represented by the source. No price conversion, per-person multiplication, discounts or
+reservation promise is introduced. If options exist, their own prices are authoritative
+for this view; do not display a cross-currency or cross-basis aggregate as one quote.
+A headline range may summarize comparable option prices only, labelled as a range; with
+incomparable units show "See option prices". Tour capacity and option capacity remain
+separate so a conflicting recorded state is visible rather than silently reconciled.
+
+On open/refresh, revalidate the selected scoped tour; show loading/error/missing-record
+states and a retry without clearing parent work. Stale cached facts must be labelled
+while refresh fails, not silently presented as just checked. This does not trigger a
+crawl, update capacity or implement inventory locking.
+
+### Boundaries and reuse
+
+The first complete slice is the inbox reference and its tour read contract. Keep its
+frontend reference inside the owning inbox domain initially. When lead detail becomes
+the second consumer, move only the actually shared reference UI/API/types/formatting
+into the existing app shared locations; each parent keeps its own draft and navigation.
+Do not import domain-private `my-tours` components or make the management card (with its
+capacity/edit actions) the reference surface.
+
+There are no copy/insert/share controls, generated summaries, templates, AI calls, saved
+tour/option shortlists, lead fields, response/ownership activities or usage analytics for
+viewing. Ordinary browser text selection is unchanged. Management edits stay in My tours;
+new transport capabilities and comment-composer integration are outside this slice.
+Automated handoff detection is deferred; existing lead responsibility/reassignment remains
+the employee workflow. Future persistence or reply assistance requires a separate decision.
+
 ## 2026-09 review increment
 
-**Approved 2026-09-07; connection health and comment workspace implemented; manual DM
-slice pending.**
+**Approved 2026-09-07; connection health, comment workspace and manual DM implemented;
+live manual-inbox send proof and review-evidence work remain.**
 Deliver an agency-facing publishing, comment-management and manual-DM product for four permissions. Scope is owned by
 `../product/mvp.md` §2; task order/status by `../tasks/README.md`. AI drafts, lead
 qualification, Insights and Human Agent are later work. Approval is an external outcome;
@@ -726,7 +944,7 @@ this increment produces verifiable behavior and submission evidence.
 | `instagram_business_manage_messages` | Receive customer DM, display conversation, send manual reply, native receipt |
 
 The latter three depend on basic according to the founder-supplied
-[Permissions Reference snapshot](../../Permissions%20Reference%20-%20App%20Development%20with%20Meta.html).
+[Permissions Reference snapshot](../discovery/meta-permissions-reference.html).
 The saved source is tracked in the repository; preserve it unchanged. Its upstream is
 [Meta Permissions Reference](https://developers.facebook.com/docs/permissions).
 The comments row contains publishing prose and asks for create/update/delete in the

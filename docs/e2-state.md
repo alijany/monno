@@ -15,11 +15,18 @@ stored token, and see the permalink. A published post can be armed with a Persia
 for exactly-once comment-to-DM automation. Live authorized-send proof of the manual inbox
 remains a founder-owned follow-up, not an implementation gap.
 
-The approved next direction is the four-permission review increment in
-`product/mvp.md` §2: truthful connection health, publish proof, comment management and
-manual text DMs. UX/localization requirements apply to every new surface. Task order and
-dependencies are owned by `tasks/README.md`; this approval does not mark implementation
-or external review complete.
+The approved next direction (2026-10-01) is agency lead-management learning in
+`product/mvp.md` §2: staff-created leads from conversations/manual sources, first-responder
+responsibility, follow-up and shared agency/platform metrics. No lead module or qualification
+workflow is implemented yet. The former five-field definition and qualified-lead meter are
+deferred until pilot evidence supports them. The Instagram review-evidence track continues
+separately. `tasks/README.md` owns execution order and dependencies.
+
+Read-only tour reference in both the inbox and lead detail is also approved (2026-10-01),
+after the current lead sequence. It is not built: the inbox currently exposes only post
+context, and the agency tour API lacks a single-tour GET and some stored reference facts.
+See engine §2026-10 manual tour reference and product E2-11. Staff compose their own
+responses; no AI, reply preparation or saved tour selection is part of this slice.
 
 The stage-1 publish proof completed on 2026-09-21: planner post 2 traversed the dispatcher
 and worker, Meta fetched its JPEG from `s3-dev.veravoy.com`, and Graph returned media
@@ -66,8 +73,9 @@ read back `comments` and `messages`, and reported publishing, comments and messa
 | E2-M0 | outbound ✅; inbound reachable ✅ | OAuth, webhook verification, publish transport, limits investigated; live callback handshake proven 2026-09-05 |
 | E2-M1 | implemented (2026-09-21); live send proof pending | Idempotent conversation/message ingestion in `engagement/`; webhook messaging events durably enqueued and persisted before ack |
 | E2-M2 | implemented (2026-09-21); live send proof pending | Manual inbox with 24h response-window guard, ordinary text send and request-key idempotency; Human Agent is later |
-| E2-M3 | after manual inbox | HITL answer drafts, numeric-claim guard, qualification, handoff |
-| E2-M4 | not built | Lead attribution and qualified-lead counter |
+| E2-11 | read-only reference approved; not built | Search and inspect agency tour/option facts inside inbox and lead detail; scheduled after lead learning work |
+| E2-M3 | deferred until lead learning informs scope | HITL drafts, numeric-claim guard and handoff; qualification definition remains open |
+| E2-M4 | lead learning approved; not built | Staff-created lead workspace, known-source attribution, first-responder ownership, follow-up and E4-5 metrics; qualified-lead meter deferred |
 | E2-M5 | proof complete ✅ (2026-09-21) | Planner → dispatcher/worker → public RustFS asset → native Instagram media/permalink |
 | E2-M5.1 | live proof complete ✅ (2026-09-21) | Signed comment persistence, native-received keyword private reply, and planner-owned list/public-reply/delete workspace |
 | E2-M6 | deferred | Insights and planner analytics |
@@ -151,12 +159,15 @@ authentication bypass or product workaround for them.
 
 - Instagram is the only MVP channel. Keep the conversation model channel-neutral, but do
   not build Telegram now.
-- Answers and numeric claims come only from structured tour data. Missing price/capacity
-  means contact or handoff, never a guess.
-- MVP messaging is human-in-the-loop: draft → operator approval/edit → send.
-- A qualified lead has destination, dates, passenger count, budget, and valid phone. Carry
-  the full message → conversation → media → tour → agency source chain.
-- Visa, refund, negotiation, and anger trigger mandatory handoff.
+- Software-provided tour facts come only from structured data; unknown price/capacity
+  stays unknown. E2-11 displays evidence to staff and does not validate their free text.
+- Staff compose and send manually in the current phase. AI draft → operator approval/edit
+  → send remains a later design, not a prerequisite for read-only tour reference.
+- Lead capture is agency-led, with no required travel fields or qualification gate in the
+  2026-10 learning phase. Preserve known source relationships; do not invent a media/tour
+  link for an unlinked or manual lead. Qualification and billing are later decisions.
+- Future automated replies must hand off visa, refund, negotiation and anger; automatic
+  detection is deferred while staff handle conversations themselves.
 - Free-form posts remain first-class. Linking a tour is optional and supplies the media and
   attribution relationship.
 - Agency authorization is capability-based and agency-scoped: routes declare

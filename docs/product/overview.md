@@ -64,6 +64,13 @@ traffic → no reason to update). Our loop breaks it:
 Product formula: **low-tech for the agency** (no process change), **high-touch in
 operations** (team + AI), **a behavior on the B2C side** (reference, not marketplace).
 
+**Current learning phase (2026-10-01):** agency employees operate the lead workspace.
+The immediate test is how they select and handle leads and which data they use, before
+qualification is standardized or automated. Instagram is the first connected source;
+other sources are recorded manually. Scope and the deferred qualified-lead meter are
+owned by `mvp.md` §2. The long-term managed-service strategy does not imply that our team
+handles these agencies' conversations in this phase.
+
 ## 5. Invariants (assume fixed unless explicitly revisited)
 
 1. **Trust underlies everything.** Any feature that risks user or agency trust is
@@ -90,11 +97,14 @@ operations** (team + AI), **a behavior on the B2C side** (reference, not marketp
 
 - **Tour engine** — shared core: ingestion → LLM extraction → structured tour store →
   freshness/capacity. Built (see `docs/e1-state.md`).
-- **Qualified lead** — destination + date range + pax + approximate budget + valid phone
-  number. All five or it doesn't count; this definition is also the billing meter.
+- **Lead** — an agency-selected matter worth following up, created manually or from a
+  conversation; one person/conversation may produce more than one independent matter.
+- **Qualified lead** — definition to be learned with agencies during the 2026-10 phase.
+  The former destination/date/pax/budget/phone rule and its billing counter are deferred;
+  a recorded lead is not automatically qualified or billable. See `mvp.md` §2.
 - **Engagement agent** — the AI service on an agency's Instagram comments/DMs: answers
-  from tour data, warms the conversation, collects the five fields, hands off when
-  required.
+  from tour data, supports the conversation and hands off when required. Automated
+  qualification and its information requirements are future scope informed by lead learning.
 - **Post planner** — schedules and publishes tour content from structured data via the
   official API; published posts carry a media→tour mapping that grounds the agent.
 - **Index** — the phase-2 B2C face: tour price comparison with three indicators (price,

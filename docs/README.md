@@ -11,12 +11,20 @@ website ingestion, agency-owned tour management, stored tour media, the first po
 slice, and comment-to-DM automation. Tour media is now reachable for compose-from-tour;
 the remaining work there is the planner's tour-picker UI.
 
-**Current approved direction (2026-09-07): prepare the four-permission Instagram review
-increment.** Complete truthful connection health and account subscriptions, prove existing
-publishing, then add comment management and manual text DMs with agency-focused UX.
-Scope: `product/mvp.md` §2. Design: `engine/e2-engagement-agent.md` §2026-09 review increment.
-Execution order and blockers: `tasks/README.md`. Localization and the PWA design language
-apply throughout; AI, leads, Insights and Human Agent remain later increments.
+**Current approved direction (2026-10-01): agency lead-management learning.** Agency
+employees explicitly capture leads from conversations or manual sources, take first-response
+responsibility and record follow-up. Instagram is the first connected channel. Qualification
+criteria and required travel data remain open to evidence from use; agency and platform
+reports share handling metrics. Scope: `product/mvp.md` §2. Design:
+`engine/e2-engagement-agent.md` §2026-10 agency lead-management learning phase. Execution
+order and dependencies: `tasks/README.md`. The Instagram review-evidence track continues;
+AI qualification, the qualified-lead billing meter, Insights and Human Agent remain later.
+
+The next approved staff-assistance slice is **read-only tour reference in the inbox and
+lead detail**, scheduled after the current lead sequence. Staff search and inspect tour
+and hotel-option facts while retaining their current work; no reply preparation or saved
+tour selection is included. Scope: `product/mvp.md` §Manual tour reference. Design:
+`engine/e2-engagement-agent.md` §2026-10 manual tour reference.
 
 The 2026-09-05 inbound findings in `e2-state.md` supersede the old publication-only gate:
 the test account now has comments/messages subscriptions established by the 2026-09-15
@@ -27,7 +35,8 @@ subscriptions; publishing, comments and messages all reported ready. Business
 Verification, reviewer access and real deployed evidence remain separate operational
 tracks. The deployed planner publish proof completed on 2026-09-21, and the planner-owned
 comment workspace has live Graph private-reply/public-reply/delete evidence plus localized
-runtime validation; native private-message receipt was confirmed. The manual-DM slice remains.
+runtime validation; native private-message receipt was confirmed. The manual-DM slice is
+implemented; its live authorized-send/native-receipt proof remains outstanding.
 
 ## Read only what the task needs
 

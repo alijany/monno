@@ -44,6 +44,28 @@ update status instead of deleting history when a hypothesis is rejected.
 
 ## Entries
 
+### FR-20261001-001 — Tour reference product review browser capture
+
+- Observed friction: The registered Playwright MCP could not list/open browser tabs
+  because it looked for Chromium 1237 in the user cache; the matching executable existed
+  under `/ms-playwright`.
+- Impact: `medium` — The review required a separate local MCP connection before the
+  authenticated inbox and My tours screenshots could be captured.
+- Evidence: `mcp__playwright__browser_tabs` reported a missing
+  `/home/node/.cache/ms-playwright/chromium-1237/chrome-linux64/chrome`; the executable
+  was present at `/ms-playwright/chromium-1237/chrome-linux64/chrome`.
+- Suspected cause: The active MCP process did not apply the repository wrapper/environment.
+- Confidence: `high`.
+- Related artifacts: `.mcp.json`, `.devcontainer/playwright-mcp.sh`,
+  `.devcontainer/README.md`, FR-20260919-001.
+- Expected path: Inspect existing routes through the registered Playwright MCP.
+- Actual path: Started the repository wrapper through a temporary local JSON-RPC bridge.
+- Recurrence key: `playwright-mcp-bypasses-repository-browser-wrapper`.
+- Resolution during task: Captured both routes in en/desktop and fa/mobile with the
+  existing browser; no browser install or repository runtime change was needed.
+- Task outcome: `succeeded`.
+- Status: `observed`.
+
 ### FR-20260921-001 — Internal engagement-erasure exercise
 
 - Observed friction: The documented instruction to invoke the internal erasure service in

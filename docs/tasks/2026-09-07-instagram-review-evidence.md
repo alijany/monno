@@ -6,7 +6,7 @@
 
 ## 0. Working set
 
-**Read:** `apps/core-api/AGENTS.md`, `apps/pwa/AGENTS.md`, `apps/pwa/DESIGN_LANGUAGE.md` shared foundations and dashboard sections, `docs/engine/e2-engagement-agent.md` §2026-09 review increment, and `docs/e2-state.md`; the user-saved Permissions Reference; `.devcontainer/README.md`; deployed public/legal routes
+**Read:** `apps/core-api/AGENTS.md`, `apps/pwa/AGENTS.md`, `apps/pwa/DESIGN_LANGUAGE.md` shared foundations and dashboard sections, `docs/engine/e2-engagement-agent.md` §2026-09 review increment, and `docs/e2-state.md`; the user-saved [Permissions Reference snapshot](../discovery/meta-permissions-reference.html); `.devcontainer/README.md`; deployed public/legal routes
 **Do not read:** `docs/archive/`, crawler internals, billing, or the future AI pipeline.
 
 **Files and precedents.**

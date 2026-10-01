@@ -25,6 +25,12 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
+| 7 | [Capture and own leads from manual sources](2026-10-01-lead-workspace.md) | ready | — | #12 lead-detail component |
+| 8 | [Capture Instagram leads and attribute responses](2026-10-01-instagram-lead-capture.md) | blocked | #7 lead workspace | #11 inbox ConversationPanel / source projection |
+| 9 | [Keep follow-up and outcomes visible](2026-10-01-lead-follow-up.md) | blocked | #8 connected capture and shared lead/activity contracts | #12 lead-detail component |
+| 10 | [Show agency and platform learning reports](2026-10-01-lead-learning-reports.md) | blocked | #9 follow-up history, plus #7–#8 capture/response evidence | — |
+| 11 | [Consult tour facts while reading a conversation](2026-10-01-inbox-tour-reference.md) | blocked | #10 completes the founder-selected lead sequence first; #8 supplies the inbox context | #8 inbox ConversationPanel / source projection; #12 reference extraction |
+| 12 | [Consult tour facts from any lead detail](2026-10-01-lead-tour-reference.md) | blocked | #11 tour reference; #9 lead-detail workflow | #7 / #9 lead-detail component; #11 reference extraction |
 | 6 | [Prepare four-permission review evidence](2026-09-07-instagram-review-evidence.md) | blocked | R5 review wording; reviewer access + authorized live evidence | — |
 
 When closing work, delete its queue row without replacing it with a completion summary.
