@@ -1,6 +1,7 @@
 # Task — Prepare reproducible evidence for four-permission App Review
 
 **Written:** 2026-09-07 · **Product backlog:** E2-M0 / E2-1 / E2-4 / E2-9 (`docs/product/mvp.md`)
+**Revised:** 2026-10-30 — retained later activation evidence; not a no-Instagram launch gate.
 **Depends on:** connection, publishing, comment workspace and manual inbox briefs; recorded contract findings
 **Source:** Founder approval, 2026-09-07: prepare the agency product for four Instagram permissions through real publishing, comment management and manual messaging; preserve a useful product path to later AI/leads.
 

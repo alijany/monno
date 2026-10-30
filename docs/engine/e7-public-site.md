@@ -1,10 +1,9 @@
 # E7 Public Site — Architecture & Decisions of Record
 
-Scope: backlog items E7-1 (B2C tour directory + traveler explanation), E7-2 (agency section →
-panel login), E7-5 (privacy / data-deletion / terms), and E7-6 (agency inquiries).
-Companion to `docs/product/mvp.md`
-§3 (E7 backlog) and `docs/README.md` (phase-0a ordering). Status lives in
-`docs/e2-state.md` — E7 is thread 1 of the minimum reviewable product.
+Scope: public tour discovery, agency entry, compliance and platform inquiries, extended
+by E7-9 traveler requests in the approved 2026-10-30 no-Instagram launch. Scope/gates:
+`docs/product/mvp.md`; current implementation status: `docs/e2-state.md`. The directory
+is built; traveler intake and revised production availability are not yet implemented.
 
 ## 1. Product shape: one site, two faces — **on separate entry surfaces**
 
@@ -14,14 +13,17 @@ scheduling and an agency evaluating the suite shouldn't scroll past tour cards t
 the pitch — one page doing both weakened each. Shared navigation lets either audience
 reach its own surface without mixing the two pitches in page content.
 
-- **B2C face (`/`) — searchable, read-only tour directory.** Search and live results are
+- **B2C face (`/`) — searchable tour directory.** Search and live results are
   the homepage rather than a marketing preface. Each tour is attributed to its agency
   and leads into that agency's own contact channels. `/about` carries the traveler-only
-  explanation, trust rules, limitations, and FAQ without delaying the browse task.
+  explanation, trust rules, limitations, and FAQ without delaying the browse task. The
+  approved extension adds a request for information on one tour, delivered to its agency;
+  ordinary phone/source-site contact remains open.
 - **B2B face (`/for-agencies`) — the agency pitch.** Opens on the repeated work caused by
   scattered tour data, then separates capabilities available today (tour management,
-  public listing, scheduled single-image publishing) from messaging assistance gated on
-  Meta approval. It also explains onboarding, Instagram account control, the agency FAQ,
+  public listing and, as they land, manual requests/follow-up) from future Instagram
+  capabilities gated on agency demand and Meta approval. Existing publishing code is not
+  advertised as released while production availability is off. It explains onboarding, the agency FAQ,
   self-service agency setup, demo request, and returning-agency login. Self-service is the
   primary action; demo and contact requests now persist through the landing form into an
   admin follow-up queue.
@@ -42,9 +44,9 @@ full comparison index remains E8 and stays parked.
 - **Contact CTA is phone-first; the tour's own agency-site page and Instagram follow when
   recorded.** The website action belongs to the tour (`sourceUrl`), not to the agency's
   general website channel. Trade-off accepted knowingly: a phone call happens off-platform
-  where the engagement agent sees nothing, so the listing does not feed the agent's inbox
-  in v1. Revisit once the agent is live
-  (Instagram-first would close listing → DM → agent → qualified lead into one loop).
+  where the product sees no completed conversation. The 2026-10-30 extension adds an
+  optional native request; contact clicks remain intentions rather than leads or sales.
+  Neither phone contact nor native intake requires an Instagram connection.
 - **Public projection is a whitelist, not the entity.** The admin `/tours` response
   returns whole entities including `raw` (untouched scraped payload), `fingerprint`,
   `externalId`, and the agency's `licenseNumber` / `notes`. None of that is public.
@@ -236,8 +238,8 @@ retains stable detail URLs. Async states render through `DataView`.
 6. ✅ **Tour URLs follow live inventory (E7-7 lifecycle half / E7-8).** Server-rendered
    `/tours/[id]` with route metadata and a true localized 404, the slim
    `/public/tours/sitemap` feed, `sitemap.ts`, `robots.ts`, and the `PUBLIC_SITE_URL`
-   origin contract. Still open under E7-7: page-level `noindex` for `/login` and
-   `/dashboard/**`, and canonical/alternates for the legal routes.
+   origin contract. Current E7-7 scope/status is in `product/mvp.md`; the remaining
+   structured-data increment must use verifiable facts only.
 7. Replace throwaway dev rows with real tours (launch gate, §2).
 
 ### Before this goes in front of a Meta reviewer
@@ -248,9 +250,9 @@ retains stable detail URLs. Async states render through `DataView`.
 - **The public brand system is defined.** The approved light, compact visual language,
   primary `#84C82B`, contrast roles, and reusable composition rules live in
   `apps/pwa/DESIGN_LANGUAGE.md`.
-- **Data deletion is an instructions URL, not a callback.** Meta accepts either. The
-  signed-request callback would have to delete conversation records that don't exist yet
-  (E2-M1), so it is deliberately deferred rather than stubbed.
+- **Data deletion uses the existing instructions URL and internal verified-request
+  handling.** Do not claim a callback exists. Conversation removal evidence lives in
+  the E2 engine; new traveler-request/lead records must join that handling when built.
 - **Copy ownership is split deliberately.** Shared chrome and all public marketing UI copy
   live in the fa/en message catalogs. `brand.config.ts` retains identity and contact
   placeholders; legal pages also read its contact values.
@@ -297,3 +299,65 @@ retains stable detail URLs. Async states render through `DataView`.
   in the agency agreement before founding agencies onboard (§2).
 - **Open:** whether the phone-first CTA should flip to Instagram-first once the
   engagement agent is live — revisit with phase-0b data.
+
+## Traveler requests (approved 2026-10-30)
+
+E7-9 and E3-7 connect discovery to manual agency work. This is new scope, not a reuse
+of the platform's `AgencyInquiry` entity or proof that the current public site captures
+traveler leads. Implementation is handed off in `../tasks/021-traveler-tour-requests.md`.
+
+### Traveler flow and routing
+
+On one currently public tour, offer "Request information about this tour" and name its
+agency. Require a callback phone and explicit unchecked consent to share entered details
+with that agency; name/message are optional. There is no traveler account, OTP signup,
+booking/payment, required trip questionnaire, capacity guarantee or promised response time.
+An ordinary contact link remains usable without submitting this form.
+
+Resolve eligibility and target agency from the tour on the server. A new submission for
+a departed/removed tour or inactive agency is refused without losing entered work;
+filled, stale and unknown-capacity tours can receive an honestly labelled information
+request. Never broadcast it to other agencies or trust a submitted target agency/price.
+Use bounded fields, existing form/phone normalization, coded public throttling and an
+idempotent client key. Return only an opaque receipt and recorded time; no public request
+lookup, customer values or internal lead IDs. A supplied phone is unverified contact data.
+The consent control links to the actual fa/en privacy disclosure. Those policies and
+deletion instructions must describe callback-data collection, single-agency sharing and
+verified removal when this form lands; the old no-visitor-contact-data promise cannot
+remain. Describe real behavior without inventing retention periods or identity verification.
+
+### Agency intake and meaning
+
+Store a separate agency-owned request with `pending`, `accepted`, `rejected` states,
+factual source tour/agency/time and consent evidence. It appears in the lead workspace's
+Requests tab, readable with agency-read permission. Accept/reject use `LEAD_WRITE`;
+suspension preserves reads and prevents writes. Existing requests remain readable if
+their tour later leaves public inventory, with an unavailable-tour state when necessary.
+
+Staff explicitly accept through the internal idempotent lead-capture command. In one
+transaction, link at most one lead, set `captureMethod=traveler_request`, and preserve
+request/tour provenance and actor/time. A retry or competing employee cannot create a
+second lead. Acceptance does not respond, assign responsibility, qualify, reserve or
+create billing usage. Explicit assignment and later staff-reported contact remain separate.
+Inspecting another tour in reference never rewrites the source relation.
+
+Reject uses a reason (`spam`, `duplicate`, `not_actionable`, `other`) and optional current
+internal note; restore to pending is explicit. Accepted requests retain their lead link;
+lead close/reopen is the existing follow-up lifecycle. No phone-based identity merging or
+cross-agency access. Typed transition history excludes copies of contact/message/note text.
+
+On first intake, accepted agency members receive one typed in-app notification linking
+to the request. The domain record is authoritative even if notification delivery fails;
+no email/SMS escalation or automatic customer reply is promised. Notification audience
+and delivery rules are owned by `notifications.md`. Verified-request erasure clears
+readable request/derived-lead data and notification metadata, retains only needed opaque
+replay evidence and prevents erased requests from being reaccepted or restored.
+
+### Evidence and availability
+
+Keep submitted/pending/accepted/rejected requests, accepted leads and manual lead capture
+separate in reports. Optional form/phone/site events use the existing Clarity wrapper,
+with no user-provided contact/message in event payloads. If analytics is unavailable,
+funnel evidence is unavailable, not zero. No contact click proves a request, conversation,
+qualification or sale. Production availability must not depend on Instagram; the public
+and agency launch pitch follows the actual released capabilities from the E4 contract.

@@ -1,4 +1,12 @@
-# E2 Engagement Agent & Instagram Suite — Architecture & MVP Plan
+# E2 Agency Follow-up & Retained Instagram Suite — Architecture
+
+**Current launch boundary (approved 2026-10-30):** production launches with manual
+agency lead handling and traveler requests, without direct Instagram. The current
+learning/reference sections and `../product/mvp.md` supersede the older Instagram-first
+milestone order and scope note below. Lead detail supplies the first tour reference;
+the inbox is a later consumer. Instagram implementation and historical proof are retained,
+while activation requires feature-specific demand, founder approval and relevant Meta
+approval under the E4 availability contract. This is approved scope, not built launch code.
 
 Scope: backlog items E2-1…E2-5 (P0 engagement agent), the E3 seam (E3-1 lead source tag,
 E3-5 qualified-lead counter), and E2-9 (post planner / scheduled publishing, P0) and
@@ -9,7 +17,7 @@ Companion to `docs/product/mvp.md` (backlog) and `docs/e2-state.md` (living stat
 the earlier five-field qualification → lead → billing sequence for the next increment.
 The agent/qualification proposals below remain future design, not current implementation.
 **Current assistance contract:** §2026-10 manual tour reference supplies read-only facts
-to staff in the inbox and lead detail. It supersedes the proposed AI draft/automatic
+first in manual lead detail and later in the Instagram inbox. It supersedes the proposed AI draft/automatic
 handoff work for this increment; E2-2/4/5 remain later scope.
 
 > **Product note — scope change 2026-07-17 (founder decision).** The MVP ships **no
@@ -449,8 +457,11 @@ panel. Backend `apps/core-api/src/publishing/`, panel
 E2-9's next slice is one optional tour, one valid image and a manual caption. Founder
 follow-up answers exclude generated text and image conversion/cropping, and schedule it
 after the current work. The queue owns order and prerequisites; this is an approved
-contract, not implemented behavior. Reuse the scoped tour detail and shared reads from
-the preceding E2-11 reference work without changing its viewing-only contract.
+contract, not implemented behavior. The 2026-10-30 revision defers this slice to later
+Instagram activation after feature-demand evidence, Meta approval and an explicit
+production availability decision. Reuse the scoped tour read contract from the preceding
+lead reference; extract only actually reused query/types without changing viewing into a
+saved selection. This slice cannot gate the no-Instagram production launch.
 
 **Employee flow.** New post retains the existing free-form path. A quiet "Related tour
 (optional)" section opens a reversible search subview within the composer. Search the
@@ -713,7 +724,7 @@ routes in `dashboard.constants.route-groups.tsx`):
   configuration. If Meta cannot fetch it, the planner reports `media_unreachable` with
   Meta's own words rather than guessing.
 
-## 11. MVP work plan (ordered, each step shippable)
+## 11. Retained Instagram milestone plan (not current launch order)
 
 | # | Milestone | Content | Gate / proof |
 |---|---|---|---|
@@ -771,9 +782,23 @@ M5→E2-9, M6→E2-10.
 ## 2026-10 agency lead-management learning phase
 
 Scope is `../product/mvp.md` §2; `../tasks/README.md` owns sequencing. This section is
-the implementation contract for the approved learning direction, not a claim of built
-functionality. Staff select leads, Instagram is initially the only connected channel,
-and qualification is deliberately unresolved.
+the implementation contract for approved work, not a claim of built functionality.
+
+**Launch revision approved 2026-10-30:** production first launches without direct Instagram
+access. Staff manually enter leads and explicitly accept incoming traveler requests from
+public tour pages. The request intake/consent/notification contract belongs to
+`e7-public-site.md`; task `021-traveler-tour-requests.md` owns its implementation. This
+revision supersedes the earlier connected-first sequence in §11 and the 2026-10-01
+inbox-before-lead-reference order. Manual records, follow-up, lead tour reference and
+first-launch reports must work without an Instagram account, connection read or Meta
+approval. Qualification remains deliberately unresolved.
+
+Instagram capture, inbox integration and publishing extensions remain approved later
+capabilities. Their production activation requires feature-demand evidence, independently
+confirmed Meta approval and an explicit production availability decision. A historical live
+probe or verified token is evidence about transport, not authorization to enable the
+feature. The existing Instagram implementation/evidence below remains valid historical
+context and is not a blocker for this first launch.
 
 ### Record and information capture
 
@@ -783,19 +808,29 @@ and qualification is deliberately unresolved.
   additional information; no seeded travel fields, mandatory template, completeness score,
   questionnaire, custom form designer or agency-wide schema builder.
 - Manual source labels and contact details are recordkeeping, not `AgencyChannel`
-  connections. Keep capture method (`manual` or `instagram_conversation`) distinct from
-  staff-entered source labels. No connector, delivery status or automatic transcript is
-  implied for an unconnected source.
-- One Instagram conversation may originate several independent leads. Each linked lead
-  stores a staff-selected inbound message as its source anchor, and the known account,
+  connections. Keep capture method (`manual`, `traveler_request`, or later
+  `instagram_conversation`) distinct from staff-entered source labels. No connector,
+  delivery status or automatic transcript is implied for an unconnected source.
+- A public traveler submission first creates a separate agency-scoped incoming request,
+  not a lead. Staff accept or reject it deliberately; acceptance calls an idempotent
+  agency-scoped lead command and creates exactly one linked lead. Keep factual request,
+  tour, agency and submission-time source context through opaque references; viewing a
+  tour, clicking contact or filling a form does not alone create/qualify/assign a lead.
+  Acceptance has its own actor/time and is not a response. Duplicate/rejected requests
+  remain request-intake evidence; they are never silently counted as accepted leads.
+  The public form and request access/notification/removal behavior are owned by
+  `e7-public-site.md`, not the platform's existing `AgencyInquiry` pipeline.
+- After Instagram activation, one conversation may originate several independent leads.
+  Each linked lead stores a staff-selected inbound message as its source anchor and the known account,
   conversation and media/tour evidence. The conversion action suggests the latest inbound
   message and lets staff select another. No identity merging or deduplication by phone,
   username or participant is introduced. A repeated creation request is idempotent, while
   an explicit new matter can be created from the same thread.
 - The agency workspace is available without Instagram. Use `/dashboard/leads` and a
-  lead detail at `/dashboard/leads/[id]`; an Instagram source links back to the existing
-  inbox. The existing DM composer remains the send surface. A disconnected account or
-  expired reply window does not disable notes, assignment or recorded follow-up.
+  lead detail at `/dashboard/leads/[id]`. Public requests carry their factual tour source;
+  a manually entered lead may have none. Later activated Instagram sources link to the
+  existing inbox/DM composer. Disconnection, an expired reply window or production
+  Instagram unavailability never disables notes, assignment or recorded follow-up.
 - The existing conversation's `sourceMedia` describes its original thread context. It
   is not proof that a later independent matter came from that same post/tour. Preserve
   that context under its own label; lead-specific media/tour attribution needs evidence
@@ -803,8 +838,12 @@ and qualification is deliberately unresolved.
 
 ### Responsibility and response evidence
 
-- Persist the authenticated actor for a panel send when the send intent is created. Keep
-  it through retries and webhook-echo reconciliation. Only a confirmed successful human
+- Acceptance/creation is not first response and cannot claim responsibility by itself.
+  An optional explicit assignment is recorded as assignment; staff-reported contact uses
+  the response action below. For public requests the platform observes submission and
+  staff decision, not delivery of a phone call or an off-platform reply.
+- When Instagram is activated, persist the authenticated actor when a panel send intent
+  is created. Keep it through retries and webhook-echo reconciliation. Only a confirmed successful human
   response can trigger responsibility; opening a lead, drafting, failed/unknown sends,
   canned automation and unidentifiable native replies do not identify a first responder.
 - A staff member can record an external response they performed. Store both its reported
@@ -816,8 +855,8 @@ and qualification is deliberately unresolved.
   (including clearing one) outranks later automatic claims. Other people's replies never
   silently replace an owner. If the owner leaves the agency, display unavailable-owner
   work for reassignment and preserve history; do not invent a routing fallback.
-- Each connected response can be attributed to at most one lead. When composing from a
-  lead, carry that lead context into the inbox; when several leads share the thread,
+- In the later connected extension, each response can be attributed to at most one lead.
+  When composing from a lead, carry that context into the inbox; when several leads share the thread,
   expose a selector and a no-lead option. Sending without lead context remains valid, but
   it cannot claim or update all linked leads. A single open lead may be preselected
   visibly. Never infer attribution to multiple matters from shared participant identity.
@@ -853,52 +892,93 @@ and qualification is deliberately unresolved.
 - Writes use a dedicated `LEAD_WRITE` capability available to existing agency owners and
   members; read access follows agency read. Responsibility is work metadata, not a new
   role or a restriction that hides a colleague's leads.
-- Extend verified-participant removal to linked leads and their readable information,
-  notes, contact data and notification copy/references. A manual lead has its own internal
-  verified-request removal path. Retained non-content history must not leak deleted
-  values, and erased rows do not reappear through conversion/replay or report drill-down.
+- Lead removal covers readable information, notes, contact data and notification copy/
+  references. A manual lead has its own internal verified-request removal path; public
+  request removal composes with its exactly-one accepted lead without retaining request
+  messages in activity payloads. The later connected extension composes this coverage with
+  verified-participant removal. Retained non-content evidence must not leak erased values,
+  and erased rows do not reappear through acceptance/conversion retries or report drill-down.
 
-### Measurement and interpretation
+### First-launch measurement
 
-Use the same aggregate service for agency reporting and an admin-only learning report.
-Agencies see only their data; platform staff see per-agency/combined structural aggregates,
-source/outcome labels and field labels, not contact values, note bodies or transcripts.
-Treat these labels as user-authored data, not globally comparable categories.
+Use the same aggregate service for agency reporting and an admin-only report. Agencies
+see only their data; platform staff see per-agency/combined structural aggregates and
+source/outcome labels, not contact values, request messages, notes or transcripts. These
+labels are agency-authored terms, not globally comparable quality or sales categories.
 
-- Period activity: lead creations by capture/source, response evidence, reassignments,
-  next-action completions/reschedules and closure/reopen events. Current open/unassigned/
-  unavailable-owner/overdue counts are explicitly a current snapshot, not reconstructed
-  history. Period boundaries use recorded timestamps consistently; occurrence timestamps
-  remain available for response latency and staff-reported chronology.
-- Evidenced first-response latency requires a known inbound source anchor and a confirmed response
-  explicitly attributed to the matter. Show observation coverage and exclude unknown,
-  negative or contradictory pairs. Manual response times are separate staff-reported
-  series. A retrospective link must not appear as an immediate new response.
+- Keep discovery views/clicks/contact intents, submitted traveler requests, accepted/rejected
+  request decisions and lead creations distinct. Optional existing Clarity events may
+  describe traffic intent, but they are not a persisted request or in-app reporting
+  denominator. Missing traffic measurement is unavailable, not zero contacts. A phone/site
+  click does not establish a call, response, customer identity or sale.
+- Report period request submissions, period acceptance/rejection decisions, manual lead
+  creations and accepted-request lead creations separately. Use source/capture method and
+  recorded-time boundaries `[from, to)`. One request's acceptance creates one linked lead;
+  retries, response edits and lead reopen/close cannot inflate demand or creation counts.
+  Period decisions may concern older requests; do not divide them by a different period's
+  submissions and call the result an acceptance or sales conversion rate.
+- Current pending request counts and open/unassigned/unavailable-owner/overdue lead counts
+  are explicitly a current snapshot, even with a historical activity period selected.
+  Rejected/submitted requests are not overdue leads. Source filters can narrow current
+  work; time filters do not claim a reconstructed historical backlog.
+- Show recorded staff responses, distinct leads acted on, next-action completions/
+  reschedules/cancellations and close/reopen actions. Separate staff-reported external
+  activity from server-observed submission/acceptance. Outcome labels remain raw agency
+  reports. Acceptance or a recently entered response note is not observed customer contact.
+- Preserve non-content source-at-creation, decision, actor and occurrence/recording-time
+  evidence prospectively from the first mutation. Show observation coverage rather than
+  reconstruct missing history from current state. Erased readable data is excluded.
+- The first launch does not report response latency, qualified-lead/billing counters,
+  employee rankings, active work-time estimates or verified sales conversion. A public
+  request has a real submission timestamp but no observed outgoing reply channel; manual
+  "I responded" times remain staff-reported. Manual capture selects a subset of demand.
+
+### Deferred measurement
+
+The previously approved richer learning analysis remains a later increment; this section
+preserves its contract rather than requiring it for the no-Instagram launch. Implementation
+needs its own scheduled hand-off when sufficient evidence exists.
+
+- Evidenced first-response latency requires a known inbound source anchor and a confirmed
+  response explicitly attributed to the matter. Show the creation cohort, median,
+  eligible sample size and unknown/excluded count, evaluated at report time. Exclude
+  unknown, negative or contradictory pairs; manual response timestamps form a separate
+  staff-reported series. A retrospective source association retains the original response
+  time and later linking time rather than looking like an immediate new response.
+- Compute combined medians from eligible samples, never by averaging agency medians.
+  Unanchored manual records have no response latency. An accepted public request does
+  not acquire one merely because submission and acceptance times are known.
 - Outcome-recording coverage uses distinct leads with a close event in the period and
-  the label/has-note evidence on their latest such close, alongside counts for both.
-  Later corrections/reopens do not rewrite that event. Reopen/reclose does not create new leads. Report raw
-  agency outcome labels without converting them to a universal sales conversion rate.
-- Optional-information reports measure records using a staff-named field and recorded
-  edits. Neither filling nor viewing a field proves usefulness. Use examples and pilot
-  conversations with agencies to interpret it; do not introduce completeness targets.
-- No qualified-lead/billing counter, employee leaderboard, active handling-time estimate
-  from wall-clock gaps, inferred duplicate-person count or cross-channel conversion claim.
-  Manual capture selects a subset of demand; these reports describe recorded work, not
-  every customer contact the agency received.
+  label/has-note evidence on their latest such close. Later corrections/reopens do not
+  rewrite that event; repeated closure creates no new lead. Report raw agency labels,
+  never a universal verified-sales conversion rate.
+- Optional-information adoption counts distinct creation-cohort leads currently carrying
+  non-empty staff-named values and period creation/edit/removal events. Preserve stable
+  entry IDs through renames; group Unicode-normalized/trimmed labels inside each agency
+  without inferred synonyms or cross-agency unification. Recording or viewing fields is
+  not proof of usefulness, necessity or completeness; use pilot conversations to interpret
+  the evidence. Admin aggregates expose field labels/counts, not values.
+- Keep observations' start and evidence coverage explicit. No fictional historical
+  backfill, duplicate-person inference, score, employee leaderboard or extra analytics
+  provider is introduced by reviving these views.
 
 ## 2026-10 manual tour reference
 
 Product scope is `../product/mvp.md` §Manual tour reference (E2-11); the task queue owns
-sequencing after the existing lead work. Founder decisions on 2026-10-01: the same tour
-information is needed in the inbox and lead detail, including work in unconnected
-channels; the first version is **viewing only**, without preparing response text.
+sequencing. Founder decisions on 2026-10-01 retain **viewing only**, without response
+preparation or saved selection. The 2026-10-30 launch revision makes lead detail the
+first complete consumer and owner of the scoped tour read contract (task 012), following
+manual follow-up. The inbox consumes it later (task 011) after connected capture and
+production activation. Neither Meta approval nor an Instagram workspace is required to
+inspect tours from a manual lead.
 
 ### Employee flow and context
 
-- Provide a clearly named "Tour information" entry in a selected DM conversation and
-  in lead detail. It opens search and detail in place. It is available without a lead
-  in the inbox, and without Instagram in the lead workspace. The expired DM window
-  restricts sending, not reading the agency's tour catalogue.
+- Provide "Tour information" in lead detail for the first launch, including closed
+  manual leads and accepted public-request leads. It opens search and detail in place.
+  A later activated inbox adds the same entry in selected DMs, including without a lead;
+  expired reply windows restrict sending, not the agency's tour reads. Production Instagram
+  unavailability never hides the manual lead reference or triggers connection reads.
 - Search only the acting agency's tours using the existing title/destination/origin/hotel
   query. Default to active tours by nearest departure; reuse capacity filtering and an
   explicit closed-tour view for older enquiries. Unknown dates/capacity stay visible and
@@ -918,8 +998,11 @@ channels; the first version is **viewing only**, without preparing response text
   history and scroll; preserve unfinished notes/fields/next-action edits on a lead.
   Merely opening/closing the reference never submits a form. Clear transient tour state
   when the acting agency or parent conversation/lead changes; no localStorage persistence.
-- A verified existing source-to-tour relationship may offer "Tour from the source post"
-  as a shortcut, using the scoped detail read. Conversation origin stays labelled as
+- A lead accepted from a public request may offer a shortcut to that request's stored
+  source tour, labelled as request context and rechecked through the scoped detail read.
+  Without such evidence, manual leads start with search. Do not save a new source relation
+  from a viewed tour. Later, a verified Instagram source-to-tour relationship may offer
+  "Tour from the source post" as a shortcut using the same scoped read. Conversation origin stays labelled as
   thread context, not the current lead's acquisition source. Unlinked/free-form posts,
   manual leads or absent evidence start with search. Do not infer a match from messages,
   titles or staff-entered lead fields, create mappings, or depend on the planner tour picker.
@@ -966,10 +1049,11 @@ crawl, update capacity or implement inventory locking.
 
 ### Boundaries and reuse
 
-The first complete slice is the inbox reference and its tour read contract. Keep its
-frontend reference inside the owning inbox domain initially. When lead detail becomes
-the second consumer, move only the actually shared reference UI/API/types/formatting
-into the existing app shared locations; each parent keeps its own draft and navigation.
+The first complete slice is lead-detail reference and its tour read contract. Keep new
+reference UI/API/types inside the leads domain initially. When an actual second consumer
+(inbox reference or planner reads) needs the same code, move only the genuinely reused
+UI/API/types/formatting into existing app shared locations. Each parent retains its own
+draft and navigation; a planner chooser must not turn the reference into saved selection.
 Do not import domain-private `my-tours` components or make the management card (with its
 capacity/edit actions) the reference surface.
 
@@ -983,7 +1067,10 @@ the employee workflow. Future persistence or reply assistance requires a separat
 ## 2026-09 review increment
 
 **Approved 2026-09-07; connection health, comment workspace and manual DM implemented;
-live manual-inbox send proof and review-evidence work remain.**
+live manual-inbox send proof and review-evidence work remain.** The 2026-10-30 launch
+revision defers production activation until feature-demand evidence, Meta approval and an
+explicit availability decision. Preserve this work and its live evidence; it does not gate
+the first manual/public-request launch.
 Deliver an agency-facing publishing, comment-management and manual-DM product for four permissions. Scope is owned by
 `../product/mvp.md` §2; task order/status by `../tasks/README.md`. AI drafts, lead
 qualification, Insights and Human Agent are later work. Approval is an external outcome;
@@ -1409,3 +1496,13 @@ extracted comments therefore do not produce the DM-style log line. The worker al
 silently skips a native post absent from the planner, so lack of an automatic reply on
 this photo is expected. R3 is resolved for the first implementation slice; attachments,
 deletions and other event variants remain outside that slice.
+
+## Production availability boundary
+
+The approved default-off production contract is owned by
+`e4-agency-shell.md` §2026-10 launch availability. Task 020 applies it to OAuth,
+subscriptions, publishing, comments, messages, signed ingress and every worker/transport
+path. This is not yet built. Existing successful probes and stored grant health do not
+constitute availability, and events deliberately ignored while disabled are not captured
+customer demand. Manual lead capture, traveler intake and read-only agency tour reference
+have no Instagram availability dependency.

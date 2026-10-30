@@ -54,7 +54,7 @@ update status instead of deleting history when a hypothesis is rejected.
   `/ms-playwright/chromium-1237/chrome-linux64/chrome` captured 1280px/en and 390px/fa.
 - Confidence: `high`.
 - Related artifacts: `.devcontainer/playwright-mcp.sh`, `.devcontainer/README.md`,
-  `docs/tasks/2026-10-01-planner-tour-picker.md`.
+  `docs/tasks/013-planner-tour-picker.md`.
 - Expected path: Capture the composer through the registered Playwright MCP.
 - Actual path: Reused the installed Playwright package and baked browser explicitly.
 - Recurrence key: `playwright-mcp-bypasses-repository-browser-wrapper`.

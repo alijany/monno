@@ -9,6 +9,9 @@ item; that document now links here.
 Scope is the MVP: agency owners and members. Admin and operator notifications keep working
 as they do (`sendToAdmins`, `sendToLog`) and are not redesigned here.
 
+The notification engine below is built. The 2026-10-30 launch adds approved event contracts
+that are not yet implemented; its task briefs own their delivery/verification work.
+
 ## Notifications and deliveries are separate records
 
 There are two different records in this system:
@@ -42,6 +45,18 @@ Everything else belongs on the screen that owns it, not in a bell.
 | Website review decided | the agency owner | no | Approval starts crawling; rejection carries a note they must act on |
 | First tour import completed | the agency owner | no | The moment their catalogue exists, on a schedule they do not control |
 
+Approved launch additions:
+
+| Event | Recipients | Escalated | Implementation owner |
+|---|---|---|---|
+| Traveler information request received | every accepted agency member | no | Task 021; one in-app event per request/recipient, linking to agency-scoped intake |
+| Lead explicitly reassigned to someone else | the newly assigned accepted member | no | Task 009; no self-assignment or no-op alert |
+| Configured source enters an overdue episode | platform admins | no | Task 019; one alert per overdue episode with actionable operator recovery |
+
+Request receipt is not a response or ownership claim. Domain intake must survive a
+notification failure, and retry cannot duplicate either. Request/lead erasure clears
+readable notification metadata; the request or lead IDs alone cannot leak contact text.
+
 The escalation tier is "events that change whether you can work, plus publish failure".
 It stays deliberately small now that email has made the per-message cost negligible: an
 out-of-band message arrives without context and cannot be un-sent, and the budget it spends
@@ -60,7 +75,7 @@ not record who scheduled it, so there is nobody more specific to tell.
 | Scheduled post published successfully | The calendar already shows it. Success notifications are the fastest way to teach people to ignore the bell |
 | Crawl run health, recipe failures | Operator-owned. The agency's path for bad data is the discrepancy report (`e4-agency-shell.md` §6), not an alert |
 | Instagram token expiry / revocation | The refresh job does not exist yet. Add the notification with the job, not before |
-| Lead delivered (E3-2, P0) | The lead entity is not built. The model below must be able to carry it unchanged when it is |
+| Manual lead created | Staff just performed the action; acceptance is not a separate customer delivery. New public request receipt is the explicit event above |
 | Member removed from an agency, role changed | Real but not MVP-essential; revisit if support requests show people are confused by losing access |
 | Anything an admin does that an agency cannot act on | Notification volume is a budget, and it is spent on things that change behaviour |
 

@@ -1,5 +1,8 @@
 # Task — <verb-first user outcome>
 
+Filename: `<stable NNN>-<short-user-outcome>.md`; allocate the ID from
+`docs/tasks/README.md`. Keep it fixed when execution order changes.
+
 **Written:** <YYYY-MM-DD> · **Product backlog:** <ID + owning product doc, or "none">
 **Depends on:** <landed prerequisite, or "nothing">
 **Source:** <approved audit finding, plan, founder decision, or state-doc next step>

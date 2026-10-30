@@ -1,4 +1,4 @@
-# E2 state — Instagram suite and post planner
+# E2 state — agency lead workspace and deferred Instagram suite
 
 Current status for Instagram connection, publishing, planner, comments/DMs, and the
 agency-facing product shell. Read the root and owning app `AGENTS.md` files first. Durable
@@ -7,32 +7,35 @@ architecture is in `engine/e2-engagement-agent.md`; agency ownership and onboard
 
 ## Snapshot
 
-The original publishing/keyword-automation V1 slice is built. The connection-health,
-planner-owned comment-management and manual direct-message parts of the expanded
-four-permission review increment are implemented. An agency can sign up, connect Instagram,
-manage its tours, compose an image/caption, schedule in its own timezone, publish through its
-stored token, and see the permalink. A published post can be armed with a Persian keyword
-for exactly-once comment-to-DM automation. Live authorized-send proof of the manual inbox
-remains a founder-owned follow-up, not an implementation gap.
+**Current approved direction (2026-10-30): launch without direct Instagram access.**
+Production value comes from reliable public tour discovery, a public traveler request form
+and agency-operated manual lead management. Staff manually enter leads or explicitly accept
+an incoming request; a submitted request is not automatically a lead. The public request
+contract belongs to `engine/e7-public-site.md`. `tasks/README.md` owns executable order.
 
-The approved next direction (2026-10-01) is agency lead-management learning in
-`product/mvp.md` §2: staff-created leads from conversations/manual sources, first-responder
-responsibility, follow-up and shared agency/platform metrics. No lead module or qualification
-workflow is implemented yet. The former five-field definition and qualified-lead meter are
-deferred until pilot evidence supports them. The Instagram review-evidence track continues
-separately. `tasks/README.md` owns execution order and dependencies.
+The lead module, public traveler intake, manual follow-up and first-launch reports are
+approved but not implemented. Optional information remains agency-led; the old compulsory
+five travel fields, qualification rules and billing counter are deferred. Task 007 supplies
+the manual basis; follow-up no longer waits for connected Instagram capture. Reporting
+must distinguish contact intent, submitted requests, decisions and actual lead creations.
 
-Read-only tour reference in both the inbox and lead detail is also approved (2026-10-01),
-after the current lead sequence. It is not built: the inbox currently exposes only post
-context, and the agency tour API lacks a single-tour GET and some stored reference facts.
-See engine §2026-10 manual tour reference and product E2-11. Staff compose their own
-responses; no AI, reply preparation or saved tour selection is part of this slice.
+Read-only tour reference is approved, not built: the manual lead detail now owns the first
+complete reference and scoped tour detail API. The inbox later reuses it after connected
+capture/activation. Source-request tour context is read-only evidence, not a tour choice
+saved by browsing. Staff continue writing responses themselves; AI and reply preparation
+remain deferred. Contract: engine §2026-10 manual tour reference / product E2-11.
 
-Optional tour-linked post creation is approved (2026-10-01), not built: one tour, one
-valid gallery image or upload, a manually written caption and a visible saved association.
-Existing nullable links are in place; selection UI and independent gallery-image reuse
-remain. The contract is engine §8.1a; `tasks/README.md` owns the sequence. This does not
-add saved tour selections to the read-only inbox/lead reference.
+The original Instagram publishing/keyword-automation V1, connection health, comment workspace
+and manual DM inbox are implemented. These existing code paths and the historical live
+proof below are preserved. They do not imply production approval or remove the new launch
+availability gate. Direct Instagram features require sufficient feature-demand evidence,
+independently confirmed Meta approval and an explicit production activation decision;
+implementing the no-Instagram production boundary is still pending launch work.
+
+Optional one-tour post creation is approved but deferred with Instagram activation. Its
+nullable links exist; chooser UI and safe independent gallery-image reuse do not. Contract:
+engine §8.1a. This work cannot gate manual lead handling or public-request launch. Live
+manual-inbox send/native-receipt proof remains an outstanding operational follow-up.
 
 The stage-1 publish proof completed on 2026-09-21: planner post 2 traversed the dispatcher
 and worker, Meta fetched its JPEG from `s3-dev.veravoy.com`, and Graph returned media
@@ -79,11 +82,14 @@ read back `comments` and `messages`, and reported publishing, comments and messa
 | E2-M0 | outbound ✅; inbound reachable ✅ | OAuth, webhook verification, publish transport, limits investigated; live callback handshake proven 2026-09-05 |
 | E2-M1 | implemented (2026-09-21); live send proof pending | Idempotent conversation/message ingestion in `engagement/`; webhook messaging events durably enqueued and persisted before ack |
 | E2-M2 | implemented (2026-09-21); live send proof pending | Manual inbox with 24h response-window guard, ordinary text send and request-key idempotency; Human Agent is later |
-| E2-11 | read-only reference approved; not built | Search and inspect agency tour/option facts inside inbox and lead detail; scheduled after lead learning work |
+| E4-12 | approved; not built | Default-off server/API/job/UI availability and explicit safe Instagram activation |
+| E4-13 | approved; not built | Distinct agency feature-demand, workload and pilot-interest evidence |
+| E7-9 / E3-7 | approved; not built | Traveler request to owning agency; explicit acceptance creates one source-linked lead |
+| E2-11 | manual lead reference approved; not built | Lead detail supplies scoped tour facts first; inbox integration is deferred to Instagram activation |
 | E2-M3 | deferred until lead learning informs scope | HITL drafts, numeric-claim guard and handoff; qualification definition remains open |
-| E2-M4 | lead learning approved; not built | Staff-created lead workspace, known-source attribution, first-responder ownership, follow-up and E4-5 metrics; qualified-lead meter deferred |
+| E2-M4 | manual/public-request launch approved; not built | Manual lead workspace, explicit public-request acceptance, responsibility, follow-up and bounded E4-5 reports; no Instagram dependency or qualified-lead meter |
 | E2-M5 | proof complete ✅ (2026-09-21) | Planner → dispatcher/worker → public RustFS asset → native Instagram media/permalink |
-| E2-9 tour-linked compose | approved; not built | Optional one-tour selection, valid gallery-image reuse or upload, manual caption and saved association |
+| E2-9 tour-linked compose | approved; deferred to Instagram activation | One-tour selection, image reuse/upload and manual caption; independent of first-launch manual work |
 | E2-M5.1 | live proof complete ✅ (2026-09-21) | Signed comment persistence, native-received keyword private reply, and planner-owned list/public-reply/delete workspace |
 | E2-M6 | deferred | Insights and planner analytics |
 
@@ -141,7 +147,12 @@ prerequisite — remains outstanding.
 ## Next work and gates
 
 The approved sequence and task dependencies are in `tasks/README.md`; product scope is
-in `product/mvp.md` §2. The contract investigation is recorded in the engine’s “Meta contract findings — checked
+in `product/mvp.md` §2. The 2026-10-30 launch depends on manual lead/follow-up/reference,
+public traveler intake, bounded reports and the production availability boundary, alongside
+crawler readiness owned by `e1-state.md`. It does not depend on Instagram capture or Meta
+review completion. Keep the later activation gates separate from local implementation proof.
+
+The historical Instagram contract investigation is recorded in the engine’s “Meta contract findings — checked
 2026-09-15” section. R1 subscription read-back and the R3 DM/echo/comment event paths now
 have live evidence. R2 is resolved by the pre-launch decision to require reconnect for
 any connection without verified OAuth grant evidence; the authorized test account's
@@ -164,15 +175,19 @@ authentication bypass or product workaround for them.
 
 ## Decisions that constrain future work
 
-- Instagram is the only MVP channel. Keep the conversation model channel-neutral, but do
-  not build Telegram now.
+- First launch has manual records and public traveler requests, without a direct messaging
+  connector. Instagram remains the first planned connected channel, activated only after
+  feature-demand evidence, Meta approval and production availability approval. Keep its
+  conversation model channel-neutral; no Telegram connector is added.
 - Software-provided tour facts come only from structured data; unknown price/capacity
   stays unknown. E2-11 displays evidence to staff and does not validate their free text.
 - Staff compose and send manually in the current phase. AI draft → operator approval/edit
   → send remains a later design, not a prerequisite for read-only tour reference.
-- Lead capture is agency-led, with no required travel fields or qualification gate in the
-  2026-10 learning phase. Preserve known source relationships; do not invent a media/tour
-  link for an unlinked or manual lead. Qualification and billing are later decisions.
+- Lead capture is agency-led, with no required travel fields or qualification gate.
+  Manual entry creates a lead; a public submission first creates a separate request and
+  explicit acceptance creates exactly one linked lead. Preserve known request/tour source
+  relationships; do not create links from viewed tours or click intent. Acceptance is not
+  response, ownership claim, qualification or sale. Qualification and billing remain later.
 - Future automated replies must hand off visa, refund, negotiation and anger; automatic
   detection is deferred while staff handle conversations themselves.
 - Free-form posts remain first-class. Linking a tour is optional and supplies the media and

@@ -5,15 +5,16 @@ boilerplate: a domain-agnostic engine for running scheduled or one-off crawl job
 number of target websites, with an admin dashboard, browser-session infrastructure, and a
 step-by-step debug mode.
 
-> **Status.** The engine (`core-api/src/crawler/`) is complete and ships with **no concrete
-> site provider** — it's a foundation, not a worked example. Plug in your own domain module
-> (entity + `CrawlResultSink` + one or more `CrawlerProvider`s) to onboard a real site; see
-> [adding-a-website-integration.md](./developer/adding-a-website-integration.md). Everything
-> else — targets, sessions (+ persistence/reset), the job queue/worker, scheduling,
-> **debug traces**, and a GeoIP-patched Camoufox image (`comuafox/`) — remains available to
-> providers. The current deployment does not run the Camoufox sidecar or expose its controls
-> in the dashboard. See
-> [roadmap.md](./roadmap.md).
+> **Status.** The generic engine (`apps/core-api/src/crawler/`) and its targets, sessions,
+> jobs, schedules and debug traces are built. This repository also has a concrete agency
+> integration: `extraction/` supplies the HTTP recipe provider and `tour/` supplies its
+> sink, with three checked-in pilot recipes. Agency monitoring and per-tour change history
+> are built; source accuracy/coverage, run recovery and freshness still need the approved
+> launch work in [E1 state](../e1-state.md). These are not claims of production readiness.
+> The current deployment does not run the Camoufox sidecar or expose its controls in the
+> dashboard. For another domain/provider use
+> [adding-a-website-integration.md](./developer/adding-a-website-integration.md); future
+> expansion is in [roadmap.md](./roadmap.md).
 
 ## How the docs are organized
 
@@ -41,8 +42,9 @@ step-by-step debug mode.
 - Engine: [`apps/core-api/src/crawler/`](../../apps/core-api/src/crawler) — targets, auth
   sessions, jobs/queue, scheduling, provider + sink registries, browser gateway.
 - Frontend dashboard: `apps/pwa/src/app/[locale]/dashboard/crawler/`
-- No domain module ships by default — see
-  [adding-a-website-integration.md](./developer/adding-a-website-integration.md) to add one.
+- Agency extraction is already wired through `RecipeCrawlerProvider` and `TourSink`;
+  [E1 state](../e1-state.md) owns actual coverage and launch gaps. See
+  [adding-a-website-integration.md](./developer/adding-a-website-integration.md) for another domain.
 - Run any job with `debug: true` in its params to get a step-by-step trace (and screenshots
   when a browser-backed provider supplies them), inspectable from the dashboard's job list — see
   [crawler-lifecycle.md](./architecture/crawler-lifecycle.md#debug-mode).

@@ -1,7 +1,7 @@
 # Task — Return Instagram OAuth to the originating language domain
 
 **Written:** 2026-08-21 · **Product backlog:** none
-**Depends on:** `2026-08-21-localized-domain-routing.md` landed
+**Depends on:** `015-localized-domain-routing.md` landed
 **Source:** Founder-approved domain architecture from the 2026-08-21 Instagram integration discussion
 
 This brief is one approved, reviewable change. `docs/tasks/README.md` alone owns whether it
@@ -149,7 +149,7 @@ Meta callback and prevents the website hostname from becoming an OAuth redirect 
 
 ## 5. Decisions and blockers
 
-- **Blocker:** `2026-08-21-localized-domain-routing.md` must land first so the two trusted
+- **Blocker:** `015-localized-domain-routing.md` must land first so the two trusted
   public PWA destinations and their prefix-free path contract exist. The behavior above is
   otherwise decision-complete; move this queue row to `ready` after that brief lands.
 

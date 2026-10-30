@@ -6,21 +6,28 @@ named by the specific task rather than reading every E1 document.
 
 ## Snapshot
 
-E1 is complete for V1. Hand-authored recipes for three pilot sites run through the generic
-HTTP executor into agency-owned tours and hotel-option variants. The M3 validation harness
-compares recipes with LLM-labelled source pages and stores regression samples.
+The V1 tour engine is built. Hand-authored recipes for three pilot sites run through the
+generic HTTP executor into agency-owned tours and hotel-option variants. Validation,
+recipe authoring, the agency-first crawl monitor and changes-only tour history are built.
+The 2026-10-30 approved launch direction makes source accuracy/coverage, run recovery and
+freshness the next hardening work; it does not require direct Instagram access. These
+launch slices are approved, not implemented, and have no fresh production proof yet.
 
 | Milestone | Status | Outcome |
 |---|---|---|
 | M0–M2 | ✅ | Foundation, tour store, Recipe DSL/executor, three live pilot recipes |
 | M2.5 | ✅ | Hotel-option variants, price ranges, product/SKU fingerprints |
 | M3 | ✅ | Validation, accuracy gates, stored samples, zero-AI regression replay |
+| E1-13 | built | Agency-first crawl health, run/volume history and changes-only per-tour history |
+| E1-14 | approved; not built/proven | Correct pilot destinations and verify complete launch-source coverage, including real pagination |
+| E1-15 | approved; not built | Per-target/occurrence safety and bounded queue, restart and worker recovery |
+| E1-16 | approved; not built | Schedule-derived freshness, overdue operator attention and truthful stale tour facts |
 | M4 | parked | AI recipe generation |
 | M5 | parked | Automated drift detection and scoped repair |
 | M6 | parked | Browser engine for JS-rendered sites |
 
-The remaining E1 UI item is the validation frontend described below. It is not on the
-current UX/localization pass unless explicitly selected.
+The task queue owns order/dependencies. AI generation, automatic repair and browser-only
+source expansion remain parked while the first HTTP-compatible agency cohort is verified.
 
 ## Implemented contract
 
@@ -88,9 +95,9 @@ also **authored** there: `RecipesModal` writes a new version from an existing on
 draft, with activation left as its own action. A real agency's *first* recipe is supplied
 during website review instead (`e4-agency-shell.md` §2.9).
 
-E1-13 operational observability hardening is under way. The agency-first crawl monitor
-has landed: `crawler/monitoring/*` derives one health verdict per configured agency from
-the persisted job health (`e1-extraction-engine.md` §5, "Reading the same evidence as an
+E1-13's monitor/history scope has landed. `agency/agency.crawl-monitor.service.ts` and
+its DTO derivations produce one structural health verdict per configured agency from
+persisted job health (`e1-extraction-engine.md` §5, "Reading the same evidence as an
 operator verdict"), and the crawler dashboard's `Monitoring` tab plus
 `/dashboard/crawler/agencies/[agencyId]` render the ranked queue, the volume trend and
 the run timeline. The changes-only per-tour timeline has landed on top of it:
@@ -101,16 +108,22 @@ feature, so runs before it say so rather than reporting nothing changed — expe
 to stay empty until the next crawl of a target. This does not restore the removed
 system-resource dashboard or revive M5 auto-repair.
 
-The next observability question is whether operators need per-observation history or
-retention controls; do not build either before a pilot investigation shows the
-changes-only stream is insufficient.
+The approved launch hardening is split into three hand-offs, with status and schedule
+owned only by `tasks/README.md`:
 
-The next recipe-content correction remains to repair and revalidate the two destination
-rules above — now doable end to end in the dashboard, without the CLI harnesses.
+- [017 — Source quality and catalogue coverage](tasks/017-crawler-source-coverage.md):
+  correct/revalidate the two destination rules above and prove real multi-page coverage.
+- [018 — Run safety and recovery](tasks/018-crawler-run-recovery.md): close per-target/
+  occurrence and database/queue lifecycle gaps without replacing working page retries.
+- [019 — Freshness and overdue handling](tasks/019-crawler-freshness.md): distinguish
+  structural health from old evidence, expose genuine per-tour observations and alert
+  operators after two missed expected refreshes. The existing public visibility path
+  has no freshness guard today; stale data must not imply current availability.
 
-Post-V1, revive M4 → M5 → M6 in that order. The existing pilot recipes are M4's examples;
-M5 builds on stored regression samples and crawl health; M6 is only for sites the HTTP
-engine cannot represent.
+The durable proposed policies are in engine §Launch reliability contracts. Per-observation
+history, retention expansion and resource dashboards remain deferred until a pilot shows
+the existing evidence insufficient. M4/M5/M6 are later capabilities driven by measured
+source-onboarding or maintenance needs, not prerequisites for the no-Instagram launch.
 
 ## Gotchas worth carrying
 

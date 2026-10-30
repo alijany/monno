@@ -16,7 +16,9 @@ engine.
 
 - Production Compose does not start Camoufox, and the production environment example leaves
   `CAMOFOX_BASE_URL` empty. The devcontainer still provides Camoufox for development.
-- The crawler dashboard now contains only **Websites** and **Recent runs**.
+- The crawler dashboard retains **Websites** and **Recent runs**, and the later agency-first
+  **Monitoring** tab/run detail and per-tour change timeline. Those report crawl outcomes
+  and data quality, not host resources; current status is in [E1 state](../e1-state.md).
 - The “System health” tab, browser-status indicator, resource gauges, browser login/profile
   actions, and browser scroll controls were removed from the product UI.
 - The backend resource sampler, cAdvisor integration, crawler metrics endpoints, browser
@@ -33,6 +35,11 @@ engine.
 `CrawlRunHealthReport` also remains intentionally. It reports traversal completeness and
 extracted-field quality and protects safe tour reconciliation. It is unrelated to the
 removed “System health” dashboard feature.
+
+The 2026-10-30 no-Instagram launch keeps this HTTP-only profile. Approved source-coverage,
+run-recovery and freshness hardening extend its existing evidence; they do not restore
+Camoufox, cAdvisor or the removed resource sampler. Contracts and implementation status:
+[E1 state](../e1-state.md) and the engine's Launch reliability contracts section.
 
 ## Re-enabling browser crawling
 

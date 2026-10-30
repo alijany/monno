@@ -1,14 +1,16 @@
 # Task — Keep lead follow-up and agency-recorded outcomes visible
 
 **Written:** 2026-10-01 · **Product backlog:** E3-2 / E3-3 / E3-6 (`docs/product/mvp.md`)
-**Depends on:** `2026-10-01-instagram-lead-capture.md` and its lead-workspace prerequisite
-**Source:** Founder learning-phase direction, 2026-10-01; `docs/product/mvp.md` §2.
+**Depends on:** `007-lead-workspace.md`
+**Revised:** 2026-10-30 — follow-up is part of the no-Instagram launch.
+**Source:** Founder learning-phase direction, 2026-10-01 and approved 2026-10-30 revision;
+`docs/product/mvp.md` §2.
 
 ## 0. Working set
 
 **Read:** both app guides; PWA shared/dashboard design contracts; engine §2026-10 learning
 phase, Activity and follow-up; `docs/engine/notifications.md`, notification events and
-recipient rules; landed lead/inbox domain APIs and activity service.
+recipient rules; landed manual lead APIs and activity service.
 **Do not read:** AI qualification, full CRM pipelines, payment/billing or extra connectors.
 
 **Files and precedents.**
@@ -42,7 +44,8 @@ introducing departments, sales stages or compulsory travel data.
 
 The founder wants to observe actual handling rather than prescribe qualification. The
 existing inbox's needs-reply filter only describes message timing; it cannot represent a
-phone follow-up tomorrow or an outcome reported outside Instagram. The notification
+phone follow-up tomorrow or an outcome reported outside Instagram. None of this work
+requires a conversation, Instagram capture, Meta approval or an active connector. The notification
 system already separates durable in-app records from optional off-platform deliveries.
 
 ## 3. Decided behavior
@@ -67,7 +70,11 @@ system already separates durable in-app records from optional off-platform deliv
   once per actual change, in-app only. Self-assignment and no-op/retry produce no alert.
   Use the existing notifier and a typed/localized event linking to the lead; do not
   introduce email/SMS escalation or background due reminders.
-- Extend lead/participant erasure to next-action/outcome text and new notification metadata.
+- Apply these actions to manual leads and, when `021-traveler-tour-requests.md` lands,
+  accepted public-request leads through the same lifecycle. Submitted/rejected requests
+  are not leads and do not appear in this follow-up list. No acceptance action is added here.
+- Extend lead erasure to next-action/outcome text and new notification metadata; the
+  later connected-capture brief composes this coverage with participant erasure.
   Erased records and their titles must not leak through the bell or notification history.
 
 ## 4. Scope
@@ -88,12 +95,13 @@ system already separates durable in-app records from optional off-platform deliv
 
 ## 5. Decisions and blockers
 
-The connected-lead capture prerequisite must land, including shared list/detail/activity
-contracts. Product choices are resolved.
+`007-lead-workspace.md` must land with its agency list/detail/activity/ownership contract.
+Product choices are resolved. `008-instagram-lead-capture.md`, Meta review and Instagram
+production activation are not prerequisites for manual follow-up.
 
 ## 6. Verification bar
 
-- A manual lead and an Instagram-linked lead each support a text-only or dated next action.
+- With Instagram disabled, a manual lead supports a text-only or dated next action.
   Completing, clearing and rescheduling produce distinct persisted outcomes; retries do
   not double-count work. A changed action cannot be completed by a stale conflicting edit.
 - Due-today/overdue boundaries work across the viewer's midnight and localization; a
@@ -102,8 +110,9 @@ contracts. Product choices are resolved.
   imply a sale. Closing without an outcome is allowed and remains visibly unknown.
 - A reassignment to a colleague yields one readable in-app alert in fa/en; self-claims,
   repeated requests and rejected assignments yield none and no email/SMS delivery.
-- An expired/disconnected Instagram path still allows internal follow-up; customer sends
-  remain blocked by the existing guard. Erasure clears outcome/action/notification content.
+- No Instagram account, connection read or outbound call is needed to record follow-up.
+  Once public-request leads exist, they use the same actions without creating duplicate
+  request/lead records. Erasure clears outcome/action/notification content.
 - Render the list/detail action flow at 390px/fa and 1280px/en, checking corresponding
   APIs. Target domain tests at transitions, dates, retry safety and notification recipients.
 

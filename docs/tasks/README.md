@@ -7,6 +7,16 @@ the next session.
 
 `_TEMPLATE.md` is the format and is never deleted.
 
+## Stable task names
+
+Use `NNN-short-user-outcome.md`, for example `007-lead-workspace.md`. The numeric prefix
+is the permanent task ID, not its priority. Keep the writing/revision dates inside the
+brief; moving a row does not rename its file. Never recycle a closed task ID. Existing
+IDs 006–013 are preserved; 014–016 identify the previously unnumbered deferred briefs.
+
+**Next task ID: 023.** Allocate it here when publishing a new brief, then advance this
+counter. Historical closed IDs need no placeholder file or completion row.
+
 Two tables own task state. The **Queue** is scheduled work an agent may claim now; the
 **Backlog** is approved work that is written but deliberately not scheduled. A brief file
 lives in this directory either way — only its row moves.
@@ -25,20 +35,26 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| 7 | [Capture and own leads from manual sources](2026-10-01-lead-workspace.md) | ready | — | #12 lead-detail component |
-| 8 | [Capture Instagram leads and attribute responses](2026-10-01-instagram-lead-capture.md) | blocked | #7 lead workspace | #11 inbox ConversationPanel / source projection |
-| 9 | [Keep follow-up and outcomes visible](2026-10-01-lead-follow-up.md) | blocked | #8 connected capture and shared lead/activity contracts | #12 lead-detail component |
-| 10 | [Show agency and platform learning reports](2026-10-01-lead-learning-reports.md) | blocked | #9 follow-up history, plus #7–#8 capture/response evidence | — |
-| 11 | [Consult tour facts while reading a conversation](2026-10-01-inbox-tour-reference.md) | blocked | #10 completes the founder-selected lead sequence first; #8 supplies the inbox context | #8 inbox ConversationPanel / source projection; #12 reference extraction |
-| 12 | [Consult tour facts from any lead detail](2026-10-01-lead-tour-reference.md) | blocked | #11 tour reference; #9 lead-detail workflow | #7 / #9 lead-detail component; #11 reference extraction |
-| 6 | [Prepare four-permission review evidence](2026-09-07-instagram-review-evidence.md) | blocked | R5 review wording; reviewer access + authorized live evidence | — |
-| 13 | [Compose a post linked to one agency tour](2026-10-01-planner-tour-picker.md) | blocked | #12 completes the founder-selected sequence and supplies shared tour reads; #11 supplies scoped tour detail | — |
+| 017 | [Prove pilot source quality and catalogue coverage](017-crawler-source-coverage.md) | ready | — | — |
+| 018 | [Recover scheduled crawl runs safely](018-crawler-run-recovery.md) | ready | — | 019 job/schedule evidence |
+| 019 | [Show truthful source and tour freshness](019-crawler-freshness.md) | blocked | 018 occurrence/recovery evidence | 018 job/schedule evidence; 012 MyTour observation projection; 021 public detail |
+| 020 | [Launch without direct Instagram operations](020-production-feature-availability.md) | ready | — | 007 dashboard/nav integration; 021 lead-tab navigation; 022 unavailable-feature CTA/nav |
+| 007 | [Capture and own leads from manual sources](007-lead-workspace.md) | ready | — | 009 / 021 lead commands/activity/list; 012 lead detail; 020 dashboard/nav; 022 permissions/nav |
+| 009 | [Keep manual follow-up and outcomes visible](009-lead-follow-up.md) | blocked | 007 lead workspace | 007 / 021 lead activity/list; 012 lead-detail component |
+| 012 | [Consult tour facts from manual lead detail](012-lead-tour-reference.md) | blocked | 009 lead-detail workflow | 007 / 009 lead detail; 019 observation projection; 021 request source integration |
+| 021 | [Deliver traveler requests to the owning agency](021-traveler-tour-requests.md) | blocked | 007 / 009 manual capture and follow-up; 020 availability contract | 007 / 009 lead commands/activity/list; 012 source detail; 019 public detail; 020 lead-tab navigation |
+| 010 | [Report manual and public-request handling](010-lead-learning-reports.md) | blocked | 009 follow-up history; 021 public request/acceptance evidence | — |
+| 022 | [Record agency demand for Instagram features](022-instagram-demand-signals.md) | blocked | 020 unavailable-feature entry | 007 permission/nav region; 020 unavailable-feature CTA/nav |
 
 When closing work, delete its queue row without replacing it with a completion summary.
 Record only changed durable facts in their owning engine, state, or product document; Git
 history preserves the queue's chronology.
 
-Contract gates R1–R5 are defined in [Meta contract findings](../engine/e2-engagement-agent.md#meta-contract-findings--checked-2026-09-15).
+The 2026-10-30 founder-approved no-Instagram launch supersedes the previous ordering.
+Several independent ready rows may proceed if their semantic regions do not collide;
+every launch source still clears the product's coverage/recovery/freshness gates before
+real use. `ready` here authorizes implementation, not a real crawl, customer send or
+deployment. Relevant operational authorization belongs to each brief.
 
 ## Backlog
 
@@ -55,11 +71,19 @@ To promote, the user schedules the work: move the row into the Queue with the ma
 status, then claim it as usual. To park scheduled work, move its row back here unchanged —
 never delete a brief that still has unfinished scope.
 
-| Brief | Readiness | Blocked on | Parked because |
-|---|---|---|---|
-| [`2026-08-28-email-deliverability-hardening.md`](2026-08-28-email-deliverability-hardening.md) | decision-complete | — | Deferred after successful live SMTP/inbox validation; protects reputation before email volume grows |
-| [`2026-08-21-localized-domain-routing.md`](2026-08-21-localized-domain-routing.md) | decision-complete | — | Deprioritized behind the current UX/localization direction; needs the production hostnames decided operationally |
-| [`2026-08-21-instagram-oauth-domain-return.md`](2026-08-21-instagram-oauth-domain-return.md) | blocked | `2026-08-21-localized-domain-routing.md` must land | Depends on the parked routing brief |
+| # | Brief | Readiness | Blocked on | Parked because |
+|---|---|---|---|---|
+| 006 | [Prepare four-permission review evidence](006-instagram-review-evidence.md) | blocked | R5 wording; reviewer access + authorized live evidence | Separate later activation track; not a current launch gate |
+| 008 | [Capture Instagram leads and attribute responses](008-instagram-lead-capture.md) | blocked | 007; explicit demand/Meta activation decision; 020 availability | Direct Instagram production use is deferred |
+| 011 | [Consult tour facts while reading a conversation](011-inbox-tour-reference.md) | blocked | 012 lead-first reference; 008 inbox context; activation gates | The manual lead context supplies reference first |
+| 013 | [Compose a post linked to one agency tour](013-planner-tour-picker.md) | blocked | 012 scoped tour reads; activation gates | Instagram publishing expansion is deferred |
+| 014 | [Harden email deliverability](014-email-deliverability-hardening.md) | decision-complete | — | Live SMTP/inbox already validated; revisit before volume grows |
+| 015 | [Route localized production domains](015-localized-domain-routing.md) | decision-complete | — | Separate hostname rollout; operational hostnames must be supplied before real verification |
+| 016 | [Return Instagram OAuth to its originating domain](016-instagram-oauth-domain-return.md) | blocked | 015 localized routing | Later Instagram activation and parked routing dependency |
+
+Meta contract gates R1–R5 remain in [Meta contract findings](../engine/e2-engagement-agent.md#meta-contract-findings--checked-2026-09-15).
+Interest counts never unlock parked work automatically. The founder must schedule it and
+record the capability-specific demand and external approval evidence first.
 
 ## The loop
 

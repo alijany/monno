@@ -238,15 +238,17 @@ Every failure record: `recipeVersion`, `pageType`, `ruleId`/`fieldName`, `url`,
 evidence samples (what *did* match nearby). The repair prompt is assembled from exactly
 this — old rule + failure + fresh snapshot — not "here is the whole site, start over."
 
-**Escalation policy:** transient failures → existing retry/backoff. Structural failures
-must persist across **N consecutive runs** before a repair job is queued (one weird
-deploy day at the agency shouldn't burn tokens). M failed repair attempts → human review
-queue in the dashboard. Fetch-class failures never trigger AI.
+**Later M5 escalation design (not implemented):** transient page failures use the existing
+HTTP timeout/retry/backoff. Structural failures would need to persist across consecutive
+runs before an automatic repair is considered; failed repairs would reach human review.
+Fetch-class failures never trigger AI. The launch work below adds operational recovery
+and human attention without enabling automatic recipe repair or whole-crawl retry.
 
 ### Reading the same evidence as an operator verdict (E1-13)
 
 The failure contract has a second consumer besides repair: a person deciding which
-agency to look at next. `crawler/monitoring/*` derives **one health verdict per
+agency to look at next. `agency/agency.crawl-monitor.service.ts` and its DTO derivations
+produce **one health verdict per
 configured agency** from the newest *non-canceled* job, in this precedence — `running`
 (pending/queued/running), `failed`, `warning`, `healthy`, `never_run`.
 
@@ -271,6 +273,86 @@ channel links to cannot appear in an agency answer, and `CrawlTargetEntity` gain
 operator projection; run detail carries the typed failure class, page type, field, URL,
 count and a bounded evidence sample, plus a bounded error string and whether a debug
 trace exists — never the trace itself.
+
+## Launch reliability contracts (approved 2026-10-30; not implemented)
+
+The no-Instagram launch promotes three bounded hardening slices: E1-14 source quality/
+coverage, E1-15 run recovery and E1-16 freshness. The existing monitor, recipe authoring,
+validation, image mirroring and safe-removal behavior remain built foundations. The task
+queue owns execution state and dependencies; this section prescribes the approved result,
+not a claim that the launch gates already passed.
+
+### Source acceptance
+
+Accept a source from its actual consented target and active recipe version, not merely
+its checked-in example. Correct the recorded tukansafir/mahbantour destination defects
+before refreshing/resolving affected inventory. Use explicit detail evidence, preserving
+unknowns; do not lower comparison thresholds to make a wrong category pass as a place.
+The launch acceptance record uses existing recipe/sample/validation evidence: coverage
+of reviewed categories/pages and stable detail identities; representative destination,
+currency/price basis, hotel-option/date/capacity accuracy; image reachability; observed
+run duration and known unsupported facts. Prove one real multi-page source as well as
+saved-fixture pagination boundaries. Incomplete traversal still cannot retire inventory.
+
+### Scheduled-run ownership and recovery
+
+All enqueue paths share a durable atomic per-target claim. A schedule occurrence has a
+unique schedule/intended-UTC-due identity; repeated ticks/processes cannot create two
+effective runs. Bootstrap admits at most the newest missed occurrence instead of replaying
+every missed interval. Stable Bull identity is derived from the durable job ID, and late
+enqueue acknowledgement cannot downgrade running/terminal state to queued.
+
+Reconcile on bootstrap and every minute. Missing queue delivery for a pending/queued row
+is retried using the same ID, at most three dispatch attempts total and at least 60 seconds
+apart. Exhaustion becomes an explicit dispatch failure. Inability to inspect Redis is
+uncertainty, not proof that a live worker died. Running ownership renews every 30 seconds,
+has a two-minute lease and an absolute two-hour initial-launch execution deadline. A
+timed-out/lost worker is fenced against further sink writes and aborts further page work;
+lease renewal cannot keep a hung run alive indefinitely. Sources exceeding the initial
+deadline need explicit profiling/configuration before being enabled.
+
+Existing page-level retries remain. Once execution begins, recovery does not blindly
+retry the whole crawl: a crash/interruption is explicit and an operator can start a new
+run. Sink application and durable completion evidence must be atomic/idempotent so a
+post-commit/pre-ack crash cannot replay one job as another complete absence observation.
+Cancel, suspension/consent gates and lease loss cannot be bypassed through recovery.
+Already committed inventory is preserved; an interrupted report never claims a rollback
+or a successful complete traversal it cannot prove.
+
+### Source coverage and tour freshness
+
+The proposed conservative deadline is the **second expected schedule occurrence after
+the evidence anchor**. Use the source's recorded cron/timezone and real due instants,
+including irregular schedules/DST, rather than a global interval assumption. Freeze the
+deadline with the effective schedule at observation; rescheduling alone cannot rejuvenate
+old facts. Existing rows can initialize deadlines from their real stored evidence and
+known schedule at policy enrollment, without inventing a new source read.
+
+Source coverage anchors on the latest completed run with explicit complete traversal.
+Per-tour freshness anchors on that tour's `sourceSeenAt`, including a true observation
+in a partial run. One fresh row cannot prove full-source coverage; incomplete coverage
+cannot erase a genuine row observation. A never-verified source uses enrollment/enable
+time only to detect missed initial refreshes. Missing evidence/schedule means unknown;
+pause stays visible and does not reset an old deadline. Structural health, source
+coverage freshness, current execution and schedule state remain separate facts.
+
+An overdue source enters the existing monitor's attention queue even when the last
+structural run was healthy. Evaluate on bootstrap and each minute. Send one typed in-app
+notification per accepted platform admin/source-overdue episode through existing
+notification/recipient mechanisms, linking to source diagnosis. Persist an episode/
+recipient claim against repeated evaluators and restarts. Only a new complete source
+refresh closes that episode; no recurring alert while still overdue, success alert,
+agency alert or email/SMS escalation is introduced.
+
+Expose per-tour last-observed time and freshness consistently in agency/public reads.
+For overdue or unknown crawled facts, keep otherwise-eligible tours visible with persistent
+reconfirmation context beside price/capacity, and suppress affirmative current-available
+summaries, including hotel options. Retain declared capacity and its confirmation time
+as separately labelled recorded facts; freshness never edits `capacityStatus` or
+`capacityConfirmedAt`. Manual tours have agency edit/confirmation evidence, not an
+invented source-observation timestamp. Source staleness alone never changes `sourceStatus`,
+advances absence counters or creates a removed/departed 404. The existing visibility
+conditions still apply independently.
 
 ## 6. Where AI actually runs (three points, all outside the crawl path)
 

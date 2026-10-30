@@ -1,7 +1,9 @@
 # Repository guide for coding agents
 
-This repository is a pnpm monorepo for an Instagram-first B2B platform for
-Iranian travel agencies. The backend is NestJS; the frontend is Next.js 16.
+This repository is a pnpm monorepo for tour discovery and agency follow-up for
+Iranian travel agencies. The current launch does not require direct Instagram access;
+the retained integration is a later gated capability. The backend is NestJS; the
+frontend is Next.js 16.
 
 ## Start here
 
@@ -80,6 +82,9 @@ auth bypass or weaken roles for validation.
 - Update the owning document when behavior, scope, or a milestone changes.
   Keep status in state files, design in engine docs, and scope in
   `docs/product/mvp.md`; cross-link instead of duplicating facts.
+- Task briefs use a stable numeric filename prefix (`007-lead-workspace.md`). The ID
+  never changes with priority or gets reused; `docs/tasks/README.md` owns allocation and
+  execution order. Keep the writing date inside the brief.
 - In the final hand-off, list changed files, verification run, and any remaining
   risk or manual step.
 

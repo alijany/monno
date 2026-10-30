@@ -1,31 +1,29 @@
 # Project documentation
 
-Agent-facing entry point for Veravoy, an Instagram-first B2B suite for Iranian travel
-agencies backed by structured tour data. Use this file to choose the smallest useful
+Agent-facing entry point for Veravoy, tour discovery and agency follow-up backed by
+structured agency data. Use this file to choose the smallest useful
 working set; it is not a project history.
 
 ## Current position
 
-The V1 reviewable core is built: public/compliance pages, the agency shell and onboarding,
-website ingestion, agency-owned tour management, stored tour media, the first post-planner
-slice, and comment-to-DM automation. Optional tour-linked compose is approved but not
-built: the picker and safe gallery-image reuse remain, with captions still manual.
-Contract: `engine/e2-engagement-agent.md` §8.1a; sequence: `tasks/README.md`.
+**Current approved direction (2026-10-30): launch without direct Instagram access.**
+The product loop is consented website ingestion → reliable public tour discovery →
+traveler request to its owning agency → explicit staff acceptance and manual follow-up.
+Agency staff can also capture enquiries manually. Instagram feature demand is collected
+separately; production activation requires sufficient concrete demand reviewed by the
+founder and the relevant Meta approval. That approval does not gate the current launch.
 
-**Current approved direction (2026-10-01): agency lead-management learning.** Agency
-employees explicitly capture leads from conversations or manual sources, take first-response
-responsibility and record follow-up. Instagram is the first connected channel. Qualification
-criteria and required travel data remain open to evidence from use; agency and platform
-reports share handling metrics. Scope: `product/mvp.md` §2. Design:
-`engine/e2-engagement-agent.md` §2026-10 agency lead-management learning phase. Execution
-order and dependencies: `tasks/README.md`. The Instagram review-evidence track continues;
-AI qualification, the qualified-lead billing meter, Insights and Human Agent remain later.
+Built: agency onboarding/membership, own-tour management, deterministic HTTP extraction,
+validation/versioning, mirrored tour media, crawl health/change history and public tour
+discovery. Approved but not built: source correctness/coverage and execution/freshness
+hardening, manual leads/follow-up/reference, traveler intake, basic reports and deliberate
+production feature availability. The existing platform inquiry form serves demo/support,
+not traveler-to-agency requests. The Instagram core remains implemented, not removed.
 
-The next approved staff-assistance slice is **read-only tour reference in the inbox and
-lead detail**, scheduled after the current lead sequence. Staff search and inspect tour
-and hotel-option facts while retaining their current work; no reply preparation or saved
-tour selection is included. Scope: `product/mvp.md` §Manual tour reference. Design:
-`engine/e2-engagement-agent.md` §2026-10 manual tour reference.
+Scope and launch gates: `product/mvp.md`. Strategy: `product/overview.md`. Current supply
+status: `e1-state.md`; agency/Instagram and launch status: `e2-state.md`. `tasks/README.md`
+alone owns order/readiness and the stable numbered brief filenames. Lead detail supplies
+the first read-only tour reference; the Instagram inbox reuses it in a later increment.
 
 The 2026-09-05 inbound findings in `e2-state.md` supersede the old publication-only gate:
 the test account now has comments/messages subscriptions established by the 2026-09-15
@@ -58,7 +56,9 @@ read the queue and brief first, then only the additional sources the brief names
 | Crawling, recipes, validation, tour ingestion | `e1-state.md` | `engine/e1-extraction-engine.md`, crawler docs |
 | Public tour/agency/legal pages | This file | `engine/e7-public-site.md`, `engine/localization.md` |
 | Locations or destination resolution | Relevant engine doc | `engine/locations.md`, `engine/tour-destination-resolution.md` |
-| Scope or priority decision | `product/mvp.md` | `product/overview.md` for strategy/invariants |
+| Launch, scope or priority decision | `product/mvp.md` | `product/overview.md` for strategy/invariants |
+| Traveler tour requests and agency intake | `engine/e7-public-site.md` §Traveler requests | `engine/e2-engagement-agent.md` for manual lead acceptance/activity |
+| Production Instagram availability or feature-demand evidence | `engine/e4-agency-shell.md` §2026-10 launch availability | `product/mvp.md` for activation gates |
 | Approved or in-progress hand-off | `tasks/README.md` for the queue and backlog, then the brief | Only the app/code/docs paths named by the brief |
 | Starting or handing off a session | The matching skill below | The active brief, if one exists |
 | Reviewing recurring agent friction or agent-facing structure | `agent-harness-review` skill | `agent-friction-log.md` and only the evidence named there |

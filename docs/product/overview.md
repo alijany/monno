@@ -14,13 +14,15 @@ previously validated manual ads-and-leads operation.
 
 Long-term, we are building the **neutral price reference for tours** — the site an
 Iranian traveler checks before buying, the way Torob is checked before buying goods
-("am I overpaying?" is the question, not "where do I buy?"). Short-term we start from the
-supply side: **AI services that capture and manage demand for travel agencies**, sold
-B2B. The shared technical core of everything is the **tour engine** — a system that
-extracts an agency's tours from its existing channels (website today; Instagram,
-Telegram later), structures them with LLMs, and keeps price/capacity fresh. B2B services
-earn revenue from day one and, as a side effect, build the structured, fresh supply the
-future consumer index needs.
+("am I overpaying?" is the question, not "where do I buy?"). The approved first launch
+(2026-10-30) connects **reliable tour discovery to employee-led agency follow-up**, without
+direct Instagram integration: consented agency websites supply structured tours, travelers
+send requests to the owning agency, and staff accept and handle them alongside manually
+recorded enquiries. The shared core is the **tour engine**, currently deterministic HTTP
+recipes with validation and source evidence. AI generation/repair, broader channels and
+cross-agency comparison remain later capabilities. Production usefulness must not depend
+on Meta approval; enabling Instagram later requires both concrete agency demand and the
+relevant approval.
 
 ## 2. Lessons already paid for (don't relearn)
 
@@ -43,33 +45,36 @@ Third pivot of a two-year path. What the previous rounds proved:
   dozens of pages to calibrate a fair price.
 - **Agency side:** supply is offline and unstructured (freeform posts); high inbound
   volume goes unanswered; no attribution, no digital capability.
-- **Both are solved by the same infrastructure:** structured fresh tour data + an AI
-  agent that answers, warms, and qualifies demand. This opportunity is specific to
-  offline-supply markets — there is no international incumbent to copy or compete with.
+- **The common infrastructure is fresh structured supply and traceable demand.** The
+  first launch delivers traveler requests and manual follow-up; a future AI agent may
+  assist only after agency usage and platform approval support that investment.
 
 ## 4. Strategy: supply-first flywheel
 
 A consumer index has a chicken-and-egg problem (no fresh supply → worthless traffic; no
 traffic → no reason to update). Our loop breaks it:
 
-1. B2B services ship first and earn independently.
-2. The services only work with **fresh structured data** — a stale price or "we have
-   seats" on a full tour burns the *agency's own* lead. Keeping data fresh flips from a
-   favor into self-interest. **This is the load-bearing loop of the whole strategy.**
-3. When a few agencies in one destination have fresh supply, the B2C index launches as a
-   second product and inherits it.
-4. Trust signals the index needs (response rate, conversion, price-mismatch reports) are
-   produced automatically because conversations flow through our system.
+1. Start with a small consenting agency/source cohort and prove catalogue correctness,
+   coverage and refresh/recovery rather than building a general extraction platform.
+2. Existing public discovery supplies a single-agency request path. Freshness directly
+   affects both traveler trust and the agency's ability to answer; source age/unknowns
+   remain visible instead of being silently promoted into current availability.
+3. Requests enter the agency's panel and staff explicitly accept them into follow-up
+   matters. The panel also supports manual sources, with small optional information
+   capture, responsibility, next actions and outcomes. Direct phone/site contact stays open.
+4. Observe actual staff use and source-maintenance effort. Separate request/acceptance and
+   staff-reported response evidence from clicks, sales or qualification. Public traffic
+   does not automatically demonstrate demand for Instagram automation.
+5. Learn feature-specific Instagram problems/workload and pilot commitments from active
+   agencies. Keep implemented code/evidence; enable the first Instagram bundle only after
+   founder review and Meta approval cover all workflows the global availability flag exposes.
+   Selective feature rollout needs separate scope. Comparison, AI and broader channels
+   each need their own demonstrated need rather than inheriting this launch approval.
 
-Product formula: **low-tech for the agency** (no process change), **high-touch in
-operations** (team + AI), **a behavior on the B2C side** (reference, not marketplace).
-
-**Current learning phase (2026-10-01):** agency employees operate the lead workspace.
-The immediate test is how they select and handle leads and which data they use, before
-qualification is standardized or automated. Instagram is the first connected source;
-other sources are recorded manually. Scope and the deferred qualified-lead meter are
-owned by `mvp.md` §2. The long-term managed-service strategy does not imply that our team
-handles these agencies' conversations in this phase.
+The operating promise is a connected discovery/request/follow-up outcome. The current
+phase is employee-operated; it does not claim that our team handles agencies' customer
+conversations or that a contact click became a sale. Scope, pilot gates, pricing questions
+and the deferred qualified-lead meter are owned by `mvp.md`.
 
 ## 5. Invariants (assume fixed unless explicitly revisited)
 
@@ -82,7 +87,8 @@ handles these agencies' conversations in this phase.
 4. **The agent never guesses.** Replies come only from structured tour data; anything
    outside it (visa, refunds, negotiation, anger) hands off to a human. A wrong price or
    capacity claim is the product's most serious failure.
-5. **Human-in-the-loop before automation.** MVP Instagram sending is operator-approved.
+5. **Human-in-the-loop before automation.** The launch uses manual agency follow-up.
+   Direct Instagram is a later gated capability; future AI sends remain operator-approved.
    (The old "full automation first on Telegram" clause is superseded — Telegram is out of
    the MVP entirely, 2026-07-17.)
 6. **The index is free and neutral; revenue is from services.** No commission, no
@@ -95,10 +101,14 @@ handles these agencies' conversations in this phase.
 
 ## 6. Glossary
 
-- **Tour engine** — shared core: ingestion → LLM extraction → structured tour store →
-  freshness/capacity. Built (see `docs/e1-state.md`).
-- **Lead** — an agency-selected matter worth following up, created manually or from a
-  conversation; one person/conversation may produce more than one independent matter.
+- **Tour engine** — shared core: deterministic recipe ingestion → structured tour store
+  and source evidence → freshness/capacity. Core built; launch hardening approved
+  (see `docs/e1-state.md`). AI recipe generation/repair is deferred.
+- **Traveler request** — a visitor's information request about one tour to its owning
+  agency; pending intake is neither a selected lead nor a reservation.
+- **Lead** — an agency-selected follow-up matter, created manually or by explicitly
+  accepting a traveler request; Instagram conversion is later. One person can produce
+  several independent matters.
 - **Qualified lead** — definition to be learned with agencies during the 2026-10 phase.
   The former destination/date/pax/budget/phone rule and its billing counter are deferred;
   a recorded lead is not automatically qualified or billable. See `mvp.md` §2.
@@ -107,8 +117,10 @@ handles these agencies' conversations in this phase.
   qualification and its information requirements are future scope informed by lead learning.
 - **Post planner** — schedules and publishes tour content from structured data via the
   official API; published posts carry a media→tour mapping that grounds the agent.
-- **Index** — the phase-2 B2C face: tour price comparison with three indicators (price,
-  agency trust, freshness) and explicit "unknown" labels for missing data.
+- **Directory** — the existing searchable public tour catalogue, now extended with
+  single-agency traveler requests. Discovery is distinct from cross-agency price matching.
+- **Index** — later cross-agency comparison with price, trust and freshness evidence;
+  unknowns stay explicit. This launch does not promise equivalent-tour matching.
 - **Concierge** — phase-2 second user path: we qualify the traveler and pass the lead.
 - **Fake price** — the market's teaser-price / fake-capacity / hidden-conditions tactic
   family; the behavior the index exists to kill.

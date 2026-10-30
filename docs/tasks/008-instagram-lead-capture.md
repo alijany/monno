@@ -1,9 +1,12 @@
 # Task — Capture independent leads from Instagram and attribute human responses
 
 **Written:** 2026-10-01 · **Product backlog:** E3-1 / E3-6 (`docs/product/mvp.md`)
-**Depends on:** `2026-10-01-lead-workspace.md`
+**Revised:** 2026-10-30 — deferred until direct Instagram activation.
+**Depends on:** `007-lead-workspace.md` and the later Instagram activation decision
+(feature demand, Meta approval and production availability)
 **Source:** Founder decisions, 2026-10-01: staff convert conversations, multiple leads per
-conversation are allowed, and first responders own the work with reassignment.
+conversation are allowed, and first responders own the work with reassignment. The
+2026-10-30 revision launches manual/public-request leads first and preserves this later slice.
 
 ## 0. Working set
 
@@ -30,6 +33,8 @@ apps/pwa/src/app/[locale]/dashboard/leads/                   source context and 
 
 **Task-specific invariants.**
 
+- This later connector extension cannot become a dependency of manual creation, public
+  request acceptance, lead follow-up, reports or lead tour reference.
 - Conversion is deliberate; no new-lead side effect from webhook ingestion or automated
   keyword replies. A person/thread is not a unique lead key.
 - Authenticated send actor, response evidence and lead attribution are distinct facts.
@@ -54,6 +59,10 @@ pending/sent/failed/unknown outcomes and protect retries.
 
 ## 3. Decided behavior
 
+- Honor the landed production Instagram availability gate across UI and API. Feature
+  demand and independently confirmed Meta approval must be recorded before production
+  activation; a verified token or successful historical test is not activation approval.
+  Keep the manual/public-request lead paths available when this capability is disabled.
 - Add "Create lead" to a DM conversation, with source-message preview/selection, title
   and the existing optional-information controls. Suggest the latest inbound message;
   require an actual customer message from this same agency/account/thread as the anchor.
@@ -111,12 +120,18 @@ pending/sent/failed/unknown outcomes and protect retries.
 
 ## 5. Decisions and blockers
 
-The lead-workspace prerequisite must land. Product choices are resolved. Verification
-does not require an unapproved real send; live native-receipt evidence remains the
-separate authorized Instagram review track.
+The manual lead workspace must land. Feature-demand evidence, independently confirmed
+Meta approval and an explicit production availability decision gate this later activation.
+Product behavior is decided; this task is not part of the first production launch. Local
+verification uses isolated enabled-mode fixtures and does not require a real send; native
+receipt evidence remains the separate authorized Instagram review track.
 
 ## 6. Verification bar
 
+- With production Instagram capability disabled, conversion/send entries remain unavailable
+  and direct calls cannot invoke Graph or bypass the gate. Manual/public-request lead
+  handling remains usable. Exercise subsequent connected behavior with an isolated enabled
+  fixture and mocked transport; never enable production just to run these checks.
 - One thread creates two separate leads with distinct anchors; a double-click/retry creates
   only one for the same request. Native source IDs and absent media/tour evidence survive.
   The second lead does not inherit the thread's original post/tour as an asserted source.

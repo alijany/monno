@@ -2,12 +2,14 @@
 
 Scope: **E4-1** (signup/login, profile, Instagram connect), **E4-4** (own tours),
 **E4-8** (website channel), **E4-9/10** (admin activation and website review),
-**E4-11** (shell UX), team membership, and real-agency crawl provisioning. Companion to
+**E4-11** (shell UX), **E4-12/13** (launch availability and feature demand), team membership,
+and real-agency crawl provisioning. Companion to
 `docs/product/mvp.md` §3 (E4 backlog). Living status: `docs/e2-state.md`.
 
-The shell is the planner's infrastructure: the planner is a screen inside a logged-in
-agency dashboard with a connected account. This doc records how that dashboard, the
-Instagram link, the website channel, and admin activation are built.
+The shell is the agency's working surface for tours, requests and follow-up. The
+2026-10-30 launch contract below supersedes Instagram-required setup/readiness in older
+sections. Existing connection/planner implementation remains a later gated capability.
+This doc distinguishes built agency/onboarding behavior from the approved launch changes.
 
 **Covers product requirements and implementation only.** Deployment, hosting, provider
 migrations and release operations are out of scope — if a task turns out to need one, note
@@ -16,10 +18,10 @@ it and keep building the product around it.
 ## 1. Who this is for
 
 **The agency owner** — Persian, RTL, phone-first, non-technical. They are not looking for a
-dashboard; they want their Instagram working for them. No jargon, no configuration screens,
-never a state the user can't act on. The shell answers three questions in a fixed order —
-who am I here → is my Instagram connected and healthy → what do I do next — which is why the
-front door is a checklist, not stat tiles.
+dashboard; the current launch gives them tour visibility and enquiries they can follow
+up. The shell identifies the acting agency, shows source/tour readiness and leads into
+manual request handling. Instagram connection is not a required setup step while that
+capability is unavailable. Older enabled-Instagram behavior is retained behind that gate.
 
 **The internal operator**, for the admin-only review surface (§2.5): who is waiting to be
 activated, and on what evidence.
@@ -910,3 +912,77 @@ remains:
 
 Do not infer that answer in code or UI copy. Once product/operations supplies it, record
 the decision in the owning section and write an atomic task brief.
+
+## 2026-10 launch availability
+
+The 2026-10-30 founder-approved launch is tours, traveler requests and manual agency
+follow-up. This section supersedes older setup text that makes an Instagram connection
+part of readiness. E4-12/13 are approved contracts, not claims of implemented flags or
+interest storage; briefs 020/022 own the changes. Product gates are in `../product/mvp.md`.
+
+### Server-owned production availability
+
+Use one effective availability service: `INSTAGRAM_ENABLED` is false unless exactly
+`true`; enabling also requires a valid nonfuture UTC `INSTAGRAM_ACTIVATED_AT`. A minimal
+public capability read exposes the effective boolean, never approval/credential details.
+The browser consumes that result rather than maintaining an independent feature flag.
+Membership authorization and account-grant health remain separate, additional checks.
+
+Unavailable direct operations fail with a coded unavailable response before new assets,
+claims or outbound work. Enforce this at operational APIs, transport boundaries,
+dispatchers and workers, including explicit publish-now and already queued work. OAuth
+callbacks consume returning state without exchange while off. Purely stored/scoped
+history reads, local disconnect and verified erasure remain available; static profile
+links and manually recorded Instagram source labels do not imply a connection.
+
+Disabled webhook POSTs still verify the raw signature, then acknowledge without inbound
+content extraction/persistence/queueing or logging. Invalid signatures remain rejected;
+GET challenge verification remains token-checked. This intentionally unsupported intake
+must not be advertised as loss-free or replayable customer demand.
+
+Do not publish an old backlog on activation. Never-attempted scheduled rows are quarantined
+with typed `feature_disabled`; a claimed/ambiguous attempt keeps the existing interrupted/
+check-Instagram recovery. Enabled dispatch and worker entry also quarantine rows whose
+immutable creation time precedes the configured cutoff, covering an off period with no
+running process. The cutoff stays stable on ordinary restarts and advances only on
+intentional reactivation. Historical pre-cutoff rows require an explicit fresh compose,
+not a retry that bypasses the cutoff; eligible post-cutoff retry semantics remain intact.
+No per-post activation epoch or generalized rollout platform is needed.
+
+While off, dashboard readiness makes no Instagram health request and does not ask for a
+connection. Sidebar/bottom navigation, agency tabs, direct links and public pitch agree:
+operational destinations are unavailable, independent tour/manual work keeps loading,
+and future-feature demand is a quiet optional entry. The public description must reflect
+what is actually released, not everything whose code exists. Flag/cutoff values agree
+across deployment processes; real enabling is a founder-controlled release after demand
+review and applicable Meta approval, never an automatic result of interest totals.
+The initial switch exposes the whole otherwise-authorized Instagram bundle; that bundle
+must be covered by the founder's evidence/approval decision. It is not a per-feature
+rollout system. A later publishing-only release requires a separate availability change.
+
+### Agency feature-demand evidence
+
+E4-13 records one current interest relation per agency and fixed feature key:
+`scheduled_publishing`, `manual_instagram_inbox`, `comment_to_dm`. Current interest may
+be expressed or withdrawn, with optional problem/workload text, pilot intent, authenticated
+member and timestamps. Source text and workload are self-reported. A member needs the
+explicit agency feature-interest write permission; existing suspension rules still apply.
+
+A future-feature page in the agency dashboard offers request/update/withdraw, reached
+from unavailable states and a quiet entry. Public CTAs use normal login/agency setup and
+safe return; no anonymous second waitlist or auto-submit. None of these actions connects
+Instagram, establishes permission, counts payment intent or promises an activation date.
+
+The platform gets a separate admin-only follow-up queue with current `new`, `contacted`,
+`closed` state, actor/time and optional internal note. A substantive member update or
+renewal reopens follow-up; identical retries do not. Keep `AgencyInquiry` demo/support
+and traveler request records separate. Reuse their primitives/auth patterns, not meanings.
+
+Evidence is a current snapshot: distinct active agencies per feature and across features,
+pilot interest, contact state and problem/workload coverage, with the current active-agency
+denominator and non-active cohorts distinguished. Multiple employees or requests for
+several features cannot inflate the cross-feature agency total. Missing workload/pilot
+information is unknown, not zero. Optional click events are a separate weak signal.
+Readable interest/notes join verified removal and disappear from normal counts after
+removal. The founder decides sufficiency from concrete need/commitment and independent
+approval evidence; this model cannot change production availability automatically.

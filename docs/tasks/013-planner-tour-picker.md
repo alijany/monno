@@ -1,17 +1,19 @@
 # Task — Compose a post linked to one agency tour
 
 **Written:** 2026-10-01 · **Product backlog:** E2-9 (`docs/product/mvp.md`)
-**Depends on:** `2026-10-01-lead-tour-reference.md` completing the founder-selected
-sequence; the scoped tour detail/read contract supplied by the inbox-reference prerequisite
+**Revised:** 2026-10-30 — deferred until direct Instagram activation.
+**Depends on:** `012-lead-tour-reference.md` for scoped tour reads and the later Instagram
+activation decision (feature demand, Meta approval and production availability)
 **Source:** Founder request and follow-up answers, 2026-10-01: optional single-tour
 selection, one valid tour photo or an uploaded image, manually written caption; no caption
-generation or image conversion/cropping. Schedule after the current tasks.
+generation or image conversion/cropping. The approved 2026-10-30 launch revision defers
+this Instagram-dependent compose slice while manual lead work launches first.
 
 ## 0. Working set
 
 **Read:** both app guides; PWA design language shared/dashboard contracts;
 `docs/engine/e2-engagement-agent.md` §8.1 decisions 8, 10 and 13, and §8.1a Optional
-tour-linked compose; the landed shared tour reads from the reference prerequisites.
+tour-linked compose; the scoped tour read contract landed by task 012.
 **Do not read:** the future AI answer engine, lead qualification, crawler internals,
 Insights or Meta review references. This slice uses the existing publishing contract.
 
@@ -24,7 +26,8 @@ apps/pwa/src/app/[locale]/dashboard/planner/planner.api.ts                      
 apps/pwa/src/app/[locale]/dashboard/planner/planner.types.ts                    payload and post contracts
 apps/pwa/src/app/[locale]/dashboard/planner/planner.image.ts                    current image validation
 apps/pwa/src/app/[locale]/dashboard/my-tours/                                  search/pagination precedents, not importable UI
-apps/pwa/src/libs/                                                           landed shared tour read API/types
+apps/pwa/src/app/[locale]/dashboard/leads/                                   landed agency tour reference/read adapter
+apps/pwa/src/libs/                                                           extraction of actually reused read API/types
 apps/core-api/src/tour/tour.service.ts                                        listForAgency / getOwnOrThrow
 apps/core-api/src/tour/tour.asset.service.ts                                  agency-owned gallery key layout
 apps/core-api/src/publishing/publishing.controller.ts                         create and capability boundary
@@ -39,6 +42,8 @@ apps/pwa/src/messages/en.json                                                 ma
 
 **Task-specific invariants.**
 
+- The production Instagram availability gate stays authoritative. Historical publish proof
+  and a connected token do not authorize activation or make this a manual-launch dependency.
 - A post has zero or one tour, regardless of which image the employee uses. Choosing a
   tour does not prepare a caption, configure keyword replies or create/update a lead.
 - The persisted media-to-tour relation describes the post's subject; it does not prove
@@ -73,6 +78,8 @@ switching. No agency usability study or time-saving measurement has been perform
 
 ## 3. Decided behavior
 
+- Honor the landed Instagram production gate; complete selection in isolated enabled-mode
+  fixtures until demand evidence, Meta approval and production activation are recorded.
 - Implement engine §8.1a. Add a quiet "Related tour (optional)" section before the image/
   caption area; no mandatory mode or extra step for free-form posts. An unset section
   offers "Choose tour". A selected summary has identity, dates, capacity and Change/Remove.
@@ -128,7 +135,9 @@ switching. No agency usability study or time-saving measurement has been perform
 - Planner chooser/gallery/related-tour detail, shared agency reads, multipart image-source
   contract, owned-media preflight and snapshot storage, localized states and focused checks.
 - Keep new selection UI inside planner; reuse the landed reference's shared reads/types,
-  not its viewing-only UI as a selectable component. No new persistence entity is needed.
+  not its viewing-only UI as a selectable component. If query/types are still private to
+  leads, extract only what planner now actually reuses; do not import a private domain hook.
+  No new persistence entity is needed.
 
 **Out:**
 
@@ -144,14 +153,18 @@ switching. No agency usability study or time-saving measurement has been perform
 
 ## 5. Decisions and blockers
 
-Product choices are resolved by the founder's follow-up answers. The queue gate is the
-requested order after the current lead and tour-reference sequence. Reuse its landed
-scoped detail endpoint and shared reads; do not implement a competing tour API while
-those prerequisites are pending. Meta review-evidence completion is not an implementation
-dependency; that operational track continues independently.
+Product behavior is resolved. Task 012 supplies the scoped detail/read contract; the
+Instagram inbox-reference task is not a prerequisite. This slice is deferred until
+feature-demand evidence, independently confirmed Meta approval and an explicit production
+availability decision. A token or historical publish proof cannot replace those gates.
+The no-Instagram launch must remain independent of this work; verification uses isolated
+enabled-mode fixtures and never activates production or performs a real publish.
 
 ## 6. Verification bar
 
+- With production Instagram availability disabled, chooser entry/create/publish APIs cannot
+  bypass the gate or invoke Graph. Manual lead/reference work remains usable. Check the
+  following publishing behavior in isolated enabled-mode fixtures with mocked transport.
 - Search finds an owned tour beyond the first result page, including a hotel-name match.
   Active/closed views, unknown dates/capacity, filled/removed/departed states and empty/error
   recovery follow the decided behavior. No foreign tour appears or can be selected by ID.

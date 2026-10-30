@@ -2,7 +2,9 @@
 
 **Written:** 2026-10-01 · **Product backlog:** E3-1 / E3-2 / E3-6 (`docs/product/mvp.md`)
 **Depends on:** existing agency membership and authorization
-**Source:** Founder direction and follow-up decisions, 2026-10-01; `docs/product/mvp.md` §2.
+**Revised:** 2026-10-30 — no-Instagram production launch.
+**Source:** Founder direction and follow-up decisions, 2026-10-01; founder-approved
+2026-10-30 launch revision; `docs/product/mvp.md` §2.
 
 ## 0. Working set
 
@@ -29,7 +31,8 @@ apps/pwa/src/components/dashboard/                          navigation entry
 
 - Capturing a lead is a staff decision, never a qualification or billing event.
 - A manual source is not a connected `AgencyChannel`. The workspace must work without
-  Instagram. A creator is not automatically the first responder.
+  Instagram or an Instagram-availability request. A creator is not automatically the first
+  responder; accepting a later public traveler request is not responding either.
 - Ownership changes and successful mutations produce durable activity in the same
   transaction; failure/retry must not create misleading history.
 
@@ -45,6 +48,9 @@ reassign the work to a colleague. No travel questionnaire or departmental setup 
 follow-up matter. `message.entity.ts` does not track lead ownership. `agency-inquiry/`
 contains requests to our platform, not agencies' customers; do not reuse that entity.
 The founder explicitly chose staff selection/manual capture and left qualification open.
+The 2026-10-30 launch revision makes this workspace a production capability in its own
+right; direct Instagram access is deferred. Public traveler intake is the separate
+`021-traveler-tour-requests.md` hand-off, not the existing platform-inquiry model.
 
 ## 3. Decided behavior
 
@@ -72,10 +78,16 @@ The founder explicitly chose staff selection/manual capture and left qualificati
   the activity stream does not retain superseded contact/note/value snapshots. Capture
   the creation-time source label/method and field-edit ID/label/operation facts now, so
   later reports need no fictional backfill from current state.
+- Keep the creation/activity boundary agency-scoped and idempotent so the later public
+  request acceptance can call the same lead-creation command. This brief creates manual
+  leads only; `021-traveler-tour-requests.md` owns its request record, acceptance transaction
+  and unique linked lead. A submitted request, a click or acceptance is not an observed
+  customer response, a qualification event or an implicit ownership claim.
 - Include an internal lead-erasure service for an identity-verified removal request:
   erase readable lead/contact/note/field data, hide the lead from normal reads and retain
   only non-content evidence needed for replay handling. There is no new public deletion
-  endpoint. The Instagram-linked extension belongs to the next brief.
+  endpoint. Public-request removal is extended by `021-traveler-tour-requests.md`;
+  the later `008-instagram-lead-capture.md` owns Instagram-linked removal.
 
 ## 4. Scope
 
@@ -88,7 +100,8 @@ The founder explicitly chose staff selection/manual capture and left qualificati
 
 | Deferred | Why it stays out |
 |---|---|
-| Instagram conversion and observed send authorship | Next brief integrates the existing inbox |
+| Instagram conversion and observed send authorship | `008-instagram-lead-capture.md` is deferred until Instagram activation |
+| Public traveler form and request-to-lead acceptance | `021-traveler-tour-requests.md` owns the separate intake and unique acceptance seam |
 | Next-action dates, closing/reopening, assignment notifications | Follow-up brief completes those workflows |
 | Dashboards and analytics infrastructure | Report brief consumes these persisted activities |
 | AI, qualification, required travel fields, billing, form builder, identity merging | Outside the learning contract |
@@ -99,7 +112,8 @@ None — this brief is decision-complete.
 
 ## 6. Verification bar
 
-- An agency with no Instagram connection creates/edits a lead containing only a title;
+- With Instagram production capability disabled and no connected account, an agency
+  creates/edits a lead containing only a title;
   optional information and a manual source survive reload with no implied connector.
 - Two accepted members can record/reassign work. Concurrent first-response claims assign
   once; retry creates no duplicate lead/activity; a later response cannot steal ownership.
