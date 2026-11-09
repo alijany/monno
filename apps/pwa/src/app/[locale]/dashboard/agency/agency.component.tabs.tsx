@@ -1,5 +1,7 @@
 'use client';
 
+import { useProductCapabilities } from '@/components/product-capabilities/product-capabilities.api';
+
 import { Link, usePathname } from '@/i18n/i18n.navigation';
 import { cn } from '@/libs/style/style.util.helpers';
 import {
@@ -55,6 +57,7 @@ const FADE = 28;
 
 export function AgencyTabs() {
   const pathname = usePathname();
+  const { instagramAvailable } = useProductCapabilities();
   const t = useTranslations('dashboard.agencyTabs');
   const scrollerRef = useRef<HTMLElement>(null);
   const [overflow, setOverflow] = useState({ left: false, right: false });
@@ -101,7 +104,7 @@ export function AgencyTabs() {
       el.removeEventListener('scroll', syncOverflow);
       observer.disconnect();
     };
-  }, [syncOverflow]);
+  }, [syncOverflow, instagramAvailable]);
 
   /**
    * A tab you cannot see cannot tell you where you are. Landing on `/members`
@@ -140,7 +143,7 @@ export function AgencyTabs() {
         className="no-scrollbar -mb-px flex gap-1 overflow-x-auto overscroll-x-contain"
         style={{ maskImage: mask, WebkitMaskImage: mask }}
       >
-        {TABS.map(({ href, labelKey, icon: Icon }) => {
+        {TABS.filter(tab => instagramAvailable || tab.labelKey !== 'instagram').map(({ href, labelKey, icon: Icon }) => {
           // Exact match: `/dashboard/agency` is a prefix of the other two, so
           // `startsWith` would light up all three on every child route.
           const isActive = pathname === href;

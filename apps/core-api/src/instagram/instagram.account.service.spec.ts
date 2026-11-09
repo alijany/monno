@@ -33,6 +33,11 @@ describe('InstagramAccountService capability guards', () => {
     {} as never,
     {} as never,
     tokenCipher as never,
+    {
+      instagram: true,
+      assertInstagram: jest.fn(),
+      isEligibleInstagramPlan: () => true,
+    } as never,
   );
 
   it('blocks every dependent send when legacy grants are unknown', () => {

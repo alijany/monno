@@ -1,3 +1,4 @@
+import { ProductCapabilitiesService } from 'src/product-capabilities/product-capabilities.service';
 import { Cache, CACHE_MANAGER } from '@nestjs/cache-manager';
 import { HttpService } from '@nestjs/axios';
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -209,9 +210,11 @@ export class InstagramOAuthService {
     private readonly configService: ConfigService,
     private readonly httpService: HttpService,
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
+    private readonly availability: ProductCapabilitiesService,
   ) {}
 
   async createAuthorizeUrl(state: OAuthState): Promise<string> {
+    this.availability.assertInstagram();
     const token = crypto.randomBytes(32).toString('hex');
     await this.cacheManager.set(
       `${STATE_PREFIX}:${token}`,
@@ -249,6 +252,7 @@ export class InstagramOAuthService {
 
   /** code → short-lived token → long-lived token → identity. */
   async exchangeCode(code: string): Promise<ConnectedProfile> {
+    this.availability.assertInstagram();
     const shortLivedForm = new FormData();
     shortLivedForm.append('client_id', this.appId);
     shortLivedForm.append('client_secret', this.appSecret);

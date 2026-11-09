@@ -1,4 +1,7 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  CodedBadRequestException,
+  CodedNotFoundException,
+} from 'src/libs/error/error.exception.coded';
 import { PublishingService } from './publishing.service';
 import {
   PublishFailureReason,
@@ -38,6 +41,11 @@ describe('PublishingService.replaceAssetForAgency', () => {
       {} as never,
       {} as never,
       assets as never,
+      {
+        instagram: true,
+        assertInstagram: jest.fn(),
+        isEligibleInstagramPlan: () => true,
+      } as never,
     );
 
     return { service, assets, persistAndFlush };
@@ -103,7 +111,7 @@ describe('PublishingService.replaceAssetForAgency', () => {
 
     await expect(
       service.replaceAssetForAgency(3, 7, file as never),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).rejects.toBeInstanceOf(CodedBadRequestException);
 
     expect(assets.store).not.toHaveBeenCalled();
     expect(assets.discard).not.toHaveBeenCalled();
@@ -114,7 +122,7 @@ describe('PublishingService.replaceAssetForAgency', () => {
 
     await expect(
       service.replaceAssetForAgency(99, 7, file as never),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    ).rejects.toBeInstanceOf(CodedNotFoundException);
 
     expect(assets.store).not.toHaveBeenCalled();
   });

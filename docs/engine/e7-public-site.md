@@ -3,7 +3,7 @@
 Scope: public tour discovery, agency entry, compliance and platform inquiries, extended
 by E7-9 traveler requests in the approved 2026-10-30 no-Instagram launch. Scope/gates:
 `docs/product/mvp.md`; current implementation status: `docs/e2-state.md`. The directory
-is built; traveler intake and revised production availability are not yet implemented.
+and production availability boundary are built; traveler intake is not yet implemented.
 
 ## 1. Product shape: one site, two faces — **on separate entry surfaces**
 

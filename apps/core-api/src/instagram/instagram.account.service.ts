@@ -1,3 +1,4 @@
+import { ProductCapabilitiesService } from 'src/product-capabilities/product-capabilities.service';
 import { EntityRepository } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
 import { Injectable, Logger } from '@nestjs/common';
@@ -49,6 +50,7 @@ export class InstagramAccountService extends BaseRepositoryService<InstagramAcco
     protected repository: EntityRepository<InstagramAccountEntity>,
     private readonly agencyService: AgencyService,
     private readonly tokenCipher: TokenCipherService,
+    private readonly availability: ProductCapabilitiesService,
   ) {
     super(repository);
   }
@@ -72,6 +74,7 @@ export class InstagramAccountService extends BaseRepositoryService<InstagramAcco
     agency: AgencyEntity,
     profile: ConnectedProfile,
   ): Promise<InstagramAccountEntity> {
+    this.availability.assertInstagram();
     const tokenExpiresAt = profile.expiresInSeconds
       ? new Date(Date.now() + profile.expiresInSeconds * 1000)
       : undefined;
@@ -168,6 +171,7 @@ export class InstagramAccountService extends BaseRepositoryService<InstagramAcco
    * value, so a caller can never accidentally hit Meta with an empty string.
    */
   getAccessToken(account: InstagramAccountEntity): string {
+    this.availability.assertInstagram();
     if (
       account.status !== InstagramAccountStatus.CONNECTED ||
       !account.accessTokenEncrypted ||

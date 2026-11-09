@@ -1,3 +1,4 @@
+import { ProductCapabilitiesService } from 'src/product-capabilities/product-capabilities.service';
 import { UniqueConstraintViolationException } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
 import { EntityRepository } from '@mikro-orm/postgresql';
@@ -49,6 +50,7 @@ export class EngagementService {
     private readonly autoReplies: EntityRepository<CommentAutoReplyEntity>,
     private readonly accounts: InstagramAccountService,
     private readonly instagram: InstagramCommentsService,
+    private readonly availability: ProductCapabilitiesService,
   ) {}
 
   async listPosts(agencyId: number): Promise<EngagementPostsResponse> {
@@ -179,6 +181,7 @@ export class EngagementService {
   }
 
   async refreshPost(agencyId: number, postId: number): Promise<number> {
+    this.availability.assertInstagram();
     const media = await this.getMediaOrThrow(agencyId, postId);
     const token = this.accounts.getAccessTokenForCapability(
       media.account,
@@ -209,6 +212,7 @@ export class EngagementService {
   async ingestWebhook(
     event: InstagramCommentEvent,
   ): Promise<EngagementCommentEntity | null> {
+    if (!this.availability.instagram) return null;
     const media = await this.media.findOne(
       {
         igMediaId: event.igMediaId,
@@ -245,6 +249,7 @@ export class EngagementService {
     message: string,
     requestKey: string,
   ): Promise<EngagementCommentResponse> {
+    this.availability.assertInstagram();
     const parent = await this.getCustomerCommentOrThrow(agency.id, commentId);
     const media = await this.getMediaOrThrow(
       agency.id,
@@ -348,6 +353,7 @@ export class EngagementService {
   }
 
   async delete(agencyId: number, commentId: number): Promise<void> {
+    this.availability.assertInstagram();
     const comment = await this.getCustomerCommentOrThrow(agencyId, commentId);
     const media = await this.getMediaOrThrow(
       agencyId,

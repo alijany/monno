@@ -1,3 +1,4 @@
+import { ProductCapabilitiesService } from 'src/product-capabilities/product-capabilities.service';
 import { Controller, Delete, Get, Post } from '@nestjs/common';
 import { AgencyEntity } from 'src/agency/agency.entity';
 import { AgencyPermission } from 'src/agency/agency.permissions';
@@ -27,6 +28,7 @@ export class InstagramAccountController {
   constructor(
     private readonly accountService: InstagramAccountService,
     private readonly capabilities: InstagramCapabilityService,
+    private readonly availability: ProductCapabilitiesService,
   ) {}
 
   /**
@@ -58,6 +60,7 @@ export class InstagramAccountController {
   async repair(
     @CurrentAgency() agency: AgencyEntity,
   ): Promise<InstagramConnectionResponse> {
+    this.availability.assertInstagram();
     const account = await this.accountService.findForAgency(agency.id);
     if (!account) {
       throw new CodedNotFoundException(

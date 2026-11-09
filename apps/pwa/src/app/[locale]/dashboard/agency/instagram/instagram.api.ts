@@ -1,5 +1,7 @@
 'use client';
 
+import { useProductCapabilities } from '@/components/product-capabilities/product-capabilities.api';
+
 import {
   useSwrHelper,
   useSwrMutationHelper,
@@ -16,8 +18,9 @@ import { InstagramConnection } from './instagram.types';
 export const INSTAGRAM_CONNECTION_KEY = '/instagram/account';
 
 export function useInstagramConnection() {
+  const { instagramAvailable } = useProductCapabilities();
   return useSwrHelper(
-    useSWR<InstagramConnection>(INSTAGRAM_CONNECTION_KEY, fetcher),
+    useSWR<InstagramConnection>(instagramAvailable ? INSTAGRAM_CONNECTION_KEY : null, fetcher),
   );
 }
 

@@ -1,6 +1,7 @@
+import { ProductCapabilitiesService } from 'src/product-capabilities/product-capabilities.service';
 import { CreateRequestContext, MikroORM } from '@mikro-orm/core';
 import { InjectQueue } from '@nestjs/bull';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { Queue } from 'bull';
 import { PUBLISH_POST_QUEUE } from './publishing.constants';
@@ -24,7 +25,7 @@ export interface PublishPostJob {
  * plans a post to the second — and it means a restart costs at most one tick.
  */
 @Injectable()
-export class PublishingDispatcher {
+export class PublishingDispatcher implements OnApplicationBootstrap {
   private readonly logger = new Logger(PublishingDispatcher.name);
 
   constructor(
@@ -33,11 +34,20 @@ export class PublishingDispatcher {
     @InjectQueue(PUBLISH_POST_QUEUE)
     private readonly queue: Queue<PublishPostJob>,
     private readonly posts: PublishingService,
+    private readonly availability: ProductCapabilitiesService,
   ) {}
+
+  @CreateRequestContext()
+  async onApplicationBootstrap(): Promise<void> {
+    await this.posts.reconcileAvailability();
+  }
 
   @Cron(CronExpression.EVERY_MINUTE)
   @CreateRequestContext()
   async tick(): Promise<void> {
+    await this.posts.reconcileAvailability();
+    if (!this.availability.instagram) return;
+
     const reaped = await this.posts.reapInterruptedClaims();
     if (reaped) {
       this.logger.warn(`Reaped ${reaped} interrupted publish claim(s).`);
@@ -63,6 +73,8 @@ export class PublishingDispatcher {
    * Returns false when someone else already claimed it.
    */
   async claimAndEnqueue(postId: number): Promise<boolean> {
+    await this.posts.reconcileAvailability(postId);
+    this.availability.assertInstagram();
     if (!(await this.posts.claim(postId))) return false;
 
     try {

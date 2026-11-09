@@ -29,7 +29,15 @@ function harness() {
   return {
     http,
     accounts,
-    service: new InstagramCapabilityService(http as never, accounts as never),
+    service: new InstagramCapabilityService(
+      http as never,
+      accounts as never,
+      {
+        instagram: true,
+        assertInstagram: jest.fn(),
+        isEligibleInstagramPlan: () => true,
+      } as never,
+    ),
   };
 }
 

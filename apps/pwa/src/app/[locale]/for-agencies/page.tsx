@@ -7,8 +7,6 @@ import {
 } from '@/i18n/i18n.config';
 import { Link } from '@/i18n/i18n.navigation';
 import {
-  IconBrandInstagram,
-  IconCalendarTime,
   IconCheck,
   IconMessageChatbot,
   IconShieldCheck,
@@ -20,7 +18,7 @@ import { getTranslations } from 'next-intl/server';
 import { AgencyInquiryForm } from './agency-inquiry.component.form';
 
 const badgeKeys = ['officialApi', 'noPassword', 'neutralListing'] as const;
-const availableFeatureKeys = ['listing', 'planner'] as const;
+const availableFeatureKeys = ['listing'] as const;
 const featurePointKeys = ['first', 'second', 'third'] as const;
 const stepKeys = ['account', 'connect', 'publish'] as const;
 const safetyPointKeys = [
@@ -31,8 +29,7 @@ const safetyPointKeys = [
 ] as const;
 const faqKeys = ['password', 'accountSafety', 'listingCost', 'workflow'] as const;
 
-const featureIcons: Record<'planner' | 'listing' | 'agent', React.ReactNode> = {
-  planner: <IconCalendarTime className="size-6" stroke={1.6} aria-hidden />,
+const featureIcons: Record<'listing' | 'agent', React.ReactNode> = {
   listing: <IconSparkles className="size-6" stroke={1.6} aria-hidden />,
   agent: <IconMessageChatbot className="size-6" stroke={1.6} aria-hidden />,
 };
@@ -83,7 +80,7 @@ function Hero() {
       <div className="container mx-auto max-w-6xl px-4 sm:px-6 md:px-8">
         <div>
           <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-primary-700">
-            <IconBrandInstagram size={14} aria-hidden />
+            <IconSparkles size={14} aria-hidden />
             {t('hero.eyebrow')}
           </span>
 
@@ -153,7 +150,7 @@ function Features() {
           </p>
         </div>
 
-        <div className="mt-7 grid gap-4 lg:grid-cols-2">
+        <div className="mt-7 grid gap-4 lg:grid-cols-1">
           {availableFeatureKeys.map((key) => (
             <article
               key={key}
@@ -253,7 +250,7 @@ function Safety() {
   return (
     <section className="border-y border-primary-200 bg-primary-50 py-12 sm:py-16">
       <div className="container mx-auto max-w-5xl px-4 sm:px-6 md:px-8">
-        <div className="grid gap-8 lg:grid-cols-2">
+        <div className="grid gap-8 lg:grid-cols-1">
           <div>
             <h2 className="flex items-start gap-2.5 text-xl font-black tracking-[-0.02em] text-brand-ink sm:text-[1.75rem]">
               <IconShieldCheck

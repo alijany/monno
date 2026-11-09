@@ -169,3 +169,25 @@ update status instead of deleting history when a hypothesis is rejected.
   rather than silently downloading into the runtime user's home.
 - Task outcome: `partially succeeded`.
 - Status: `resolved`.
+
+
+### FR-20261109-001 — Task 020 browser and focused-test verification
+
+- Observed friction: The registered Playwright MCP looked for Chromium 1237 in the user
+  cache although it is installed under `/ms-playwright`. The existing publishing asset
+  tests also expected Nest exception subclasses while the service throws coded exceptions.
+- Impact: `low` — One failed browser call, a local browser fallback and a failed focused
+  test run before correcting the outdated exception assertions.
+- Evidence: `browser_navigate` reported the absent cache executable;
+  `publishing.service.spec.ts` produced eight subclass-assertion failures.
+- Confidence: `high`.
+- Related artifacts: `.devcontainer/playwright-mcp.sh`, `.devcontainer/README.md`,
+  `apps/core-api/src/publishing/publishing.service.spec.ts`.
+- Expected path: Use the registered browser and existing focused tests directly.
+- Actual path: Launched the installed Playwright/browser explicitly and updated assertions
+  to the service's existing coded exception contract.
+- Recurrence key: `playwright-mcp-bypasses-repository-browser-wrapper`.
+- Resolution during task: Local Playwright with normal development OTP authentication;
+  no browser installation, auth bypass or runtime configuration changes.
+- Task outcome: `succeeded`.
+- Status: `observed`.

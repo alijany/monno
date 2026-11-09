@@ -111,11 +111,10 @@ position — `SetupChecklist` is passed `secondaryActions` and its current step 
 highlight without the filled button. Two filled green buttons on one screen is precisely
 the "where do I click" question the single-primary rule exists to answer.
 
-**A completed checklist collapses (E4-11).** Setup is scaffolding for the first visit; it
-was still the largest block on the screen on the fiftieth, holding two ticks that will
-never change above the work the agency came to do. Done collapses it to one line with a
-`View steps` toggle, and the order flips: mid-setup the checklist leads, complete the
-"what's next" card takes the top. Same move Stripe and Shopify make.
+**A completed checklist collapses (E4-11).** Adding the agency profile completes setup.
+The checklist folds to one line with a `View steps` toggle and the tour overview leads.
+Instagram is optional only after product activation; its health cannot block readiness
+or the tour overview. See §2026-10 launch availability for navigation and direct links.
 
 ### 2.4 Website channel (E4-8)
 
@@ -917,18 +916,21 @@ the decision in the owning section and write an atomic task brief.
 
 The 2026-10-30 founder-approved launch is tours, traveler requests and manual agency
 follow-up. This section supersedes older setup text that makes an Instagram connection
-part of readiness. E4-12/13 are approved contracts, not claims of implemented flags or
-interest storage; briefs 020/022 own the changes. Product gates are in `../product/mvp.md`.
+part of readiness. E4-12 is implemented; feature-demand storage remains approved work
+under brief 022. Product gates are in `../product/mvp.md`.
 
 ### Server-owned production availability
 
 Use one effective availability service: `INSTAGRAM_ENABLED` is false unless exactly
 `true`; enabling also requires a valid nonfuture UTC `INSTAGRAM_ACTIVATED_AT`. A minimal
-public capability read exposes the effective boolean, never approval/credential details.
+public `GET /product-capabilities` returns only `{ instagram: boolean }`, never
+approval/credential details. The flag defaults off in every environment, and the application
+can boot without Instagram credentials. An invalid enabled cutoff logs an actionable
+configuration error and remains unavailable.
 The browser consumes that result rather than maintaining an independent feature flag.
 Membership authorization and account-grant health remain separate, additional checks.
 
-Unavailable direct operations fail with a coded unavailable response before new assets,
+Unavailable direct operations fail with coded 503 `instagram.feature.unavailable` before new assets,
 claims or outbound work. Enforce this at operational APIs, transport boundaries,
 dispatchers and workers, including explicit publish-now and already queued work. OAuth
 callbacks consume returning state without exchange while off. Purely stored/scoped
@@ -947,10 +949,15 @@ immutable creation time precedes the configured cutoff, covering an off period w
 running process. The cutoff stays stable on ordinary restarts and advances only on
 intentional reactivation. Historical pre-cutoff rows require an explicit fresh compose,
 not a retry that bypasses the cutoff; eligible post-cutoff retry semantics remain intact.
-No per-post activation epoch or generalized rollout platform is needed.
+Reconciliation uses conditional updates and does not increment attempts or emit
+notifications. Published and already-failed history is preserved. Stop old Instagram workers
+and run migration `Migration20261109191138` before starting new processes; it extends the
+failure-reason check constraint. No per-post activation epoch or rollout platform is needed.
 
-While off, dashboard readiness makes no Instagram health request and does not ask for a
-connection. Sidebar/bottom navigation, agency tabs, direct links and public pitch agree:
+Dashboard readiness requires only the agency profile; website setup is optional and
+Instagram never counts toward completion. While off, it makes no Instagram health request
+and does not ask for a connection. Capability loading/error hides operational actions
+(including stale cached availability after an error) without blocking agency/tour screens. Sidebar/bottom navigation, agency tabs, direct links and public pitch agree:
 operational destinations are unavailable, independent tour/manual work keeps loading,
 and future-feature demand is a quiet optional entry. The public description must reflect
 what is actually released, not everything whose code exists. Flag/cutoff values agree

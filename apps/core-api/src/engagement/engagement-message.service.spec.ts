@@ -45,6 +45,11 @@ describe('EngagementMessageService policy', () => {
     comments as never,
     accounts as never,
     messaging as never,
+    {
+      instagram: true,
+      assertInstagram: jest.fn(),
+      isEligibleInstagramPlan: () => true,
+    } as never,
   );
 
   beforeEach(() => jest.clearAllMocks());

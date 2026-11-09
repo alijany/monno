@@ -1,3 +1,4 @@
+import { ProductCapabilitiesService } from 'src/product-capabilities/product-capabilities.service';
 import { InjectQueue } from '@nestjs/bull';
 import {
   Controller,
@@ -61,6 +62,7 @@ export class InstagramWebhookController {
     private readonly commentQueue: Queue<InstagramCommentEvent>,
     @InjectQueue(INSTAGRAM_MESSAGE_QUEUE)
     private readonly messageQueue: Queue<InstagramMessageEvent>,
+    private readonly availability: ProductCapabilitiesService,
   ) {}
 
   @Get()
@@ -73,7 +75,7 @@ export class InstagramWebhookController {
       'INSTAGRAM_WEBHOOK_VERIFY_TOKEN',
     );
 
-    if (mode === 'subscribe' && verifyToken === expected) {
+    if (expected && mode === 'subscribe' && verifyToken === expected) {
       return challenge;
     }
 
@@ -89,6 +91,7 @@ export class InstagramWebhookController {
   @HttpCode(200)
   async receive(@Req() request: RawBodyRequest<Request>) {
     this.assertSignature(request);
+    if (!this.availability.instagram) return { received: true };
 
     const body = request.body as WebhookBody;
     const events = this.extractComments(body);
@@ -117,7 +120,7 @@ export class InstagramWebhookController {
 
     if (!events.length && !messageEvents.length) {
       // Still the M0 surface for everything else — mentions, story replies.
-      this.logger.log(`Instagram webhook event: ${JSON.stringify(body)}`);
+      this.logger.log('Unsupported Instagram webhook delivery.');
     }
 
     return { received: true };

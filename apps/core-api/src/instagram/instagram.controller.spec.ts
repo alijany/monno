@@ -15,6 +15,11 @@ describe('InstagramWebhookController signed ingestion', () => {
     config as never,
     queue as never,
     messageQueue as never,
+    {
+      instagram: true,
+      assertInstagram: jest.fn(),
+      isEligibleInstagramPlan: () => true,
+    } as never,
   );
   const body = {
     object: 'instagram',

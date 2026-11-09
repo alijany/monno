@@ -1,5 +1,7 @@
 'use client';
 
+import { useProductCapabilities } from '@/components/product-capabilities/product-capabilities.api';
+
 import ProtectedRoute from '@/components/auth/auth.component.protected-route';
 import { useAuth } from '@/components/auth/auth.context.provider';
 import {
@@ -9,12 +11,10 @@ import {
 import { DashboardLayout } from '@/components/dashboard/dashboard.layout';
 import { cn } from '@/libs/style/style.util.helpers';
 import { DataView } from '@/ui/molecules';
-import { IconAlertTriangle, IconBrandInstagram } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
 import { useMyAgency } from './agency/agency.api';
 import { agencyStatusTone, can } from './agency/agency.types';
 import { useInstagramConnection } from './agency/instagram/instagram.api';
-import { InstagramAccount } from './agency/instagram/instagram.types';
 import {
   InstagramNextCard,
   TourOverviewCard,
@@ -26,7 +26,7 @@ import {
  * Its first question is the outcome the product promises: **are my tours
  * visible to travelers, and what do I do next?** That is why the tour overview
  * sits directly under the header and carries the page's only primary action.
- * Identity, setup and Instagram follow, because they are the means to that
+ * Identity and setup follow, because they are the means to that
  * outcome rather than the outcome itself.
  *
  * Tour listing does not depend on Instagram and manual entry does not depend on
@@ -37,11 +37,11 @@ export default function DashboardPage() {
   const t = useTranslations('dashboard.home');
   const tStatus = useTranslations('dashboard.agencyStatus');
   const agencyQuery = useMyAgency();
+  const { instagramAvailable } = useProductCapabilities();
   const connectionQuery = useInstagramConnection();
   const { user } = useAuth();
 
   const agency = agencyQuery.data?.agency ?? null;
-  const account = connectionQuery.data?.account ?? null;
   const isConnected = connectionQuery.data?.connected ?? false;
   // By permission string, never by role: the API owns those rules, and a second
   // copy here is a second place for them to be wrong.
@@ -58,20 +58,9 @@ export default function DashboardPage() {
         ? t('steps.agency.editAction')
         : t('steps.agency.createAction'),
     },
-    {
-      id: 'instagram',
-      title: t('steps.instagram.title'),
-      description: t('steps.instagram.description'),
-      done: isConnected,
-      href: '/dashboard/agency/instagram',
-      actionLabel: account
-        ? t('steps.instagram.manageAction')
-        : t('steps.instagram.connectAction'),
-      detail: account ? <ConnectionDetail account={account} /> : undefined,
-    },
   ];
 
-  const isReady = agencyQuery.data !== undefined && connectionQuery.data !== undefined;
+  const isReady = agencyQuery.data !== undefined;
   const isSetupComplete = steps.every((step) => step.done);
 
   return (
@@ -79,18 +68,15 @@ export default function DashboardPage() {
       <DashboardLayout>
         <div className="grow overflow-auto pb-2">
           {/*
-            Identity, setup and Instagram only. The overview is a separate read
+            Agency setup only. The overview is a separate read
             with its own `DataView` inside the card below, so a failure there
             cannot take this content down with it.
           */}
           <DataView
             data={isReady || undefined}
-            error={agencyQuery.error || connectionQuery.error}
-            isLoading={agencyQuery.isLoading || connectionQuery.isLoading}
-            onRetry={() => {
-              agencyQuery.refresh();
-              connectionQuery.refresh();
-            }}
+            error={agencyQuery.error}
+            isLoading={agencyQuery.isLoading}
+            onRetry={agencyQuery.refresh}
             errorMessage={t('loadError')}
             className="space-y-4"
           >
@@ -133,8 +119,7 @@ export default function DashboardPage() {
 
             {/*
               Setup keeps its E4-11 collapse: mid-setup the checklist leads the
-              remaining panels; complete, it folds to a line and the Instagram
-              card takes its place. Both are secondary to the card above.
+              remaining panels; complete, it folds to a line.
             */}
             {isSetupComplete ? (
               <>
@@ -150,7 +135,7 @@ export default function DashboardPage() {
                       onWebsiteChanged={agencyQuery.refresh}
                     />
                   )}
-                <InstagramNextCard ready={isConnected} />
+                {instagramAvailable && <InstagramNextCard ready={isConnected} />}
                 <SetupChecklist steps={steps} secondaryActions={!!agency} />
               </>
             ) : (
@@ -168,7 +153,7 @@ export default function DashboardPage() {
                       onWebsiteChanged={agencyQuery.refresh}
                     />
                   )}
-                <InstagramNextCard ready={isConnected} />
+                {instagramAvailable && <InstagramNextCard ready={isConnected} />}
               </>
             )}
 
@@ -176,34 +161,5 @@ export default function DashboardPage() {
         </div>
       </DashboardLayout>
     </ProtectedRoute>
-  );
-}
-
-/** The account identity, on the home screen because publishing is unforgiving. */
-function ConnectionDetail({ account }: { account: InstagramAccount }) {
-  const t = useTranslations('dashboard.home.steps.instagram');
-  const needsAttention =
-    account.status === 'expired' ||
-    account.expiringSoon ||
-    account.missingScopes.length > 0;
-
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-      <span className="inline-flex items-center gap-1.5 text-slate-700">
-        <IconBrandInstagram aria-hidden className="size-4 text-slate-400" />
-        <span dir="ltr" className="font-medium">
-          @{account.username}
-        </span>
-      </span>
-
-      {needsAttention && (
-        <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700">
-          <IconAlertTriangle aria-hidden className="size-3.5" />
-          {account.status === 'expired'
-            ? t('expired')
-            : t('reconnect')}
-        </span>
-      )}
-    </div>
   );
 }

@@ -21,6 +21,11 @@ describe('InstagramOAuthService', () => {
       config as never,
       {} as never,
       cache as never,
+      {
+        instagram: true,
+        assertInstagram: jest.fn(),
+        isEligibleInstagramPlan: () => true,
+      } as never,
     );
 
     const url = new URL(

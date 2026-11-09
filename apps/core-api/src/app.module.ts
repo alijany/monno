@@ -1,4 +1,5 @@
 import { BullModule } from '@nestjs/bull';
+import { ProductCapabilitiesModule } from './product-capabilities/product-capabilities.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
@@ -56,6 +57,7 @@ import { S3StorageModule } from './storage/s3-storage.module';
     ScheduleModule.forRoot(),
     EventEmitterModule.forRoot(),
 
+    ProductCapabilitiesModule,
     CryptoModule,
     HealthModule,
     NotificationModule,

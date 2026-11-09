@@ -299,6 +299,9 @@
       },
       "oauth": {
         "unavailable": "Instagram connection is unavailable right now. Please contact support."
+      },
+      "feature": {
+        "unavailable": "Instagram features are unavailable"
       }
     },
     "engagement": {
@@ -342,7 +345,8 @@
         "published_not_editable": "This post has been published and can no longer be edited.",
         "publishing_in_progress": "This post is being published right now.",
         "publishing_in_progress_wait": "This post is being published right now; wait until it finishes.",
-        "retry_requires_failed": "Only failed posts can be sent again."
+        "retry_requires_failed": "Only failed posts can be sent again.",
+        "before_activation": "Create a new post after activation. Check Instagram first if an earlier attempt was interrupted."
       },
       "schedule": {
         "time_invalid": "That publish time is not valid.",
@@ -594,38 +598,28 @@
   },
   "agencyLanding": {
     "meta": {
-      "title": "Tour management and publishing tools for agencies | Veravoy",
-      "description": "Manage agency tours, list them in Veravoy's public directory, and schedule Instagram posts from the same panel."
+      "title": "Tour management for travel agencies | Veravoy",
+      "description": "Manage agency tours, consent to website imports and reach travelers through Veravoy’s public directory. No Instagram connection required."
     },
     "hero": {
       "eyebrow": "For travel agencies",
-      "heading": "Manage tours and Instagram publishing in one place",
-      "body": "Manage tour details once, list them in Veravoy's public directory, and schedule single-image Instagram posts. We only import tours from your website with your permission.",
+      "heading": "Your agency tours, ready for travelers to discover",
+      "body": "Add and update tours in one panel, or give permission to read them from your website. Active agencies’ tours appear in the public directory with direct agency contact. No Instagram connection is needed.",
       "primaryCta": "Set up your agency",
       "primaryHint": "After verifying your mobile number, you’ll add the agency profile.",
       "secondaryCta": "Request a demo",
       "returningPrompt": "Already have an account?",
       "returningCta": "Sign in",
       "badges": {
-        "officialApi": "Official Meta API connection",
-        "noPassword": "No Instagram password sharing",
+        "officialApi": "Website import with your consent",
+        "noPassword": "No Instagram connection needed",
         "neutralListing": "Free directory with no paid ranking"
       }
     },
     "features": {
       "heading": "What can you do with Veravoy today?",
-      "body": "Tour management and post publishing are available now. Messaging tools require Meta approval and are shown separately.",
+      "body": "Tour management, consented website imports and public listings are available today. Traveler requests and manual lead follow-up are being prepared; direct Instagram tools are a later capability.",
       "items": {
-        "planner": {
-          "status": "Available",
-          "title": "Instagram publishing calendar",
-          "body": "Prepare a single-image post with a caption, then publish it now or schedule it for the connected agency account.",
-          "points": {
-            "first": "Immediate or scheduled publishing",
-            "second": "Posts organized on a publishing calendar",
-            "third": "Publishing result and permalink recorded"
-          }
-        },
         "listing": {
           "status": "Available",
           "title": "Tour management and listings",
@@ -637,13 +631,13 @@
           }
         },
         "agent": {
-          "status": "After Meta approval",
-          "title": "Suggested replies for messages",
-          "body": "Once Meta grants messaging permission, messages will appear in the panel and operators will receive reply suggestions grounded in tour data.",
+          "status": "Later, after demand and approval",
+          "title": "Instagram connection, publishing and messaging",
+          "body": "These tools are unavailable in the current release. Activation requires concrete agency pilot demand, founder review and applicable Meta approval for the whole bundle. No activation date is promised.",
           "points": {
-            "first": "Suggested replies, not automatic sending",
-            "second": "No guessing missing prices or availability",
-            "third": "Sensitive topics handed to an operator"
+            "first": "Agency tours work independently of Instagram",
+            "second": "A stored connection does not activate these tools",
+            "third": "The current release does not collect Instagram messages or comments"
           }
         }
       }
@@ -657,36 +651,36 @@
           "body": "Add the agency profile so the panel and public tour listings can be activated after review."
         },
         "connect": {
-          "title": "Add tours and connect Instagram",
-          "body": "Enter tours manually or import them from the website, then connect a professional Instagram account through Meta's official flow."
+          "title": "Add tours or your website",
+          "body": "Enter tours manually, or add your agency website and separately consent to reading its tours."
         },
         "publish": {
-          "title": "Schedule the first post",
-          "body": "Choose an image, caption, and publishing time, then see the result in the same panel after publishing."
+          "title": "Keep your tour details current",
+          "body": "After agency approval, eligible tours appear in the directory. Update details and capacity so travelers can contact your agency directly."
         }
       }
     },
     "safety": {
-      "heading": "You keep control of your Instagram account",
-      "body": "Veravoy uses Meta's official connection. We never receive your Instagram password, and you can revoke the granted access from your Meta settings.",
+      "heading": "Your agency controls its tour information",
+      "body": "You decide what to add and whether to allow website reading. Travelers see the owning agency and can contact it directly.",
       "points": {
-        "officialApi": "Connection and publishing use Meta's official API",
-        "noPassword": "Your account password is never collected or stored",
-        "accountBinding": "Each post stays bound to the account selected when it was scheduled",
-        "visibleResult": "A traceable publishing result or error appears in the panel"
+        "officialApi": "Website reading requires separate consent",
+        "noPassword": "No Instagram connection is required",
+        "accountBinding": "Each tour is attributed to its agency",
+        "visibleResult": "Manage tour details and availability from the panel"
       }
     },
     "faq": {
       "heading": "Agency questions",
-      "body": "Clear answers about Instagram connection, tour listings, and getting started.",
+      "body": "About tour listings, agency setup and future Instagram tools.",
       "items": {
         "password": {
-          "question": "Do I need to share my Instagram password?",
-          "answer": "No. Connection happens on Meta's official page, and Veravoy never receives or sees your password. You can also revoke the granted access from your Meta settings."
+          "question": "Do I need Instagram to get started?",
+          "answer": "No. Register your agency and manage tours without connecting Instagram. Direct Instagram operations are unavailable in the current release."
         },
         "accountSafety": {
-          "question": "Is connecting my account risk-free?",
-          "answer": "Veravoy uses Meta's official API and does not use unofficial bots or login methods. Meta still makes the final decision about account restrictions, so no third-party tool can promise zero risk."
+          "question": "When will Instagram tools be available?",
+          "answer": "There is no announced date. Activation requires concrete agency demand for a pilot, founder review and applicable Meta approval. Interest alone does not activate a connection or messaging."
         },
         "listingCost": {
           "question": "Does it cost anything to list tours?",
@@ -1082,7 +1076,7 @@
       "welcome": "Welcome",
       "welcomeNamed": "Welcome, {name}",
       "agencySummary": "A summary of your agency account",
-      "setupIntro": "Two short steps remain before you can get started.",
+      "setupIntro": "Start with your agency profile, then add tours manually or request website import.",
       "steps": {
         "agency": {
           "title": "Add the agency profile",
@@ -1607,7 +1601,8 @@
         "invalid_state": "This connection request has expired. Please try again.",
         "account_taken": "This Instagram account is already connected to another agency. Please contact support.",
         "exchange_failed": "The connection did not complete. Please try again in a moment.",
-        "unknown": "The connection failed."
+        "unknown": "The connection failed.",
+        "unavailable": "Instagram features are unavailable"
       },
       "safety": {
         "title": "Your account security",
@@ -2297,6 +2292,10 @@
         "unknown": {
           "title": "This post was not published",
           "hint": "Send it again; if it still fails, contact support."
+        },
+        "feature_disabled": {
+          "title": "This plan cannot be published",
+          "hint": "Create a new post after activation. Check Instagram first if an earlier attempt was interrupted."
         }
       }
     },
@@ -2780,6 +2779,12 @@
           "failed": "Importing the proxies failed."
         }
       }
+    },
+    "availability": {
+      "title": "Instagram features are unavailable",
+      "body": "You can manage your agency, website and tours here. Instagram connection, publishing and messaging are planned for a later release after agency pilot demand and Meta approval. No activation date is set.",
+      "return": "Return to dashboard",
+      "loadError": "We could not check feature availability. Try again; agency and tour management remain available from the navigation."
     }
   },
   "format": {

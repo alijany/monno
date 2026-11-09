@@ -2,7 +2,7 @@
 
 **Written:** 2026-10-30 · **Product backlog:** E7-9 / E3-7 (`docs/product/mvp.md`)
 **Depends on:** `007-lead-workspace.md`, `009-lead-follow-up.md`, and the no-Instagram
-availability contract in `020-production-feature-availability.md`
+implemented availability contract in `docs/engine/e4-agency-shell.md` §2026-10 launch availability
 **Source:** Founder-selected manual entry plus traveler request form, and approval of the
 revised launch plan on 2026-10-30.
 

@@ -38,6 +38,11 @@ describe('EngagementService policy', () => {
     autoReplies as never,
     accounts as never,
     instagram as never,
+    {
+      instagram: true,
+      assertInstagram: jest.fn(),
+      isEligibleInstagramPlan: () => true,
+    } as never,
   );
 
   beforeEach(() => jest.clearAllMocks());
@@ -195,6 +200,11 @@ describe('EngagementService policy', () => {
       autoReplies as never,
       accounts as never,
       racingInstagram as never,
+      {
+        instagram: true,
+        assertInstagram: jest.fn(),
+        isEligibleInstagramPlan: () => true,
+      } as never,
     );
 
     await Promise.all([

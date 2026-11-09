@@ -53,6 +53,11 @@ describe('CommentAutoReplyProcessor comment evidence', () => {
     accounts as never,
     messaging as never,
     engagement as never,
+    {
+      instagram: true,
+      assertInstagram: jest.fn(),
+      isEligibleInstagramPlan: () => true,
+    } as never,
   );
 
   beforeEach(() => jest.clearAllMocks());

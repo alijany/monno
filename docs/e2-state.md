@@ -30,7 +30,7 @@ and manual DM inbox are implemented. These existing code paths and the historica
 proof below are preserved. They do not imply production approval or remove the new launch
 availability gate. Direct Instagram features require sufficient feature-demand evidence,
 independently confirmed Meta approval and an explicit production activation decision;
-implementing the no-Instagram production boundary is still pending launch work.
+the default-off production boundary is implemented across API, workers and UI.
 
 Optional one-tour post creation is approved but deferred with Instagram activation. Its
 nullable links exist; chooser UI and safe independent gallery-image reuse do not. Contract:
@@ -82,7 +82,7 @@ read back `comments` and `messages`, and reported publishing, comments and messa
 | E2-M0 | outbound ✅; inbound reachable ✅ | OAuth, webhook verification, publish transport, limits investigated; live callback handshake proven 2026-09-05 |
 | E2-M1 | implemented (2026-09-21); live send proof pending | Idempotent conversation/message ingestion in `engagement/`; webhook messaging events durably enqueued and persisted before ack |
 | E2-M2 | implemented (2026-09-21); live send proof pending | Manual inbox with 24h response-window guard, ordinary text send and request-key idempotency; Human Agent is later |
-| E4-12 | approved; not built | Default-off server/API/job/UI availability and explicit safe Instagram activation |
+| E4-12 | implemented | Default-off server/API/job/UI availability; stable activation cutoff quarantines historical schedules |
 | E4-13 | approved; not built | Distinct agency feature-demand, workload and pilot-interest evidence |
 | E7-9 / E3-7 | approved; not built | Traveler request to owning agency; explicit acceptance creates one source-linked lead |
 | E2-11 | manual lead reference approved; not built | Lead detail supplies scoped tour facts first; inbox integration is deferred to Instagram activation |
@@ -145,6 +145,13 @@ attempt; live authorized send/native-receipt proof — the brief's own explicit
 prerequisite — remains outstanding.
 
 ## Next work and gates
+
+Direct Instagram operations default off, independently of stored grants. Deployment must
+stop old Instagram workers and run migration `Migration20261109191138` before starting the
+new processes with consistent flag/cutoff values. New code quarantines old plans on boot,
+dispatch and worker entry; no real activation or send was performed. Keep the cutoff stable
+on restart and advance it only after a founder-approved reactivation. Configuration and
+processing contracts: `engine/e4-agency-shell.md` §2026-10 launch availability.
 
 The approved sequence and task dependencies are in `tasks/README.md`; product scope is
 in `product/mvp.md` §2. The 2026-10-30 launch depends on manual lead/follow-up/reference,

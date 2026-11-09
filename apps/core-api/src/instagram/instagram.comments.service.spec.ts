@@ -10,7 +10,14 @@ describe('InstagramCommentsService', () => {
     post: jest.fn(),
     delete: jest.fn(),
   };
-  const service = new InstagramCommentsService(http as never);
+  const service = new InstagramCommentsService(
+    http as never,
+    {
+      instagram: true,
+      assertInstagram: jest.fn(),
+      isEligibleInstagramPlan: () => true,
+    } as never,
+  );
 
   beforeEach(() => jest.clearAllMocks());
 

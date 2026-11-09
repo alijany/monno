@@ -28,6 +28,11 @@ describe('InstagramAccountController repair authorization', () => {
     const controller = new InstagramAccountController(
       accounts as never,
       capabilities as never,
+      {
+        instagram: true,
+        assertInstagram: jest.fn(),
+        isEligibleInstagramPlan: () => true,
+      } as never,
     );
 
     await controller.repair({ id: 9 } as never);

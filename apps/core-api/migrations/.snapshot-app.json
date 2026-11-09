@@ -7795,6 +7795,7 @@
           "default": null,
           "comment": null,
           "enumItems": [
+            "feature_disabled",
             "no_connection",
             "token_invalid",
             "quota_exceeded",

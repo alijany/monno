@@ -1,3 +1,4 @@
+import { ProductCapabilitiesService } from 'src/product-capabilities/product-capabilities.service';
 import { CreateRequestContext, MikroORM } from '@mikro-orm/core';
 import { Process, Processor } from '@nestjs/bull';
 import { Job } from 'bull';
@@ -19,11 +20,13 @@ export class EngagementMessageProcessor {
     // Required by @CreateRequestContext: Bull runs outside the HTTP lifecycle.
     private readonly orm: MikroORM,
     private readonly engagementMessages: EngagementMessageService,
+    private readonly availability: ProductCapabilitiesService,
   ) {}
 
   @Process()
   @CreateRequestContext()
   async handle(job: Job<InstagramMessageEvent>): Promise<void> {
+    if (!this.availability.instagram) return; // Deliberately unsupported intake; no content retained.
     await this.engagementMessages.ingestWebhook(job.data);
   }
 }

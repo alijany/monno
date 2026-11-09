@@ -15,10 +15,9 @@ founder and the relevant Meta approval. That approval does not gate the current 
 
 Built: agency onboarding/membership, own-tour management, deterministic HTTP extraction,
 validation/versioning, mirrored tour media, crawl health/change history and public tour
-discovery. Approved but not built: shared crawler correctness for Iranian/foreign HTTP
-sources and execution/freshness
-hardening, manual leads/follow-up/reference, traveler intake, basic reports and deliberate
-production feature availability. The existing platform inquiry form serves demo/support,
+discovery, shared HTTP correctness/recovery/freshness hardening, and default-off Instagram
+availability across API, workers and UI. Approved but not built: manual
+leads/follow-up/reference, traveler intake, basic reports and Instagram feature-demand evidence. The existing platform inquiry form serves demo/support,
 not traveler-to-agency requests. The Instagram core remains implemented, not removed.
 
 Scope and launch gates: `product/mvp.md`. Strategy: `product/overview.md`. Current supply

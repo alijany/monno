@@ -1,3 +1,4 @@
+import { ProductCapabilitiesService } from 'src/product-capabilities/product-capabilities.service';
 import { CreateRequestContext, MikroORM } from '@mikro-orm/core';
 import { Process, Processor } from '@nestjs/bull';
 import { Logger } from '@nestjs/common';
@@ -57,12 +58,15 @@ export class PublishingProcessor {
      * than a column — and swallows its own failures.
      */
     private readonly notifier: AgencyNotifier,
+    private readonly availability: ProductCapabilitiesService,
   ) {}
 
   @Process()
   @CreateRequestContext()
   async handle(job: Job<PublishPostJob>): Promise<void> {
     const { postId } = job.data;
+    await this.posts.reconcileAvailability(postId);
+    if (!this.availability.instagram) return;
 
     const post = await this.posts.findOne(
       { id: postId },
@@ -73,6 +77,8 @@ export class PublishingProcessor {
       this.logger.warn(`Post ${postId} vanished before publishing; skipping.`);
       return;
     }
+
+    if (!this.availability.isEligibleInstagramPlan(post.created_at)) return;
 
     // The claim is the permission slip. Anything else means this job is a
     // duplicate or a leftover, and publishing again would be the unrecoverable

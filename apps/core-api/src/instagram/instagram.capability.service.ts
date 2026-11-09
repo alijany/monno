@@ -1,3 +1,4 @@
+import { ProductCapabilitiesService } from 'src/product-capabilities/product-capabilities.service';
 import { HttpService } from '@nestjs/axios';
 import { Injectable, Logger } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
@@ -25,12 +26,14 @@ export class InstagramCapabilityService {
   constructor(
     private readonly httpService: HttpService,
     private readonly accounts: InstagramAccountService,
+    private readonly availability: ProductCapabilitiesService,
   ) {}
 
   async repair(
     account: InstagramAccountEntity,
     accessToken?: string,
   ): Promise<InstagramAccountEntity> {
+    this.availability.assertInstagram();
     let token: string;
     try {
       token = accessToken ?? this.accounts.getAccessToken(account);

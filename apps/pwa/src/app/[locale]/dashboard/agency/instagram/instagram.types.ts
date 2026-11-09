@@ -57,6 +57,7 @@ export interface InstagramConnection {
 
 /** Outcome codes the OAuth callback appends to `?result=` when it lands back here. */
 export type ConnectResult =
+  | 'unavailable'
   | 'connected'
   | 'denied'
   | 'invalid_state'

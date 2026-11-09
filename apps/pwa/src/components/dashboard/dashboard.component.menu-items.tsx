@@ -1,5 +1,7 @@
 'use client';
 
+import { useProductCapabilities } from '@/components/product-capabilities/product-capabilities.api';
+
 import { IconLogout } from "@tabler/icons-react";
 import { Link, usePathname } from "@/i18n/i18n.navigation";
 import { useTranslations } from "next-intl";
@@ -18,6 +20,7 @@ export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps)
   // Locale-aware `usePathname` — it strips the `/en` prefix, so the active-route
   // comparisons below keep working in every language.
   const pathname = usePathname();
+  const { instagramAvailable } = useProductCapabilities();
   const t = useTranslations('dashboard.routes');
   const tShell = useTranslations('dashboard.shell');
   const { logout, hasAnyRole, selectedRole } = useAuth();
@@ -36,6 +39,8 @@ export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps)
         {routeGroups.map((group, index) => {
           // Filter routes based on user roles and selected role
           const filteredRoutes = group.routes.filter(route =>
+            instagramAvailable || !['/dashboard/planner', '/dashboard/inbox'].includes(route.href)
+          ).filter(route =>
             !route.roles ||
             (selectedRole ? route.roles.some(role => role === selectedRole.role) : hasAnyRole(route.roles))
           );

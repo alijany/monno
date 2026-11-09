@@ -1,3 +1,4 @@
+import { ProductCapabilitiesService } from 'src/product-capabilities/product-capabilities.service';
 import { HttpService } from '@nestjs/axios';
 import { Injectable, Logger } from '@nestjs/common';
 import { OutboundTransportError } from 'src/libs/outbound/outbound.error.transport';
@@ -84,7 +85,10 @@ function rethrowTransport(err: unknown): void {
 export class InstagramPublishService {
   private readonly logger = new Logger(InstagramPublishService.name);
 
-  constructor(private readonly httpService: HttpService) {}
+  constructor(
+    private readonly httpService: HttpService,
+    private readonly availability: ProductCapabilitiesService,
+  ) {}
 
   /**
    * Meta's own view of the 100/24h cap. **Advisory only** — `quota_usage` still
@@ -93,6 +97,7 @@ export class InstagramPublishService {
    * display.
    */
   async getQuotaUsage(token: string): Promise<number | undefined> {
+    this.availability.assertInstagram();
     try {
       const response = await firstValueFrom(
         this.httpService.get(`${GRAPH_BASE}/me/content_publishing_limit`, {
@@ -111,6 +116,7 @@ export class InstagramPublishService {
     imageUrl: string,
     caption?: string,
   ): Promise<PublishResult> {
+    this.availability.assertInstagram();
     const containerId = await this.createContainer(token, imageUrl, caption);
     await this.waitForContainer(token, containerId);
 

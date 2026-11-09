@@ -1,3 +1,4 @@
+import { ProductCapabilitiesService } from 'src/product-capabilities/product-capabilities.service';
 import { EntityRepository, raw } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
 import { Injectable, Logger } from '@nestjs/common';
@@ -61,6 +62,7 @@ export class PublishingService extends BaseRepositoryService<ScheduledPostEntity
     @InjectRepository(TourEntity)
     private readonly tourRepository: EntityRepository<TourEntity>,
     private readonly assets: PublishAssetService,
+    private readonly availability: ProductCapabilitiesService,
   ) {
     super(repository);
   }
@@ -111,6 +113,7 @@ export class PublishingService extends BaseRepositoryService<ScheduledPostEntity
     dto: CreateScheduledPostDto,
     file: Express.Multer.File,
   ): Promise<ScheduledPostEntity> {
+    this.availability.assertInstagram();
     const scheduledAt = dto.publishNow
       ? new Date()
       : this.parseFutureSlot(dto.scheduledAt);
@@ -171,12 +174,14 @@ export class PublishingService extends BaseRepositoryService<ScheduledPostEntity
     postId: number,
     dto: UpdateScheduledPostDto,
   ): Promise<ScheduledPostEntity> {
+    this.availability.assertInstagram();
     const post = await this.getForAgencyOrThrow(agencyId, postId);
 
     const editsContent =
       dto.caption !== undefined || dto.scheduledAt !== undefined;
 
     if (editsContent) {
+      this.assertEligiblePlan(post);
       this.assertEditable(post);
 
       if (dto.caption !== undefined) {
@@ -206,7 +211,9 @@ export class PublishingService extends BaseRepositoryService<ScheduledPostEntity
     agencyId: number,
     postId: number,
   ): Promise<ScheduledPostEntity> {
+    this.availability.assertInstagram();
     const post = await this.getForAgencyOrThrow(agencyId, postId);
+    this.assertEligiblePlan(post);
 
     if (post.status !== ScheduledPostStatus.FAILED) {
       throw new CodedBadRequestException(
@@ -238,7 +245,9 @@ export class PublishingService extends BaseRepositoryService<ScheduledPostEntity
     postId: number,
     file: Express.Multer.File,
   ): Promise<ScheduledPostEntity> {
+    this.availability.assertInstagram();
     const post = await this.getForAgencyOrThrow(agencyId, postId);
+    this.assertEligiblePlan(post);
 
     if (
       post.status !== ScheduledPostStatus.FAILED ||
@@ -326,9 +335,14 @@ export class PublishingService extends BaseRepositoryService<ScheduledPostEntity
    * API variant, the duplicate is permanent and public.
    */
   async claim(postId: number): Promise<boolean> {
+    if (!this.availability.instagram) return false;
     const affected = await this.em.nativeUpdate(
       ScheduledPostEntity,
-      { id: postId, status: ScheduledPostStatus.SCHEDULED },
+      {
+        id: postId,
+        status: ScheduledPostStatus.SCHEDULED,
+        created_at: { $gte: this.availability.instagramActivatedAt },
+      },
       {
         status: ScheduledPostStatus.PUBLISHING,
         claimedAt: new Date(),
@@ -371,10 +385,12 @@ export class PublishingService extends BaseRepositoryService<ScheduledPostEntity
 
   /** Ids of posts whose slot has arrived, oldest first. */
   async findDueIds(limit = PUBLISH_DISPATCH_BATCH): Promise<number[]> {
+    if (!this.availability.instagram) return [];
     const [due] = await this.findAll(
       {
         status: ScheduledPostStatus.SCHEDULED,
         scheduledAt: { $lte: new Date() },
+        created_at: { $gte: this.availability.instagramActivatedAt },
       },
       { orderBy: { scheduledAt: 'ASC' }, limit },
     );
@@ -481,6 +497,64 @@ export class PublishingService extends BaseRepositoryService<ScheduledPostEntity
     }
 
     return stuck.length;
+  }
+
+  /** Atomic, idempotent quarantine. No attempts, sends or notifications are invented. */
+  async reconcileAvailability(postId?: number): Promise<void> {
+    const excluded = this.availability.instagram
+      ? { created_at: { $lt: this.availability.instagramActivatedAt } }
+      : {};
+    const scope = {
+      ...excluded,
+      ...(postId === undefined ? {} : { id: postId }),
+    };
+    const now = new Date();
+    await this.em.nativeUpdate(
+      ScheduledPostEntity,
+      {
+        ...scope,
+        status: {
+          $in: [ScheduledPostStatus.DRAFT, ScheduledPostStatus.SCHEDULED],
+        },
+        attemptCount: 0,
+      },
+      {
+        status: ScheduledPostStatus.FAILED,
+        failureReason: PublishFailureReason.FEATURE_DISABLED,
+        failureDetail:
+          'Instagram was unavailable for this plan. Create a new post after activation.',
+        failedAt: now,
+        updated_at: now,
+      },
+    );
+    // Claimed or previously attempted rows may have reached Meta. Preserve that uncertainty.
+    await this.em.nativeUpdate(
+      ScheduledPostEntity,
+      {
+        ...scope,
+        $or: [
+          { status: ScheduledPostStatus.PUBLISHING },
+          { status: ScheduledPostStatus.SCHEDULED, attemptCount: { $gt: 0 } },
+        ],
+      },
+      {
+        status: ScheduledPostStatus.FAILED,
+        failureReason: PublishFailureReason.INTERRUPTED,
+        failureDetail:
+          'The publish outcome is unknown. Check Instagram before composing a new post.',
+        failedAt: now,
+        updated_at: now,
+      },
+    );
+  }
+
+  private assertEligiblePlan(post: ScheduledPostEntity): void {
+    if (!this.availability.isEligibleInstagramPlan(post.created_at)) {
+      throw new CodedBadRequestException(
+        'publishing.post.before_activation',
+        'This plan predates Instagram activation. Create a new post; check Instagram first if an earlier attempt was interrupted.',
+      );
+    }
   }
 
   // --- helpers ----------------------------------------------------------

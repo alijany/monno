@@ -1,5 +1,7 @@
 'use client';
 
+import { useProductCapabilities } from '@/components/product-capabilities/product-capabilities.api';
+
 import { cn } from "@/libs/style/style.util.helpers";
 import { Link, usePathname } from "@/i18n/i18n.navigation";
 import { useTranslations } from "next-intl";
@@ -16,6 +18,7 @@ import { BOTTOM_NAV_LIMIT, bottomNavRoutes, RouteItems } from "./dashboard.const
 export const BottomNavBar: React.FC = () => {
   // Locale-aware: returns the path without the `/en` prefix.
   const pathname = usePathname();
+  const { instagramAvailable } = useProductCapabilities();
   const t = useTranslations('dashboard.routes');
   const { hasAnyRole, selectedRole } = useAuth();
 
@@ -31,6 +34,7 @@ export const BottomNavBar: React.FC = () => {
     // The same role predicate `MenuItems` applies to the drawer: a route the
     // reader cannot open must never be offered here either, whatever the list
     // above says.
+    .filter(item => instagramAvailable || !['/dashboard/planner', '/dashboard/inbox'].includes(item.href))
     .filter(item =>
       !item.roles ||
       (selectedRole

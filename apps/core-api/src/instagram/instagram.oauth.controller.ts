@@ -1,3 +1,4 @@
+import { ProductCapabilitiesService } from 'src/product-capabilities/product-capabilities.service';
 import { Controller, Get, Logger, Post, Query, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Response } from 'express';
@@ -23,6 +24,7 @@ import { InstagramCapabilityService } from './instagram.capability.service';
 
 /** Machine-readable outcomes; the panel owns the wording. */
 type CallbackOutcome =
+  | 'unavailable'
   | 'connected'
   | 'denied'
   | 'invalid_state'
@@ -52,6 +54,7 @@ export class InstagramOAuthController {
     private readonly agencyService: AgencyService,
     private readonly members: AgencyMemberService,
     private readonly tokenCipher: TokenCipherService,
+    private readonly availability: ProductCapabilitiesService,
   ) {}
 
   @Post('authorize-url')
@@ -60,6 +63,7 @@ export class InstagramOAuthController {
     @CurrentAgency() agency: AgencyEntity,
     @CurrentUser() user: UserEntity,
   ) {
+    this.availability.assertInstagram();
     // Refuse before sending anyone to Meta: coming back with a token we cannot
     // store would burn the grant and strand the agency mid-flow.
     if (!this.tokenCipher.isConfigured) {
@@ -88,6 +92,7 @@ export class InstagramOAuthController {
     // Consume the state first, whatever else happened: a state token must not
     // survive the round trip it was minted for.
     const resolved = await this.oauthService.consumeState(state);
+    if (!this.availability.instagram) return this.back(res, 'unavailable');
 
     if (error) {
       this.logger.warn(`Instagram OAuth denied: ${error} / ${errorReason}`);

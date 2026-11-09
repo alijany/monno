@@ -1,3 +1,4 @@
+import { ProductCapabilitiesService } from 'src/product-capabilities/product-capabilities.service';
 import { HttpService } from '@nestjs/axios';
 import { Injectable } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
@@ -43,12 +44,16 @@ interface GraphComment {
 /** Meta transport for the comment workspace; policy and persistence live elsewhere. */
 @Injectable()
 export class InstagramCommentsService {
-  constructor(private readonly httpService: HttpService) {}
+  constructor(
+    private readonly httpService: HttpService,
+    private readonly availability: ProductCapabilitiesService,
+  ) {}
 
   async readComment(
     token: string,
     commentId: string,
   ): Promise<InstagramCommentRecord> {
+    this.availability.assertInstagram();
     try {
       const response = await firstValueFrom(
         this.httpService.get(`${GRAPH_BASE}/${commentId}`, {
@@ -68,6 +73,7 @@ export class InstagramCommentsService {
     token: string,
     mediaId: string,
   ): Promise<InstagramCommentRecord[]> {
+    this.availability.assertInstagram();
     try {
       const topLevel = await this.readPages(
         `${GRAPH_BASE}/${mediaId}/comments`,
@@ -105,6 +111,7 @@ export class InstagramCommentsService {
     commentId: string,
     message: string,
   ): Promise<InstagramPublicReplyResult> {
+    this.availability.assertInstagram();
     try {
       const response = await firstValueFrom(
         this.httpService.post(`${GRAPH_BASE}/${commentId}/replies`, null, {
@@ -119,6 +126,7 @@ export class InstagramCommentsService {
   }
 
   async delete(token: string, commentId: string): Promise<void> {
+    this.availability.assertInstagram();
     try {
       const response = await firstValueFrom(
         this.httpService.delete(`${GRAPH_BASE}/${commentId}`, {

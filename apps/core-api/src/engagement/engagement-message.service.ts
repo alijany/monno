@@ -1,3 +1,4 @@
+import { ProductCapabilitiesService } from 'src/product-capabilities/product-capabilities.service';
 import { UniqueConstraintViolationException } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
 import { EntityRepository } from '@mikro-orm/postgresql';
@@ -52,6 +53,7 @@ export class EngagementMessageService {
     private readonly comments: EntityRepository<EngagementCommentEntity>,
     private readonly accounts: InstagramAccountService,
     private readonly messaging: InstagramMessagingService,
+    private readonly availability: ProductCapabilitiesService,
   ) {}
 
   async listConversations(
@@ -138,6 +140,7 @@ export class EngagementMessageService {
   async ingestWebhook(
     event: InstagramMessageEvent,
   ): Promise<MessageEntity | null> {
+    if (!this.availability.instagram) return null;
     const account = await this.accounts.findOne({ igUserId: event.igUserId });
     if (!account) return null;
 
@@ -233,6 +236,7 @@ export class EngagementMessageService {
     message: string,
     requestKey: string,
   ): Promise<EngagementMessageResponse> {
+    this.availability.assertInstagram();
     const conversation = await this.getConversationOrThrow(
       agency.id,
       conversationId,

@@ -6,7 +6,7 @@ learning/reference sections and `../product/mvp.md` supersede the older Instagra
 milestone order and scope note below. Lead detail supplies the first tour reference;
 the inbox is a later consumer. Instagram implementation and historical proof are retained,
 while activation requires feature-specific demand, founder approval and relevant Meta
-approval under the E4 availability contract. This is approved scope, not built launch code.
+approval under the implemented E4 availability contract. Manual lead work remains approved scope.
 
 Scope: backlog items E2-1…E2-5 (P0 engagement agent), the E3 seam (E3-1 lead source tag,
 E3-5 qualified-lead counter), and E2-9 (post planner / scheduled publishing, P0) and
@@ -1491,18 +1491,18 @@ test account. A redacted normalized fixture is retained at
 It is queue data after controller normalization, not a raw Meta envelope and not a
 replayable signed request.
 
-The controller logs raw events only when no comments are extracted; successfully
-extracted comments therefore do not produce the DM-style log line. The worker also
+The controller now logs only a content-free notice for unsupported events; disabled
+deliveries are acknowledged after signature verification without content inspection. The worker also
 silently skips a native post absent from the planner, so lack of an automatic reply on
 this photo is expected. R3 is resolved for the first implementation slice; attachments,
 deletions and other event variants remain outside that slice.
 
 ## Production availability boundary
 
-The approved default-off production contract is owned by
-`e4-agency-shell.md` §2026-10 launch availability. Task 020 applies it to OAuth,
-subscriptions, publishing, comments, messages, signed ingress and every worker/transport
-path. This is not yet built. Existing successful probes and stored grant health do not
+The implemented default-off production contract is owned by
+`e4-agency-shell.md` §2026-10 launch availability. `ProductCapabilitiesService` applies it
+to OAuth, subscriptions, publishing, comments, messages, signed ingress and every
+worker/transport path. Existing successful probes and stored grant health do not
 constitute availability, and events deliberately ignored while disabled are not captured
 customer demand. Manual lead capture, traveler intake and read-only agency tour reference
 have no Instagram availability dependency.

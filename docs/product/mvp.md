@@ -159,7 +159,7 @@ queue parks it outside the current launch; the E2-11 reference remains viewing-o
 | E4-5 | Agency handling metrics and platform learning report, with shared definitions and evidence coverage | P0 |
 | E4-10 | ✅ Website review and first-crawl provisioning | P0 |
 | E4-11 | Existing agency shell/onboarding UX | P0; adapted under E4-12 |
-| E4-12 | Default-off production Instagram availability across API, jobs and UI | P0 |
+| E4-12 | ✅ Default-off production Instagram availability across API, jobs and UI; historical schedule quarantine | P0 |
 | E4-13 | Agency-specific feature-demand and pilot-commitment evidence | P0 for learning; never an automatic activation |
 | E4-2/3/6/7 | Service catalog, managed-service form, cross-sells, wallet | 🅿 — services are sold manually at MVP scale |
 

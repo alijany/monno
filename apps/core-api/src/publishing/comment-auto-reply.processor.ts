@@ -1,3 +1,4 @@
+import { ProductCapabilitiesService } from 'src/product-capabilities/product-capabilities.service';
 import { CreateRequestContext, MikroORM } from '@mikro-orm/core';
 import { Process, Processor } from '@nestjs/bull';
 import { Logger } from '@nestjs/common';
@@ -48,11 +49,13 @@ export class CommentAutoReplyProcessor {
     private readonly accounts: InstagramAccountService,
     private readonly messaging: InstagramMessagingService,
     private readonly engagement: EngagementService,
+    private readonly availability: ProductCapabilitiesService,
   ) {}
 
   @Process()
   @CreateRequestContext()
   async handle(job: Job<InstagramCommentEvent>): Promise<void> {
+    if (!this.availability.instagram) return; // Deliberately unsupported intake; no content retained.
     const event = job.data;
 
     // Persistence is the first durable consequence of every supported comment,

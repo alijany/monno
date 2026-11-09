@@ -1,3 +1,4 @@
+import { ProductCapabilitiesService } from 'src/product-capabilities/product-capabilities.service';
 import {
   Body,
   Controller,
@@ -60,6 +61,7 @@ export class PublishingController {
     private readonly dispatcher: PublishingDispatcher,
     private readonly accounts: InstagramAccountService,
     private readonly autoReplies: CommentAutoReplyService,
+    private readonly availability: ProductCapabilitiesService,
   ) {}
 
   /**
@@ -127,6 +129,7 @@ export class PublishingController {
     @Body(...formPipes) dto: CreateScheduledPostDto,
     @UploadedFile() file: Express.Multer.File,
   ): Promise<{ post: ScheduledPostResponse }> {
+    this.availability.assertInstagram();
     const account = await this.accounts.findForAgency(agency.id);
 
     if (!account) {

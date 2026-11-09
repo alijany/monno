@@ -1,5 +1,7 @@
 'use client';
 
+import { InstagramAvailability } from '@/components/product-capabilities/product-capabilities.component.instagram';
+
 import ProtectedRoute from '@/components/auth/auth.component.protected-route';
 import { DashboardLayout } from '@/components/dashboard/dashboard.layout';
 import { cn } from '@/libs/style/style.util.helpers';
@@ -53,7 +55,7 @@ export default function PlannerPage() {
   // `useSearchParams` needs a Suspense boundary in the App Router.
   return (
     <Suspense fallback={null}>
-      <PlannerScreen />
+      <InstagramAvailability><PlannerScreen /></InstagramAvailability>
     </Suspense>
   );
 }

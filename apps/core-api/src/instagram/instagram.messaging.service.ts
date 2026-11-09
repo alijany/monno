@@ -1,3 +1,4 @@
+import { ProductCapabilitiesService } from 'src/product-capabilities/product-capabilities.service';
 import { HttpService } from '@nestjs/axios';
 import { Injectable, Logger } from '@nestjs/common';
 import { OutboundTransportError } from 'src/libs/outbound/outbound.error.transport';
@@ -60,7 +61,10 @@ function describe(err: unknown): string {
 export class InstagramMessagingService {
   private readonly logger = new Logger(InstagramMessagingService.name);
 
-  constructor(private readonly httpService: HttpService) {}
+  constructor(
+    private readonly httpService: HttpService,
+    private readonly availability: ProductCapabilitiesService,
+  ) {}
 
   /**
    * DM whoever left `commentId`, once.
@@ -76,6 +80,7 @@ export class InstagramMessagingService {
     commentAt: Date,
     windowMs: number,
   ): Promise<InstagramPrivateReplyResult> {
+    this.availability.assertInstagram();
     const age = Date.now() - commentAt.getTime();
     if (age > windowMs) {
       throw new InstagramSendError(
@@ -144,6 +149,7 @@ export class InstagramMessagingService {
     recipientId: string,
     text: string,
   ): Promise<InstagramTextSendResult> {
+    this.availability.assertInstagram();
     try {
       const response = await firstValueFrom(
         this.httpService.post(

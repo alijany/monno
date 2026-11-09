@@ -49,6 +49,7 @@ export const EDITABLE_POST_STATUSES: ScheduledPostStatus[] = [
  * outcome taxonomy the crawler uses for health.
  */
 export enum PublishFailureReason {
+  FEATURE_DISABLED = 'feature_disabled',
   /** No usable Instagram connection at fire time (disconnected or swapped). */
   NO_CONNECTION = 'no_connection',
   /** The stored token was rejected by Meta — expired or revoked upstream. */

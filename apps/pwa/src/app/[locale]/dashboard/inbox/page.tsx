@@ -1,5 +1,7 @@
 'use client';
 
+import { InstagramAvailability } from '@/components/product-capabilities/product-capabilities.component.instagram';
+
 import { getSelectedAgencyId } from '@/components/agency/agency.utils.selection';
 import ProtectedRoute from '@/components/auth/auth.component.protected-route';
 import { DashboardLayout } from '@/components/dashboard/dashboard.layout';
@@ -61,7 +63,7 @@ type InboxTab = 'comments' | 'direct';
 export default function InboxPage() {
   return (
     <Suspense fallback={null}>
-      <InboxScreen />
+      <InstagramAvailability><InboxScreen /></InstagramAvailability>
     </Suspense>
   );
 }

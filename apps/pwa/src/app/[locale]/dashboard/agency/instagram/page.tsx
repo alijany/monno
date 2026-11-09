@@ -1,9 +1,12 @@
 'use client';
 
+import { InstagramAvailability } from '@/components/product-capabilities/product-capabilities.component.instagram';
+
 import { DataView } from '@/ui/molecules';
 import { IconShieldLock } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
+import { useRouter } from '@/i18n/i18n.navigation';
 import { Suspense, useEffect, useRef } from 'react';
 import { toast } from 'react-toastify';
 import { useMyAgency } from '../agency.api';
@@ -16,7 +19,7 @@ export default function InstagramPage() {
   // useSearchParams needs a Suspense boundary in the App Router.
   return (
     <Suspense fallback={null}>
-      <InstagramContent />
+      <InstagramAvailability shell={false}><InstagramContent /></InstagramAvailability>
     </Suspense>
   );
 }
@@ -80,6 +83,7 @@ function useConnectResultToast(onConnected: () => void) {
       // An unknown code is still a failure worth naming — fall back rather than
       // rendering a raw key or nothing at all.
       const known: ConnectResult[] = [
+        'unavailable',
         'denied',
         'invalid_state',
         'account_taken',

@@ -1,7 +1,7 @@
 # Task — Record each agency's demand for future Instagram capabilities
 
 **Written:** 2026-10-30 · **Product backlog:** E4-13 (`docs/product/mvp.md`)
-**Depends on:** `020-production-feature-availability.md` and existing agency membership
+**Depends on:** implemented production availability boundary and existing agency membership
 **Source:** Founder approval, 2026-10-30: launch without direct Instagram, collect demand
 signals for those capabilities and activate only after sufficient evidence and Meta approval.
 
@@ -9,7 +9,7 @@ signals for those capabilities and activate only after sufficient evidence and M
 
 **Read:** both app guides; PWA design language shared/dashboard contracts;
 `docs/product/mvp.md` first-launch learning and Instagram activation gates; the landed
-availability contract from task 020.
+availability contract in `docs/engine/e4-agency-shell.md` §2026-10 launch availability.
 **Do not read:** crawler internals, future AI qualification, Instagram send implementation
 or billing. No new external API contract is needed to record an agency's expressed need.
 
@@ -132,7 +132,7 @@ No demand totals or agency interviews have been observed in this authoring sessi
 
 ## 5. Decisions and blockers
 
-Product choices are resolved. Task 020 supplies the unavailable-feature entry and independent
+Product choices are resolved. The implemented boundary supplies the unavailable-feature entry and independent
 production gate. No Meta permission, Instagram account or demand threshold is needed to
 implement or use the interest form. Founder approval and actual external access remain
 necessary for later activation.

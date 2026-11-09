@@ -12,6 +12,7 @@ export type ScheduledPostStatus =
   | 'canceled';
 
 export type PublishFailureReason =
+  | 'feature_disabled'
   | 'no_connection'
   | 'token_invalid'
   | 'quota_exceeded'
