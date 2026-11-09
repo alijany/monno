@@ -9,7 +9,7 @@ step-by-step debug mode.
 > jobs, schedules and debug traces are built. This repository also has a concrete agency
 > integration: `extraction/` supplies the HTTP recipe provider and `tour/` supplies its
 > sink, with three checked-in pilot recipes. Agency monitoring and per-tour change history
-> are built; source accuracy/coverage, run recovery and freshness still need the approved
+> are built; generic Iranian/foreign HTTP pipeline correctness, run recovery and freshness need the approved
 > launch work in [E1 state](../e1-state.md). These are not claims of production readiness.
 > The current deployment does not run the Camoufox sidecar or expose its controls in the
 > dashboard. For another domain/provider use

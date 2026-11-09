@@ -30,9 +30,12 @@ neutral/free indexing and service-based revenue principles in `overview.md` stil
 
 E1's HTTP engine, recipe validation/versioning, image mirroring, safe source reconciliation,
 agency health monitor and tour change history are built. E1-14/15/16 address the observed
-remaining gaps: known wrong destination rules, unproven real pagination, run coordination
-and recovery, and truthful source/observation freshness. Start with compatible consenting
-pilot sites. No AI generator, automatic repair or browser fleet is required for launch.
+remaining gaps in shared HTTP pipeline correctness, run coordination/recovery and truthful
+source/observation freshness. The 2026-11-08 task-017 correction prioritizes the current
+registered recipe process for Iranian and foreign sources, with reproducible independent
+fixtures; particular pilot-selector fixes and live catalogue acceptance are not its exit
+gate. Verify actual source data incrementally when onboarding/using a source. No AI
+generator, automatic repair or browser fleet is required for this existing HTTP path.
 The durable hardening contract lives in `../engine/e1-extraction-engine.md`.
 
 ### Manual lead management and traveler requests
@@ -104,7 +107,7 @@ system resource dashboards, AI recipe generation or automatic repair.
 
 | # | Requirement | Priority | Gate / acceptance |
 |---|---|---|---|
-| E1-14 | Pilot recipe correctness and full catalogue coverage | P0 | Fix/revalidate the known destination rules and prove real pagination; incomplete runs never retire unseen inventory |
+| E1-14 | Existing HTTP crawl-pipeline correctness for Iranian and foreign sources | P0 | Independent reference fixtures prove/fix shared fetch, redirects, supported normalization, traversal health and provider/sink workflow; no named-pilot repair or live-site prerequisite |
 | E1-15 | Per-target scheduled-run safety and restart/queue recovery | P0 | No overlapping effective run or permanent stranded pending/running state; retain existing page-fetch retries |
 | E1-16 | Observation freshness and overdue handling | P0 | Show truthful source/tour observation age, flag missed refreshes and stop presenting stale availability as verified; source staleness is not removal |
 

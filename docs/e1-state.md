@@ -9,8 +9,10 @@ named by the specific task rather than reading every E1 document.
 The V1 tour engine is built. Hand-authored recipes for three pilot sites run through the
 generic HTTP executor into agency-owned tours and hotel-option variants. Validation,
 recipe authoring, the agency-first crawl monitor and changes-only tour history are built.
-The 2026-10-30 approved launch direction makes source accuracy/coverage, run recovery and
-freshness the next hardening work; it does not require direct Instagram access. These
+The approved launch direction makes generic HTTP pipeline correctness, run recovery and
+freshness the next hardening work; it does not require direct Instagram access. The
+2026-11-08 correction makes task 017 about the existing process for Iranian and foreign
+sources, not the completion of particular pilot recipes. These
 launch slices are approved, not implemented, and have no fresh production proof yet.
 
 | Milestone | Status | Outcome |
@@ -19,7 +21,7 @@ launch slices are approved, not implemented, and have no fresh production proof 
 | M2.5 | ✅ | Hotel-option variants, price ranges, product/SKU fingerprints |
 | M3 | ✅ | Validation, accuracy gates, stored samples, zero-AI regression replay |
 | E1-13 | built | Agency-first crawl health, run/volume history and changes-only per-tour history |
-| E1-14 | approved; not built/proven | Correct pilot destinations and verify complete launch-source coverage, including real pagination |
+| E1-14 | approved; not built/proven | Correct the shared HTTP recipe/provider/transform/sink process with independent Iranian/foreign fixtures; no mandatory pilot cleanup |
 | E1-15 | approved; not built | Per-target/occurrence safety and bounded queue, restart and worker recovery |
 | E1-16 | approved; not built | Schedule-derived freshness, overdue operator attention and truthful stale tour facts |
 | M4 | parked | AI recipe generation |
@@ -82,9 +84,11 @@ Pilot result that still affects work:
 | tukansafir | Failed destination | Replace category fallback, then validate |
 | mahbantour | Failed destination | Replace misleading breadcrumb category, then validate |
 
-Those failures are recipe defects, not comparator defects, and some stored destination
-text is wrong today. Fix recipes before running the destination backfill so the backfill
-does not need to be repeated.
+Those recorded destination failures are recipe defects; some stored destination text
+may still be wrong. Correct and revalidate a source before reusing its text for a later
+destination backfill. This remains source-specific maintenance, not task 017 acceptance.
+Separately, the comparator reuses shared amount/date transforms, so it cannot independently
+prove those transforms correct; task 017 requires reviewed literal expectations.
 
 ## Next E1 work
 
@@ -111,8 +115,11 @@ system-resource dashboard or revive M5 auto-repair.
 The approved launch hardening is split into three hand-offs, with status and schedule
 owned only by `tasks/README.md`:
 
-- [017 — Source quality and catalogue coverage](tasks/017-crawler-source-coverage.md):
-  correct/revalidate the two destination rules above and prove real multi-page coverage.
+- [017 — Existing crawler pipeline correctness](tasks/017-crawler-pipeline-correctness.md):
+  verify/fix the registered HTTP path for Iranian and foreign reference sources, including
+  redirects, supported prices/dates, traversal health and provider-to-sink behavior. Use
+  controlled HTTP/HTML fixtures with independent expected values; no named-source repair,
+  live pilot, recipe activation or inventory refresh is required to close this task.
 - [018 — Run safety and recovery](tasks/018-crawler-run-recovery.md): close per-target/
   occurrence and database/queue lifecycle gaps without replacing working page retries.
 - [019 — Freshness and overdue handling](tasks/019-crawler-freshness.md): distinguish

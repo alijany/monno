@@ -114,7 +114,8 @@ a missing feature. These are code findings, not a reproduced production outage.
 None — this brief is decision-complete. Production rollout must use the additive schema
 and compatible workers together; stop old workers before relying on the new ownership
 fence. Record existing in-flight work as legacy/unknown until reconciled, not as a new
-successful run. This task can proceed independently of source-content correction 017.
+successful run. This task can proceed independently of task 017's shared HTTP pipeline
+correctness work; it owns scheduled execution/recovery, not per-page parsing semantics.
 
 ## 6. Verification bar
 

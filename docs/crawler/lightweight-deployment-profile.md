@@ -36,7 +36,7 @@ engine.
 extracted-field quality and protects safe tour reconciliation. It is unrelated to the
 removed “System health” dashboard feature.
 
-The 2026-10-30 no-Instagram launch keeps this HTTP-only profile. Approved source-coverage,
+The no-Instagram launch keeps this HTTP-only profile. Approved shared-pipeline correctness,
 run-recovery and freshness hardening extend its existing evidence; they do not restore
 Camoufox, cAdvisor or the removed resource sampler. Contracts and implementation status:
 [E1 state](../e1-state.md) and the engine's Launch reliability contracts section.

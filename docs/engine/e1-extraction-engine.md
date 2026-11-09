@@ -276,23 +276,43 @@ trace exists — never the trace itself.
 
 ## Launch reliability contracts (approved 2026-10-30; not implemented)
 
-The no-Instagram launch promotes three bounded hardening slices: E1-14 source quality/
-coverage, E1-15 run recovery and E1-16 freshness. The existing monitor, recipe authoring,
+The no-Instagram launch promotes three bounded hardening slices: E1-14 shared HTTP
+pipeline correctness, E1-15 run recovery and E1-16 freshness. The 2026-11-08 correction
+replaces E1-14's pilot-specific cleanup with existing-process correctness for Iranian and
+foreign sources. The existing monitor, recipe authoring,
 validation, image mirroring and safe-removal behavior remain built foundations. The task
 queue owns execution state and dependencies; this section prescribes the approved result,
 not a claim that the launch gates already passed.
 
-### Source acceptance
+### Existing HTTP pipeline correctness
 
-Accept a source from its actual consented target and active recipe version, not merely
-its checked-in example. Correct the recorded tukansafir/mahbantour destination defects
-before refreshing/resolving affected inventory. Use explicit detail evidence, preserving
-unknowns; do not lower comparison thresholds to make a wrong category pass as a place.
-The launch acceptance record uses existing recipe/sample/validation evidence: coverage
-of reviewed categories/pages and stable detail identities; representative destination,
-currency/price basis, hotel-option/date/capacity accuracy; image reachability; observed
-run duration and known unsupported facts. Prove one real multi-page source as well as
-saved-fixture pagination boundaries. Incomplete traversal still cannot retire inventory.
+Task 017 verifies the registered `agency-site` path: configured target/active recipe →
+HTTP provider/fetch → executor/transforms → health and scoped sink. Use a small controlled
+Iranian/Persian and foreign/English reference corpus with independent expected items,
+amounts and dates. A foreign destination on a Persian pilot page is not a foreign source.
+Exercise actual fetch/provider boundaries, relative links after canonical redirects,
+pagination/cycles/limits, supported digit/currency/calendar handling and option identity.
+Unknown/ambiguous inputs cannot become guessed facts; invalid dates cannot roll over and
+decimal amounts cannot become concatenated integers. The comparator shares transforms
+with extraction, so agreement between them alone is not independent validation.
+
+The existing extraction/validation/image clients use ordinary direct HTTP, not the
+Instagram SOCKS module. This work proves and repairs that implemented path; it does not
+promise access to every country/network, add geographic routing or enable browser-only
+sources. Timeout/transient page retries and truthful partial-failure evidence are part
+of this process. Whole-job scheduling/recovery remains E1-15; age/deadlines remain E1-16.
+
+Recipe draft/validation/active-version/rollback and provider-to-sink behavior are checked
+with isolated fixture state and mocked labeling/storage. Expected values are reviewed
+independently of the transform under test. Preserve scoped ownership, stable identities,
+manual capacity and prior media on failure. Incomplete traversal still cannot retire
+inventory. No named-pilot selector fix, paid AI call, live pagination source, active
+database-recipe change or production recrawl is required to finish task 017.
+
+Individual sources still need consent and accurate configuration before public use.
+Their existing sample/recipe evidence carries later source-specific maintenance. The
+known destination defects must be resolved before reusing those sources for a destination
+backfill, but they no longer define the shared crawler task or block its closure.
 
 ### Scheduled-run ownership and recovery
 
