@@ -1,4 +1,4 @@
-import { newDate } from 'date-fns-jalali';
+import { getDate, getMonth, getYear, newDate } from 'date-fns-jalali';
 import { normalizeNumbers } from 'src/libs/utils/pipe.normalizeNumbers';
 
 /**
@@ -36,7 +36,75 @@ interface TransformDef {
 /** Jalali years are ~621 behind Gregorian; sanity-gate both calendars. */
 const JALALI_YEAR = { min: 1300, max: 1500 };
 const GREGORIAN_YEAR = { min: 1990, max: 2100 };
-const DATE_PATTERN = /(\d{4})[-/](\d{1,2})[-/](\d{1,2})/;
+const DATE_PATTERN = /(?<!\d)(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?!\d)/;
+
+/**
+ * The amount spellings `parsePrice` accepts, after digits are ASCII and the
+ * Persian separators are mapped onto `,` (grouping) and `.` (decimal). Each is
+ * unambiguous on its own; anything else — `12.500`, `1.234,56`, `12,50`,
+ * space-grouped digits — is a convention we cannot read without guessing the
+ * locale, so it yields null.
+ */
+const AMOUNT_FORMATS: { pattern: RegExp; grouping?: RegExp }[] = [
+  { pattern: /^\d+$/ },
+  { pattern: /^\d+\.\d{1,2}$/ },
+  { pattern: /^\d{1,3}(,\d{3})+(\.\d{1,2})?$/, grouping: /,/g },
+  // Dot-grouped integers need two groups: a single `12.500` is ambiguous.
+  { pattern: /^\d{1,3}(\.\d{3}){2,}$/, grouping: /\./g },
+];
+const AMOUNT_TOKEN = /\d(?:[\d.,]*\d)?/g;
+/** Scale words change the unit; the amount beside them is not the price. */
+const AMOUNT_SCALE_WORDS = /میلیون|میلیارد|هزار|million|billion|thousand/i;
+
+function parseAmount(text: string): number | null {
+  const normalized = normalizeNumbers(text)
+    .replace(/[٬،]/g, ',')
+    .replace(/٫/g, '.');
+  if (AMOUNT_SCALE_WORDS.test(normalized)) return null;
+  // One number or none: a range, a "per 2 people" or two prices side by side
+  // has no single amount to keep, and joining their digits invents one.
+  const tokens = normalized.match(AMOUNT_TOKEN) ?? [];
+  if (tokens.length !== 1) return null;
+  const [token] = tokens;
+  const format = AMOUNT_FORMATS.find(({ pattern }) => pattern.test(token));
+  if (!format) return null;
+  const amount = Number(
+    format.grouping ? token.replace(format.grouping, '') : token,
+  );
+  return Number.isFinite(amount) && amount > 0 ? amount : null;
+}
+
+/** The UTC midnight of a calendar day, or null when that day does not exist. */
+function calendarDay(
+  year: number,
+  month: number,
+  day: number,
+  calendar: string | undefined,
+): Date | null {
+  let gregorian = [year, month - 1, day];
+  if (calendar === 'jalali') {
+    // date-fns-jalali builds a local-time Date and rolls an impossible day
+    // (۱۴۰۴/۱۲/۳۰) into the next month; reading it back catches the roll,
+    // and taking its Gregorian parts keeps the server's zone out of the day.
+    const local = newDate(year, month - 1, day);
+    if (
+      Number.isNaN(local.getTime()) ||
+      getYear(local) !== year ||
+      getMonth(local) !== month - 1 ||
+      getDate(local) !== day
+    ) {
+      return null;
+    }
+    gregorian = [local.getFullYear(), local.getMonth(), local.getDate()];
+  }
+  const [y, m, d] = gregorian;
+  const date = new Date(Date.UTC(y, m, d));
+  return date.getUTCFullYear() === y &&
+    date.getUTCMonth() === m &&
+    date.getUTCDate() === d
+    ? date
+    : null;
+}
 
 /** Predefined enum maps for `mapEnum:<map>` — the map is named, never inline. */
 const ENUM_MAPS: Record<string, { exact: Record<string, string> }> = {
@@ -95,23 +163,26 @@ const TRANSFORMS: Record<string, TransformDef> = {
   },
 
   /**
-   * Monetary amount: drops separators/currency words, keeps all digits
-   * (`"۱۸,۹۸۰,۰۰۰ تومان"` -> 18980000). Zero/absent digits -> null.
+   * Monetary amount in its own unit (`"۱۸,۹۸۰,۰۰۰ تومان"` -> 18980000,
+   * `"$1,234.56"` -> 1234.56). Exactly one amount in a supported spelling
+   * ({@link AMOUNT_FORMATS}); ranges, several numbers, scale words and
+   * unsupported separators -> null, never joined digits.
    */
   parsePrice: {
     fn: (value) => {
-      if (typeof value === 'number') return value > 0 ? value : null;
-      const digits = normalizeNumbers(value).replace(/[^\d]/g, '');
-      if (!digits) return null;
-      const amount = parseInt(digits, 10);
-      return Number.isSafeInteger(amount) && amount > 0 ? amount : null;
+      if (typeof value === 'number') {
+        return Number.isFinite(value) && value > 0 ? value : null;
+      }
+      return parseAmount(value);
     },
   },
 
   /**
-   * `y-m-d` / `y/m/d` date in the named calendar -> ISO 8601. The year must
-   * fall in the calendar's plausible range — a Gregorian date fed to
-   * `parseDate:jalali` yields null, not a wrong date.
+   * `y-m-d` / `y/m/d` date in the named calendar -> ISO 8601 (UTC midnight).
+   * The year must fall in the calendar's plausible range — a Gregorian date
+   * fed to `parseDate:jalali` yields null, not a wrong date — and the day must
+   * exist in that calendar: 31 Mehr or a non-leap 30 Esfand is null, never
+   * the next month's first day.
    */
   parseDate: {
     args: ['jalali', 'gregorian'],
@@ -119,14 +190,9 @@ const TRANSFORMS: Record<string, TransformDef> = {
       const match = normalizeNumbers(String(value)).match(DATE_PATTERN);
       if (!match) return null;
       const [year, month, day] = match.slice(1).map((n) => parseInt(n, 10));
-      if (month < 1 || month > 12 || day < 1 || day > 31) return null;
       const range = arg === 'jalali' ? JALALI_YEAR : GREGORIAN_YEAR;
       if (year < range.min || year > range.max) return null;
-      const date =
-        arg === 'jalali'
-          ? newDate(year, month - 1, day)
-          : new Date(Date.UTC(year, month - 1, day));
-      return Number.isNaN(date.getTime()) ? null : date.toISOString();
+      return calendarDay(year, month, day, arg)?.toISOString() ?? null;
     },
   },
 

@@ -8,6 +8,7 @@ import { firstValueFrom } from 'rxjs';
 export interface CheerioFetchResult {
   html: string;
   status: number;
+  /** The response's final URL, after any redirects the request followed. */
   url: string;
 }
 
@@ -77,7 +78,11 @@ export class CheerioFetchClient {
       responseType: 'text',
       httpsAgent: opts.httpsAgent,
     });
-    return { html: response.data, status: response.status, url };
+    return {
+      html: response.data,
+      status: response.status,
+      url: finalUrlOf(response, url),
+    };
   }
 
   /** Fetch binary content with the same timeout, user agent and retry policy. */
@@ -106,7 +111,7 @@ export class CheerioFetchClient {
       bytes,
       contentType: typeof contentType === 'string' ? contentType : undefined,
       status: response.status,
-      url,
+      url: finalUrlOf(response, url),
     };
   }
 
@@ -166,4 +171,18 @@ export class CheerioFetchClient {
   private sleep(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
+}
+
+/**
+ * Where the response actually came from. Node's redirect follower records it
+ * on the underlying response; relative links on a redirected page resolve
+ * against this URL, not the one that was requested.
+ */
+function finalUrlOf(response: AxiosResponse, requested: string): string {
+  const responseUrl = (
+    response.request as { res?: { responseUrl?: unknown } } | undefined
+  )?.res?.responseUrl;
+  return typeof responseUrl === 'string' && responseUrl
+    ? responseUrl
+    : requested;
 }

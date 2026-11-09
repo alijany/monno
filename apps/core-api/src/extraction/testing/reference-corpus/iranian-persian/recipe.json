@@ -1,0 +1,58 @@
+{
+  "engineVersion": 1,
+  "engine": "http",
+  "entrypoints": [{ "url": "/tours", "pageType": "listing" }],
+  "limits": { "maxDepth": 2, "maxUrls": 20 },
+  "politeness": { "crawlDelayMs": 0 },
+  "pageTypes": {
+    "listing": {
+      "detect": [{ "selector": "ul.tour-list" }],
+      "navigate": [
+        { "id": "to-tour", "op": "follow", "selector": "ul.tour-list a.tour-link", "to": "tour" },
+        { "id": "next-page", "op": "paginate", "selector": "nav.pager a.next", "maxPages": 5, "optional": true }
+      ]
+    },
+    "tour": {
+      "detect": [{ "selector": "article.tour" }],
+      "identity": [{ "strategy": "url-pattern", "pattern": "/tour/([^/?#]+)/?$" }],
+      "fields": {
+        "title": {
+          "rules": [{ "selector": "article.tour h1", "transform": ["trim"] }, { "jsonLd": "$.name", "transform": ["trim"] }],
+          "required": true
+        },
+        "destination": { "rules": [{ "selector": ".tour-destination", "transform": ["trim"] }] },
+        "nights": {
+          "rules": [{ "selector": ".tour-duration", "regex": "([۰-۹0-9]+)\\s*شب", "transform": ["toInt"] }],
+          "type": "number"
+        },
+        "departureDate": {
+          "rules": [{ "selector": ".tour-departure", "attr": "data-date", "transform": ["normalizeDigits", "parseDate:jalali"] }]
+        },
+        "departureDateRaw": { "rules": [{ "selector": ".tour-departure", "attr": "data-date", "transform": ["trim"] }] },
+        "priceAmount": {
+          "rules": [{ "selector": ".tour-price", "transform": ["parsePrice"] }, { "jsonLd": "$.offers.price", "transform": ["parsePrice"] }],
+          "type": "number"
+        },
+        "priceCurrency": {
+          "rules": [{ "selector": ".tour-price", "transform": ["detectCurrency"] }, { "jsonLd": "$.offers.priceCurrency", "transform": ["detectCurrency"] }]
+        },
+        "capacityStatus": { "rules": [{ "selector": ".tour-capacity", "transform": ["mapEnum:capacity"] }] },
+        "images": {
+          "rules": [{ "selector": ".tour-gallery img", "attr": "src", "many": true, "transform": ["absoluteUrl"] }],
+          "type": "string[]"
+        }
+      },
+      "variants": {
+        "scope": "table.hotel-options tbody tr",
+        "fields": {
+          "hotelName": { "rules": [{ "selector": "td.hotel", "transform": ["trim"] }] },
+          "roomBasis": { "rules": [{ "selector": "td.room", "transform": ["trim"] }] },
+          "priceAmount": { "rules": [{ "selector": "td.price", "transform": ["parsePrice"] }], "type": "number" },
+          "priceCurrency": { "rules": [{ "selector": "td.price", "transform": ["detectCurrency"] }] },
+          "capacityStatus": { "rules": [{ "selector": "td.capacity", "transform": ["mapEnum:capacity"] }] }
+        }
+      },
+      "assertions": [{ "field": "title", "minFillRate": 1 }]
+    }
+  }
+}

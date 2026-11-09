@@ -339,7 +339,9 @@ export class RecipeValidationService {
         fetch: async (url) => {
           const hit = htmlByUrl.get(normalizeUrl(url));
           if (!hit) throw new Error(`No snapshot for ${url}`);
-          return { html: hit.html, status: 200, url };
+          // Served from the final URL it was sampled at, so trailing-slash
+          // and canonical forms resolve links and identities as they did live.
+          return { html: hit.html, status: 200, url: hit.sample.url };
         },
       },
       replayRecipe,

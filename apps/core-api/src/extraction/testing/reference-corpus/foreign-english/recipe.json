@@ -1,0 +1,58 @@
+{
+  "engineVersion": 1,
+  "engine": "http",
+  "entrypoints": [{ "url": "/en/holidays/", "pageType": "listing" }],
+  "limits": { "maxDepth": 2, "maxUrls": 20 },
+  "politeness": { "crawlDelayMs": 0 },
+  "pageTypes": {
+    "listing": {
+      "detect": [{ "selector": "section.holiday-grid" }],
+      "navigate": [
+        { "id": "to-trip", "op": "follow", "selector": "section.holiday-grid a.card", "to": "trip" },
+        { "id": "next-page", "op": "paginate", "selector": "a[rel=next]", "maxPages": 5, "optional": true }
+      ]
+    },
+    "trip": {
+      "detect": [{ "selector": "main.trip h1" }],
+      "identity": [
+        { "strategy": "selector", "selector": "main.trip[data-trip-code]", "attr": "data-trip-code" },
+        { "strategy": "url-pattern", "pattern": "/en/holidays/([^/]+)/$" }
+      ],
+      "fields": {
+        "title": { "rules": [{ "selector": "main.trip h1", "transform": ["trim"] }], "required": true },
+        "destination": { "rules": [{ "selector": ".trip-destination", "transform": ["trim"] }] },
+        "nights": {
+          "rules": [{ "selector": ".trip-length", "regex": "(\\d+)\\s*nights?", "transform": ["toInt"] }],
+          "type": "number"
+        },
+        "departureDate": {
+          "rules": [{ "selector": "time.departure", "attr": "datetime", "transform": ["parseDate:gregorian"] }]
+        },
+        "departureDateRaw": { "rules": [{ "selector": "time.departure", "transform": ["trim"] }] },
+        "priceAmount": {
+          "rules": [{ "selector": ".trip-price .amount", "transform": ["parsePrice"] }, { "jsonLd": "$.offers.price", "transform": ["parsePrice"] }],
+          "type": "number"
+        },
+        "priceCurrency": {
+          "rules": [{ "selector": ".trip-price", "transform": ["detectCurrency"] }, { "jsonLd": "$.offers.priceCurrency", "transform": ["detectCurrency"] }]
+        },
+        "capacityStatus": { "rules": [{ "selector": ".trip-availability", "transform": ["mapEnum:capacity"] }] },
+        "images": {
+          "rules": [{ "selector": ".trip-gallery img", "attr": "src", "many": true, "transform": ["absoluteUrl"] }],
+          "type": "string[]"
+        }
+      },
+      "variants": {
+        "scope": "ul.room-options li",
+        "fields": {
+          "hotelName": { "rules": [{ "selector": ".hotel", "transform": ["trim"] }] },
+          "roomBasis": { "rules": [{ "selector": ".room", "transform": ["trim"] }] },
+          "priceAmount": { "rules": [{ "selector": ".price", "transform": ["parsePrice"] }], "type": "number" },
+          "priceCurrency": { "rules": [{ "selector": ".price", "transform": ["detectCurrency"] }] },
+          "capacityStatus": { "rules": [{ "selector": ".availability", "transform": ["mapEnum:capacity"] }] }
+        }
+      },
+      "assertions": [{ "field": "title", "minFillRate": 1 }]
+    }
+  }
+}

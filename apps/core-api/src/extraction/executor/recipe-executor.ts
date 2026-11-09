@@ -183,6 +183,25 @@ export class RecipeExecutor {
       return;
     }
 
+    // Links, identities and images resolve against the URL the page really
+    // came from. A redirect off the site is not a page of this site: reading
+    // it would let one redirect widen the traversal the recipe was scoped to.
+    const landed = safeUrl(finalUrl);
+    if (!landed || !this.isSameSite(landed)) {
+      this.pagesFailed += 1;
+      this.incomplete.add(CrawlIncompleteReason.PAGE_FAILED);
+      this.recordFailure({
+        class: CrawlFailureClass.FETCH_FAILED,
+        pageType: page.pageType,
+        url: page.url,
+        evidence: `redirected off-site to ${finalUrl}`,
+      });
+      return;
+    }
+    // The canonical form is now known too, so a later link to it is the
+    // same page rather than a second fetch of it.
+    this.visited.add(normalizeUrl(landed));
+
     this.pagesFetched += 1;
     this.pagesByType[page.pageType] =
       (this.pagesByType[page.pageType] ?? 0) + 1;
@@ -295,11 +314,7 @@ export class RecipeExecutor {
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
     if (!this.isSameSite(url)) return false;
 
-    url.hash = '';
-    if (url.pathname.length > 1 && url.pathname.endsWith('/')) {
-      url.pathname = url.pathname.slice(0, -1);
-    }
-    const normalized = url.toString();
+    const normalized = normalizeUrl(url);
     if (this.visited.has(normalized)) return false;
 
     this.visited.add(normalized);
@@ -706,6 +721,24 @@ export class RecipeExecutor {
       },
       failures: [...this.failures.values()],
     };
+  }
+}
+
+/** Visited-set key: no fragment, no trailing slash past the root. */
+function normalizeUrl(input: URL): string {
+  const url = new URL(input.toString());
+  url.hash = '';
+  if (url.pathname.length > 1 && url.pathname.endsWith('/')) {
+    url.pathname = url.pathname.slice(0, -1);
+  }
+  return url.toString();
+}
+
+function safeUrl(raw: string): URL | undefined {
+  try {
+    return new URL(raw);
+  } catch {
+    return undefined;
   }
 }
 

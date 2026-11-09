@@ -274,7 +274,7 @@ operator projection; run detail carries the typed failure class, page type, fiel
 count and a bounded evidence sample, plus a bounded error string and whether a debug
 trace exists — never the trace itself.
 
-## Launch reliability contracts (approved 2026-10-30; not implemented)
+## Launch reliability contracts (approved 2026-10-30; E1-14 implemented, E1-15/16 not)
 
 The no-Instagram launch promotes three bounded hardening slices: E1-14 shared HTTP
 pipeline correctness, E1-15 run recovery and E1-16 freshness. The 2026-11-08 correction
@@ -286,33 +286,59 @@ not a claim that the launch gates already passed.
 
 ### Existing HTTP pipeline correctness
 
-Task 017 verifies the registered `agency-site` path: configured target/active recipe →
-HTTP provider/fetch → executor/transforms → health and scoped sink. Use a small controlled
-Iranian/Persian and foreign/English reference corpus with independent expected items,
-amounts and dates. A foreign destination on a Persian pilot page is not a foreign source.
-Exercise actual fetch/provider boundaries, relative links after canonical redirects,
-pagination/cycles/limits, supported digit/currency/calendar handling and option identity.
-Unknown/ambiguous inputs cannot become guessed facts; invalid dates cannot roll over and
-decimal amounts cannot become concatenated integers. The comparator shares transforms
-with extraction, so agreement between them alone is not independent validation.
+Implemented 2026-11-09 (E1-14). The registered `agency-site` path — active recipe →
+`RecipeCrawlerProvider` → `CheerioFetchClient` → executor/transforms → health →
+`TourSink` — has a cross-boundary proof in `extraction/executor/recipe-pipeline.spec.ts`
+and `extraction/recipe/recipe-workflow.spec.ts`, run over loopback HTTP against the
+synthetic corpus in `extraction/testing/reference-corpus/` (one Persian/Iranian source,
+one English/foreign source). Expected items are hand-reviewed literals, not transform
+output; the comparator shares those transforms, so its agreement alone is not
+independent validation. The corpus proves the shared process, not any live site.
 
-The existing extraction/validation/image clients use ordinary direct HTTP, not the
-Instagram SOCKS module. This work proves and repairs that implemented path; it does not
-promise access to every country/network, add geographic routing or enable browser-only
-sources. Timeout/transient page retries and truthful partial-failure evidence are part
-of this process. Whole-job scheduling/recovery remains E1-15; age/deadlines remain E1-16.
+Shared contract:
 
-Recipe draft/validation/active-version/rollback and provider-to-sink behavior are checked
-with isolated fixture state and mocked labeling/storage. Expected values are reviewed
-independently of the transform under test. Preserve scoped ownership, stable identities,
-manual capacity and prior media on failure. Incomplete traversal still cannot retire
-inventory. No named-pilot selector fix, paid AI call, live pagination source, active
-database-recipe change or production recrawl is required to finish task 017.
+- **Final URL.** HTML and binary reads report the response's final URL after redirects.
+  Links, URL identities, images and `sourceUrl` resolve against it, and the canonical URL
+  joins the visited set. A page whose redirect lands off the target's site is not read:
+  `FETCH_FAILED` ("redirected off-site"), traversal incomplete. Regression replay serves
+  each snapshot at its sampled final URL, so trailing-slash forms match runtime.
+- **Amounts.** `parsePrice` keeps exactly one amount in its own unit after Persian/Arabic
+  digits and the Persian separators (`٬`, `،` → grouping; `٫` → decimal) are normalized.
+  Accepted spellings: plain digits, `.` decimal with 1–2 places, `,`-grouped thousands
+  with an optional `.` decimal, and integers dot-grouped in two or more groups. Ranges,
+  several numbers, scale words (`هزار`, `میلیون`, `thousand`, …), comma decimals, a
+  single ambiguous dot group (`12.500`), mixed conventions (`1.890,00`) and other
+  groupings give null. No locale is inferred from the domain and nothing is converted.
+- **Dates.** `parseDate:jalali|gregorian` accepts a day only if it exists in that
+  calendar (no non-leap 30 Esfand, 31 Mehr or 29 February) and returns UTC midnight,
+  whatever the server's zone. The `*Raw` field keeps the source text either way.
+- **Sink storage.** Tour and variant amount columns hold whole units. A fractional
+  extracted price is stored as explicit null (it clears a stale stored value), never
+  truncated; a string number is read only when the whole string is one number.
+- **Transport and traversal.** Timeouts, 429 and 5xx retry within the page (default two
+  retries); 401/403/429 are `FETCH_BLOCKED`, others `FETCH_FAILED`. A failed page,
+  failed detect, off-site redirect or URL/depth/page limit is incomplete; a normal
+  pagination end, an optional-empty listing or a missing optional field is not.
+  Duplicate and cyclic links are fetched once. Zero fetched pages still throws after
+  health is reported.
 
-Individual sources still need consent and accurate configuration before public use.
-Their existing sample/recipe evidence carries later source-specific maintenance. The
-known destination defects must be resolved before reusing those sources for a destination
-backfill, but they no longer define the shared crawler task or block its closure.
+Known limits, deliberately not addressed here:
+
+- A fractional foreign price stays unknown until amounts can be stored in minor units.
+- A missing currency still defaults to `IRT` in the sink. A foreign recipe must state
+  or detect its currency.
+- Only `y-m-d`/`y/m/d` dates are read. Prose and day-first dates stay raw.
+- Following a redirect still makes the one request to the off-site host; only reading
+  the page is refused.
+
+These extraction, validation and image clients use ordinary direct HTTP, not the
+Instagram SOCKS module. The corpus does not show that any country or network is
+reachable, and it does not enable browser-only sources. Whole-job scheduling and
+recovery remain E1-15; age and deadlines remain E1-16.
+
+Individual sources still need consent and accurate configuration before public use,
+and their own sample/recipe evidence carries later maintenance. The known pilot
+destination defects must be fixed before those sources feed a destination backfill.
 
 ### Scheduled-run ownership and recovery
 

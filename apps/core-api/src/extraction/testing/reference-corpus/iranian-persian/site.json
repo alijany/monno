@@ -1,0 +1,18 @@
+{
+  "source": "Synthetic Persian-language Iranian agency catalogue (not a capture of any live site)",
+  "entry": "/tours",
+  "routes": {
+    "/tours": "listing-1.html",
+    "/tours?page=2": "listing-2.html",
+    "/tour/kish-4/": "kish-4.html",
+    "/tour/mashhad-3": "mashhad-3.html",
+    "/tour/istanbul-5": "istanbul-5.html"
+  },
+  "redirects": {
+    "/tour/kish-4": "/tour/kish-4/"
+  },
+  "images": {
+    "/tour/kish-4/images/beach.jpg": "kish beach photo",
+    "/media/shared/kish-map.jpg": "kish map"
+  }
+}

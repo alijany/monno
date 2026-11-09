@@ -1,0 +1,22 @@
+{
+  "source": "Synthetic English-language agency catalogue hosted outside Iran (not a capture of any live site)",
+  "entry": "/en/holidays/",
+  "routes": {
+    "/en/holidays/": "listing-1.html",
+    "/en/holidays/page/2/": "listing-2.html",
+    "/en/holidays/lisbon-city-break/": "lisbon.html",
+    "/en/trips/dubai-desert-safari/": "dubai.html",
+    "/en/holidays/reykjavik-aurora/": "reykjavik.html"
+  },
+  "redirects": {
+    "/en/holidays": "/en/holidays/",
+    "/en/holidays/page/2": "/en/holidays/page/2/",
+    "/en/holidays/lisbon-city-break": "/en/holidays/lisbon-city-break/",
+    "/en/holidays/dubai-desert-safari": "/en/trips/dubai-desert-safari/",
+    "/en/holidays/reykjavik-aurora": "/en/holidays/reykjavik-aurora/"
+  },
+  "images": {
+    "/en/holidays/lisbon-city-break/photos/tram.jpg": "lisbon tram",
+    "/en/trips/dubai-desert-safari/gallery/dunes.jpg": "dubai dunes"
+  }
+}

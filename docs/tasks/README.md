@@ -35,8 +35,7 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| 017 | [Verify the existing crawler pipeline for Iranian and foreign sources](017-crawler-pipeline-correctness.md) | ready | — | — |
-| 018 | [Recover scheduled crawl runs safely](018-crawler-run-recovery.md) | ready | — | 019 job/schedule evidence |
+| 018 | [Recover scheduled crawl runs safely](018-crawler-run-recovery.md) | in-progress | — | 019 job/schedule evidence |
 | 019 | [Show truthful source and tour freshness](019-crawler-freshness.md) | blocked | 018 occurrence/recovery evidence | 018 job/schedule evidence; 012 MyTour observation projection; 021 public detail |
 | 020 | [Launch without direct Instagram operations](020-production-feature-availability.md) | ready | — | 007 dashboard/nav integration; 021 lead-tab navigation; 022 unavailable-feature CTA/nav |
 | 007 | [Capture and own leads from manual sources](007-lead-workspace.md) | ready | — | 009 / 021 lead commands/activity/list; 012 lead detail; 020 dashboard/nav; 022 permissions/nav |

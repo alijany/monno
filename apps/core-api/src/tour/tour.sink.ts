@@ -87,7 +87,8 @@ interface MappedVariant {
   hotelStars?: number;
   roomBasis?: string;
   flightType?: string;
-  priceAmount?: number;
+  /** `null` = a price was extracted that the whole-unit column cannot hold. */
+  priceAmount?: number | null;
   priceCurrency: string;
   priceBasis: TourPriceBasis;
   capacityStatus: TourCapacityStatus;
@@ -541,7 +542,9 @@ export class TourSink implements CrawlResultSink {
       returnDate: asDate(data.returnDate),
       departureDateRaw: asString(data.departureDateRaw),
       returnDateRaw: asString(data.returnDateRaw),
-      priceAmount: asInt(data.priceAmount),
+      // `null` survives stripUndefined on purpose: an unstorable price clears
+      // the stored one instead of leaving a stale amount looking current.
+      priceAmount: asAmount(data.priceAmount) as number | undefined,
       priceCurrency: asString(data.priceCurrency) ?? 'IRT',
       priceBasis: asEnum(data.priceBasis, TourPriceBasis),
       capacityStatus: asEnum(data.capacityStatus, TourCapacityStatus),
@@ -562,7 +565,7 @@ export class TourSink implements CrawlResultSink {
         hotelStars: asInt(variant.hotelStars),
         roomBasis,
         flightType: asString(variant.flightType),
-        priceAmount: asInt(variant.priceAmount),
+        priceAmount: asAmount(variant.priceAmount),
         priceCurrency: asString(variant.priceCurrency) ?? 'IRT',
         priceBasis:
           asEnum(variant.priceBasis, TourPriceBasis) ?? TourPriceBasis.UNKNOWN,
@@ -616,7 +619,7 @@ export class TourSink implements CrawlResultSink {
           hotelStars: mapped.hotelStars,
           roomBasis: mapped.roomBasis,
           flightType: mapped.flightType,
-          priceAmount: mapped.priceAmount,
+          priceAmount: mapped.priceAmount ?? undefined,
           priceCurrency: mapped.priceCurrency,
           priceBasis: mapped.priceBasis,
           capacityStatus: mapped.capacityStatus,
@@ -652,7 +655,9 @@ export class TourSink implements CrawlResultSink {
     if (mapped.hotelStars !== undefined) prev.hotelStars = mapped.hotelStars;
     if (mapped.roomBasis !== undefined) prev.roomBasis = mapped.roomBasis;
     if (mapped.flightType !== undefined) prev.flightType = mapped.flightType;
-    if (mapped.priceAmount !== undefined) prev.priceAmount = mapped.priceAmount;
+    if (mapped.priceAmount !== undefined) {
+      prev.priceAmount = mapped.priceAmount as number | undefined;
+    }
     if (mapped.priceCurrency !== undefined) {
       prev.priceCurrency = mapped.priceCurrency;
     }
@@ -711,15 +716,38 @@ function asString(value: unknown): string | undefined {
   return trimmed.length ? trimmed : undefined;
 }
 
+/**
+ * A whole number written as one. A string is read only when it *is* a
+ * number: stripping everything else would turn "6 شب و 7 روز" into 67.
+ */
 function asInt(value: unknown): number | undefined {
   if (typeof value === 'number' && Number.isFinite(value)) {
     return Math.trunc(value);
   }
   if (typeof value === 'string') {
-    const parsed = parseInt(normalizeNumbers(value).replace(/[^\d-]/g, ''), 10);
-    if (Number.isFinite(parsed)) return parsed;
+    const text = normalizeNumbers(value).trim();
+    if (/^-?\d+$/.test(text)) return parseInt(text, 10);
   }
   return undefined;
+}
+
+/**
+ * A price for the whole-unit amount columns. `undefined` = nothing extracted,
+ * so the stored value stands; `null` = an amount was extracted that cannot be
+ * stored truthfully — a fractional foreign price is an explicit unknown, not
+ * a truncated one.
+ */
+function asAmount(value: unknown): number | null | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value === 'string' && !value.trim()) return undefined;
+  const text = typeof value === 'string' ? normalizeNumbers(value).trim() : '';
+  const amount =
+    typeof value === 'number'
+      ? value
+      : /^\d+(\.\d+)?$/.test(text)
+      ? Number(text)
+      : NaN;
+  return Number.isSafeInteger(amount) && amount > 0 ? amount : null;
 }
 
 function asDate(value: unknown): Date | undefined {
