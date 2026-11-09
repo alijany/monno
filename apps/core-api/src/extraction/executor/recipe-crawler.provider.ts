@@ -57,6 +57,7 @@ export class RecipeCrawlerProvider implements CrawlerProvider {
       httpsAgent: recipe.http.insecureTls
         ? new Agent({ rejectUnauthorized: false })
         : undefined,
+      signal: ctx.signal,
     };
 
     const executor = new RecipeExecutor(
@@ -68,11 +69,15 @@ export class RecipeCrawlerProvider implements CrawlerProvider {
         maxUrls: positiveOrUndefined(ctx.params?.maxUrls),
         maxDepth: positiveOrUndefined(ctx.params?.maxDepth),
         recordStep: ctx.recordStep,
+        signal: ctx.signal,
       },
     );
 
     const { items, health } = await executor.run();
     ctx.reportHealth?.(health);
+    // A run that lost ownership or ran out of time saw an unknown part of the
+    // site; its items must not reach the sink.
+    ctx.signal?.throwIfAborted();
 
     if (health.pages.fetched === 0) {
       throw new Error(

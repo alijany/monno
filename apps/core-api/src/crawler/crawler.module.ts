@@ -8,6 +8,7 @@ import { CamofoxBrowserGateway } from './browser/camofox.browser.gateway';
 import { CrawlJobController } from './jobs/crawl-job.controller';
 import { CrawlJobEntity } from './jobs/crawl-job.entity';
 import { CrawlJobProcessor } from './jobs/crawl-job.processor';
+import { CrawlJobReconciler } from './jobs/crawl-job.reconciler';
 import { CrawlJobService } from './jobs/crawl-job.service';
 import { CrawlGateRegistry } from './gate/crawl-gate.registry';
 import { CrawlerProviderRegistry } from './providers/crawler-provider.registry';
@@ -72,8 +73,9 @@ import { CrawlTargetService } from './targets/crawl-target.service';
     CrawlerProviderRegistry,
     CrawlResultSinkRegistry,
     CrawlGateRegistry,
-    // queue worker
+    // queue worker, and the recovery that keeps it honest
     CrawlJobProcessor,
+    CrawlJobReconciler,
   ],
   exports: [
     CrawlTargetService,

@@ -37,6 +37,8 @@ export interface RecipeExecutorOptions {
   maxDepth?: number;
   /** Debug breadcrumbs (engine debug mode / dev harness). */
   recordStep?: RecordStepFn;
+  /** Once aborted, no further page is fetched; the provider discards the run. */
+  signal?: AbortSignal;
 }
 
 export interface RecipeRunResult {
@@ -129,7 +131,11 @@ export class RecipeExecutor {
     }
 
     let fetchAttempts = 0;
-    while (this.queue.length > 0 && fetchAttempts < maxUrls) {
+    while (
+      this.queue.length > 0 &&
+      fetchAttempts < maxUrls &&
+      !this.opts.signal?.aborted
+    ) {
       const page = this.queue.shift()!;
       if (fetchAttempts > 0 && delayMs > 0) await sleep(delayMs);
       fetchAttempts += 1;

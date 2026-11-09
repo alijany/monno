@@ -2587,7 +2587,26 @@
           "lifecyclePending": "not yet",
           "openDebug": "Open debug steps",
           "adviceRecipe": "No debug trace was stored for this run. Review this site's extraction recipe.",
-          "adviceRerun": "No debug trace was stored for this run. Run it again from the Websites tab."
+          "adviceRerun": "No debug trace was stored for this run. Run it again from the Websites tab.",
+          "failureReason": {
+            "interrupted": "Interrupted",
+            "timed_out": "Timed out",
+            "dispatch_failed": "Never started",
+            "legacy_unknown": "Outcome unknown"
+          },
+          "failureExplainTitle": "What happened",
+          "failureExplain": {
+            "interrupted": "This crawl stopped before it finished, usually because the server restarted. Nothing from this run was saved; tours stay as they were.",
+            "timed_out": "This crawl ran past its two-hour limit and was stopped. Nothing from this run was saved; tours stay as they were.",
+            "dispatch_failed": "The job queue did not accept this run after three tries, so it never started.",
+            "legacy_unknown": "This run was in progress before run tracking was added, so its result is unknown."
+          },
+          "failureAdvice": {
+            "interrupted": "Run it again from the Websites tab.",
+            "timed_out": "Running it again will likely hit the same limit. If this site is large, ask the engineering team to profile its crawl before scheduling it.",
+            "dispatch_failed": "Check that the job queue (Redis) is reachable, then run it again from the Websites tab.",
+            "legacy_unknown": "Run it again from the Websites tab for a current result."
+          }
         },
         "counters": {
           "found": "{value} found",

@@ -329,9 +329,21 @@ export interface CrawlRunCounters {
   reactivated: number;
 }
 
+/**
+ * Why a failed run failed, when the crawl engine's own lifecycle decided it
+ * (mirror of the backend `CrawlJobFailureReason`, minus the plain `error`).
+ */
+export type CrawlRunFailureReason =
+  | 'interrupted'
+  | 'timed_out'
+  | 'dispatch_failed'
+  | 'legacy_unknown';
+
 export interface AgencyCrawlRun {
   id: number;
   status: CrawlJobStatus;
+  /** Absent for an ordinary crawl error and for every non-failed run. */
+  failureReason?: CrawlRunFailureReason;
   queuedAt: string;
   startedAt?: string;
   finishedAt?: string;

@@ -73,6 +73,12 @@ export interface CrawlContext {
    * partial run still leaves evidence.
    */
   reportHealth?: (report: CrawlRunHealthReport) => void;
+  /**
+   * Aborted when this run loses ownership or reaches its deadline. Stop
+   * starting new page work once it fires; anything returned afterwards is
+   * discarded, never persisted.
+   */
+  signal?: AbortSignal;
 }
 
 export interface ProviderMetadata {

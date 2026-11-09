@@ -7,7 +7,10 @@ import {
   CrawlFailureClass,
   CrawlIncompleteReason,
 } from 'src/crawler/jobs/crawl-health.types';
-import { CrawlJobStatus } from 'src/crawler/crawler.constants';
+import {
+  CrawlJobFailureReason,
+  CrawlJobStatus,
+} from 'src/crawler/crawler.constants';
 import { TourChangeEntity } from 'src/tour/tour-change.entity';
 import { TourChangeKind, TourSourceStatus } from 'src/tour/tour.constants';
 import { TourEntity } from 'src/tour/tour.entity';
@@ -98,6 +101,12 @@ export interface CrawlRunCounters {
 export interface AgencyCrawlRun {
   id: number;
   status: CrawlJobStatus;
+  /**
+   * Why a failed run failed, when the engine's lifecycle decided it — an
+   * interruption, a timeout, a run the queue never took. Absent for an
+   * ordinary crawl error and for every non-failed run.
+   */
+  failureReason?: CrawlJobFailureReason;
   queuedAt: string;
   startedAt?: string;
   finishedAt?: string;
@@ -375,6 +384,11 @@ export function toRun(job: CrawlJobEntity): AgencyCrawlRun {
   return {
     id: job.id,
     status: job.status,
+    failureReason:
+      job.status === CrawlJobStatus.FAILED &&
+      job.failureReason !== CrawlJobFailureReason.ERROR
+        ? job.failureReason ?? undefined
+        : undefined,
     queuedAt: job.created_at.toISOString(),
     startedAt: started?.toISOString(),
     finishedAt: finished?.toISOString(),

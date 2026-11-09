@@ -13,6 +13,7 @@ import { CrawlTargetService } from '../targets/crawl-target.service';
 import { CrawlScheduleEntity } from './crawl-schedule.entity';
 import { UpsertCrawlScheduleDto } from './dtos/crawl-schedule.dto';
 import { CodedBadRequestException } from 'src/libs/error/error.exception.coded';
+import { latestOccurrence } from './crawl-schedule.occurrence';
 
 @Injectable()
 export class CrawlScheduleService
@@ -33,6 +34,12 @@ export class CrawlScheduleService
     super(repository);
   }
 
+  /**
+   * Register every enabled cron, then claim what each schedule missed while
+   * no process was running — at most its newest occurrence, never a replay of
+   * every interval. Every process does this; the occurrence claim makes sure
+   * only one of them gets it.
+   */
   @CreateRequestContext()
   async onApplicationBootstrap(): Promise<void> {
     const [schedules] = await this.findAll({ enabled: true });
@@ -40,6 +47,9 @@ export class CrawlScheduleService
     this.logger.log(
       `Registered ${schedules.length} enabled crawl schedule(s).`,
     );
+    for (const schedule of schedules) {
+      await this.runScheduled(schedule.id, schedule.revision);
+    }
   }
 
   // --- CRUD -------------------------------------------------------------
@@ -91,8 +101,7 @@ export class CrawlScheduleService
     } else {
       schedule = this.repository.create({ target, ...patch });
     }
-    await this.persistAndFlush(schedule);
-    this.syncCron(schedule);
+    await this.revise(schedule);
     return schedule;
   }
 
@@ -108,9 +117,29 @@ export class CrawlScheduleService
       );
     }
     schedule.enabled = enabled;
-    await this.persistAndFlush(schedule);
-    this.syncCron(schedule);
+    await this.revise(schedule);
     return schedule;
+  }
+
+  /**
+   * Save an edited, paused or resumed schedule as a new revision. Occurrences
+   * up to now are no longer owed — resuming does not catch up on the pause —
+   * the old revision's cron can no longer claim, and runs it queued but never
+   * started are canceled. A run already executing is left alone.
+   */
+  private async revise(schedule: CrawlScheduleEntity): Promise<void> {
+    schedule.revision = (schedule.revision ?? 0) + 1;
+    schedule.lastOccurrenceAt = new Date();
+    await this.persistAndFlush(schedule);
+    const canceled = await this.jobService.cancelUnstartedForSchedule(
+      schedule.id,
+    );
+    if (canceled) {
+      this.logger.log(
+        `Schedule ${schedule.id} changed; canceled ${canceled} unstarted run(s).`,
+      );
+    }
+    this.syncCron(schedule);
   }
 
   async remove(targetId: number): Promise<void> {
@@ -184,9 +213,10 @@ export class CrawlScheduleService
   private syncCron(schedule: CrawlScheduleEntity): void {
     this.unregisterCron(schedule.id);
     if (!schedule.enabled) return;
+    const revision = schedule.revision;
     const job = new CronJob(
       schedule.cron,
-      () => void this.runScheduled(schedule.id),
+      () => void this.runScheduled(schedule.id, revision),
       null,
       false,
       schedule.timezone,
@@ -209,27 +239,66 @@ export class CrawlScheduleService
     }
   }
 
-  /** Cron tick: enqueue the scheduled job. Runs in its own EM context. */
+  /**
+   * Claim the schedule's newest due occurrence and enqueue its run. Runs on
+   * every cron tick of every process, and once per schedule at bootstrap.
+   *
+   * The claim is a compare-and-set on `lastOccurrenceAt`, conditioned on the
+   * revision the cron was registered under: the first caller for an
+   * occurrence moves the cursor and runs it; every other caller — another
+   * process, a repeated tick, a cron left over from before an edit — changes
+   * nothing. When the target already has a live run the occurrence is served
+   * by that run rather than a second one.
+   */
   @CreateRequestContext()
-  async runScheduled(scheduleId: number): Promise<void> {
+  async runScheduled(
+    scheduleId: number,
+    revision: number,
+    now = new Date(),
+  ): Promise<void> {
     const schedule = await this.findOne(
       { id: scheduleId },
-      { populate: ['target'] as never },
+      { populate: ['target'] as never, refresh: true },
     );
-    if (!schedule || !schedule.enabled) return;
+    if (!schedule || !schedule.enabled || schedule.revision !== revision) {
+      return;
+    }
+    const due = latestOccurrence(schedule.cron, schedule.timezone, now);
+    if (!due) return;
+
+    const claimed = await this.em.nativeUpdate(
+      CrawlScheduleEntity,
+      {
+        id: scheduleId,
+        enabled: true,
+        revision,
+        $or: [{ lastOccurrenceAt: null }, { lastOccurrenceAt: { $lt: due } }],
+      },
+      { lastOccurrenceAt: due },
+    );
+    if (!claimed) return;
+
     try {
-      const job = await this.jobService.enqueue(schedule.target.id, {
-        params: this.paramsFor(schedule),
-      });
-      schedule.lastRunAt = new Date();
+      const job = await this.jobService.enqueue(
+        schedule.target.id,
+        { params: this.paramsFor(schedule) },
+        { scheduleId, scheduledFor: due },
+      );
+      schedule.lastRunAt = now;
       schedule.lastJobId = job.id;
       await this.persistAndFlush(schedule);
       this.logger.log(
-        `Schedule ${scheduleId} enqueued job ${job.id} for target ${schedule.target.id}.`,
+        `Schedule ${scheduleId} occurrence ${due.toISOString()} -> job ${
+          job.id
+        } for target ${schedule.target.id}.`,
       );
     } catch (err: any) {
+      // The occurrence stays claimed: it was due, and it was refused (a domain
+      // gate, a missing target), not merely missed.
       this.logger.error(
-        `Schedule ${scheduleId} failed to enqueue: ${err?.message ?? err}`,
+        `Schedule ${scheduleId} occurrence ${due.toISOString()} not enqueued: ${
+          err?.message ?? err
+        }`,
       );
     }
   }

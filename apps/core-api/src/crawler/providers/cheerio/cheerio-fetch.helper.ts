@@ -68,7 +68,11 @@ export class CheerioFetchClient {
   /** Fetch a page's HTML, retrying transient failures with backoff. */
   async fetch(
     url: string,
-    opts: { headers?: Record<string, string>; httpsAgent?: Agent } = {},
+    opts: {
+      headers?: Record<string, string>;
+      httpsAgent?: Agent;
+      signal?: AbortSignal;
+    } = {},
   ): Promise<CheerioFetchResult> {
     const response = await this.request<string>(url, {
       method: 'get',
@@ -77,6 +81,7 @@ export class CheerioFetchClient {
       headers: { 'User-Agent': this.userAgent, ...opts.headers },
       responseType: 'text',
       httpsAgent: opts.httpsAgent,
+      signal: opts.signal,
     });
     return {
       html: response.data,
@@ -126,7 +131,13 @@ export class CheerioFetchClient {
         return await firstValueFrom(this.http.request<T>(config));
       } catch (err) {
         lastError = this.toFetchError(url, err);
-        if (!lastError.context.transient || attempt === this.maxRetries) {
+        // An aborted run wants no further requests, retries included.
+        const aborted = (config.signal as AbortSignal | undefined)?.aborted;
+        if (
+          aborted ||
+          !lastError.context.transient ||
+          attempt === this.maxRetries
+        ) {
           break;
         }
         const delay = this.retryDelayMs * 2 ** attempt;

@@ -257,6 +257,36 @@ describe('TourSink source-removal reconciliation', () => {
     expect(result.skipped).toBe(2);
   });
 
+  it('never counts a tour this run created as unseen by it', async () => {
+    const { consume, tourRepository, persisted } = build([]);
+    // New rows start active, as the entity default makes them.
+    tourRepository.create.mockImplementation(
+      (data: Partial<TourEntity>) =>
+        ({ sourceStatus: TourSourceStatus.ACTIVE, ...data } as never),
+    );
+    // MikroORM's default auto-flush inserts the run's new tours before the
+    // reconciliation query, so the query returns them too.
+    tourRepository.find.mockImplementation(
+      async () =>
+        persisted.filter(
+          (entity) => (entity as { kind?: unknown }).kind === undefined,
+        ) as never,
+    );
+
+    const result = await consume(['kish-1', 'kish-2']);
+
+    expect(result).toMatchObject({
+      created: 2,
+      candidateRemoved: 0,
+      removed: 0,
+    });
+    expect(
+      persisted
+        .filter((entity) => (entity as { kind?: unknown }).kind === undefined)
+        .map((tour) => (tour as { sourceStatus?: unknown }).sourceStatus),
+    ).toEqual([TourSourceStatus.ACTIVE, TourSourceStatus.ACTIVE]);
+  });
+
   it('decides content and lifecycle inside one flush', async () => {
     const tour = storedTour({ sourceChannel: CHANNEL_ID as never });
     const { consume, flush } = build([tour]);

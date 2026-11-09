@@ -274,7 +274,7 @@ operator projection; run detail carries the typed failure class, page type, fiel
 count and a bounded evidence sample, plus a bounded error string and whether a debug
 trace exists — never the trace itself.
 
-## Launch reliability contracts (approved 2026-10-30; E1-14 implemented, E1-15/16 not)
+## Launch reliability contracts (approved 2026-10-30; E1-14/15 implemented, E1-16 not)
 
 The no-Instagram launch promotes three bounded hardening slices: E1-14 shared HTTP
 pipeline correctness, E1-15 run recovery and E1-16 freshness. The 2026-11-08 correction
@@ -334,7 +334,7 @@ Known limits, deliberately not addressed here:
 These extraction, validation and image clients use ordinary direct HTTP, not the
 Instagram SOCKS module. The corpus does not show that any country or network is
 reachable, and it does not enable browser-only sources. Whole-job scheduling and
-recovery remain E1-15; age and deadlines remain E1-16.
+recovery are E1-15 (next section); age and deadlines remain E1-16.
 
 Individual sources still need consent and accurate configuration before public use,
 and their own sample/recipe evidence carries later maintenance. The known pilot
@@ -342,28 +342,49 @@ destination defects must be fixed before those sources feed a destination backfi
 
 ### Scheduled-run ownership and recovery
 
-All enqueue paths share a durable atomic per-target claim. A schedule occurrence has a
-unique schedule/intended-UTC-due identity; repeated ticks/processes cannot create two
-effective runs. Bootstrap admits at most the newest missed occurrence instead of replaying
-every missed interval. Stable Bull identity is derived from the durable job ID, and late
-enqueue acknowledgement cannot downgrade running/terminal state to queued.
+Implemented 2026-11-09 (E1-15); the lifecycle walkthrough is
+[crawler-lifecycle.md](../crawler/architecture/crawler-lifecycle.md#4-processing-the-worker).
 
-Reconcile on bootstrap and every minute. Missing queue delivery for a pending/queued row
-is retried using the same ID, at most three dispatch attempts total and at least 60 seconds
-apart. Exhaustion becomes an explicit dispatch failure. Inability to inspect Redis is
-uncertainty, not proof that a live worker died. Running ownership renews every 30 seconds,
-has a two-minute lease and an absolute two-hour initial-launch execution deadline. A
-timed-out/lost worker is fenced against further sink writes and aborts further page work;
-lease renewal cannot keep a hung run alive indefinitely. Sources exceeding the initial
-deadline need explicit profiling/configuration before being enabled.
+- **One live run per target.** A partial unique index on `crawl_job_entity(target_id)`
+  over `pending`/`queued`/`running` is the claim every enqueue path (cron, run-now, setup,
+  tools) races on. A refused claim returns the live run.
+- **Occurrences.** A schedule occurrence is its intended UTC due instant. It is claimed by a
+  compare-and-set that moves `crawl_schedule_entity.last_occurrence_at` forward, conditioned
+  on the schedule `revision` the cron was registered under. Runs carry
+  `(schedule_id, scheduled_for)`, which is unique too. Bootstrap claims at most each
+  schedule's newest due occurrence. An occurrence that finds a live run is served by that
+  run. Editing, pausing or resuming bumps the revision, owes nothing before the change, and
+  cancels that schedule's unstarted runs; an executing run is left alone.
+- **Dispatch.** Bull id `crawl-job-<id>`, one delivery per attempt (`attempts: 1`). Each
+  attempt is counted before the add; a late acknowledgement moves only a still-`pending`
+  row. Queue calls time out after 5 s rather than waiting on Redis's offline queue.
+- **Ownership.** A worker starts a run only by the conditional move to `running`, which
+  sets a lease token, a two-minute lease and a two-hour deadline. It renews every 30 s; a
+  renewal past the lease or the deadline is refused, and refusal or the deadline aborts the
+  provider's signal. Cancel clears the token.
+- **Commit.** The sink and the run's `completed` row commit in one transaction, after a
+  `FOR UPDATE` lock re-checks token, lease and deadline. A post-commit/pre-ack crash leaves a
+  completed row; redelivery finds it and does nothing. Effects outside the database (image
+  deletion, owner notification) run through `CrawlSinkContext.afterCommit` once committed.
+- **Reconciliation** (bootstrap and every minute). Running rows with a lapsed lease become
+  `failed/interrupted`, past the deadline `failed/timed_out`, and leaseless rows
+  `failed/legacy_unknown`. Rows locked by a committing worker are skipped
+  (`SKIP LOCKED`). This is decided from the database alone. Unstarted rows the queue does
+  not hold are re-added under the same id, at least 60 s apart, three attempts in total;
+  then `failed/dispatch_failed`, which releases the claim. A queue that cannot be inspected
+  decides nothing.
+- **No automatic whole-crawl retry.** An interrupted or timed-out run wrote nothing; an
+  operator starts a new one. Page-level transport retries are unchanged (§Existing HTTP
+  pipeline correctness).
 
-Existing page-level retries remain. Once execution begins, recovery does not blindly
-retry the whole crawl: a crash/interruption is explicit and an operator can start a new
-run. Sink application and durable completion evidence must be atomic/idempotent so a
-post-commit/pre-ack crash cannot replay one job as another complete absence observation.
-Cancel, suspension/consent gates and lease loss cannot be bypassed through recovery.
-Already committed inventory is preserved; an interrupted report never claims a rollback
-or a successful complete traversal it cannot prove.
+A complete run's reconciliation also ignores tours it created itself. MikroORM's auto-flush
+had returned them to the unseen-tour query, which marked every new tour missing on its
+first run.
+
+Rollout: the migration adds the columns and indexes and records duplicate live rows as
+`legacy_unknown`. Stop old workers before starting new ones; their leaseless runs are
+finalized as `legacy_unknown`, never as successful. A source that needs more than two hours
+must be profiled and given an explicit bound before it is scheduled.
 
 ### Source coverage and tour freshness
 

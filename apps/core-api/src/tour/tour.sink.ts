@@ -174,6 +174,12 @@ export class TourSink implements CrawlResultSink {
     };
     /** Ids of stored tours this run observed — the input to reconciliation. */
     const seenTourIds: number[] = [];
+    /**
+     * Tours this run created. They have no id until the flush, so
+     * `seenTourIds` cannot name them — and the reconciliation query
+     * auto-flushes them into the very result it filters.
+     */
+    const createdThisRun = new Set<TourEntity>();
     const resolutionHealth = emptyFieldHealth();
     const mirrorHealth = emptyFieldHealth();
     const stagedUploads: string[] = [];
@@ -245,6 +251,7 @@ export class TourSink implements CrawlResultSink {
           });
           tour.fingerprint = computeTourFingerprint(tour);
           this.em().persist(tour);
+          createdThisRun.add(tour);
           counts.created += 1;
           this.recordChange(
             ctx,
@@ -282,7 +289,14 @@ export class TourSink implements CrawlResultSink {
         await this.upsertVariants(tour, variants, seenAt);
       }
 
-      await this.reconcileUnseen(channel, seenTourIds, ctx, counts, recorded);
+      await this.reconcileUnseen(
+        channel,
+        seenTourIds,
+        createdThisRun,
+        ctx,
+        counts,
+        recorded,
+      );
 
       // One flush for content and lifecycle together: a run that dies here
       // must not leave a tour marked removed by a decision nothing else
@@ -297,11 +311,19 @@ export class TourSink implements CrawlResultSink {
       throw error;
     }
 
-    await Promise.all(
-      [...new Set(orphanedImages)].map((url) =>
-        this.imageMirror.discard(url, channel.agency.id),
-      ),
-    );
+    // Replaced objects are deleted, and the owner told, only once the run is
+    // durable: inside the engine's transaction this flush is not a commit yet.
+    // Without a surrounding transaction the flush above was the commit, so the
+    // deferred work runs before this call returns, as it always did.
+    const deferred: (() => Promise<void>)[] = [];
+    const afterCommit =
+      ctx.afterCommit ?? ((work: () => Promise<void>) => deferred.push(work));
+    const orphans = [...new Set(orphanedImages)];
+    afterCommit(async () => {
+      await Promise.all(
+        orphans.map((url) => this.imageMirror.discard(url, channel.agency.id)),
+      );
+    });
     const result: CrawlSinkResult = {
       ...counts,
       // Recorded by this run, whatever it changed — the only honest way a
@@ -328,18 +350,22 @@ export class TourSink implements CrawlResultSink {
     // later run is silent: a recurring "12 tours updated" is the noisiest thing
     // this product could send, and the panel already shows the tours.
     if (toursBeforeRun === 0 && counts.created > 0) {
-      await this.notifier.notifyOwner(
-        channel.agency.id,
-        NotificationEvent.TOURS_IMPORTED,
-        {
-          message: `Your website added ${counts.created} tour${
-            counts.created === 1 ? '' : 's'
-          } to the panel.`,
-          link: '/dashboard/my-tours',
-          metadata: { agencyId: channel.agency.id, count: counts.created },
-        },
+      const created = counts.created;
+      afterCommit(() =>
+        this.notifier.notifyOwner(
+          channel.agency.id,
+          NotificationEvent.TOURS_IMPORTED,
+          {
+            message: `Your website added ${created} tour${
+              created === 1 ? '' : 's'
+            } to the panel.`,
+            link: '/dashboard/my-tours',
+            metadata: { agencyId: channel.agency.id, count: created },
+          },
+        ),
       );
     }
+    for (const work of deferred) await work();
 
     return result;
   }
@@ -363,6 +389,7 @@ export class TourSink implements CrawlResultSink {
   private async reconcileUnseen(
     channel: AgencyChannelEntity,
     seenTourIds: number[],
+    createdThisRun: Set<TourEntity>,
     ctx: CrawlSinkContext,
     counts: TourSinkCounts,
     recorded: Set<string>,
@@ -384,7 +411,9 @@ export class TourSink implements CrawlResultSink {
     };
     if (seenTourIds.length) where.id = { $nin: seenTourIds };
 
-    const unseen = await this.tourRepository.find(where);
+    const unseen = (await this.tourRepository.find(where)).filter(
+      (tour) => !createdThisRun.has(tour),
+    );
     for (const tour of unseen) {
       if (tour.sourceStatus === TourSourceStatus.ACTIVE) {
         tour.sourceStatus = TourSourceStatus.CANDIDATE_REMOVED;

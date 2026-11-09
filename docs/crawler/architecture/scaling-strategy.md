@@ -8,9 +8,11 @@ re-derive it.
 
 - **Queue-based already.** Jobs run on a Bull (`crawl-jobs`) queue backed by Redis, so work
   is decoupled from the request and survives restarts. Scaling out is "run more workers".
-- **Per-target serialization.** A target moves to `RUNNING` while a job executes. For
-  stricter guarantees use Bull job options (e.g. a per-target `jobId`/lock, or
-  `limiter`/`concurrency` on the queue) to avoid two jobs hammering one site at once.
+- **Per-target serialization.** PostgreSQL admits one live run per target (a partial
+  unique index), and each run is queued under a stable Bull id and owned through a
+  renewed lease, so more workers never put two runs on one site at once
+  ([crawler-lifecycle.md](./crawler-lifecycle.md#4-processing-the-worker)). The queue
+  `limiter` still bounds total throughput.
 - **Rate limiting / politeness.** Add per-target crawl-delay + concurrency to
   `target.config` and honor it in providers (and/or queue `limiter`). Respect robots and
   site ToS.
@@ -47,6 +49,11 @@ re-derive it.
   `SchedulerRegistry` with per-target cron jobs, reusing `CrawlJobService.enqueue`. Full CRUD
   + enable/disable/run-now is exposed at `/crawler/schedules/:targetId` and surfaced in the
   dashboard.
+- Every process registers every cron. An occurrence (its intended UTC due instant) is
+  claimed by moving the schedule's `lastOccurrenceAt` forward with a compare-and-set
+  conditioned on the schedule `revision`, so one process runs it; a restart claims at most
+  the newest missed occurrence. Editing, pausing or resuming bumps the revision and cancels
+  that schedule's unstarted runs.
 
 ## Data growth
 

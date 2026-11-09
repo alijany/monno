@@ -39,4 +39,22 @@ export class CrawlScheduleEntity extends BaseEntity {
   /** Id of the most recent job this schedule enqueued. */
   @Property({ nullable: true })
   lastJobId?: number;
+
+  /**
+   * The newest occurrence (intended UTC due instant) already claimed — and
+   * the cursor nothing at or before it is owed. Claiming moves it forward
+   * with a compare-and-set, so two processes firing the same cron tick
+   * cannot both claim one occurrence, and a restart owes at most the newest
+   * occurrence it missed.
+   */
+  @Property({ type: 'timestamp', nullable: true })
+  lastOccurrenceAt?: Date;
+
+  /**
+   * Bumped by every edit, pause and resume. A cron registered under an older
+   * revision can no longer claim, and runs it queued but never started are
+   * canceled.
+   */
+  @Property({ default: 0 })
+  revision: number = 0;
 }

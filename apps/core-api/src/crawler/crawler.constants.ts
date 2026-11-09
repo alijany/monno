@@ -51,6 +51,47 @@ export enum CrawlJobStatus {
   CANCELED = 'canceled',
 }
 
+/** States that hold a target's single run claim (see `CrawlJobEntity`). */
+export const LIVE_CRAWL_JOB_STATUSES = [
+  CrawlJobStatus.PENDING,
+  CrawlJobStatus.QUEUED,
+  CrawlJobStatus.RUNNING,
+] as const;
+
+/**
+ * Why a `FAILED` run failed. Only the engine's own lifecycle sets these; the
+ * free-text `error` keeps the detail. A run with none of them failed the old
+ * way (an exception inside the crawl or the sink).
+ */
+export enum CrawlJobFailureReason {
+  /** The crawl or the sink threw. */
+  ERROR = 'error',
+  /** Its worker stopped renewing ownership (crash, restart, lost Redis lock). */
+  INTERRUPTED = 'interrupted',
+  /** It passed its execution deadline. */
+  TIMED_OUT = 'timed_out',
+  /** The queue never accepted it after every dispatch attempt. */
+  DISPATCH_FAILED = 'dispatch_failed',
+  /** In flight when run ownership was introduced; its outcome is unknown. */
+  LEGACY_UNKNOWN = 'legacy_unknown',
+}
+
+/**
+ * Run-ownership timing (docs/engine/e1-extraction-engine.md §Scheduled-run
+ * ownership and recovery). A worker renews its lease every
+ * {@link CRAWL_LEASE_RENEW_MS}; a lease not renewed for
+ * {@link CRAWL_LEASE_MS} is abandoned. {@link CRAWL_RUN_DEADLINE_MS} bounds a
+ * run no matter how faithfully it renews — a source that needs longer must be
+ * profiled and configured, not left to run unbounded.
+ */
+export const CRAWL_LEASE_RENEW_MS = 30_000;
+export const CRAWL_LEASE_MS = 120_000;
+export const CRAWL_RUN_DEADLINE_MS = 2 * 60 * 60_000;
+
+/** Queue dispatch: total attempts per run, and the minimum gap between them. */
+export const CRAWL_DISPATCH_MAX_ATTEMPTS = 3;
+export const CRAWL_DISPATCH_RETRY_MS = 60_000;
+
 /** Bull queue name for crawl jobs. */
 export const CRAWL_JOBS_QUEUE = 'crawl-jobs';
 

@@ -17,6 +17,14 @@ export interface CrawlSinkContext {
    * Absent means unknown, which a sink must read as incomplete.
    */
   health?: CrawlRunHealthReport;
+  /**
+   * Defer work with effects outside the database — deleting replaced objects,
+   * notifying someone — until the run's transaction commits. The engine runs
+   * the sink inside the transaction that also records the run's completion,
+   * so a flush inside `consume` is not yet a commit. Absent means no
+   * surrounding transaction: do the work immediately.
+   */
+  afterCommit?: (work: () => Promise<void>) => void;
 }
 
 /**

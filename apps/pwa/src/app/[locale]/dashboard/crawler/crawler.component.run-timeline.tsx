@@ -106,6 +106,11 @@ function RunRow({
         <span className="flex min-w-0 grow flex-col gap-1.5">
           <span className="flex flex-wrap items-center gap-2">
             <JobStatusPill status={run.status} />
+            {run.failureReason && (
+              <span className="text-[12px] font-medium text-red-700">
+                {t(`failureReason.${run.failureReason}`)}
+              </span>
+            )}
             <TraversalMark complete={run.traversalComplete} />
             {run.debugAvailable && (
               <IconBug aria-hidden className="size-3.5 text-slate-400" />
@@ -361,7 +366,15 @@ function RunDetailBody({
 
       {showChanges && <RunChanges detail={detail} />}
 
-      {detail.error && (
+      {detail.failureReason ? (
+        // The engine wrote this outcome itself: explain it in the operator's
+        // language instead of showing its English log line.
+        <Section title={t('failureExplainTitle')}>
+          <p className="text-[13px] leading-relaxed text-slate-700">
+            {t(`failureExplain.${detail.failureReason}`)}
+          </p>
+        </Section>
+      ) : detail.error && (
         <Section title={t('errorTitle')}>
           <p
             dir="ltr"
@@ -523,6 +536,14 @@ function NextAction({
   onOpenDebug: () => void;
 }) {
   const t = useTranslations('dashboard.crawler.monitor.runs');
+
+  if (detail.failureReason) {
+    return (
+      <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-[13px] leading-relaxed text-slate-500">
+        {t(`failureAdvice.${detail.failureReason}`)}
+      </p>
+    );
+  }
 
   if (detail.debugAvailable) {
     return (
