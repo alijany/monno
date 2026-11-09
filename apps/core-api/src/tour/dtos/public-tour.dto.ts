@@ -13,6 +13,7 @@ import {
 import { AppLocale, SUPPORTED_LOCALES } from 'src/libs/i18n/i18n.constants';
 
 import { TourCapacityStatus, TourPriceBasis } from '../tour.constants';
+import { TourFreshness } from '../tour.freshness';
 
 /**
  * Browse filters for the public B2C listing (E7-1). Deliberately narrow —
@@ -162,9 +163,20 @@ export interface PublicTour {
   priceCurrency: string;
   priceBasis: TourPriceBasis;
 
+  /**
+   * The capacity as recorded — by the source or by the agency. A recorded
+   * fact, not a current one: whether it may be shown as current availability
+   * is {@link freshness}'s answer.
+   */
   capacityStatus: TourCapacityStatus;
-  /** Powers the freshness stamp ("تایید شده‌ی ۲ ساعت پیش"). */
+  /** When the agency itself last confirmed that capacity. */
   capacityConfirmedAt?: string;
+  /**
+   * How current these facts are: the tour's own last observation in its
+   * source and when it is due for reconfirmation, or that the agency entered
+   * them. No run, job or schedule detail crosses this boundary.
+   */
+  freshness: TourFreshness;
 
   variants: PublicTourVariant[];
   agency: PublicTourAgency;

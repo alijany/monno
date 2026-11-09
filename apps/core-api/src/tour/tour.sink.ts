@@ -184,7 +184,10 @@ export class TourSink implements CrawlResultSink {
     const mirrorHealth = emptyFieldHealth();
     const stagedUploads: string[] = [];
     const orphanedImages: string[] = [];
-    const seenAt = new Date();
+    // The engine stamps the observation and its frozen deadline; a caller
+    // without one has observed now, under no known schedule.
+    const seenAt = ctx.observedAt ?? new Date();
+    const freshUntil = ctx.freshUntil ?? null;
     /**
      * The `(tour, kind)` events this job already recorded, so a re-processed
      * job adds nothing twice — the in-memory half of the unique constraint on
@@ -246,6 +249,7 @@ export class TourSink implements CrawlResultSink {
             channel: channel.type,
             externalId: item.externalId,
             sourceSeenAt: seenAt,
+            sourceFreshUntil: freshUntil ?? undefined,
             raw: this.rawPayload(item),
             ...fields,
           });
@@ -262,6 +266,7 @@ export class TourSink implements CrawlResultSink {
           );
         } else {
           existing.sourceSeenAt = seenAt;
+          existing.sourceFreshUntil = freshUntil as Date | undefined;
           // Seeing it again ends the grace period in this same run — the site
           // is the authority, and a tour that came back needs no manual repair.
           if (existing.sourceStatus !== TourSourceStatus.ACTIVE) {

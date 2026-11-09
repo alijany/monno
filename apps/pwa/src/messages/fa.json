@@ -433,6 +433,8 @@
       "unknownPrice": "قیمت نامشخص",
       "contactForPrice": "برای اطلاع از قیمت تماس بگیرید",
       "confirmed": "تأیید {relative}",
+      "reconfirm": "با آژانس تأیید کنید",
+      "lastSeen": "دیده‌شده در سایت آژانس {relative}",
       "viewDetails": "مشاهدهٔ جزئیات تور",
       "viewAndContact": "مشاهده و تماس با آژانس",
       "capacity": {
@@ -457,6 +459,12 @@
       "tour": "تور",
       "tourWithDestination": "تور {destination}",
       "confirmed": "تأییدشده {relative}",
+      "reconfirmShort": "با آژانس تأیید کنید",
+      "reconfirmTitle": "پیش از رزرو با آژانس تأیید کنید",
+      "reconfirmBody": "این اطلاعات آخرین بار {relative} در وب‌سایت آژانس دیده شده است. ممکن است قیمت و ظرفیت از آن زمان تغییر کرده باشد.",
+      "recordedCapacity": "آخرین وضعیت ثبت‌شده: {capacity}",
+      "lastSeen": "آخرین بار {relative} در وب‌سایت آژانس دیده شده است.",
+      "agencyEntered": "ثبت‌شده توسط آژانس؛ آخرین ویرایش {relative}.",
       "flightFrom": "پرواز از {origin}",
       "imageAria": "تصویر {number, number}",
       "servicesTitle": "خدمات تور",
@@ -998,7 +1006,8 @@
         "agency_activated": "فعال‌سازی آژانس",
         "agency_suspended": "تعلیق آژانس",
         "website_review_decided": "نتیجهٔ بررسی وب‌سایت",
-        "tours_imported": "ورود تورها"
+        "tours_imported": "ورود تورها",
+        "crawl_source_overdue": "عقب‌ماندن خزش"
       },
       "body": {
         "agency_invitation": "شما به پنل آژانس «{agencyName}» دعوت شده‌اید. برای پیوستن، با همین شماره وارد شوید.",
@@ -1007,7 +1016,8 @@
         "agency_activated": "آژانس «{agencyName}» فعال شد. حالا می‌توانید تورها و تقویم انتشار را مدیریت کنید.",
         "agency_suspended": "دسترسی آژانس «{agencyName}» موقتاً متوقف شد. دلیل: {reason}",
         "website_review_decided": "{decision, select, approved {وب‌سایت آژانس «{agencyName}» تأیید شد. به‌زودی تورهای سایت شما وارد پنل می‌شود.} other {وب‌سایت آژانس «{agencyName}» تأیید نشد.{hasNote, select, yes { دلیل: {note}} other {}}}}",
-        "tours_imported": "{count} تور از وب‌سایت شما وارد پنل شد."
+        "tours_imported": "{count} تور از وب‌سایت شما وارد پنل شد.",
+        "crawl_source_overdue": "خزش وب‌سایت «{agencyName}» از دو نوبت مورد انتظار عقب مانده است. تورهای آن تا تأیید دوباره با هشدار نمایش داده می‌شوند."
       },
       "filters": {
         "label": "فیلتر اعلان‌ها",
@@ -1864,6 +1874,8 @@
         "variantMarkFilled": "پر شد",
         "variantMarkAvailable": "باز شد",
         "confirmedByYou": "ظرفیت را شما ثبت کرده‌اید — {when}",
+        "lastSeenOnSite": "آخرین بار {when} در وب‌سایت شما دیده شد.",
+        "travelersReconfirm": "وب‌سایت شما در موعد خودش دوباره خوانده نشده؛ تا آن زمان از مسافران خواسته می‌شود ظرفیت و قیمت را با شما تأیید کنند.",
         "crawlKeepsCapacity": "از این پس خوانش خودکار سایت، ظرفیت این تور را تغییر نمی‌دهد.",
         "listed": "در فهرست عمومی ورَوی دیده می‌شود",
         "notListed": "در فهرست عمومی دیده نمی‌شود — {reason}.",
@@ -2529,7 +2541,15 @@
           "nextRun": "اجرای بعدی: {date}",
           "never": "ثبت نشده",
           "found": "{found} تور یافت شد",
-          "noRuns": "هنوز اجرایی ثبت نشده"
+          "noRuns": "هنوز اجرایی ثبت نشده",
+          "lastCompleteRefresh": "آخرین خوانش کامل: {date}",
+          "neverVerified": "هنوز کامل خوانده نشده",
+          "refreshDue": "موعد تازه‌سازی: {date}",
+          "overdueSince": "عقب‌افتاده از {date}"
+        },
+        "coverage": {
+          "overdue": "تازه‌سازی عقب افتاده",
+          "unknown": "تازگی نامشخص"
         },
         "volume": {
           "change": "{delta} نسبت به {previous}",

@@ -13,8 +13,8 @@ The approved launch direction makes generic HTTP pipeline correctness, run recov
 freshness the hardening work; it does not require direct Instagram access. Shared HTTP
 pipeline correctness (E1-14) is built and proven against a synthetic Iranian/foreign
 reference corpus. That corpus is not evidence of any live source's accuracy. Run safety
-and recovery (E1-15) is built and was exercised against local Postgres/Redis, not
-production. Freshness is approved, not implemented.
+and recovery (E1-15) and observation freshness (E1-16) are built and were exercised
+against local Postgres/Redis and loopback fixtures, not production.
 
 | Milestone | Status | Outcome |
 |---|---|---|
@@ -24,7 +24,7 @@ production. Freshness is approved, not implemented.
 | E1-13 | built | Agency-first crawl health, run/volume history and changes-only per-tour history |
 | E1-14 | built | Shared HTTP fetch/redirect, amount/date, traversal-health and provider-to-sink correctness, proven on the reference corpus; live sources unverified |
 | E1-15 | built | One live run per target, occurrence claims, stable queue ids, leased/fenced workers, minute reconciliation; needs the rollout step below |
-| E1-16 | approved; not built | Schedule-derived freshness, overdue operator attention and truthful stale tour facts |
+| E1-16 | built | Frozen schedule-derived deadlines, monitor overdue attention, one admin alert per overdue episode, "Confirm with agency" on stale/unknown crawled facts |
 | M4 | parked | AI recipe generation |
 | M5 | parked | Automated drift detection and scoped repair |
 | M6 | parked | Browser engine for JS-rendered sites |
@@ -124,15 +124,16 @@ contracts and limits are in engine §Existing HTTP pipeline correctness and §Sc
 ownership and recovery. Deploying E1-15 is a rollout step, not a code change: stop old
 crawl workers, then run migration `Migration20261109050132` with the new workers. Leaseless
 in-flight runs are then recorded as `legacy_unknown`. A source whose crawl needs more than
-two hours must be profiled before it is scheduled. The remaining approved launch hardening
-is one hand-off, with status and schedule owned only by `tasks/README.md`:
+two hours must be profiled before it is scheduled.
 
-- [019 — Freshness and overdue handling](tasks/019-crawler-freshness.md): distinguish
-  structural health from old evidence, expose genuine per-tour observations and alert
-  operators after two missed expected refreshes. The existing public visibility path
-  has no freshness guard today; stale data must not imply current availability.
+Observation freshness (E1-16) is done; its contract is in engine §Source coverage and tour
+freshness. On deployment, each enabled source gets its first deadline from its newest
+stored complete run, and each crawled tour from its own `sourceSeenAt`. Tours last seen
+before the latest expected refreshes therefore show "Confirm with agency" until their
+source is read again. A source whose schedule is paused or absent reports unknown
+freshness and raises no alert. No E1 launch-hardening hand-off remains queued.
 
-The durable proposed policies are in engine §Launch reliability contracts. Per-observation
+The durable policies are in engine §Launch reliability contracts. Per-observation
 history, retention expansion and resource dashboards remain deferred until a pilot shows
 the existing evidence insufficient. M4/M5/M6 are later capabilities driven by measured
 source-onboarding or maintenance needs, not prerequisites for the no-Instagram launch.

@@ -433,6 +433,8 @@
       "unknownPrice": "Price unknown",
       "contactForPrice": "Contact the agency for the price",
       "confirmed": "Confirmed {relative}",
+      "reconfirm": "Confirm with agency",
+      "lastSeen": "Seen on agency site {relative}",
       "viewDetails": "View tour details",
       "viewAndContact": "View and contact agency",
       "capacity": {
@@ -457,6 +459,12 @@
       "tour": "Tour",
       "tourWithDestination": "{destination} tour",
       "confirmed": "Confirmed {relative}",
+      "reconfirmShort": "Confirm with agency",
+      "reconfirmTitle": "Confirm with the agency before booking",
+      "reconfirmBody": "This information was last seen on the agency's website {relative}. Prices and availability may have changed since.",
+      "recordedCapacity": "Last recorded status: {capacity}",
+      "lastSeen": "Last seen on the agency's website {relative}.",
+      "agencyEntered": "Entered by the agency; last edited {relative}.",
       "flightFrom": "Flight from {origin}",
       "imageAria": "Image {number, number}",
       "servicesTitle": "Tour services",
@@ -998,7 +1006,8 @@
         "agency_activated": "Agency activated",
         "agency_suspended": "Agency suspended",
         "website_review_decided": "Website review decided",
-        "tours_imported": "Tours imported"
+        "tours_imported": "Tours imported",
+        "crawl_source_overdue": "Crawl overdue"
       },
       "body": {
         "agency_invitation": "You have been invited to the “{agencyName}” agency panel. Sign in with this same phone number to join.",
@@ -1007,7 +1016,8 @@
         "agency_activated": "“{agencyName}” is now active. You can manage tours and the publishing calendar.",
         "agency_suspended": "Access to “{agencyName}” has been paused. Reason: {reason}",
         "website_review_decided": "{decision, select, approved {The website for “{agencyName}” was approved. Tours from your site will be imported into the panel shortly.} other {The website for “{agencyName}” was not approved.{hasNote, select, yes { Reason: {note}} other {}}}}",
-        "tours_imported": "{count, plural, one {# tour was imported from your website.} other {# tours were imported from your website.}}"
+        "tours_imported": "{count, plural, one {# tour was imported from your website.} other {# tours were imported from your website.}}",
+        "crawl_source_overdue": "The “{agencyName}” website missed its two expected crawl refreshes. Its tours are shown with a reconfirmation warning until it is read again."
       },
       "filters": {
         "label": "Filter notifications",
@@ -1864,6 +1874,8 @@
         "variantMarkFilled": "Sold out",
         "variantMarkAvailable": "Reopen",
         "confirmedByYou": "You set this capacity — {when}",
+        "lastSeenOnSite": "Last seen on your website {when}.",
+        "travelersReconfirm": "Your website has not been read again on schedule, so travelers are asked to confirm price and availability with you.",
         "crawlKeepsCapacity": "From now on the automatic crawl will not change this tour's capacity.",
         "listed": "Visible in the public Veravoy listing",
         "notListed": "Not in the public listing — {reason}.",
@@ -2529,7 +2541,15 @@
           "nextRun": "Next run: {date}",
           "never": "not recorded",
           "found": "{found} tours found",
-          "noRuns": "No run recorded yet"
+          "noRuns": "No run recorded yet",
+          "lastCompleteRefresh": "Last complete read: {date}",
+          "neverVerified": "Never read completely",
+          "refreshDue": "Refresh due: {date}",
+          "overdueSince": "Overdue since {date}"
+        },
+        "coverage": {
+          "overdue": "Refresh overdue",
+          "unknown": "Freshness unknown"
         },
         "volume": {
           "change": "{delta} from {previous}",

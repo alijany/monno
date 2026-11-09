@@ -35,3 +35,20 @@ export function latestOccurrence(
   }
   return undefined;
 }
+
+/**
+ * The `n`th instant strictly after `anchor` that the cron, read in
+ * `timezone`, is due — real due instants, so irregular crons and DST
+ * transitions count exactly as the scheduler will fire them.
+ */
+export function occurrenceAfter(
+  cron: string,
+  timezone: string,
+  anchor: Date,
+  n: number,
+): Date {
+  const time = new CronTime(cron, timezone);
+  let cursor = time.getNextDateFrom(anchor, timezone);
+  for (let i = 1; i < n; i++) cursor = time.getNextDateFrom(cursor, timezone);
+  return cursor.toJSDate();
+}

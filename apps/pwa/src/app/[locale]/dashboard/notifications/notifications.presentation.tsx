@@ -6,6 +6,7 @@ import {
     IconBan,
     IconBell,
     IconCircleCheck,
+    IconClockExclamation,
     IconDownload,
     IconKey,
     IconUserPlus,
@@ -55,6 +56,10 @@ const EVENT_PRESENTATION: Record<NotificationEvent, EventPresentation> = {
     [NotificationEvent.TOURS_IMPORTED]: {
         icon: IconDownload,
         labelKey: 'events.tours_imported',
+    },
+    [NotificationEvent.CRAWL_SOURCE_OVERDUE]: {
+        icon: IconClockExclamation,
+        labelKey: 'events.crawl_source_overdue',
     },
 };
 
@@ -132,6 +137,10 @@ const EVENT_BODY_PARAMS: Record<
     },
     [NotificationEvent.TOURS_IMPORTED]: metadata =>
         typeof metadata.count === 'number' ? { count: metadata.count } : undefined,
+    [NotificationEvent.CRAWL_SOURCE_OVERDUE]: metadata => {
+        const agencyName = text(metadata.agencyName);
+        return agencyName ? { agencyName } : undefined;
+    },
 };
 
 /**

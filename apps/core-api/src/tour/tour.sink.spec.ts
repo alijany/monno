@@ -105,6 +105,7 @@ describe('TourSink source-removal reconciliation', () => {
     const consume = (
       externalIds: string[],
       health: CrawlRunHealthReport | null = completeRun(),
+      extra: { observedAt?: Date; freshUntil?: Date } = {},
     ) =>
       sink.consume(
         externalIds.map((externalId) => ({
@@ -115,6 +116,7 @@ describe('TourSink source-removal reconciliation', () => {
           target: { id: 9, name: 'agency site' },
           job: { id: 11 },
           health,
+          ...extra,
         } as never,
       );
 
@@ -285,6 +287,50 @@ describe('TourSink source-removal reconciliation', () => {
         .filter((entity) => (entity as { kind?: unknown }).kind === undefined)
         .map((tour) => (tour as { sourceStatus?: unknown }).sourceStatus),
     ).toEqual([TourSourceStatus.ACTIVE, TourSourceStatus.ACTIVE]);
+  });
+
+  it('refreshes only the tours a partial run actually saw', async () => {
+    const earlier = new Date('2026-11-01T06:00:00.000Z');
+    const earlierDue = new Date('2026-11-01T18:00:00.000Z');
+    const seen = storedTour({
+      sourceChannel: CHANNEL_ID as never,
+      sourceSeenAt: earlier,
+      sourceFreshUntil: earlierDue,
+    });
+    const unseen = storedTour({
+      id: 2,
+      externalId: 'kish-2',
+      sourceChannel: CHANNEL_ID as never,
+      sourceSeenAt: earlier,
+      sourceFreshUntil: earlierDue,
+    });
+    const { consume } = build([seen, unseen]);
+    const observedAt = new Date('2026-11-09T06:00:00.000Z');
+    const freshUntil = new Date('2026-11-09T18:00:00.000Z');
+
+    const result = await consume(
+      ['kish-1'],
+      {
+        ...completeRun(),
+        traversal: {
+          complete: false,
+          reasons: [CrawlIncompleteReason.PAGE_FAILED],
+        },
+      },
+      { observedAt, freshUntil },
+    );
+
+    expect(seen).toMatchObject({
+      sourceSeenAt: observedAt,
+      sourceFreshUntil: freshUntil,
+    });
+    // Not seen by this run: its own evidence stands, and no absence counts.
+    expect(unseen).toMatchObject({
+      sourceSeenAt: earlier,
+      sourceFreshUntil: earlierDue,
+      sourceStatus: TourSourceStatus.ACTIVE,
+    });
+    expect(result.candidateRemoved).toBe(0);
   });
 
   it('decides content and lifecycle inside one flush', async () => {

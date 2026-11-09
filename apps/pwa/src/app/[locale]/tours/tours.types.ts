@@ -1,3 +1,5 @@
+import type { TourFreshness } from '@/libs/format/format.tour';
+
 /**
  * The B2C listing's view of a tour — mirrors the backend's public projection
  * (`PublicTour`), which is a deliberate whitelist rather than the entity.
@@ -81,8 +83,11 @@ export interface PublicTour {
   priceCurrency: string;
   priceBasis: string;
 
+  /** As recorded; {@link freshness} decides whether it may read as current. */
   capacityStatus: PublicTourCapacity;
+  /** When the agency itself last confirmed that capacity. */
   capacityConfirmedAt?: string;
+  freshness: TourFreshness;
 
   variants: PublicTourVariant[];
   agency: PublicTourAgency;

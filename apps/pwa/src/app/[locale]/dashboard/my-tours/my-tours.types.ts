@@ -1,4 +1,4 @@
-import { TourCapacity } from '@/libs/format/format.tour';
+import { TourCapacity, TourFreshness } from '@/libs/format/format.tour';
 
 export type { TourCapacity };
 
@@ -79,6 +79,8 @@ export interface MyTour {
 
   capacityStatus: TourCapacity;
   capacityConfirmedAt?: string;
+  /** The same freshness answer travelers get for this tour. */
+  freshness: TourFreshness;
 
   variants: MyTourVariant[];
 

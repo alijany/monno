@@ -33,6 +33,7 @@ export enum NotificationEvent {
     AGENCY_SUSPENDED = 'agency_suspended',
     WEBSITE_REVIEW_DECIDED = 'website_review_decided',
     TOURS_IMPORTED = 'tours_imported',
+    CRAWL_SOURCE_OVERDUE = 'crawl_source_overdue',
 }
 
 export interface NotificationResponse {

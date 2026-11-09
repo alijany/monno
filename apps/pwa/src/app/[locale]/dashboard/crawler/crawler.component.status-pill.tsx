@@ -1,7 +1,9 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import {
+  AgencyCrawlCoverage,
+  AgencyCrawlCoverageState,
   AgencyCrawlHealth,
   AgencyCrawlScheduleState,
   CrawlJobStatus,
@@ -141,6 +143,53 @@ export function CrawlHealthPill({ health }: { health: AgencyCrawlHealth }) {
   if (!entry) return <StatusPill tone={SLATE} label={health} />;
   const [tone, key, live] = entry;
   return <StatusPill tone={tone} label={t(key)} live={live} />;
+}
+
+/**
+ * Source coverage freshness, beside — never instead of — the health verdict.
+ * Only the states that need reading are shown: a current source adds no chip.
+ */
+export function CrawlCoveragePill({
+  state,
+}: {
+  state: AgencyCrawlCoverageState;
+}) {
+  const t = useTranslations('dashboard.crawler.monitor.coverage');
+  if (state === 'overdue') return <StatusPill tone={AMBER} label={t('overdue')} />;
+  if (state === 'unknown') return <StatusPill tone={SLATE} label={t('unknown')} />;
+  return null;
+}
+
+/**
+ * When the source was last read completely, and by when it must be again —
+ * actual timestamps, with "never read completely" kept apart from any date.
+ * Rendered as items of the caller's fact line.
+ */
+export function CoverageFacts({ coverage }: { coverage: AgencyCrawlCoverage }) {
+  const t = useTranslations('dashboard.crawler.monitor.row');
+  const format = useFormatter();
+  const stamp = (value: string) => format.dateTime(new Date(value), 'stamp');
+
+  return (
+    <>
+      <span aria-hidden>·</span>
+      <span>
+        {coverage.lastCompleteRefreshAt
+          ? t('lastCompleteRefresh', { date: stamp(coverage.lastCompleteRefreshAt) })
+          : t('neverVerified')}
+      </span>
+      {coverage.dueAt && (
+        <>
+          <span aria-hidden>·</span>
+          <span className={coverage.state === 'overdue' ? 'font-medium text-amber-800' : undefined}>
+            {coverage.state === 'overdue'
+              ? t('overdueSince', { date: stamp(coverage.dueAt) })
+              : t('refreshDue', { date: stamp(coverage.dueAt) })}
+          </span>
+        </>
+      )}
+    </>
+  );
 }
 
 /** Whether the crawl repeats — deliberately never a health signal. */

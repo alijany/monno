@@ -1,3 +1,5 @@
+import { AgencyCrawlOverdueAlertEntity } from './agency-crawl-overdue-alert.entity';
+import { AgencyCrawlFreshnessService } from './agency.crawl-freshness.service';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
 import { CrawlerModule } from 'src/crawler/crawler.module';
@@ -44,6 +46,7 @@ import { AgencySuspensionGuard } from './guards/agency-suspension.guard';
     MikroOrmModule.forFeature([
       AgencyEntity,
       AgencyChannelEntity,
+      AgencyCrawlOverdueAlertEntity,
       InstagramAccountEntity,
       TourEntity,
       TourChangeEntity,
@@ -67,6 +70,7 @@ import { AgencySuspensionGuard } from './guards/agency-suspension.guard';
     AgencyMemberService,
     AgencyOverviewService,
     AgencyCrawlMonitorService,
+    AgencyCrawlFreshnessService,
     AgencyNotifier,
     AgencyContextGuard,
     AgencyPermissionsGuard,

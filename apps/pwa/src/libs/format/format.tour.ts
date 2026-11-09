@@ -14,6 +14,46 @@
 
 export type TourCapacity = 'available' | 'filled' | 'unknown';
 
+/**
+ * How current a tour's facts are, as the backend derives it for every read
+ * (`tour.freshness.ts`): a crawled tour's own last observation and its
+ * reconfirmation deadline, or facts the agency entered itself.
+ */
+export type TourFreshness =
+  | {
+      basis: 'source';
+      state: 'current' | 'stale' | 'unknown';
+      lastObservedAt: string;
+      confirmBy?: string;
+    }
+  | { basis: 'agency'; updatedAt: string };
+
+/**
+ * Whether a crawled tour's facts are past, or without, a reconfirmation
+ * deadline. Such a tour stays listed, but nothing on it may read as current
+ * availability, and the traveler is told to confirm with the agency.
+ */
+export function needsReconfirmation(freshness: TourFreshness): boolean {
+  return freshness.basis === 'source' && freshness.state !== 'current';
+}
+
+/**
+ * The capacity a page may present as current. A sold-out or unknown capacity
+ * is never an availability claim and shows as recorded; an "available" the
+ * evidence can no longer vouch for shows as nothing at all.
+ */
+export function presentableCapacity(
+  capacity: TourCapacity,
+  freshness: TourFreshness,
+): TourCapacity | undefined {
+  return capacity === 'available' && needsReconfirmation(freshness)
+    ? undefined
+    : capacity;
+}
+
+/** The reconfirmation notice's tone, distinct from every capacity tone. */
+export const reconfirmTone = 'bg-amber-50 text-amber-800 ring-amber-600/20';
+
 export interface TourPriceFields {
   priceAmount?: number | null;
   priceToAmount?: number | null;

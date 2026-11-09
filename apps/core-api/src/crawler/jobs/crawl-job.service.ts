@@ -45,6 +45,7 @@ export interface CrawlOccurrence {
 /** A worker's hold on a run it started. */
 export interface CrawlRunLease {
   token: string;
+  startedAt: Date;
   deadlineAt: Date;
 }
 
@@ -268,6 +269,7 @@ export class CrawlJobService extends BaseRepositoryService<CrawlJobEntity> {
   async start(jobId: number, now = new Date()): Promise<CrawlRunLease | null> {
     const lease = {
       token: randomUUID(),
+      startedAt: now,
       deadlineAt: new Date(now.getTime() + CRAWL_RUN_DEADLINE_MS),
     };
     const started = await this.em.nativeUpdate(
@@ -597,6 +599,30 @@ export class CrawlJobService extends BaseRepositoryService<CrawlJobEntity> {
     return this.rankedForTargets(targetIds, perTarget, undefined, [
       CrawlJobStatus.COMPLETED,
     ]);
+  }
+
+  /**
+   * When the newest completed run with an explicitly complete traversal
+   * started, per target — the stored evidence a source's freshness anchors on
+   * when its deadline is first derived. Runs without a health report, or with
+   * an incomplete traversal, are not that evidence.
+   */
+  async latestCompleteCoverage(
+    targetIds: number[],
+  ): Promise<Map<number, Date>> {
+    if (!targetIds.length) return new Map();
+    const rows = await this.em
+      .getConnection()
+      .execute<{ target_id: number; at: Date }[]>(
+        `SELECT DISTINCT ON (target_id) target_id, coalesce(started_at, created_at) AS at
+         FROM crawl_job_entity
+        WHERE target_id IN (${targetIds.map(() => '?').join(',')})
+          AND status = ?
+          AND (stats -> 'health' -> 'traversal' ->> 'complete') = 'true'
+        ORDER BY target_id, created_at DESC, id DESC`,
+        [...targetIds, CrawlJobStatus.COMPLETED],
+      );
+    return new Map(rows.map((row) => [row.target_id, new Date(row.at)]));
   }
 
   /**

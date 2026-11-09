@@ -4,6 +4,9 @@ import {
   capacityTones,
   formatStars,
   formatTourPrice,
+  needsReconfirmation,
+  presentableCapacity,
+  reconfirmTone,
 } from '@/libs/format/format.tour';
 import { useCurrencyFormatter } from '@/libs/format/format.util';
 import { cn } from '@/libs/style/style.util.helpers';
@@ -68,6 +71,14 @@ export function TourCard({ tour }: { tour: PublicTour }) {
   const nights =
     tour.nights == null ? undefined : t('nights', { count: tour.nights });
   const confirmedAt = formatConfirmedAt(tour.capacityConfirmedAt, format, now);
+  // Old or undated crawled facts stay listed, but nothing on the card reads
+  // as current availability.
+  const reconfirm = needsReconfirmation(tour.freshness);
+  const capacity = presentableCapacity(tour.capacityStatus, tour.freshness);
+  const lastSeen =
+    tour.freshness.basis === 'source'
+      ? formatConfirmedAt(tour.freshness.lastObservedAt, format, now)
+      : undefined;
   const optionCount = tour.variants.length;
   const { hotelName } = tour;
   const stars = formatStars(tour.hotelStars);
@@ -111,10 +122,10 @@ export function TourCard({ tour }: { tour: PublicTour }) {
             <span
               className={cn(
                 'rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 backdrop-blur',
-                capacityTones[tour.capacityStatus],
+                capacity ? capacityTones[capacity] : reconfirmTone,
               )}
             >
-              {t(`capacity.${tour.capacityStatus}`)}
+              {capacity ? t(`capacity.${capacity}`) : t('reconfirm')}
             </span>
           </div>
 
@@ -225,11 +236,24 @@ export function TourCard({ tour }: { tour: PublicTour }) {
               <span className="block max-w-[9rem] truncate text-[11px] font-medium text-slate-600">
                 {tour.agency.name}
               </span>
-              {confirmedAt && (
-                <span className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-emerald-600">
-                  <span className="size-1.5 rounded-full bg-emerald-500" />
-                  {t('confirmed', { relative: confirmedAt })}
-                </span>
+              {reconfirm ? (
+                <>
+                  <span className="mt-0.5 block text-[10px] font-medium text-amber-700">
+                    {t('reconfirm')}
+                  </span>
+                  {lastSeen && (
+                    <span className="block text-[10px] text-slate-400">
+                      {t('lastSeen', { relative: lastSeen })}
+                    </span>
+                  )}
+                </>
+              ) : (
+                confirmedAt && (
+                  <span className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-emerald-600">
+                    <span className="size-1.5 rounded-full bg-emerald-500" />
+                    {t('confirmed', { relative: confirmedAt })}
+                  </span>
+                )
               )}
             </div>
           </div>

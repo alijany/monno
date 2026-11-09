@@ -17,6 +17,8 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { useAgencyCrawlDetail } from '../../crawler.api';
 import {
+  CoverageFacts,
+  CrawlCoveragePill,
   CrawlHealthPill,
   CrawlSchedulePill,
 } from '../../crawler.component.status-pill';
@@ -189,6 +191,7 @@ function HeaderFacts({ detail }: { detail: AgencyCrawlDetailResponse }) {
     <div className="mt-3 flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         <CrawlHealthPill health={detail.health} />
+        <CrawlCoveragePill state={detail.coverage.state} />
         <CrawlSchedulePill state={detail.schedule.state} />
         <a
           href={detail.source.address}
@@ -205,6 +208,7 @@ function HeaderFacts({ detail }: { detail: AgencyCrawlDetailResponse }) {
         <span>{tRow('lastAttempt', { date: stamp(detail.lastAttemptAt) })}</span>
         <span aria-hidden>·</span>
         <span>{tRow('lastSuccess', { date: stamp(detail.lastSuccessAt) })}</span>
+        <CoverageFacts coverage={detail.coverage} />
         <span aria-hidden>·</span>
         <span>
           {detail.schedule.nextRunAt

@@ -5,6 +5,9 @@ import {
   capacityTones,
   formatStars,
   formatTourPrice,
+  needsReconfirmation,
+  presentableCapacity,
+  reconfirmTone,
   type FormattedPrice,
 } from '@/libs/format/format.tour';
 import { useCurrencyFormatter } from '@/libs/format/format.util';
@@ -81,11 +84,17 @@ export function TourDetail({ tour }: { tour: PublicTour }) {
       : tour.priceBasis === 'total'
       ? t('priceBasis.total')
       : undefined;
-  const capacityLabel = {
-    available: t('capacity.available'),
-    filled: t('capacity.filled'),
-    unknown: t('capacity.unknown'),
-  }[tour.capacityStatus];
+  // Old or undated crawled facts stay visible, but "available" is not
+  // presented as current; the recorded value is kept in the notice below.
+  const reconfirm = needsReconfirmation(tour.freshness);
+  const capacity = presentableCapacity(tour.capacityStatus, tour.freshness);
+  const capacityLabel = capacity
+    ? {
+        available: t('capacity.available'),
+        filled: t('capacity.filled'),
+        unknown: t('capacity.unknown'),
+      }[capacity]
+    : t('reconfirmShort');
 
   return (
     <div className="container mx-auto max-w-6xl px-4 pb-32 pt-6 sm:px-6 md:px-8 lg:pb-16 lg:pt-8">
@@ -100,17 +109,23 @@ export function TourDetail({ tour }: { tour: PublicTour }) {
               <span
                 className={cn(
                   'rounded-full px-3 py-1 text-[11px] font-medium ring-1',
-                  capacityTones[tour.capacityStatus],
+                  capacity ? capacityTones[capacity] : reconfirmTone,
                 )}
               >
                 {capacityLabel}
               </span>
-              {confirmedAt && (
-                <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] text-emerald-700 ring-1 ring-emerald-600/15">
-                  <span className="size-1.5 rounded-full bg-emerald-500" />
-                  {t('confirmed', { relative: confirmedAt })}
-                </span>
-              )}
+              {confirmedAt &&
+                (reconfirm ? (
+                  // A recorded declaration, not a current one: no live dot.
+                  <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] text-slate-600 ring-1 ring-slate-500/15">
+                    {t('confirmed', { relative: confirmedAt })}
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] text-emerald-700 ring-1 ring-emerald-600/15">
+                    <span className="size-1.5 rounded-full bg-emerald-500" />
+                    {t('confirmed', { relative: confirmedAt })}
+                  </span>
+                ))}
             </div>
 
             <h1
@@ -348,24 +363,41 @@ function HotelOptions({ tour }: { tour: PublicTour }) {
     >
       <ul className="space-y-2">
         {tour.variants.map((variant) => (
-          <VariantRow key={variant.id} variant={variant} />
+          <VariantRow
+            key={variant.id}
+            variant={variant}
+            reconfirm={needsReconfirmation(tour.freshness)}
+          />
         ))}
       </ul>
     </Section>
   );
 }
 
-function VariantRow({ variant }: { variant: PublicTourVariant }) {
+function VariantRow({
+  variant,
+  reconfirm,
+}: {
+  variant: PublicTourVariant;
+  /** The tour's facts are overdue or undated: no option reads as available. */
+  reconfirm: boolean;
+}) {
   const t = useTranslations('tours.detail');
   const format = useFormatter();
   const currencyName = useCurrencyFormatter();
   const stars = formatStars(variant.hotelStars);
   const isFilled = variant.capacityStatus === 'filled';
-  const capacityLabel = {
-    available: t('capacity.availableShort'),
-    filled: t('capacity.filledShort'),
-    unknown: t('capacity.unknownShort'),
-  }[variant.capacityStatus];
+  const capacity =
+    reconfirm && variant.capacityStatus === 'available'
+      ? undefined
+      : variant.capacityStatus;
+  const capacityLabel = capacity
+    ? {
+        available: t('capacity.availableShort'),
+        filled: t('capacity.filledShort'),
+        unknown: t('capacity.unknownShort'),
+      }[capacity]
+    : t('reconfirmShort');
 
   return (
     <li
@@ -399,7 +431,7 @@ function VariantRow({ variant }: { variant: PublicTourVariant }) {
         <span
           className={cn(
             'rounded-full px-2 py-0.5 text-[10px] ring-1',
-            capacityTones[variant.capacityStatus],
+            capacity ? capacityTones[capacity] : reconfirmTone,
           )}
         >
           {capacityLabel}
@@ -431,6 +463,57 @@ function VariantRow({ variant }: { variant: PublicTourVariant }) {
 }
 
 /** Price, availability, and the way to reach the agency. */
+/**
+ * How current the facts beside it are. Crawled facts carry their own last
+ * observation; when that is overdue or undated the traveler is told to
+ * confirm with the agency, and the recorded capacity is kept readable as what
+ * it is — a past record. Agency-entered facts carry their edit time instead.
+ */
+function FreshnessNote({ tour }: { tour: PublicTour }) {
+  const t = useTranslations('tours.detail');
+  const format = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
+  const { freshness } = tour;
+  const relative = (iso: string) =>
+    formatLocalizedRelativeTime(iso, format, now) ??
+    format.dateTime(new Date(iso), { dateStyle: 'medium' });
+
+  if (freshness.basis === 'agency') {
+    return (
+      <p className="text-[11px] leading-relaxed text-slate-500">
+        {t('agencyEntered', { relative: relative(freshness.updatedAt) })}
+      </p>
+    );
+  }
+
+  const seen = relative(freshness.lastObservedAt);
+  if (!needsReconfirmation(freshness)) {
+    return (
+      <p className="text-[11px] leading-relaxed text-slate-500">
+        {t('lastSeen', { relative: seen })}
+      </p>
+    );
+  }
+
+  return (
+    <div
+      role="note"
+      className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-amber-900"
+    >
+      <IconAlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden />
+      <div className="space-y-1 text-[12px] leading-relaxed">
+        <p className="font-semibold">{t('reconfirmTitle')}</p>
+        <p>{t('reconfirmBody', { relative: seen })}</p>
+        {tour.capacityStatus === 'available' && (
+          <p className="text-amber-800/80">
+            {t('recordedCapacity', { capacity: t('capacity.available') })}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function ContactPanel({
   tour,
   price,
@@ -491,6 +574,8 @@ function ContactPanel({
           </>
         )}
       </div>
+
+      <FreshnessNote tour={tour} />
 
       {isFilled && (
         <p className="rounded-xl bg-rose-50 px-3 py-2 text-[11px] leading-relaxed text-rose-700 ring-1 ring-rose-200/60">
@@ -587,6 +672,11 @@ function MobileActionBar({
           ) : (
             <span className="text-[12px] font-semibold text-slate-500">
               {t('unknownPrice')}
+            </span>
+          )}
+          {needsReconfirmation(tour.freshness) && (
+            <span className="block text-[10px] font-medium text-amber-700">
+              {t('reconfirmShort')}
             </span>
           )}
         </div>

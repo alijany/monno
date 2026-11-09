@@ -221,6 +221,15 @@ export class TourEntity extends BaseEntity {
   @Property({ type: 'timestamp' })
   sourceSeenAt: Date = new Date();
 
+  /**
+   * When that observation is overdue: the second expected crawl after it,
+   * frozen under the schedule in effect when it was taken. Null on a crawled
+   * tour means freshness is unknown (no enabled schedule); a hand-entered
+   * tour has no source observation and never carries one (`tour.freshness.ts`).
+   */
+  @Property({ type: 'timestamp', nullable: true })
+  sourceFreshUntil?: Date;
+
   @Enum({ items: () => TourSourceStatus, default: TourSourceStatus.ACTIVE })
   sourceStatus: TourSourceStatus = TourSourceStatus.ACTIVE;
 

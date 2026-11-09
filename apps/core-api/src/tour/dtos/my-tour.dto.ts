@@ -22,6 +22,7 @@ import {
 import { TourEntity } from '../tour.entity';
 import { TourVariantEntity } from '../tour-variant.entity';
 import { TourListingBlocker, tourListingBlocker } from '../tour.visibility';
+import { TourFreshness, tourFreshnessOf } from '../tour.freshness';
 
 export enum MyToursView {
   ACTIVE = 'active',
@@ -299,6 +300,8 @@ export interface MyTour {
 
   capacityStatus: TourCapacityStatus;
   capacityConfirmedAt?: string;
+  /** The same answer travelers get (`tour.freshness.ts`). */
+  freshness: TourFreshness;
 
   variants: MyTourVariant[];
 
@@ -377,6 +380,7 @@ export function toMyTour(tour: TourEntity, agencyActive: boolean): MyTour {
 
     capacityStatus: tour.capacityStatus,
     capacityConfirmedAt: tour.capacityConfirmedAt?.toISOString(),
+    freshness: tourFreshnessOf(tour),
 
     variants: tour.variants
       .getItems()

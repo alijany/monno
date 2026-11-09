@@ -35,12 +35,11 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| 019 | [Show truthful source and tour freshness](019-crawler-freshness.md) | ready | — | 012 MyTour observation projection; 021 public detail |
 | 020 | [Launch without direct Instagram operations](020-production-feature-availability.md) | ready | — | 007 dashboard/nav integration; 021 lead-tab navigation; 022 unavailable-feature CTA/nav |
 | 007 | [Capture and own leads from manual sources](007-lead-workspace.md) | ready | — | 009 / 021 lead commands/activity/list; 012 lead detail; 020 dashboard/nav; 022 permissions/nav |
 | 009 | [Keep manual follow-up and outcomes visible](009-lead-follow-up.md) | blocked | 007 lead workspace | 007 / 021 lead activity/list; 012 lead-detail component |
-| 012 | [Consult tour facts from manual lead detail](012-lead-tour-reference.md) | blocked | 009 lead-detail workflow | 007 / 009 lead detail; 019 observation projection; 021 request source integration |
-| 021 | [Deliver traveler requests to the owning agency](021-traveler-tour-requests.md) | blocked | 007 / 009 manual capture and follow-up; 020 availability contract | 007 / 009 lead commands/activity/list; 012 source detail; 019 public detail; 020 lead-tab navigation |
+| 012 | [Consult tour facts from manual lead detail](012-lead-tour-reference.md) | blocked | 009 lead-detail workflow | 007 / 009 lead detail; 021 request source integration |
+| 021 | [Deliver traveler requests to the owning agency](021-traveler-tour-requests.md) | blocked | 007 / 009 manual capture and follow-up; 020 availability contract | 007 / 009 lead commands/activity/list; 012 source detail; 020 lead-tab navigation |
 | 010 | [Report manual and public-request handling](010-lead-learning-reports.md) | blocked | 009 follow-up history; 021 public request/acceptance evidence | — |
 | 022 | [Record agency demand for Instagram features](022-instagram-demand-signals.md) | blocked | 020 unavailable-feature entry | 007 permission/nav region; 020 unavailable-feature CTA/nav |
 

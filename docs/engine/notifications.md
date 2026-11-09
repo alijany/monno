@@ -51,7 +51,7 @@ Approved launch additions:
 |---|---|---|---|
 | Traveler information request received | every accepted agency member | no | Task 021; one in-app event per request/recipient, linking to agency-scoped intake |
 | Lead explicitly reassigned to someone else | the newly assigned accepted member | no | Task 009; no self-assignment or no-op alert |
-| Configured source enters an overdue episode | platform admins | no | Task 019; one alert per overdue episode with actionable operator recovery |
+| Configured source enters an overdue episode | accepted platform admins | no | `crawl_source_overdue`: one in-app alert per admin per episode (claimed before sending), linking to the agency crawl page; no repeat while overdue, no recovery alert (`e1-extraction-engine.md` §Source coverage and tour freshness) |
 
 Request receipt is not a response or ownership claim. Domain intake must survive a
 notification failure, and retry cannot duplicate either. Request/lead erasure clears
@@ -257,6 +257,10 @@ kept as the fallback: `NotificationEntity.recipientEmail`, a real `EmailNotifica
 over `MailService`, the escalation catalog in `i18n.templates.email.ts`, and the
 address-then-phone choice in the dispatcher. Exactly one delivery row per escalated event
 is the contract; the five call sites did not change.
+
+On 2026-11-09 the platform-admin crawl alert landed: `crawl_source_overdue`, sent through
+`AgencyNotifier.notifyUser` to each accepted platform admin, with a per-episode claim row
+so evaluators on several processes alert once.
 
 Nothing from this document is outstanding beyond the naming debt recorded under
 "Channels". The `events.*` labels exist in the shared map

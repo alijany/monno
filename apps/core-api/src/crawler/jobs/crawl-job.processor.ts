@@ -13,6 +13,8 @@ import { CrawlGateRegistry } from '../gate/crawl-gate.registry';
 import { CrawlerProviderRegistry } from '../providers/crawler-provider.registry';
 import { CrawlResultSinkRegistry } from '../sink/crawl-sink.registry';
 import { CrawlSessionService } from '../sessions/crawl-session.service';
+import { CrawlCoverageService } from '../scheduling/crawl-coverage.service';
+import { CrawlTargetEntity } from '../targets/crawl-target.entity';
 import { CrawlTargetService } from '../targets/crawl-target.service';
 import { S3StorageService } from '../../storage/s3-storage.service';
 import { CrawlDebugRecorder } from './crawl-debug.recorder';
@@ -58,6 +60,7 @@ export class CrawlJobProcessor {
     private readonly sinks: CrawlResultSinkRegistry,
     private readonly gates: CrawlGateRegistry,
     private readonly s3: S3StorageService,
+    private readonly coverage: CrawlCoverageService,
   ) {}
 
   @Process()
@@ -156,6 +159,14 @@ export class CrawlJobProcessor {
       ownership.signal.throwIfAborted();
       ownership.stop();
 
+      // Deadlines are frozen now, under the schedule in effect for this run:
+      // a later schedule edit must not make this evidence look fresher.
+      const observedAt = new Date();
+      const [freshUntil, coverageDueAt] = await Promise.all([
+        this.coverage.deadlineFor(target.id, observedAt),
+        this.coverage.deadlineFor(target.id, lease.startedAt),
+      ]);
+
       const afterCommit: (() => Promise<void>)[] = [];
       const committed = await this.orm.em.transactional(async (tx) => {
         const owned = await this.jobService.lockOwned(tx, jobId, token);
@@ -169,6 +180,8 @@ export class CrawlJobProcessor {
           job: owned,
           health,
           afterCommit: (work) => afterCommit.push(work),
+          observedAt,
+          freshUntil,
         });
         stats = { found: items.length, ...result };
         // Fold the sink's own per-field stats (DB-backed work the executor
@@ -178,6 +191,20 @@ export class CrawlJobProcessor {
           health.fields = { ...health.fields, ...fieldHealth };
         }
         stats.health = health;
+
+        // Only an explicitly complete traversal is evidence that the whole
+        // source was read; anchored on the run's start, the oldest page it
+        // can vouch for.
+        if (health?.traversal?.complete) {
+          await tx.nativeUpdate(
+            CrawlTargetEntity,
+            { id: target.id },
+            {
+              coverageVerifiedAt: lease.startedAt,
+              coverageDueAt: coverageDueAt ?? null,
+            },
+          );
+        }
 
         // The completion receipt, in the sink's transaction: committed
         // together, or neither.

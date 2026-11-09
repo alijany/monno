@@ -295,6 +295,9 @@ retains stable detail URLs. Async states render through `DataView`.
 - **Freshness is the credibility risk.** A sold-out tour shown as available breaks the
   exact promise the product is built on. The capacity flip must be reflected on the
   public listing, and the freshness stamp makes staleness visible rather than hidden.
+  Since E1-16, a crawled tour past its reconfirmation deadline, or with none, shows
+  "Confirm with agency" and its last observation instead of any "available" claim
+  (`e1-extraction-engine.md` §Source coverage and tour freshness).
 - **Consent wording** for public display is assumed-covered by agency activation; confirm
   in the agency agreement before founding agencies onboard (§2).
 - **Open:** whether the phone-first CTA should flip to Instagram-first once the

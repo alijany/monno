@@ -50,4 +50,29 @@ export class CrawlTargetEntity extends BaseEntity {
 
   @Property({ type: 'timestamp', nullable: true })
   lastCrawledAt?: Date;
+
+  /**
+   * When the newest run with an explicitly complete traversal started — the
+   * only evidence that the whole source was read. A partial run, a fresh tour
+   * or a schedule enqueue never moves it.
+   */
+  @Property({ type: 'timestamp', nullable: true })
+  coverageVerifiedAt?: Date;
+
+  /**
+   * The frozen deadline for that evidence: the second expected occurrence
+   * after it, computed with the schedule in effect at the time. Later
+   * schedule edits do not move it; only new complete coverage does. Null while
+   * no enabled schedule gives an expected occurrence — freshness unknown.
+   */
+  @Property({ type: 'timestamp', nullable: true })
+  coverageDueAt?: Date;
+
+  /**
+   * When the freshness policy first anchored a source that had no complete
+   * coverage yet: the instant missed initial refreshes are counted from. Not
+   * an observation, and never displayed as one.
+   */
+  @Property({ type: 'timestamp', nullable: true })
+  coverageEnrolledAt?: Date;
 }

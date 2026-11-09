@@ -25,6 +25,14 @@ export interface CrawlSinkContext {
    * surrounding transaction: do the work immediately.
    */
   afterCommit?: (work: () => Promise<void>) => void;
+  /**
+   * When this run's items were observed, and the frozen deadline after which
+   * that observation is overdue (the second expected occurrence under the
+   * schedule in effect now). `freshUntil` is absent without an enabled
+   * schedule: no refresh is expected, so freshness is unknown.
+   */
+  observedAt?: Date;
+  freshUntil?: Date;
 }
 
 /**

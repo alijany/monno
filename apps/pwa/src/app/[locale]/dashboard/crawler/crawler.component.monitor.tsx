@@ -10,6 +10,8 @@ import { useAgencyCrawlSummary } from './crawler.api';
 import {
   CrawlHealthPill,
   CrawlSchedulePill,
+  CoverageFacts,
+  CrawlCoveragePill,
 } from './crawler.component.status-pill';
 import { VolumeChange } from './crawler.component.volume';
 import {
@@ -240,6 +242,7 @@ function AgencyRow({
             {row.agencyName}
           </span>
           <CrawlHealthPill health={row.health} />
+          <CrawlCoveragePill state={row.coverage.state} />
           <CrawlSchedulePill state={row.schedule.state} />
         </span>
         <span
@@ -252,6 +255,7 @@ function AgencyRow({
           <span>{t('lastAttempt', { date: stamp(row.lastAttemptAt) })}</span>
           <span aria-hidden>·</span>
           <span>{t('lastSuccess', { date: stamp(row.lastSuccessAt) })}</span>
+          <CoverageFacts coverage={row.coverage} />
           {row.schedule.nextRunAt && (
             <>
               <span aria-hidden>·</span>

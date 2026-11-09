@@ -26,6 +26,7 @@ import {
   compareSummaryRows,
   compareVolume,
   countHealth,
+  coverageOf,
   crawlHealthOf,
   hostOf,
   toRun,
@@ -93,7 +94,7 @@ export class AgencyCrawlMonitorService {
     const search = filters.search?.trim().toLowerCase();
     const filtered = rows.filter(
       (row) =>
-        matchesHealthFilter(row.health, filters.health) &&
+        matchesHealthFilter(row, filters.health) &&
         (!search ||
           row.agencyName.toLowerCase().includes(search) ||
           row.source.host.toLowerCase().includes(search)),
@@ -325,6 +326,7 @@ export class AgencyCrawlMonitorService {
         address: channel.address,
       },
       health: crawlHealthOf(latest),
+      coverage: coverageOf(target),
       schedule: this.scheduleOf(schedule),
       lastAttemptAt: (latest?.startedAt ?? latest?.created_at)?.toISOString(),
       lastSuccessAt: (

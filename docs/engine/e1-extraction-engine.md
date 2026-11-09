@@ -274,7 +274,7 @@ operator projection; run detail carries the typed failure class, page type, fiel
 count and a bounded evidence sample, plus a bounded error string and whether a debug
 trace exists — never the trace itself.
 
-## Launch reliability contracts (approved 2026-10-30; E1-14/15 implemented, E1-16 not)
+## Launch reliability contracts (approved 2026-10-30; E1-14/15/16 implemented)
 
 The no-Instagram launch promotes three bounded hardening slices: E1-14 shared HTTP
 pipeline correctness, E1-15 run recovery and E1-16 freshness. The 2026-11-08 correction
@@ -388,38 +388,45 @@ must be profiled and given an explicit bound before it is scheduled.
 
 ### Source coverage and tour freshness
 
-The proposed conservative deadline is the **second expected schedule occurrence after
-the evidence anchor**. Use the source's recorded cron/timezone and real due instants,
-including irregular schedules/DST, rather than a global interval assumption. Freeze the
-deadline with the effective schedule at observation; rescheduling alone cannot rejuvenate
-old facts. Existing rows can initialize deadlines from their real stored evidence and
-known schedule at policy enrollment, without inventing a new source read.
+Implemented 2026-11-09 (E1-16).
 
-Source coverage anchors on the latest completed run with explicit complete traversal.
-Per-tour freshness anchors on that tour's `sourceSeenAt`, including a true observation
-in a partial run. One fresh row cannot prove full-source coverage; incomplete coverage
-cannot erase a genuine row observation. A never-verified source uses enrollment/enable
-time only to detect missed initial refreshes. Missing evidence/schedule means unknown;
-pause stays visible and does not reset an old deadline. Structural health, source
-coverage freshness, current execution and schedule state remain separate facts.
-
-An overdue source enters the existing monitor's attention queue even when the last
-structural run was healthy. Evaluate on bootstrap and each minute. Send one typed in-app
-notification per accepted platform admin/source-overdue episode through existing
-notification/recipient mechanisms, linking to source diagnosis. Persist an episode/
-recipient claim against repeated evaluators and restarts. Only a new complete source
-refresh closes that episode; no recurring alert while still overdue, success alert,
-agency alert or email/SMS escalation is introduced.
-
-Expose per-tour last-observed time and freshness consistently in agency/public reads.
-For overdue or unknown crawled facts, keep otherwise-eligible tours visible with persistent
-reconfirmation context beside price/capacity, and suppress affirmative current-available
-summaries, including hotel options. Retain declared capacity and its confirmation time
-as separately labelled recorded facts; freshness never edits `capacityStatus` or
-`capacityConfirmedAt`. Manual tours have agency edit/confirmation evidence, not an
-invented source-observation timestamp. Source staleness alone never changes `sourceStatus`,
-advances absence counters or creates a removed/departed 404. The existing visibility
-conditions still apply independently.
+- **Deadline rule.** Evidence is overdue at the second expected occurrence after it. The
+  occurrence comes from the source's own cron and timezone, using the real fire instants
+  including DST gaps (`freshnessDeadline`, `crawl-coverage.service.ts`). Only an enabled
+  schedule yields a deadline. Without one, freshness is `unknown`, never assumed.
+- **Freezing.** The deadline is frozen when the evidence is taken: by the worker inside
+  the run's commit transaction, under the schedule in effect then. Schedule edits, pauses
+  and restarts never move it.
+- **Source coverage** (`crawl_target_entity`):
+  - `coverageVerifiedAt` is the start of the newest run with an explicitly complete
+    traversal; partial runs, fresh tours and enqueues never move it.
+  - `coverageDueAt` is its frozen deadline.
+  - `coverageEnrolledAt` is the policy start for a source never read completely: the
+    anchor for its first expected refreshes, never shown as a read.
+- **Per tour.** The sink stamps `sourceSeenAt` and `sourceFreshUntil` on exactly the tours
+  a run observed, including tours seen during a partial run. Unseen tours keep their own
+  evidence.
+- **Hand-entered tours** have no source observation and report their edit time.
+  Freshness never edits `sourceStatus` or capacity, and never changes visibility.
+- **Enrollment.** Rows without a frozen deadline get one from stored evidence and the
+  current enabled schedule, at bootstrap and every minute. A source uses its newest
+  stored complete run, or else is enrolled now; a crawled tour uses its own
+  `sourceSeenAt`. No new read is invented.
+- **One derivation** (`tour.freshness.ts`) answers public and agency reads alike:
+  `current`, `stale` or `unknown` with `lastObservedAt`/`confirmBy`, or `agency` with
+  `updatedAt`. Stale or unknown crawled tours stay listed. Their pages replace any
+  "available" claim, including per-option ones, with a "Confirm with agency" notice
+  beside price and capacity, and keep the recorded capacity as a labelled past record.
+  Sold-out and unknown capacity show as recorded.
+- **Monitor.** It carries `coverage` (`current`/`overdue`/`unknown`, last complete
+  refresh, due time) beside health and schedule. An overdue source counts under Needs
+  attention whatever its health verdict; the summary counts partition the rows.
+- **Alerts.** `AgencyCrawlFreshnessService` sends one `crawl_source_overdue` in-app event
+  per accepted platform admin per episode, linking to the agency crawl page. An episode
+  is identified by its frozen deadline, so only new complete coverage starts another;
+  `agency_crawl_overdue_alert_entity` records each `(target, dueAt, recipient)` claim
+  before the send. Paused sources are shown as overdue but not alerted on. There are no
+  agency, SMS/email or recovery alerts.
 
 ## 6. Where AI actually runs (three points, all outside the crawl path)
 

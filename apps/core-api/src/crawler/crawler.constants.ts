@@ -88,6 +88,13 @@ export const CRAWL_LEASE_RENEW_MS = 30_000;
 export const CRAWL_LEASE_MS = 120_000;
 export const CRAWL_RUN_DEADLINE_MS = 2 * 60 * 60_000;
 
+/**
+ * Freshness (docs/engine/e1-extraction-engine.md §Source coverage and tour
+ * freshness): evidence is overdue at the second expected schedule occurrence
+ * after it, read with the schedule that was in effect when it was taken.
+ */
+export const CRAWL_FRESHNESS_MISSED_OCCURRENCES = 2;
+
 /** Queue dispatch: total attempts per run, and the minimum gap between them. */
 export const CRAWL_DISPATCH_MAX_ATTEMPTS = 3;
 export const CRAWL_DISPATCH_RETRY_MS = 60_000;

@@ -467,11 +467,26 @@ export interface AgencyCrawlSchedule {
   nextRunAt?: string;
 }
 
+/**
+ * Whether the whole source was read recently enough — separate from health
+ * (mirror of the backend `AgencyCrawlCoverage`).
+ */
+export type AgencyCrawlCoverageState = 'current' | 'overdue' | 'unknown';
+
+export interface AgencyCrawlCoverage {
+  state: AgencyCrawlCoverageState;
+  /** Absent means the source was never read completely. */
+  lastCompleteRefreshAt?: string;
+  /** The frozen deadline; absent while no enabled schedule sets one. */
+  dueAt?: string;
+}
+
 export interface AgencyCrawlSummaryRow {
   agencyId: number;
   agencyName: string;
   source: AgencyCrawlSource;
   health: AgencyCrawlHealth;
+  coverage: AgencyCrawlCoverage;
   schedule: AgencyCrawlSchedule;
   lastAttemptAt?: string;
   lastSuccessAt?: string;

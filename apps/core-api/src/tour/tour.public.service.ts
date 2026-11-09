@@ -13,6 +13,7 @@ import {
 } from './dtos/public-tour.dto';
 import { TourCapacityStatus, TourSourceStatus } from './tour.constants';
 import { TourEntity } from './tour.entity';
+import { tourFreshnessOf } from './tour.freshness';
 import { TourVariantEntity } from './tour-variant.entity';
 import { publicVisibilityWhere } from './tour.visibility';
 import { CodedNotFoundException } from 'src/libs/error/error.exception.coded';
@@ -240,6 +241,7 @@ export class TourPublicService {
 
       capacityStatus: tour.capacityStatus,
       capacityConfirmedAt: tour.capacityConfirmedAt?.toISOString(),
+      freshness: tourFreshnessOf(tour),
 
       variants: tour.variants
         .getItems()

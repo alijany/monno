@@ -9,7 +9,7 @@ import {
   Min,
 } from 'class-validator';
 import { TourChangeKind } from 'src/tour/tour.constants';
-import { AgencyCrawlHealth } from './agency-crawl-monitor.dto';
+import { AgencyCrawlSummaryRow, bucketOf } from './agency-crawl-monitor.dto';
 
 /** The health values a request may filter by — the verdict set, exactly. */
 export const AGENCY_CRAWL_HEALTH_FILTERS = [
@@ -25,19 +25,19 @@ export type AgencyCrawlHealthFilter =
   (typeof AGENCY_CRAWL_HEALTH_FILTERS)[number];
 
 /**
- * `attention` is the filter the summary counts advertise, and it is a *pair* of
- * verdicts rather than one — so it is a filter value here and not an
- * {@link AgencyCrawlHealth}, which stays the single honest verdict per agency.
+ * `attention` is the filter the summary counts advertise: failed, warning or
+ * overdue. It is a filter value here and not an `AgencyCrawlHealth`,
+ * which stays the single honest verdict per agency. `failed` and `warning`
+ * select that verdict; the other values select the same bucket the count
+ * beside them reports, so a filter never shows a row its count left out.
  */
 export function matchesHealthFilter(
-  health: AgencyCrawlHealth,
+  row: Pick<AgencyCrawlSummaryRow, 'health' | 'coverage'>,
   filter: AgencyCrawlHealthFilter | undefined,
 ): boolean {
   if (!filter) return true;
-  if (filter === 'attention') {
-    return health === 'failed' || health === 'warning';
-  }
-  return health === filter;
+  if (filter === 'failed' || filter === 'warning') return row.health === filter;
+  return bucketOf(row) === filter;
 }
 
 export class AgencyCrawlMonitorFilterDto {

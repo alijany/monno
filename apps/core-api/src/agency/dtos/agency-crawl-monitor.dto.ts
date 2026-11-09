@@ -11,6 +11,7 @@ import {
   CrawlJobFailureReason,
   CrawlJobStatus,
 } from 'src/crawler/crawler.constants';
+import { CrawlTargetEntity } from 'src/crawler/targets/crawl-target.entity';
 import { TourChangeEntity } from 'src/tour/tour-change.entity';
 import { TourChangeKind, TourSourceStatus } from 'src/tour/tour.constants';
 import { TourEntity } from 'src/tour/tour.entity';
@@ -47,6 +48,30 @@ export type AgencyCrawlHealth =
  * produced the one sentence an operator cannot act on.
  */
 export type AgencyCrawlScheduleState = 'scheduled' | 'paused' | 'unscheduled';
+
+/**
+ * Whether the whole source was read recently enough, kept apart from health:
+ * a clean last run can still be overdue, and a late refresh does not make a
+ * broken crawl well.
+ *
+ * - `current` — complete coverage (or, never verified, the enrollment anchor)
+ *   is inside its frozen deadline.
+ * - `overdue` — that deadline passed with no newer complete coverage.
+ * - `unknown` — no enabled schedule ever set a deadline.
+ */
+export type AgencyCrawlCoverageState = 'current' | 'overdue' | 'unknown';
+
+/** Source coverage freshness (docs/engine/e1-extraction-engine.md). */
+export interface AgencyCrawlCoverage {
+  state: AgencyCrawlCoverageState;
+  /**
+   * When the newest run with an explicitly complete traversal started. Absent
+   * means never verified — never a successful read at some other time.
+   */
+  lastCompleteRefreshAt?: string;
+  /** The frozen deadline that evidence (or enrollment) is held to. */
+  dueAt?: string;
+}
 
 /** Which way the tour volume moved between the last two completed runs. */
 export type CrawlVolumeDirection =
@@ -234,6 +259,7 @@ export interface AgencyCrawlSummaryRow {
   agencyName: string;
   source: AgencyCrawlSource;
   health: AgencyCrawlHealth;
+  coverage: AgencyCrawlCoverage;
   schedule: AgencyCrawlSchedule;
   /** The newest non-canceled attempt, whatever became of it. */
   lastAttemptAt?: string;
@@ -243,7 +269,11 @@ export interface AgencyCrawlSummaryRow {
   volume: CrawlVolumeComparison;
 }
 
-/** The four numbers above the list. `needsAttention` is `failed + warning`. */
+/**
+ * The four numbers above the list, which partition the agencies: needs
+ * attention (failed, warning or overdue), then running, healthy and never run
+ * among the rest.
+ */
 export interface AgencyCrawlHealthCounts {
   needsAttention: number;
   running: number;
@@ -485,6 +515,39 @@ export function hostOf(address: string): string {
   }
 }
 
+/** Freshness of a source's complete coverage, as of `now`. */
+export function coverageOf(
+  target: Pick<CrawlTargetEntity, 'coverageVerifiedAt' | 'coverageDueAt'>,
+  now = new Date(),
+): AgencyCrawlCoverage {
+  const due = target.coverageDueAt;
+  return {
+    state: !due ? 'unknown' : now < due ? 'current' : 'overdue',
+    lastCompleteRefreshAt: target.coverageVerifiedAt?.toISOString(),
+    dueAt: due?.toISOString(),
+  };
+}
+
+/** Where a row is counted and filtered: attention outranks every verdict. */
+export type AgencyCrawlBucket =
+  | 'attention'
+  | 'running'
+  | 'healthy'
+  | 'never_run';
+
+export function bucketOf(
+  row: Pick<AgencyCrawlSummaryRow, 'health' | 'coverage'>,
+): AgencyCrawlBucket {
+  if (
+    row.health === 'failed' ||
+    row.health === 'warning' ||
+    row.coverage.state === 'overdue'
+  ) {
+    return 'attention';
+  }
+  return row.health as AgencyCrawlBucket;
+}
+
 /**
  * Attention first, then in-flight, then by the oldest successful crawl.
  *
@@ -499,7 +562,7 @@ export function compareSummaryRows(
   const rank = (row: AgencyCrawlSummaryRow) =>
     row.health === 'failed'
       ? 0
-      : row.health === 'warning'
+      : bucketOf(row) === 'attention'
       ? 1
       : row.health === 'running'
       ? 2
@@ -519,12 +582,12 @@ export function compareSummaryRows(
 export function countHealth(
   rows: AgencyCrawlSummaryRow[],
 ): AgencyCrawlHealthCounts {
+  const count = (bucket: AgencyCrawlBucket) =>
+    rows.filter((row) => bucketOf(row) === bucket).length;
   return {
-    needsAttention: rows.filter(
-      (row) => row.health === 'failed' || row.health === 'warning',
-    ).length,
-    running: rows.filter((row) => row.health === 'running').length,
-    healthy: rows.filter((row) => row.health === 'healthy').length,
-    neverRun: rows.filter((row) => row.health === 'never_run').length,
+    needsAttention: count('attention'),
+    running: count('running'),
+    healthy: count('healthy'),
+    neverRun: count('never_run'),
   };
 }

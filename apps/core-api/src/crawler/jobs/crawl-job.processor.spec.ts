@@ -71,7 +71,14 @@ function build() {
     } as never,
     { blockReason: async () => null } as never,
     {} as never,
+    {
+      // A deadline that names its anchor, so a test can see which one was used.
+      deadlineFor: async (_targetId: number, anchor: Date) =>
+        new Date(anchor.getTime() + 12 * 3_600_000),
+    } as never,
   );
+
+  store.targets.push({ id: 7 } as never);
 
   async function queued(targetId = 7) {
     const job = await jobs.enqueue(targetId, {});
@@ -145,6 +152,53 @@ describe('CrawlJobProcessor', () => {
       7,
       CrawlTargetStatus.READY,
     );
+  });
+
+  it('freezes coverage evidence and observation deadlines inside the commit', async () => {
+    const { store, consumed, queued, deliver, setCrawl } = build();
+    setCrawl(async (ctx) => {
+      ctx.reportHealth?.({
+        pages: { fetched: 3, failed: 0 },
+        itemsFound: 1,
+        traversal: { complete: true, reasons: [] },
+        failures: [],
+      });
+      return [{ externalId: 'a' }];
+    });
+    const id = await queued();
+
+    await deliver(id);
+
+    const startedAt = store.job(id).startedAt!;
+    const { observedAt, freshUntil } = consumed[0];
+    expect(freshUntil).toEqual(
+      new Date(observedAt!.getTime() + 12 * 3_600_000),
+    );
+    expect(store.targets[0]).toMatchObject({
+      coverageVerifiedAt: startedAt,
+      coverageDueAt: new Date(startedAt.getTime() + 12 * 3_600_000),
+    });
+  });
+
+  it('leaves source coverage alone after a partial traversal', async () => {
+    const { store, consumed, queued, deliver, setCrawl } = build();
+    setCrawl(async (ctx) => {
+      ctx.reportHealth?.({
+        pages: { fetched: 3, failed: 1 },
+        itemsFound: 1,
+        traversal: { complete: false, reasons: [] },
+        failures: [],
+      });
+      return [{ externalId: 'a' }];
+    });
+    const id = await queued();
+
+    await deliver(id);
+
+    // The tours it did see are still observed now; the source is not covered.
+    expect(consumed[0].freshUntil).toBeDefined();
+    expect(store.targets[0].coverageVerifiedAt).toBeUndefined();
+    expect(store.job(id).status).toBe(CrawlJobStatus.COMPLETED);
   });
 
   it('does nothing when the same job is delivered again after its commit', async () => {

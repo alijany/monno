@@ -14,6 +14,7 @@ import { CrawlGateRegistry } from './gate/crawl-gate.registry';
 import { CrawlerProviderRegistry } from './providers/crawler-provider.registry';
 import { CrawlScheduleController } from './scheduling/crawl-schedule.controller';
 import { CrawlScheduleEntity } from './scheduling/crawl-schedule.entity';
+import { CrawlCoverageService } from './scheduling/crawl-coverage.service';
 import { CrawlScheduleService } from './scheduling/crawl-schedule.service';
 import { CrawlResultSinkRegistry } from './sink/crawl-sink.registry';
 import { CrawlSessionEntity } from './sessions/crawl-session.entity';
@@ -67,6 +68,7 @@ import { CrawlTargetService } from './targets/crawl-target.service';
     CrawlSessionService,
     CrawlJobService,
     CrawlScheduleService,
+    CrawlCoverageService,
     // browser gateway (swap useClass to change backend)
     { provide: BROWSER_GATEWAY, useClass: CamofoxBrowserGateway },
     // registries (domain modules register providers/sinks here)
@@ -86,6 +88,8 @@ import { CrawlTargetService } from './targets/crawl-target.service';
     // whether reading their source is working needs the latest run, and asking
     // the engine for it beats querying the job table from outside.
     CrawlJobService,
+    // Source freshness deadlines, for the domain that reports and alerts on them.
+    CrawlCoverageService,
     CrawlerProviderRegistry,
     CrawlResultSinkRegistry,
     CrawlGateRegistry,

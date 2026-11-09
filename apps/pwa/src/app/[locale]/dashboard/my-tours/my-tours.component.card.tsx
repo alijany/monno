@@ -1,6 +1,10 @@
 'use client';
 
-import { capacityTones, formatStars } from '@/libs/format/format.tour';
+import {
+  capacityTones,
+  formatStars,
+  needsReconfirmation,
+} from '@/libs/format/format.tour';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Link } from '@/i18n/i18n.navigation';
 import { Button } from '@/ui/atoms';
@@ -365,7 +369,22 @@ function Footnotes({
         </p>
       )}
 
-      {updatedAgo && <p>{t('updated', { when: updatedAgo })}</p>}
+      {tour.freshness.basis === 'source' ? (
+        <>
+          <p>
+            {t('lastSeenOnSite', {
+              when: fmt.relativeTime(tour.freshness.lastObservedAt) ?? fmt.unknown,
+            })}
+          </p>
+          {/* What travelers are shown right now, said where the agency can
+              act on it: their own site has to be read again. */}
+          {needsReconfirmation(tour.freshness) && (
+            <p className="font-medium text-amber-700">{t('travelersReconfirm')}</p>
+          )}
+        </>
+      ) : (
+        updatedAgo && <p>{t('updated', { when: updatedAgo })}</p>
+      )}
 
       {tour.listedPublicly ? (
         <Link

@@ -7,6 +7,7 @@ import {
 import { CrawlJobStatus, LIVE_CRAWL_JOB_STATUSES } from '../crawler.constants';
 import { CrawlJobEntity } from '../jobs/crawl-job.entity';
 import { CrawlScheduleEntity } from '../scheduling/crawl-schedule.entity';
+import { CrawlTargetEntity } from '../targets/crawl-target.entity';
 
 /**
  * An in-memory stand-in for the two crawler tables, for lifecycle tests. It
@@ -23,6 +24,7 @@ type Where = Record<string, any>;
 export class CrawlRunStore {
   readonly jobs: CrawlJobEntity[] = [];
   readonly schedules: CrawlScheduleEntity[] = [];
+  readonly targets: CrawlTargetEntity[] = [];
   /** Run ids a transaction currently holds `FOR UPDATE`. */
   readonly locked = new Set<number>();
   private nextId = 1;
@@ -80,6 +82,7 @@ export class CrawlRunStore {
   private table(entity: unknown): Row[] {
     if (entity === CrawlJobEntity) return this.jobs;
     if (entity === CrawlScheduleEntity) return this.schedules;
+    if (entity === CrawlTargetEntity) return this.targets;
     throw new Error(`No table for ${String(entity)}`);
   }
 
