@@ -20,6 +20,10 @@ export enum AgencyPermission {
   POST_WRITE = 'post:write',
   /** Public comment replies/deletes and later manual inbox sends. */
   ENGAGEMENT_WRITE = 'engagement:write',
+  /** Capture, edit, record responses on and reassign the agency's leads. */
+  LEAD_WRITE = 'lead:write',
+  /** Request, update or withdraw interest in a future Instagram capability. */
+  FEATURE_INTEREST_WRITE = 'feature-interest:write',
   MEMBER_READ = 'member:read',
   /** Invite, change a role, remove, transfer ownership. */
   MEMBER_MANAGE = 'member:manage',
@@ -45,6 +49,8 @@ export const AGENCY_ROLE_PERMISSIONS: Partial<
     AgencyPermission.TOUR_WRITE,
     AgencyPermission.POST_WRITE,
     AgencyPermission.ENGAGEMENT_WRITE,
+    AgencyPermission.LEAD_WRITE,
+    AgencyPermission.FEATURE_INTEREST_WRITE,
   ],
 };
 

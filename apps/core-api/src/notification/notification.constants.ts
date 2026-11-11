@@ -35,6 +35,10 @@ export enum NotificationEvent {
   AGENCY_SUSPENDED = 'agency_suspended',
   WEBSITE_REVIEW_DECIDED = 'website_review_decided',
   TOURS_IMPORTED = 'tours_imported',
+  /** The newly assigned member: someone else made them responsible for a lead. */
+  LEAD_ASSIGNED = 'lead_assigned',
+  /** Every accepted agency member: a traveler asked about one of its tours. */
+  TRAVELER_REQUEST_RECEIVED = 'traveler_request_received',
   /** Platform admins: a configured source missed its expected refreshes. */
   CRAWL_SOURCE_OVERDUE = 'crawl_source_overdue',
 }

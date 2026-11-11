@@ -962,6 +962,71 @@ needs its own scheduled hand-off when sufficient evidence exists.
   backfill, duplicate-person inference, score, employee leaderboard or extra analytics
   provider is introduced by reviving these views.
 
+### Manual lead workspace implementation (2026-11-11)
+
+`apps/core-api/src/lead/` owns `LeadEntity` and `LeadActivityEntity`; the PWA workspace is
+`/dashboard/leads` and `/dashboard/leads/[id]`. Reads require `AGENCY_READ`, every write
+`LEAD_WRITE` (owners and members). Agency and actor always come from the authenticated
+request; another agency's lead reads as `lead.not_found`.
+
+- **Commands and idempotency.** Create, information edit, recorded response and
+  assignment each carry a client UUID `requestKey`, stored unique on the activity the
+  command writes. A repeated key is answered from the first result. A key reused for
+  another agency, lead or command kind is refused with `lead.request_conflict`, and a key
+  whose lead was erased answers `lead.not_found`. A no-op edit or assignment writes no
+  activity. Side-effect activities, such as the automatic claim beside a response or an
+  explicit owner chosen at creation, carry no key.
+- **Responsibility.** Commands on an existing lead lock its row (`FOR UPDATE`) before the
+  replay check. The lock query must not join `owner`: after a lock wait Postgres re-reads
+  only the locked row, so a joined owner comes back stale and a second first claim would
+  succeed. `ownerDecisionExplicit` records that someone assigned or cleared the owner; a
+  response claims only while the owner is null and that flag is false. An unavailable
+  owner is one without an accepted membership; it is computed at read time, never
+  rewritten.
+- **Information.** An edit's `entries` is the complete list. Entries keep server UUIDs,
+  so a rename stays the same entry. An unknown id is refused (`lead.entry.stale`) rather
+  than re-created, and labels must be unique per lead after NFC/trim/case folding. Edit
+  activities store field, operation, entry id and the label at that time, never values.
+  Creation stores capture method and the source label.
+- **Creation seam.** `LeadService.create` is the manual command. `LeadService.buildLead`
+  is the same creation step without its own transaction: traveler-request acceptance calls
+  it while holding the request lock, so the lead and the decision commit together. The
+  `created` activity of such a lead carries `captureMethod=traveler_request` and
+  `travelerRequestId`. `LeadDetail.sourceRequest` exposes that request id and its tour.
+  Contract: `e7-public-site.md` §Traveler request implementation.
+- **Erasure.** `LeadDataRemovalService.eraseLead(agencyId, leadId)` is the internal
+  verified-request primitive. It has no HTTP route. It clears title, contact, source,
+  notes, entries, next-action text and outcome label/note, and sets `erasedAt` (hidden
+  from every read and command). It strips source, entry and outcome labels from activity
+  details. In the same transaction it reduces matching `lead_assigned` notification
+  metadata to `{leadId, erased}`, so the bell falls back to the stored generic message.
+  Keys, kinds, actors, action ids and times remain. A lead accepted from a traveler request
+  erases that request in the same transaction, and `eraseTravelerRequest` erases its lead.
+- **Next action.** A lead has at most one, identified by `nextActionId`, and editing
+  keeps the id. Text is always required; `dueAt` is optional. An `allDay` action is due
+  at the end of the chosen day in the setter's zone. Set/edit, complete and clear commands
+  name the action id they were opened on. A mismatch is refused
+  (`lead.next_action.stale`), so a stale form never completes or overwrites another
+  action. Activities keep action id and schedule, plus the replaced due time and the
+  rescheduled/text-changed flags on a change, but never the text. Next actions require an
+  open lead (`lead.closed`).
+- **Follow-up views.** The list takes `status` (`open`/`closed`/`all`; the PWA defaults
+  to open) and `followUp` with the viewer's IANA `tz`. `overdue` means the due instant has
+  passed. `due_today` means due from now until the viewer's next midnight. Both force
+  open leads, so undated and closed leads are never due. Due views sort by due time.
+- **Lifecycle.** Close takes an optional outcome label/note and refuses an
+  already-closed lead (`lead.already_closed`). A pending action gets its own
+  `next_action_cancelled` event before `closed`. Reopen never restores the action. The
+  current outcome is kept across reopen and pre-fills the next close. `outcome_corrected`
+  is its own kind and only valid while closed. Close and correction events store the label
+  and `hasNote`, never the note. Outcome suggestions are this agency's distinct labels.
+- **Assignment alert.** An explicit assignment to someone other than the actor, or an
+  explicit other owner chosen at creation, sends one in-app `lead_assigned` event via
+  `AgencyNotifier`. It goes out after the transaction commits and never on a replay. The
+  stored message is generic; `leadTitle`/`actorName` sit in metadata for rendering in
+  the reader's language. Self-claims, response claims, clears, no-ops and refused
+  assignments send nothing, and nothing is escalated.
+
 ## 2026-10 manual tour reference
 
 Product scope is `../product/mvp.md` §Manual tour reference (E2-11); the task queue owns
@@ -1063,6 +1128,41 @@ viewing. Ordinary browser text selection is unchanged. Management edits stay in 
 new transport capabilities and comment-composer integration are outside this slice.
 Automated handoff detection is deferred; existing lead responsibility/reassignment remains
 the employee workflow. Future persistence or reply assistance requires a separate decision.
+
+### Lead reference implementation (2026-11-11)
+
+The reference lives in the leads domain (`leads.component.tour-reference.tsx`,
+`leads.tour.*`) and reads only `GET /tours/me` and `GET /tours/me/:id` (contract in
+`e4-agency-shell.md` §2.7). It writes nothing: viewing creates no activity, selection,
+source relation or lead change.
+
+- **Where it opens.** Lead detail has "Tour information" for every reader, including on
+  closed leads. At ≥1280px it is a side pane: next action, owner and contact narrow to the
+  start column and history hides, using class changes only, so nothing in the lead
+  remounts. Below that it is the shared modal as a sheet. The information and next-action
+  edit modals carry their own entry, which opens a nested sheet above the form. This is
+  how unsaved edits survive, because those edits live in modals. Closing returns focus to
+  the trigger.
+- **State.** Search/page/filter/selected tour sit in page state scoped to
+  `agency:lead`. Reopening for the same lead returns to the same place; a lead or agency
+  change starts over. Nested references keep their own state. Nothing is persisted.
+- **Search.** Agency query over title/destination/origin/hotel (including option hotels),
+  active/closed view, capacity filter, nearest-departure order, server pages of 10 through
+  limit/offset.
+- **Truthfulness.** With options, the headline is a range only across options with one
+  currency and one known basis. Otherwise it says "see each option's price", and a single
+  priced option shows its own price. A tour-level price is used only without options.
+  Each option shows its own price, currency, basis, flight (a tour flight is labelled as
+  the tour's) and capacity with its confirmation time. Tour and option capacity are shown
+  separately, with a warning when they disagree. Departed, source-missing/removed and
+  reconfirmation warnings appear. Observation, record-update and capacity-confirmation
+  times are listed separately, with a note that none is price validity.
+- **Freshness.** Detail revalidates on every open. When a refresh fails over a cached
+  answer, the answer is labelled with the time it last loaded. A 404 shows recovery
+  without touching lead work.
+- **Source shortcut.** A lead accepted from a traveler request offers "Requested tour",
+  which opens the reference on that tour through the scoped detail read. It is labelled as
+  request context and is hidden when the tour was deleted. Manual leads start with search.
 
 ## 2026-09 review increment
 

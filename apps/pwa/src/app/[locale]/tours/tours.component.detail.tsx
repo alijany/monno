@@ -27,7 +27,9 @@ import {
 } from '@tabler/icons-react';
 import { useFormatter, useLocale, useNow, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { useClarityTracking } from '@/components/clarity/clarity.hook.use-tracking';
 import { TourImage } from './tours.component.image';
+import { TourRequestButton } from './tours.component.request-form';
 import {
   PublicTour,
   PublicTourVariant,
@@ -526,6 +528,7 @@ function ContactPanel({
   isFilled: boolean;
 }) {
   const t = useTranslations('tours.detail');
+  const { trackCustomEvent } = useClarityTracking();
   const { phone, instagram, name } = tour.agency;
 
   return (
@@ -594,6 +597,7 @@ function ContactPanel({
         {phone ? (
           <a
             href={`tel:${phone}`}
+            onClick={() => trackCustomEvent('tour_contact_phone_click')}
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-[13px] font-semibold text-primary-ink transition-colors hover:bg-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             <IconPhone size={17} />
@@ -605,11 +609,20 @@ function ContactPanel({
           </p>
         )}
 
+        {/* A request is an addition beside the direct contacts, never a gate
+            in front of them. */}
+        <TourRequestButton
+          tour={tour}
+          variant={phone ? 'outline' : 'primary'}
+          className="w-full"
+        />
+
         {tour.sourceUrl && (
           <a
             href={tour.sourceUrl}
             target="_blank"
             rel="noreferrer noopener"
+            onClick={() => trackCustomEvent('tour_contact_site_click')}
             className="flex w-full items-center justify-center gap-2 rounded-lg border border-line px-4 py-2.5 text-[12px] font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             <IconWorld size={17} className="text-sky-600" />
@@ -644,6 +657,7 @@ function MobileActionBar({
   isFilled: boolean;
 }) {
   const t = useTranslations('tours.detail');
+  const { trackCustomEvent } = useClarityTracking();
   const { phone } = tour.agency;
 
   return (
@@ -681,19 +695,24 @@ function MobileActionBar({
           )}
         </div>
 
-        {phone ? (
-          <a
-            href={`tel:${phone}`}
-            className="flex shrink-0 items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-[13px] font-semibold text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-          >
-            <IconPhone size={16} />
-            {t('contactAgency')}
-          </a>
-        ) : (
-          <span className="text-[11px] text-slate-400">
-            {t('missingPhone')}
-          </span>
-        )}
+        <div className="flex shrink-0 items-center gap-2">
+          <TourRequestButton
+            tour={tour}
+            variant={phone ? 'outline' : 'primary'}
+            compact
+            className="flex size-11 items-center justify-center !p-0"
+          />
+          {phone && (
+            <a
+              href={`tel:${phone}`}
+              onClick={() => trackCustomEvent('tour_contact_phone_click')}
+              className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-[13px] font-semibold text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            >
+              <IconPhone size={16} />
+              {t('contactAgency')}
+            </a>
+          )}
+        </div>
       </div>
     </div>
   );

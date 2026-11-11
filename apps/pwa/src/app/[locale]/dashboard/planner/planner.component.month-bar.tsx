@@ -11,7 +11,7 @@ import {
 import { formatMonthHeading } from '@/i18n/i18n.util.calendar';
 import { useLocale, useTranslations } from 'next-intl';
 import { PlannerView, shiftMonth, zoned, zonedNow } from './planner.types';
-import { useViewerTimeZone } from './planner.hook.timezone';
+import { useViewerTimeZone } from '@/i18n/i18n.hook.viewer-time-zone';
 
 /**
  * The one row that owns "which month" and "which shape" for both planner views.

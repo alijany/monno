@@ -13,14 +13,23 @@ and agency-operated manual lead management. Staff manually enter leads or explic
 an incoming request; a submitted request is not automatically a lead. The public request
 contract belongs to `engine/e7-public-site.md`. `tasks/README.md` owns executable order.
 
-The lead module, public traveler intake, manual follow-up and first-launch reports are
-approved but not implemented. Optional information remains agency-led; the old compulsory
-five travel fields, qualification rules and billing counter are deferred. Task 007 supplies
-the manual basis; follow-up no longer waits for connected Instagram capture. Reporting
+The manual lead workspace and follow-up are implemented (2026-11-11). Staff capture a
+lead with only a title and keep optional contact/source/notes/named information. They
+record an off-panel response, assign responsibility (with an in-app alert to the new
+owner), plan one next action, see due-today/overdue work and close/reopen with an outcome
+in their own words. Activity is durable, and an internal erasure primitive exists.
+Public traveler intake is implemented (2026-11-11): a traveler sends one public tour's
+agency a callback request without an account; members are notified in-app, and staff
+accept it into exactly one lead or set it aside (`/dashboard/leads/requests`). Fa/en
+privacy and deletion pages describe the stored callback data. No real customer request
+has been received yet. First-launch reports (task 010) are approved but not implemented.
+Optional information remains agency-led; the old compulsory five travel
+fields, qualification rules and billing counter are deferred. Follow-up no longer waits
+for connected Instagram capture. Reporting
 must distinguish contact intent, submitted requests, decisions and actual lead creations.
 
-Read-only tour reference is approved, not built: the manual lead detail now owns the first
-complete reference and scoped tour detail API. The inbox later reuses it after connected
+Read-only tour reference is implemented in lead detail (2026-11-11), with the scoped tour
+detail API. The inbox later reuses it after connected
 capture/activation. Source-request tour context is read-only evidence, not a tour choice
 saved by browsing. Staff continue writing responses themselves; AI and reply preparation
 remain deferred. Contract: engine §2026-10 manual tour reference / product E2-11.
@@ -31,6 +40,9 @@ proof below are preserved. They do not imply production approval or remove the n
 availability gate. Direct Instagram features require sufficient feature-demand evidence,
 independently confirmed Meta approval and an explicit production activation decision;
 the default-off production boundary is implemented across API, workers and UI.
+Agencies can record per-feature interest, problem/workload and pilot intent, and admins
+follow up with the current snapshot (2026-11-11). No real demand totals have been
+reviewed yet. Contract: engine E4 §Agency feature-demand evidence.
 
 Optional one-tour post creation is approved but deferred with Instagram activation. Its
 nullable links exist; chooser UI and safe independent gallery-image reuse do not. Contract:
@@ -83,11 +95,11 @@ read back `comments` and `messages`, and reported publishing, comments and messa
 | E2-M1 | implemented (2026-09-21); live send proof pending | Idempotent conversation/message ingestion in `engagement/`; webhook messaging events durably enqueued and persisted before ack |
 | E2-M2 | implemented (2026-09-21); live send proof pending | Manual inbox with 24h response-window guard, ordinary text send and request-key idempotency; Human Agent is later |
 | E4-12 | implemented | Default-off server/API/job/UI availability; stable activation cutoff quarantines historical schedules |
-| E4-13 | approved; not built | Distinct agency feature-demand, workload and pilot-interest evidence |
-| E7-9 / E3-7 | approved; not built | Traveler request to owning agency; explicit acceptance creates one source-linked lead |
-| E2-11 | manual lead reference approved; not built | Lead detail supplies scoped tour facts first; inbox integration is deferred to Instagram activation |
+| E4-13 | implemented (2026-11-11); no demand reviewed yet | Distinct agency feature-demand, workload and pilot-interest evidence; agency page plus admin follow-up/snapshot |
+| E7-9 / E3-7 | implemented (2026-11-11); no real request yet | Traveler request to owning agency; explicit acceptance creates one source-linked lead |
+| E2-11 | lead reference implemented (2026-11-11); inbox integration pending | Lead detail supplies scoped, read-only tour facts; the inbox reuses them after Instagram activation |
 | E2-M3 | deferred until lead learning informs scope | HITL drafts, numeric-claim guard and handoff; qualification definition remains open |
-| E2-M4 | manual/public-request launch approved; not built | Manual lead workspace, explicit public-request acceptance, responsibility, follow-up and bounded E4-5 reports; no Instagram dependency or qualified-lead meter |
+| E2-M4 | manual workspace, follow-up and public-request acceptance implemented (2026-11-11); reports not built | Manual lead workspace, explicit public-request acceptance, responsibility, follow-up and bounded E4-5 reports; no Instagram dependency or qualified-lead meter |
 | E2-M5 | proof complete ✅ (2026-09-21) | Planner → dispatcher/worker → public RustFS asset → native Instagram media/permalink |
 | E2-9 tour-linked compose | approved; deferred to Instagram activation | One-tour selection, image reuse/upload and manual caption; independent of first-launch manual work |
 | E2-M5.1 | live proof complete ✅ (2026-09-21) | Signed comment persistence, native-received keyword private reply, and planner-owned list/public-reply/delete workspace |
@@ -114,6 +126,14 @@ read back `comments` and `messages`, and reported publishing, comments and messa
 - `apps/pwa/src/app/[locale]/dashboard/planner/` — Jalali/Gregorian locale-aware month
   planner, a list view of the same month for what a day cell cannot hold, and the compose
   flow.
+- `apps/core-api/src/lead/` and `apps/pwa/src/app/[locale]/dashboard/leads/` — manual
+  lead capture, optional information with stable named entries, staff-reported responses,
+  serialized first-response claim, explicit assignment with an in-app alert,
+  unavailable-owner visibility, one identified next action with viewer-zone due views,
+  close/reopen/outcome correction, request-keyed idempotent commands, typed activity and
+  the internal lead-erasure primitive. Contract: engine §Manual lead workspace
+  implementation. Lead detail also opens a read-only tour reference over the scoped
+  `GET /tours/me[/:id]` reads (engine §Lead reference implementation).
 - `apps/core-api/src/agency/` plus the dashboard agency domains — self-registration,
   profile, optional website channel with separate crawl consent, Instagram connection,
   admin review/activation, website crawl status, own-tour management, and team

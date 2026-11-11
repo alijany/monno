@@ -287,6 +287,13 @@ another one.
   nearest departure (unknown dates last, stable id tie-breaker); search covers title,
   destination, origin and hotel. Capacity/attention/closed views answer daily inventory
   questions, while provenance remains a secondary filter rather than the primary IA.
+- **Read-only detail and reference facts (2026-11-11).** `GET /tours/me/:id` returns
+  `{ tour: MyTour }` through `getOwnOrThrow`. It requires agency read, not `TOUR_WRITE`,
+  because lead staff read tours. List and detail share one projection. That projection
+  carries stated `services` (absent when none were stated, which is not "none included"),
+  and each option's own `flightType` and `priceBasis` beside its currency and capacity.
+  Options never inherit tour-level flight, price or basis. The source-observation time is
+  `freshness.lastObservedAt` on reread tours. Manual tours have none.
 - **A tour we stopped finding is reported, not hidden.** Crawled rows carry a bounded
   `sourcePresence` — `seen`, `missing_once`, `removed` — and nothing else about the crawl:
   the agency's question is "is my site still showing this?", not "what did the crawler
@@ -916,8 +923,8 @@ the decision in the owning section and write an atomic task brief.
 
 The 2026-10-30 founder-approved launch is tours, traveler requests and manual agency
 follow-up. This section supersedes older setup text that makes an Instagram connection
-part of readiness. E4-12 is implemented; feature-demand storage remains approved work
-under brief 022. Product gates are in `../product/mvp.md`.
+part of readiness. E4-12 and E4-13 feature-demand capture are implemented. Product gates
+are in `../product/mvp.md`.
 
 ### Server-owned production availability
 
@@ -993,3 +1000,28 @@ information is unknown, not zero. Optional click events are a separate weak sign
 Readable interest/notes join verified removal and disappear from normal counts after
 removal. The founder decides sufficiency from concrete need/commitment and independent
 approval evidence; this model cannot change production availability automatically.
+
+Implementation (`apps/core-api/src/feature-interest/`, 2026-11-11):
+
+- `AgencyFeatureInterestEntity` is unique on `(agency, feature)`. A request inserts with
+  `on conflict do nothing`, then the loser updates the winner's row under a row lock, so
+  concurrent members and retries keep one row. `memberChangedAt`/`updatedBy` move only on
+  a substantive agency change (interest, problem, workload or pilot differs); an identical
+  retry writes nothing. Omitted optional text keeps its value; an empty string clears it.
+- A substantive change sets follow-up back to `new`. The last admin actor/time
+  (`followUpChangedAt`/`followUpChangedBy`) is kept as the record of what the team did.
+- Member API: `GET /feature-interests` (agency read) and `PUT /feature-interests/:feature`
+  (`feature-interest:write`, held by owners and members, refused while suspended).
+  Withdrawing a feature with no record is 404. Admin API: `GET /admin/feature-interests`
+  (feature, agency-name, interest, pilot and follow-up filters with limit/offset),
+  `GET /admin/feature-interests/summary` and `PATCH /admin/feature-interests/:id`.
+- The snapshot counts active agencies as the denominator and reports pending/suspended
+  requests separately. Pilot `unspecified` and missing text are their own buckets.
+- `FeatureInterestDataRemovalService.eraseAgency` is the internal removal primitive (no
+  route): it clears problem, workload and admin note and stamps `erasedAt`. Erased rows
+  leave every read, filter, follow-up write and count. A later explicit request starts the
+  row over as a fresh `new` record; withdrawing an erased row is 404.
+- UI: `/dashboard/features/instagram` (quiet sidebar entry, link from the unavailable
+  Instagram state, never a setup step) and admin `/dashboard/feature-interests`. With no
+  agency, the page links to `/dashboard/agency?return=…`, and creation returns only to a
+  same-app `/dashboard/` path. Nothing is auto-submitted.

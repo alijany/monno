@@ -90,6 +90,22 @@ export class TourMeController {
     };
   }
 
+  /**
+   * One own tour, in the same projection as the list — the read-only reference
+   * a lead's detail opens (docs/engine/e2-engagement-agent.md §2026-10 manual
+   * tour reference). Agency read, not `TOUR_WRITE`: every member who handles
+   * leads may look. Another agency's id reads as not found, and a tour the
+   * source stopped showing stays readable with its warning.
+   */
+  @Get(':id')
+  @RequireAgencyPermission(AgencyPermission.AGENCY_READ)
+  detail(
+    @CurrentAgency() agency: AgencyEntity,
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<{ tour: MyTour }> {
+    return this.present(agency, id);
+  }
+
   @Post()
   async create(
     @CurrentAgency() agency: AgencyEntity,

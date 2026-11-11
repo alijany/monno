@@ -17,7 +17,8 @@ function serverTimeZone(): string {
 }
 
 /**
- * The zone the planner composes and renders in — the viewer's own.
+ * The viewer's own zone — what the planner composes in and where lead
+ * follow-up days begin and end.
  *
  * `useSyncExternalStore` rather than `useState` + `useEffect` on purpose: it
  * takes a separate server snapshot, so the hydration pass matches the server

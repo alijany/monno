@@ -149,7 +149,7 @@ full comparison index remains E8 and stays parked.
 | `/` | The shop window and traveler entry point | Tour cards: destination, dates, nights, price range, agency, availability badge. Filters: destination and departure window. Pagination. |
 | `/tours/[id]` | The decision page | Full tour data, hotel-option (variant) table with stars / room basis / per-option price and availability, services, freshness stamp, agency card + phone-first contact actions, followed by the tour's own agency-site page and Instagram when recorded. |
 | `/about` | Traveler explanation | How the directory works, evidence-bounded trust principles, limits before payment, traveler FAQ, and a return to search. |
-| `/for-agencies` | Agency landing (B2B) | Open, compact hero + self-service setup as the primary CTA, state-labelled current capabilities, onboarding steps, account-safety band, focused agency FAQ, persisted demo/contact form, and returning-agency login. Server component with localized metadata and a route-scoped client catalog for the form. |
+| `/for-agencies` | Agency landing (B2B) | Open, compact hero + self-service setup as the primary CTA, state-labelled current capabilities, onboarding steps, account-safety band, focused agency FAQ, persisted demo/contact form, and returning-agency login. The unavailable Instagram bundle carries one feature-interest link to `/dashboard/features/instagram`: an existing member lands there, and anyone else goes through the normal login/agency-setup path and returns. There is no anonymous waitlist (E4-13). Server component with localized metadata and a route-scoped client catalog for the form. |
 | `/dashboard/inquiries` | Admin follow-up inbox | Filter by new/contacted/closed/all, call the submitted number, read the request, keep one internal note, and move the request through reversible follow-up states. Carries public demo/contact requests and panel-raised `support` requests in one oldest-first list, separated by the kind badge's tone rather than by a filter axis. |
 | `/privacy`, `/terms`, `/data-deletion` | Compliance | Stable URLs registered in the Meta app settings; shared shell in `src/components/legal/`. |
 
@@ -307,7 +307,7 @@ retains stable detail URLs. Async states render through `DataView`.
 
 E7-9 and E3-7 connect discovery to manual agency work. This is new scope, not a reuse
 of the platform's `AgencyInquiry` entity or proof that the current public site captures
-traveler leads. Implementation is handed off in `../tasks/021-traveler-tour-requests.md`.
+traveler leads. Implemented 2026-11-11; see §Traveler request implementation.
 
 ### Traveler flow and routing
 
@@ -355,6 +355,43 @@ no email/SMS escalation or automatic customer reply is promised. Notification au
 and delivery rules are owned by `notifications.md`. Verified-request erasure clears
 readable request/derived-lead data and notification metadata, retains only needed opaque
 replay evidence and prevents erased requests from being reaccepted or restored.
+
+### Traveler request implementation (2026-11-11)
+
+Code: `apps/core-api/src/lead/traveler-request.*`; PWA `tours.component.request-form.tsx`
+and `/dashboard/leads/requests`.
+
+- **Public API.** `POST /public/tours/:id/requests` accepts `requestKey`, `phone`, optional
+  `name` (100) and `message` (1000), `consent: true` and `locale`. It is throttled to three a
+  minute per client; extra properties are stripped. Eligibility is `publicVisibilityWhere()`:
+  departed, source-removed or non-active-agency tours answer `traveler_request.tour_unavailable`.
+  The answer is `{receipt, submittedAt, agencyName}` only. A repeated key is checked before
+  eligibility, so a lost response still gets its receipt: the same payload hash returns the
+  same receipt, and a different one is `traveler_request.key_conflict`.
+- **Record.** `TravelerRequestEntity` holds a nullable tour plus a title snapshot (an admin
+  tour delete sets the tour to null), contact fields, locale, `consentAt`, status, reject
+  reason/note, the last decider and a unique `lead`. `TravelerRequestTransitionEntity` is
+  append-only: `received` (no actor), `accepted`, `rejected` (reason), `restored`. Correcting
+  the reason or note of a rejected request is not a new transition.
+- **Agency API.** `lead-requests`: list (`status`, limit/offset, per-status `counts`) and
+  detail need agency read; `accept`, `reject` and `restore` need `LEAD_WRITE` and are refused
+  while suspended. The tour shows `publiclyListed` for the current state.
+- **Acceptance.** The request row is locked, and the lead is built inside the same
+  transaction through `LeadService.buildLead` with `captureMethod=traveler_request`. An
+  accepted request returns its existing lead to every later accept, whatever key it uses. A
+  rejected request must be restored first; an accepted one cannot be rejected or restored.
+  A spent request key or a failed flush rolls back both lead and decision. The form starts
+  from the traveler's contact and message; every field is editable.
+- **Notification.** After commit, on first intake only, every accepted member gets
+  `traveler_request_received` with `{travelerRequestId, tourTitle}`. The notifier swallows
+  delivery failures.
+- **Erasure.** `LeadDataRemovalService.eraseTravelerRequest` (no route) clears contact,
+  message, note and payload hash and stamps `erasedAt`, then erases the linked lead. Matching
+  notifications keep only `{travelerRequestId, erased}`. `eraseLead` also erases its source
+  request. Erased requests leave every read and command; a replayed submit returns only the
+  bare receipt and creates nothing.
+- **Analytics.** Optional Clarity events `tour_request_form_open`, `tour_request_submitted`,
+  `tour_contact_phone_click` and `tour_contact_site_click` carry no form content.
 
 ### Evidence and availability
 

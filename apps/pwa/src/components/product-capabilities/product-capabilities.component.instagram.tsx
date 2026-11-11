@@ -21,9 +21,14 @@ export function InstagramAvailability({ children, shell = true }: {
         <section className="rounded-2xl border border-line bg-white p-4 lg:p-5">
           <h1 className="text-xl font-bold text-slate-900 lg:text-2xl">{t('title')}</h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">{t('body')}</p>
-          <Link href="/dashboard" className="mt-4 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-primary-700 hover:bg-canvas focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-            {t('return')}
-          </Link>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link href="/dashboard/features/instagram" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-primary-700 hover:bg-canvas focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+              {t('request')}
+            </Link>
+            <Link href="/dashboard" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-slate-600 hover:bg-canvas focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+              {t('return')}
+            </Link>
+          </div>
         </section>
       )}
     </DataView>

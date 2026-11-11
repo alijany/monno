@@ -35,12 +35,7 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| 007 | [Capture and own leads from manual sources](007-lead-workspace.md) | ready | — | 009 / 021 lead commands/activity/list; 012 lead detail; 022 permissions/nav |
-| 009 | [Keep manual follow-up and outcomes visible](009-lead-follow-up.md) | blocked | 007 lead workspace | 007 / 021 lead activity/list; 012 lead-detail component |
-| 012 | [Consult tour facts from manual lead detail](012-lead-tour-reference.md) | blocked | 009 lead-detail workflow | 007 / 009 lead detail; 021 request source integration |
-| 021 | [Deliver traveler requests to the owning agency](021-traveler-tour-requests.md) | blocked | 007 / 009 manual capture and follow-up | 007 / 009 lead commands/activity/list; 012 source detail |
-| 010 | [Report manual and public-request handling](010-lead-learning-reports.md) | blocked | 009 follow-up history; 021 public request/acceptance evidence | — |
-| 022 | [Record agency demand for Instagram features](022-instagram-demand-signals.md) | ready | — | 007 permission/nav region |
+| 010 | [Report manual and public-request handling](010-lead-learning-reports.md) | ready | — | — |
 
 When closing work, delete its queue row without replacing it with a completion summary.
 Record only changed durable facts in their owning engine, state, or product document; Git
@@ -70,9 +65,9 @@ never delete a brief that still has unfinished scope.
 | # | Brief | Readiness | Blocked on | Parked because |
 |---|---|---|---|---|
 | 006 | [Prepare four-permission review evidence](006-instagram-review-evidence.md) | blocked | R5 wording; reviewer access + authorized live evidence | Separate later activation track; not a current launch gate |
-| 008 | [Capture Instagram leads and attribute responses](008-instagram-lead-capture.md) | blocked | 007; explicit demand/Meta activation decision | Direct Instagram production use is deferred |
-| 011 | [Consult tour facts while reading a conversation](011-inbox-tour-reference.md) | blocked | 012 lead-first reference; 008 inbox context; activation gates | The manual lead context supplies reference first |
-| 013 | [Compose a post linked to one agency tour](013-planner-tour-picker.md) | blocked | 012 scoped tour reads; activation gates | Instagram publishing expansion is deferred |
+| 008 | [Capture Instagram leads and attribute responses](008-instagram-lead-capture.md) | blocked | Explicit demand/Meta activation decision | Direct Instagram production use is deferred |
+| 011 | [Consult tour facts while reading a conversation](011-inbox-tour-reference.md) | blocked | 008 inbox context; activation gates | The manual lead context supplies reference first |
+| 013 | [Compose a post linked to one agency tour](013-planner-tour-picker.md) | blocked | Activation gates | Instagram publishing expansion is deferred |
 | 014 | [Harden email deliverability](014-email-deliverability-hardening.md) | decision-complete | — | Live SMTP/inbox already validated; revisit before volume grows |
 | 015 | [Route localized production domains](015-localized-domain-routing.md) | decision-complete | — | Separate hostname rollout; operational hostnames must be supplied before real verification |
 | 016 | [Return Instagram OAuth to its originating domain](016-instagram-oauth-domain-return.md) | blocked | 015 localized routing | Later Instagram activation and parked routing dependency |

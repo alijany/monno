@@ -2,7 +2,7 @@
 
 **Written:** 2026-10-01 · **Product backlog:** E3-1 / E3-6 (`docs/product/mvp.md`)
 **Revised:** 2026-10-30 — deferred until direct Instagram activation.
-**Depends on:** `007-lead-workspace.md` and the later Instagram activation decision
+**Depends on:** the implemented lead workspace (`apps/core-api/src/lead/`; engine §Manual lead workspace implementation) and the later Instagram activation decision
 (feature demand, Meta approval and production availability)
 **Source:** Founder decisions, 2026-10-01: staff convert conversations, multiple leads per
 conversation are allowed, and first responders own the work with reassignment. The

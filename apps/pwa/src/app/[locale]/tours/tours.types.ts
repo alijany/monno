@@ -142,3 +142,26 @@ export interface PublicTourFilters {
   limit?: number;
   offset?: number;
 }
+
+/**
+ * What a traveler sends to the tour's agency. No agency, price or capacity:
+ * the server resolves those from the tour itself.
+ */
+export interface TourRequestPayload {
+  requestKey: string;
+  phone: string;
+  name?: string;
+  message?: string;
+  consent: true;
+  locale: string;
+}
+
+/** All the public side ever gets back: an opaque reference and who received it. */
+export interface TourRequestReceipt {
+  receipt: string;
+  submittedAt: string;
+  agencyName: string;
+}
+
+/** Mirrors the API's bounds. */
+export const TOUR_REQUEST_LIMITS = { name: 100, message: 1000 } as const;

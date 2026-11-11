@@ -58,6 +58,8 @@ export type AgencyPermission =
   | 'instagram:connect'
   | 'tour:write'
   | 'post:write'
+  | 'lead:write'
+  | 'feature-interest:write'
   | 'member:read'
   | 'member:manage';
 

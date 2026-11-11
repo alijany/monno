@@ -40,7 +40,7 @@ import {
   ScheduledPost,
   zonedNow,
 } from './planner.types';
-import { useViewerTimeZone } from './planner.hook.timezone';
+import { useViewerTimeZone } from '@/i18n/i18n.hook.viewer-time-zone';
 
 /**
  * The post planner (E2-M5 / E2-9).

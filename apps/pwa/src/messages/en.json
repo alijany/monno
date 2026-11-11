@@ -400,6 +400,39 @@
         "not_found": "That access could not be found.",
         "self_admin_removal": "To prevent an accidental lockout, an admin cannot remove their own admin access."
       }
+    },
+    "lead": {
+      "not_found": "This lead was not found.",
+      "request_conflict": "This request was already used for a different action. Reload the page and try again.",
+      "response": {
+        "future_time": "A response time cannot be in the future."
+      },
+      "assignee": {
+        "not_member": "Leads can only be assigned to active members of this agency."
+      },
+      "entry": {
+        "stale": "This information changed in the meantime. Reload the page and try again.",
+        "duplicate_label": "Each piece of additional information needs its own name."
+      },
+      "closed": "This lead is closed. Reopen it before planning its next action.",
+      "already_closed": "This lead is already closed. Use “Correct outcome” to change its outcome.",
+      "not_closed": "Only a closed lead has an outcome.",
+      "next_action": {
+        "stale": "This lead’s next action changed in the meantime. Reload the page and try again."
+      }
+    },
+    "feature_interest": {
+      "not_found": "This request was not found. Refresh the page.",
+      "feature": {
+        "unknown": "This feature is not recognised."
+      }
+    },
+    "traveler_request": {
+      "not_found": "This request was not found.",
+      "tour_unavailable": "This tour no longer accepts new requests.",
+      "key_conflict": "This request was already recorded with different content.",
+      "rejected": "This request was set aside; move it back to pending before accepting it.",
+      "already_accepted": "This request is already a lead; continue the follow-up there."
     }
   },
   "tours": {
@@ -519,6 +552,46 @@
         "descriptionFallback": "This tour is organised by {agency}{departure}. See the announced details, hotel options and how to contact the agency directly.",
         "departure": ", departing {date}"
       }
+    },
+    "request": {
+      "open": "Request information about this tour",
+      "title": "Ask {agency}",
+      "close": "Close",
+      "notBooking": "This is a request for information, not a booking. The agency contacts you itself, and no response time is promised.",
+      "filledNote": "This tour is marked as full; you can still ask the agency about it.",
+      "unknownCapacityNote": "This tour has no stated capacity; the agency can tell you.",
+      "phone": "Phone number",
+      "name": "Name (optional)",
+      "namePlaceholder": "How the agency should address you",
+      "message": "Message (optional)",
+      "messagePlaceholder": "For example, how many people or which dates you have in mind",
+      "count": "{count} / {max}",
+      "consent": "I agree to send the number, name and message I entered to {agency} so they can contact me. <privacy>How this is stored</privacy>",
+      "send": "Send request",
+      "sending": "Sending…",
+      "cancel": "Cancel",
+      "discard": {
+        "body": "Discard what you wrote?",
+        "confirm": "Yes, close",
+        "keep": "Keep writing"
+      },
+      "success": {
+        "title": "Your request was sent to {agency}",
+        "body": "The agency sees it in its panel and contacts you itself. If you do not hear back, you can still call the agency directly.",
+        "reference": "Reference",
+        "sentAt": "Sent",
+        "done": "Close"
+      },
+      "errors": {
+        "phone": "Enter a valid phone number.",
+        "tooLong": "Keep this to {max} characters or fewer.",
+        "consent": "To send, agree to share these details with this agency.",
+        "unavailable": "This tour no longer accepts new requests. You can still contact the agency directly.",
+        "rateLimited": "Several requests were sent in a row. Try again in a minute; what you wrote is kept.",
+        "conflict": "This request was already recorded with different content. Close the form and open it again.",
+        "invalid": "Some details are not valid. Check the fields.",
+        "failed": "The request was not sent. Try again; what you wrote is kept."
+      }
     }
   },
   "about": {
@@ -634,6 +707,7 @@
           "status": "Later, after demand and approval",
           "title": "Instagram connection, publishing and messaging",
           "body": "These tools are unavailable in the current release. Activation requires concrete agency pilot demand, founder review and applicable Meta approval for the whole bundle. No activation date is promised.",
+          "cta": "Registered agency? Tell us what you need",
           "points": {
             "first": "Agency tours work independently of Instagram",
             "second": "A stored connection does not activate these tools",
@@ -913,13 +987,16 @@
       "planner": "Publishing calendar",
       "agencies": "Agency review",
       "inquiries": "Agency inquiries",
+      "featureInterests": "Feature demand",
       "tours": "Tours",
       "crawler": "Crawlers",
       "proxies": "Outbound proxies",
       "users": "Users",
       "profile": "Profile",
       "notifications": "Notifications",
-      "inbox": "Inbox"
+      "inbox": "Inbox",
+      "leads": "Leads",
+      "futureFeatures": "Upcoming Instagram tools"
     },
     "profile": {
       "title": "Profile",
@@ -1001,7 +1078,9 @@
         "agency_suspended": "Agency suspended",
         "website_review_decided": "Website review decided",
         "tours_imported": "Tours imported",
-        "crawl_source_overdue": "Crawl overdue"
+        "crawl_source_overdue": "Crawl overdue",
+        "lead_assigned": "Lead assigned",
+        "traveler_request_received": "Traveler request"
       },
       "body": {
         "agency_invitation": "You have been invited to the “{agencyName}” agency panel. Sign in with this same phone number to join.",
@@ -1011,7 +1090,9 @@
         "agency_suspended": "Access to “{agencyName}” has been paused. Reason: {reason}",
         "website_review_decided": "{decision, select, approved {The website for “{agencyName}” was approved. Tours from your site will be imported into the panel shortly.} other {The website for “{agencyName}” was not approved.{hasNote, select, yes { Reason: {note}} other {}}}}",
         "tours_imported": "{count, plural, one {# tour was imported from your website.} other {# tours were imported from your website.}}",
-        "crawl_source_overdue": "The “{agencyName}” website missed its two expected crawl refreshes. Its tours are shown with a reconfirmation warning until it is read again."
+        "crawl_source_overdue": "The “{agencyName}” website missed its two expected crawl refreshes. Its tours are shown with a reconfirmation warning until it is read again.",
+        "lead_assigned": "{actorName} made you responsible for the lead “{leadTitle}”.",
+        "traveler_request_received": "A traveler sent a request about “{tourTitle}”."
       },
       "filters": {
         "label": "Filter notifications",
@@ -2783,8 +2864,606 @@
     "availability": {
       "title": "Instagram features are unavailable",
       "body": "You can manage your agency, website and tours here. Instagram connection, publishing and messaging are planned for a later release after agency pilot demand and Meta approval. No activation date is set.",
+      "request": "Tell us which tools you need",
       "return": "Return to dashboard",
       "loadError": "We could not check feature availability. Try again; agency and tour management remain available from the navigation."
+    },
+    "leads": {
+      "title": "Leads",
+      "intro": "Everything your team needs to follow up on, from any source. Only a short title is required.",
+      "add": "New lead",
+      "loadError": "Leads could not be loaded.",
+      "noAgency": "Register your agency first, then you can follow up on leads here.",
+      "noAgencyAction": "Register agency",
+      "searchLabel": "Search leads",
+      "searchPlaceholder": "Title, contact or source",
+      "sourceFilterLabel": "Source",
+      "allSources": "All sources",
+      "responsibilityLabel": "Responsibility",
+      "responsibility": {
+        "all": "All leads",
+        "mine": "My leads",
+        "unassigned": "Unassigned",
+        "unavailable": "Owner unavailable"
+      },
+      "clearFilters": "Clear filters",
+      "results": "{count, plural, one {# lead} other {# leads}}",
+      "showMore": "Show more ({shown, number} of {total, number})",
+      "loadingMore": "Loading…",
+      "empty": {
+        "firstBody": "No leads yet. Record a phone call, a message or a walk-in with a short title so its follow-up does not get lost in the team.",
+        "filteredBody": "No leads match these filters."
+      },
+      "row": {
+        "owner": "Owner: {name}",
+        "unassigned": "Unassigned",
+        "unavailable": "Owner unavailable",
+        "noSource": "No source",
+        "nextAction": "Next: {text}",
+        "outcome": "Outcome: {label}",
+        "fromRequest": "Traveler request"
+      },
+      "activityKind": {
+        "created": "Created",
+        "information_changed": "Information edited",
+        "response_recorded": "Response recorded",
+        "owner_changed": "Owner changed",
+        "next_action_set": "Next action set",
+        "next_action_changed": "Next action changed",
+        "next_action_completed": "Next action done",
+        "next_action_cleared": "Next action removed",
+        "next_action_cancelled": "Next action cancelled",
+        "closed": "Closed",
+        "reopened": "Reopened",
+        "outcome_corrected": "Outcome corrected"
+      },
+      "form": {
+        "createTitle": "New lead",
+        "editTitle": "Edit lead information",
+        "titleLabel": "Title",
+        "titlePlaceholder": "e.g. “Rahimi family – Kish trip”",
+        "titleRequired": "Write a short title so this lead can be recognised in the list.",
+        "tooLong": "This text is too long.",
+        "optionalTitle": "Optional information",
+        "contactName": "Contact name",
+        "contactNamePlaceholder": "The person you are in touch with",
+        "contactDetails": "Contact details",
+        "contactDetailsPlaceholder": "Phone number, messenger handle or email",
+        "source": "Source",
+        "sourcePlaceholder": "e.g. “Phone call” or “Referral”",
+        "sourceHint": "For your records only; nothing is connected to this source.",
+        "notes": "Notes",
+        "notesPlaceholder": "Anything your colleagues need to know to follow up",
+        "entriesTitle": "Additional information",
+        "entriesHint": "Add whatever you need, under names you choose.",
+        "entryLabel": "Name",
+        "entryLabelPlaceholder": "e.g. “Budget”",
+        "entryValue": "Value",
+        "entryValuePlaceholder": "Value",
+        "entryLabelRequired": "Give this information a name.",
+        "addEntry": "Add information",
+        "removeEntry": "Remove “{label}”",
+        "removeEmptyEntry": "Remove this row",
+        "owner": "Owner",
+        "ownerHint": "You can leave it unassigned; the first person to record a response becomes the owner.",
+        "unassigned": "Unassigned",
+        "create": "Create lead",
+        "creating": "Creating…",
+        "save": "Save changes",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "created": "Lead created.",
+        "saved": "Changes saved.",
+        "failed": "Could not save. Please try again.",
+        "acceptTitle": "Accept request as a lead",
+        "acceptHint": "Accepting creates one lead from this request. It does not count as responding to the traveler and assigns no one unless you choose an owner.",
+        "accept": "Accept and create lead",
+        "accepting": "Accepting…",
+        "accepted": "Request accepted.",
+        "requestTitle": "{tour} — {who}",
+        "requestTitleNoTour": "Traveler request"
+      },
+      "detail": {
+        "back": "Back to leads",
+        "loadError": "This lead could not be loaded.",
+        "capturedManually": "Entered manually",
+        "createdAt": "Created {date}",
+        "edit": "Edit information",
+        "respond": "I responded",
+        "information": "Information",
+        "noInformation": "No other information recorded yet.",
+        "addInformation": "Add information",
+        "responsibility": "Responsibility",
+        "unassignedBody": "Nobody owns this lead yet. The first colleague to record a response becomes the owner, unless you choose someone.",
+        "unavailableBody": "{name} is no longer a member of this agency. Assign this lead to another colleague.",
+        "assignLabel": "Assign to",
+        "unassignOption": "Unassigned",
+        "assign": "Set owner",
+        "assigning": "Saving…",
+        "assigned": "Lead owner updated.",
+        "assignFailed": "Could not change the owner.",
+        "activity": "History",
+        "you": "{name} (you)",
+        "capturedFromRequest": "Accepted from a traveler request"
+      },
+      "respond": {
+        "title": "Record a response",
+        "body": "Record that you responded to this customer outside the panel, for example by phone or message. Nothing is sent to the customer from here.",
+        "when": "When did you respond?",
+        "now": "Just now",
+        "earlier": "Another time",
+        "timeLabel": "Time",
+        "futureTime": "A response time cannot be in the future.",
+        "submit": "Record response",
+        "submitting": "Recording…",
+        "done": "Your response was recorded.",
+        "failed": "Could not record the response."
+      },
+      "activity": {
+        "created": "{actor} created this lead.",
+        "createdWithSource": "{actor} created this lead with the source “{source}”.",
+        "changed": "{actor} edited: {changes}",
+        "responded": "{actor} reported responding.",
+        "respondedAt": "Reported time: {time}",
+        "assigned": "{actor} assigned it to {owner}.",
+        "cleared": "{actor} removed the owner.",
+        "claimed": "{owner} became the owner by recording the first response.",
+        "staffReported": "Staff-reported",
+        "formerMember": "{name} (former member)",
+        "fields": {
+          "title": "title",
+          "contactName": "contact name",
+          "contactDetails": "contact details",
+          "sourceLabel": "source",
+          "notes": "notes"
+        },
+        "change": "{name} ({operation})",
+        "operation": {
+          "set": "added",
+          "changed": "changed",
+          "cleared": "cleared",
+          "added": "added",
+          "renamed": "renamed",
+          "value_changed": "changed",
+          "removed": "removed"
+        },
+        "nextActionSet": "{actor} planned a next action.",
+        "nextActionChanged": "{actor} changed the next action.",
+        "nextActionRescheduled": "{actor} rescheduled the next action.",
+        "nextActionCompleted": "{actor} marked the next action done.",
+        "nextActionCleared": "{actor} removed the next action without doing it.",
+        "nextActionCancelled": "The next action was cancelled when the lead was closed.",
+        "unscheduled": "No due date",
+        "closedWithOutcome": "{actor} closed the lead with the outcome “{outcome}”.",
+        "closedNoOutcome": "{actor} closed the lead without recording an outcome.",
+        "reopened": "{actor} reopened the lead.",
+        "outcomeCorrected": "{actor} corrected the outcome to “{outcome}”.",
+        "outcomeCorrectedEmpty": "{actor} removed the recorded outcome.",
+        "withNote": "with a note",
+        "createdFromRequest": "{actor} accepted a traveler request into this lead."
+      },
+      "statusFilterLabel": "Status",
+      "status": {
+        "open": "Open leads",
+        "closed": "Closed leads",
+        "all": "Open and closed"
+      },
+      "followUpLabel": "Next action",
+      "followUp": {
+        "all": "Any next action",
+        "due_today": "Due today",
+        "overdue": "Overdue",
+        "none": "No next action"
+      },
+      "workState": {
+        "overdue": "Overdue",
+        "due_today": "Due today",
+        "closed": "Closed"
+      },
+      "due": {
+        "at": "Due {time}",
+        "allDay": "By end of {date}"
+      },
+      "nextAction": {
+        "title": "Next action",
+        "none": "No next action is planned for this lead.",
+        "set": "Plan next action",
+        "edit": "Edit",
+        "complete": "Done",
+        "completing": "Saving…",
+        "clear": "Remove",
+        "clearing": "Removing…",
+        "completed": "Next action marked done.",
+        "cleared": "Next action removed — not marked as done.",
+        "closedHint": "This lead is closed. Reopen it to plan a next action.",
+        "internalHint": "For internal follow-up only: nothing is sent to the customer and no reminder is sent automatically.",
+        "failed": "This change was not saved."
+      },
+      "nextActionForm": {
+        "createTitle": "Plan next action",
+        "editTitle": "Edit next action",
+        "textLabel": "What needs to be done?",
+        "textPlaceholder": "e.g. “Call to confirm the travel dates”",
+        "textRequired": "Write what needs to be done.",
+        "tooLong": "This text is too long.",
+        "when": "Due",
+        "noDate": "No date",
+        "withDate": "On a date",
+        "timeLabel": "Time (optional)",
+        "timeHint": "Without a time, it is due by the end of that day.",
+        "clearTime": "No time",
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Next action saved.",
+        "failed": "The next action was not saved."
+      },
+      "lifecycle": {
+        "close": "Close lead",
+        "reopen": "Reopen",
+        "reopening": "Reopening…",
+        "reopened": "Lead reopened. The earlier next action is not restored.",
+        "correct": "Correct outcome",
+        "closedTitle": "This lead is closed",
+        "closedAt": "Closed {date}",
+        "outcomeUnknown": "No outcome recorded.",
+        "failed": "This change was not saved."
+      },
+      "closeForm": {
+        "closeTitle": "Close lead",
+        "correctTitle": "Correct outcome",
+        "body": "Closing means follow-up on this matter has ended for now — it does not mean a sale was or was not made. You can reopen it at any time.",
+        "pendingAction": "Its open next action will be cancelled.",
+        "outcomeLabel": "Outcome (optional)",
+        "outcomePlaceholder": "In your own words, e.g. “Postponed the trip”",
+        "outcomeHint": "Suggestions only come from outcomes your agency has written before.",
+        "outcomeNote": "Note (optional)",
+        "tooLong": "This text is too long.",
+        "close": "Close lead",
+        "closing": "Closing…",
+        "correct": "Save outcome",
+        "correcting": "Saving…",
+        "closed": "Lead closed.",
+        "corrected": "Outcome corrected.",
+        "failed": "This change was not saved."
+      },
+      "tourReference": {
+        "open": "Tour information",
+        "title": "Tour information",
+        "backToLead": "Back to lead",
+        "backToResults": "Back to results",
+        "viewingOnly": "For viewing only — looking at a tour records or changes nothing on this lead.",
+        "search": {
+          "label": "Search your agency’s tours",
+          "placeholder": "Title, destination, origin or hotel name",
+          "viewLabel": "Tour status",
+          "view": {
+            "active": "Active tours",
+            "closed": "Past and closed tours"
+          },
+          "capacityLabel": "Capacity",
+          "capacity": {
+            "all": "Any capacity",
+            "available": "Available",
+            "filled": "Full",
+            "unknown": "Capacity unknown"
+          },
+          "results": "{count, plural, one {# tour} other {# tours}}",
+          "empty": "No tours match this search.",
+          "loadError": "Tours could not be loaded.",
+          "previous": "Previous page",
+          "next": "Next page",
+          "page": "Page {page, number} of {pages, number}"
+        },
+        "row": {
+          "options": "{count, plural, =0 {No hotel options} one {# hotel option} other {# hotel options}}",
+          "route": "{origin} to {destination}",
+          "noDate": "Departure date unknown"
+        },
+        "price": {
+          "unstated": "Price not stated",
+          "seeOptions": "See each option’s price",
+          "amount": "{amount} {currency}",
+          "range": "{min} to {max} {currency}",
+          "optionRange": "Option prices: {min} to {max} {currency}",
+          "basis": {
+            "per_person": "per person",
+            "per_room": "per room",
+            "total": "total",
+            "unknown": "price basis not stated"
+          }
+        },
+        "capacity": {
+          "available": "Available",
+          "filled": "Full",
+          "unknown": "Capacity unknown"
+        },
+        "detail": {
+          "loadError": "This tour could not be loaded.",
+          "notFound": "This tour is no longer available or does not belong to your agency.",
+          "retry": "Try again",
+          "stale": "Refresh failed — the information below is from {time} and may have changed.",
+          "departure": "Departure",
+          "return": "Return",
+          "nightsLabel": "Length",
+          "nights": "{count, plural, one {# night} other {# nights}}",
+          "unknownDate": "Unknown",
+          "unknownNights": "Nights not stated",
+          "tourCapacity": "Whole-tour capacity",
+          "capacityConflict": "The tour and its options record different capacity — check before answering the customer.",
+          "options": "Hotel and room options",
+          "noOptions": "This tour has no separate hotel options.",
+          "tourPrice": "Tour price",
+          "tourHotel": "Hotel",
+          "tourFlight": "Flight",
+          "room": "Room",
+          "roomUnstated": "Room type not stated",
+          "flight": "Flight: {flight}",
+          "flightShared": "Tour flight: {flight}",
+          "flightUnstated": "Flight type not stated",
+          "hotelUnstated": "Hotel name not stated",
+          "capacityConfirmed": "Capacity confirmed {time}",
+          "capacityNotConfirmed": "Capacity not confirmed by a person",
+          "services": "Services",
+          "servicesUnstated": "No services were stated — that does not mean none are included.",
+          "photos": "Photos",
+          "photoAlt": "Photo {index, number} of {title}",
+          "links": "Links",
+          "sourceLink": "Source page",
+          "publicLink": "Public tour page",
+          "opensNewTab": "(opens in a new tab)",
+          "provenance": "Source and times",
+          "fromWebsite": "Read from the agency’s website.",
+          "fromAgency": "Entered by your agency.",
+          "observed": "Last seen at the source: {time}",
+          "updated": "Record last changed: {time}",
+          "notValidity": "None of these times is a price-valid-until date or a capacity guarantee.",
+          "untitled": "Untitled tour"
+        },
+        "warnings": {
+          "departed": "This tour’s departure date has passed.",
+          "removed": "This tour is no longer shown on your website.",
+          "missingOnce": "This tour was not seen in the latest check of your website and is being checked again.",
+          "reconfirm": "This tour’s information has not been confirmed recently — check it before answering the customer."
+        },
+        "requestTour": "Requested tour"
+      },
+      "tabs": {
+        "label": "Lead workspace sections",
+        "leads": "Leads",
+        "requests": "Traveler requests",
+        "pendingCount": "{count, plural, one {# pending request} other {# pending requests}}"
+      },
+      "requests": {
+        "intro": "Requests travelers sent from your tour pages. Accept one to make it a lead, or set it aside.",
+        "statusLabel": "Request status",
+        "status": {
+          "pending": "Pending",
+          "accepted": "Accepted",
+          "rejected": "Set aside"
+        },
+        "loadError": "We could not load requests.",
+        "empty": {
+          "pending": "No new requests are waiting.",
+          "accepted": "No request has been accepted yet.",
+          "rejected": "No request has been set aside."
+        },
+        "showMore": "Show more ({shown} of {total})",
+        "row": {
+          "tour": "Tour: {title}",
+          "received": "Received {when}"
+        },
+        "tourUnknown": "Untitled tour",
+        "tourNotListed": "No longer shown on the site",
+        "tourDeleted": "This tour was deleted",
+        "back": "Back to requests",
+        "detailLoadError": "We could not load this request.",
+        "receivedAt": "Received {date}",
+        "accept": "Accept",
+        "reject": "Set aside",
+        "restore": "Move back to pending",
+        "restoring": "Moving back…",
+        "restored": "Request moved back to pending.",
+        "openLead": "Open lead",
+        "actionFailed": "The change was not saved. Try again.",
+        "suspended": "Your agency is suspended: you can read requests but cannot accept or set them aside.",
+        "acceptMeaning": "Accepting is not a reply to the traveler. After accepting, contact them yourself and record the response on the lead.",
+        "contact": "Contact",
+        "phone": "Phone",
+        "phoneUnverified": "Entered by the traveler; not verified.",
+        "name": "Name",
+        "notGiven": "Not given",
+        "message": "Message",
+        "noMessage": "No message was written.",
+        "consent": "On {date} the traveler agreed to share these details with your agency.",
+        "rejection": "Why it was set aside",
+        "reasons": {
+          "spam": "Spam",
+          "duplicate": "Duplicate",
+          "not_actionable": "Not actionable",
+          "other": "Other reason"
+        },
+        "tour": "Tour asked about",
+        "publicPage": "Public tour page",
+        "history": "History",
+        "transitions": {
+          "received": "Request received",
+          "accepted": "{actor} accepted",
+          "rejected": "{actor} set it aside ({reason})",
+          "restored": "{actor} moved it back to pending"
+        },
+        "rejectTitle": "Set request aside",
+        "rejectHint": "The request is not deleted; it stays under “Set aside”. The traveler is not told, and you can move it back later.",
+        "reason": "Reason",
+        "reasonRequired": "Choose a reason.",
+        "note": "Internal note (optional)",
+        "notePlaceholder": "Only your colleagues see this",
+        "noteTooLong": "Keep this to {max} characters or fewer.",
+        "rejecting": "Saving…",
+        "confirmReject": "Set aside",
+        "cancel": "Cancel",
+        "rejected": "Request set aside."
+      }
+    },
+    "futureFeatures": {
+      "title": "Upcoming Instagram tools",
+      "intro": "Tell us which of these tools your agency needs. Requests help us decide what to build and when. Sending one does not connect an Instagram account or turn anything on.",
+      "unavailable": "These tools are not available in the current release. Timing depends on agency demand and Meta approval, and no date is promised.",
+      "noAgency": "Register your agency first to send a request. You will come back to this page afterwards.",
+      "noAgencyAction": "Register your agency",
+      "loadError": "We could not load your requests.",
+      "retry": "Try again",
+      "readOnly": "Your role in this agency cannot send or change requests.",
+      "features": {
+        "scheduled_publishing": {
+          "title": "Scheduled publishing",
+          "body": "Prepare tour posts ahead of time and have them published to your agency's Instagram at a set time."
+        },
+        "manual_instagram_inbox": {
+          "title": "Instagram DM inbox",
+          "body": "Read Instagram direct messages in the panel, next to your tour details, and reply to them yourself."
+        },
+        "comment_to_dm": {
+          "title": "Comment-to-DM replies",
+          "body": "When someone comments on a tour post, they get a direct message you wrote in advance."
+        }
+      },
+      "status": {
+        "none": "Not requested",
+        "interested": "Requested",
+        "withdrawn": "Withdrawn"
+      },
+      "meta": {
+        "requested": "First requested {date}",
+        "changed": "Last changed {date} by {name}",
+        "changedNoName": "Last changed {date}"
+      },
+      "notReported": "Not provided",
+      "facts": {
+        "problem": "Problem",
+        "workload": "Workload",
+        "pilot": "Pilot"
+      },
+      "problem": {
+        "label": "What problem would it solve for you? (optional)",
+        "placeholder": "e.g. Someone has to post by hand every evening",
+        "tooLong": "Keep this to {max} characters or fewer."
+      },
+      "workload": {
+        "label": "Rough workload (optional)",
+        "placeholder": "e.g. About 40 messages a day",
+        "tooLong": "Keep this to {max} characters or fewer."
+      },
+      "pilot": {
+        "legend": "Would you join a pilot?",
+        "unspecified": "Not sure",
+        "interested": "Yes, I'm interested",
+        "not_now": "Not now"
+      },
+      "count": "{count} / {max}",
+      "actions": {
+        "request": "Request this",
+        "requestAgain": "Request again",
+        "requestWithDetails": "Send request",
+        "addDetails": "Add details (optional)",
+        "edit": "Edit details",
+        "save": "Save changes",
+        "cancel": "Cancel",
+        "withdraw": "Withdraw request",
+        "saving": "Saving…"
+      },
+      "saved": {
+        "requested": "Your request was recorded.",
+        "updated": "Your changes were recorded.",
+        "withdrawn": "Your request was withdrawn."
+      },
+      "saveError": "We could not save your request. Try again; what you wrote is kept."
+    },
+    "featureInterests": {
+      "title": "Instagram feature demand",
+      "intro": "Requests agencies recorded themselves, with the team's follow-up. These figures support the founder's decision; they are not Meta approval, payment intent or observed Instagram volume.",
+      "refresh": "Refresh",
+      "loadError": "We could not load the requests.",
+      "retry": "Try again",
+      "filtersLabel": "Filter requests",
+      "agencySearchLabel": "Search agencies",
+      "agencySearchPlaceholder": "Agency name",
+      "featureFilterLabel": "Feature",
+      "allFeatures": "All features",
+      "interestFilterLabel": "Request state",
+      "allInterest": "All requests",
+      "allPilot": "Pilot: any",
+      "followUpFilterLabel": "Follow-up",
+      "allFollowUp": "Follow-up: any",
+      "results": "{count, plural, one {# request} other {# requests}}",
+      "clearFilters": "Clear filters",
+      "empty": "No agency has sent a request yet.",
+      "emptyFiltered": "No requests match these filters.",
+      "features": {
+        "scheduled_publishing": "Scheduled publishing",
+        "manual_instagram_inbox": "Instagram DM inbox",
+        "comment_to_dm": "Comment-to-DM replies"
+      },
+      "interest": {
+        "interested": "Active request",
+        "withdrawn": "Withdrawn"
+      },
+      "followUp": {
+        "new": "New",
+        "contacted": "Contacted",
+        "closed": "Closed"
+      },
+      "pilot": {
+        "label": "Pilot",
+        "unspecified": "Unknown",
+        "interested": "Interested",
+        "not_now": "Not now"
+      },
+      "requestedAt": "Requested {date} by {name}",
+      "changedAt": "Agency last changed {date} by {name}",
+      "unknownPerson": "unknown",
+      "problem": "Problem",
+      "workload": "Workload (self-reported)",
+      "notReported": "Not reported",
+      "note": {
+        "summary": "Internal note",
+        "summaryWithNote": "Internal note (saved)",
+        "label": "Internal note (optional)",
+        "placeholder": "Call outcome or a note for the next follow-up",
+        "save": "Save note"
+      },
+      "actions": {
+        "contacted": "Mark contacted",
+        "close": "Close",
+        "reopen": "Reopen",
+        "saving": "Saving…"
+      },
+      "updated": "Follow-up updated.",
+      "noteSaved": "Note saved.",
+      "updateError": "We could not save the change. Try again.",
+      "audit": "Last team action {date} by {name}",
+      "pagination": {
+        "label": "Request pages",
+        "range": "{from}–{to} of {total}",
+        "previous": "Previous",
+        "next": "Next"
+      },
+      "summary": {
+        "title": "Current demand snapshot",
+        "loadError": "We could not load the snapshot.",
+        "denominator": "Active agencies: {active} · Pending: {pending} · Suspended: {suspended} · As of {time}",
+        "overall": "{count} of {total} active agencies requested at least one feature",
+        "overallPilot": "Pilot-interested active agencies: {count}",
+        "nonActive": "Non-active agencies requesting — pending: {pending}, suspended: {suspended}",
+        "requested": "{count} of {total} active agencies",
+        "pilotInterested": "Pilot: interested",
+        "pilotNotNow": "Pilot: not now",
+        "pilotUnknown": "Pilot: unknown",
+        "problemCoverage": "Problem described",
+        "workloadCoverage": "Workload described",
+        "ofRequested": "{count} of {total}",
+        "withdrawn": "Withdrawn",
+        "caveat": "All figures are agencies' self-reported requests, counted once per agency per feature. Missing details mean unreported, not zero. These numbers do not show real Instagram volume, payment or Meta approval, and they never turn anything on."
+      }
     }
   },
   "format": {

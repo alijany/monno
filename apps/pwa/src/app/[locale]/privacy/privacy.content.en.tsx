@@ -29,8 +29,8 @@ export function PrivacyContentEn() {
 
       <LegalSection title="2. If you are a site visitor">
         <p>
-          You don&rsquo;t need an account to view tours, and we don&rsquo;t
-          ask for your name, phone number, or email. We may record:
+          You don&rsquo;t need an account to view tours, and browsing them
+          does not ask for your name, phone number, or email. We may record:
         </p>
         <LegalList
           items={[
@@ -44,7 +44,32 @@ export function PrivacyContentEn() {
         </p>
       </LegalSection>
 
-      <LegalSection title="3. If you are a travel agency">
+      <LegalSection
+        id="traveler-requests"
+        title="3. If you ask an agency about a tour"
+      >
+        <p>
+          On a tour page you can send the agency that published that tour a
+          request for information. It is optional: calling the agency or
+          opening its website never requires it.
+        </p>
+        <LegalList
+          items={[
+            'What we store: the callback phone number you enter, your name and message if you add them, the tour you asked about, the time you sent it, the language of the page, and the fact that you agreed to share these details with that agency.',
+            'Who receives it: only the agency that published that tour, through its panel. We do not send it to other agencies, use it for advertising, or sell it.',
+            'We do not verify the phone number. It is used only so that agency can contact you.',
+            'The agency decides whether to follow the request up and contacts you itself, by phone or another way, outside our platform. We do not send you messages on its behalf and do not promise a response time.',
+            'Usage statistics may record that the form was opened or sent, but never the phone number, name, or message you typed.',
+          ]}
+        />
+        <p>
+          For these details the agency decides how your request is followed up,
+          and {brand.name} stores and shows it to them on the agency&rsquo;s
+          behalf. You can ask for the request to be deleted as described below.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="4. If you are a travel agency">
         <p>To provide the service, we keep this information:</p>
         <LegalList
           items={[
@@ -61,7 +86,7 @@ export function PrivacyContentEn() {
         </p>
       </LegalSection>
 
-      <LegalSection title="4. Instagram messages and comments">
+      <LegalSection title="5. Instagram messages and comments">
         <p>
           If an agency enables the response service, we process that
           account&rsquo;s incoming direct messages and comments on its
@@ -89,7 +114,7 @@ export function PrivacyContentEn() {
         </p>
       </LegalSection>
 
-      <LegalSection title="5. Third-party services">
+      <LegalSection title="6. Third-party services">
         <p>
           We use the following providers to operate the service, and each is
           given only the data necessary for its specific function:
@@ -106,18 +131,19 @@ export function PrivacyContentEn() {
         <p>We do not sell your data in any form.</p>
       </LegalSection>
 
-      <LegalSection title="6. Retention period">
+      <LegalSection title="7. Retention period">
         <LegalList
           items={[
             'Agency and tour data: for as long as the account is active.',
             'Instagram conversations and logged requests: for as long as needed to provide the service to the agency, unless earlier deletion is requested.',
+            'Tour information requests: for as long as the agency needs them to follow up, unless earlier deletion is requested. Deletion removes the contact details, message, and the agency\'s notes about the request; an anonymous reference without any of those details remains so the same submission cannot be recreated.',
             'Instagram access token: until disconnection or expiry; deleted after disconnection.',
             'Technical logs: for a short period, solely for security and troubleshooting.',
           ]}
         />
       </LegalSection>
 
-      <LegalSection title="7. Your rights">
+      <LegalSection title="8. Your rights">
         <p>
           You can request access to your information, correct it, or have it
           deleted, and you can disconnect Instagram access at any time.
@@ -140,7 +166,7 @@ export function PrivacyContentEn() {
         </p>
       </LegalSection>
 
-      <LegalSection title="8. Security and changes">
+      <LegalSection title="9. Security and changes">
         <p>
           Access tokens are stored encrypted, the connection to the site runs
           over HTTPS, and internal access to data is restricted. That said,

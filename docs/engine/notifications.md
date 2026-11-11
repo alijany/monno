@@ -44,13 +44,13 @@ Everything else belongs on the screen that owns it, not in a bell.
 | Scheduled post failed to publish | the agency owner | yes | The planner's promise is that you can stop watching it |
 | Website review decided | the agency owner | no | Approval starts crawling; rejection carries a note they must act on |
 | First tour import completed | the agency owner | no | The moment their catalogue exists, on a schedule they do not control |
+| Lead explicitly assigned to someone else (`lead_assigned`) | the newly assigned accepted member | no | Their work changed without their action. One alert per real transfer, sent after commit; self-assignment, response claims, clears, no-ops, retries and refused assignments send none. Lead erasure strips its title/actor metadata |
+| Traveler information request received (`traveler_request_received`) | every accepted agency member | no | A traveler is waiting on an agency-wide inbox. One alert per recipient on first intake only, after commit; a replayed submit sends none. Metadata is `{travelerRequestId, tourTitle}`, never contact or message; erasure reduces it to `{travelerRequestId, erased}` |
 
 Approved launch additions:
 
 | Event | Recipients | Escalated | Implementation owner |
 |---|---|---|---|
-| Traveler information request received | every accepted agency member | no | Task 021; one in-app event per request/recipient, linking to agency-scoped intake |
-| Lead explicitly reassigned to someone else | the newly assigned accepted member | no | Task 009; no self-assignment or no-op alert |
 | Configured source enters an overdue episode | accepted platform admins | no | `crawl_source_overdue`: one in-app alert per admin per episode (claimed before sending), linking to the agency crawl page; no repeat while overdue, no recovery alert (`e1-extraction-engine.md` §Source coverage and tour freshness) |
 
 Request receipt is not a response or ownership claim. Domain intake must survive a
@@ -76,6 +76,7 @@ not record who scheduled it, so there is nobody more specific to tell.
 | Crawl run health, recipe failures | Operator-owned. The agency's path for bad data is the discrepancy report (`e4-agency-shell.md` §6), not an alert |
 | Instagram token expiry / revocation | The refresh job does not exist yet. Add the notification with the job, not before |
 | Manual lead created | Staff just performed the action; acceptance is not a separate customer delivery. New public request receipt is the explicit event above |
+| Lead next action due or overdue | Due work is visible in the lead list's due views; background or off-platform reminders are outside the learning phase |
 | Member removed from an agency, role changed | Real but not MVP-essential; revisit if support requests show people are confused by losing access |
 | Anything an admin does that an agency cannot act on | Notification volume is a budget, and it is spent on things that change behaviour |
 

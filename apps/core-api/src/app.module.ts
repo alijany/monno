@@ -14,6 +14,8 @@ import { ExtractionModule } from './extraction/extraction.module';
 import { EngagementModule } from './engagement/engagement.module';
 import { HealthModule } from './health/health.module';
 import { InstagramModule } from './instagram/instagram.module';
+import { LeadModule } from './lead/lead.module';
+import { FeatureInterestModule } from './feature-interest/feature-interest.module';
 import { LocationsModule } from './locations/locations.module';
 import { TourModule } from './tour/tour.module';
 import { CryptoModule } from './libs/crypto/crypto.module';
@@ -72,6 +74,8 @@ import { S3StorageModule } from './storage/s3-storage.module';
     TourModule,
     InstagramModule,
     EngagementModule,
+    LeadModule,
+    FeatureInterestModule,
     PublishingModule,
     ProxyModule,
     LocationsModule,

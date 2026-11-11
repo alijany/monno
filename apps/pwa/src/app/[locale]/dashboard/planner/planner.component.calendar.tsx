@@ -17,7 +17,7 @@ import {
   zoned,
   zonedNow,
 } from './planner.types';
-import { useViewerTimeZone } from './planner.hook.timezone';
+import { useViewerTimeZone } from '@/i18n/i18n.hook.viewer-time-zone';
 
 /** Beyond this a cell would grow taller than its neighbours and break the grid. */
 const CHIPS_PER_DAY = 3;

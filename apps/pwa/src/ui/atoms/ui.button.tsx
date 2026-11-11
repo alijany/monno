@@ -1,9 +1,11 @@
-import { ButtonHTMLAttributes } from "react";
+import { ButtonHTMLAttributes, Ref } from "react";
 import { cn } from "@/libs/style/style.util.helpers";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "outline" | "ghost" | "white";
   size?: "sm" | "md" | "lg";
+  /** React 19 passes `ref` as a prop; it reaches the `<button>` with the rest. */
+  ref?: Ref<HTMLButtonElement>;
 }
 
 export function Button({

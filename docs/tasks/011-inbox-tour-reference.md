@@ -2,7 +2,7 @@
 
 **Written:** 2026-10-01 · **Product backlog:** E2-11 (`docs/product/mvp.md`)
 **Revised:** 2026-10-30 — inbox integration follows the manual lead reference and is deferred.
-**Depends on:** `012-lead-tour-reference.md`, `008-instagram-lead-capture.md` and the later
+**Depends on:** the implemented lead tour reference and scoped `GET /tours/me[/:id]` (engine §Lead reference implementation), `008-instagram-lead-capture.md` and the later
 Instagram activation decision (feature demand, Meta approval and production availability)
 **Source:** Founder answers, 2026-10-01: viewing-only reference in inbox and lead detail;
 approved 2026-10-30 revision launches manual lead work before direct Instagram access.
@@ -93,7 +93,7 @@ rebuilding reference or assuming the old inbox-only layout is still current.
 
 ## 5. Decisions and blockers
 
-Tasks 012 and 008 must land. This work belongs to later Instagram activation after adequate
+The lead reference (task 012) has landed; task 008 must land. This work belongs to later Instagram activation after adequate
 feature-demand evidence, independently confirmed Meta approval and an explicit production
 availability decision. It is not a prerequisite for the no-Instagram launch; task 012's
 lead reference must stay available while the inbox remains disabled.

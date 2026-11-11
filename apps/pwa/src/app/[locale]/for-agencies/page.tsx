@@ -205,6 +205,14 @@ function Features() {
             <p className="mt-2 max-w-3xl text-xs leading-6 text-slate-600">
               {t('features.items.agent.body')}
             </p>
+            {/* An existing member lands on the request page; anyone else goes
+                through the normal login and agency setup and comes back. */}
+            <Link
+              href="/dashboard/features/instagram"
+              className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary-700 underline decoration-primary-200 underline-offset-4 transition-colors hover:text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            >
+              {t('features.items.agent.cta')}
+            </Link>
           </div>
         </aside>
       </div>

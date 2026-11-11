@@ -191,3 +191,27 @@ update status instead of deleting history when a hypothesis is rejected.
   no browser installation, auth bypass or runtime configuration changes.
 - Task outcome: `succeeded`.
 - Status: `observed`.
+
+### FR-20261111-001 — Task 022 localized rendering after catalog edits
+
+- Observed friction: After later edits to `apps/pwa/src/messages/en.json` (and then both
+  catalogs), the running shared `next dev` server kept serving the earlier catalog. New keys
+  rendered as raw `dashboard.futureFeatures.facts.*` with `MISSING_MESSAGE`, while the files
+  contained the keys and `pnpm --filter pwa lint` passed. One fa edit was picked up after a
+  `touch`; further en and fa edits were not, including after rewriting the file content.
+- Impact: `medium` — Several retries and polling loops; the final en label rendering and the
+  last fa filter-label change could not be confirmed visually.
+- Evidence: Served HTML for `/en/dashboard/features/instagram` lacked `"facts":{"problem"`
+  while `en.json` had it; the frontend log repeated `MISSING_MESSAGE` for those keys.
+- Suspected cause: unknown (dev-server module caching of the locale-keyed dynamic catalog import).
+- Confidence: `medium`.
+- Related artifacts: `apps/pwa/src/i18n/i18n.request.ts`, `apps/pwa/src/messages/*.json`,
+  `.devcontainer/README.md` runtime validation.
+- Expected path: Edit catalog keys and see them on reload.
+- Actual path: Earlier keys rendered; later keys stayed missing. The dev server was owned
+  by another concurrent session's `pnpm dev:front`, so it was not restarted.
+- Recurrence key: `next-dev-stale-message-catalog`.
+- Resolution during task: Verified key presence by lint/type-check and served-HTML greps;
+  rendered checks used the locale/route that had refreshed.
+- Task outcome: `succeeded`.
+- Status: `observed`.

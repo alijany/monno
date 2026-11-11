@@ -95,6 +95,8 @@ export function Calendar({
     <div className="bg-white rounded-2xl w-full h-full space-y-2 lg:space-y-3">
       <div className="flex justify-between items-center">
         <Button
+          // Navigation and day picks never submit a form the calendar sits in.
+          type="button"
           variant="outline"
           className="border-none"
           size="sm"
@@ -110,6 +112,7 @@ export function Calendar({
         <h2 className="font-semibold">{formatMonthHeading(locale, viewMonth)}</h2>
 
         <Button
+          type="button"
           variant="outline"
           className="border-none"
           size="sm"
@@ -142,6 +145,7 @@ export function Calendar({
           return (
             <Button
               key={key(date)}
+              type="button"
               variant={isSelected ? "secondary" : "ghost"}
               className="rounded-2xl"
               disabled={isPast || isDisabled}

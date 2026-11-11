@@ -2,7 +2,7 @@
 
 **Written:** 2026-10-01 · **Product backlog:** E2-9 (`docs/product/mvp.md`)
 **Revised:** 2026-10-30 — deferred until direct Instagram activation.
-**Depends on:** `012-lead-tour-reference.md` for scoped tour reads and the later Instagram
+**Depends on:** the implemented lead tour reference and scoped `GET /tours/me[/:id]` (engine §Lead reference implementation) for scoped tour reads and the later Instagram
 activation decision (feature demand, Meta approval and production availability)
 **Source:** Founder request and follow-up answers, 2026-10-01: optional single-tour
 selection, one valid tour photo or an uploaded image, manually written caption; no caption

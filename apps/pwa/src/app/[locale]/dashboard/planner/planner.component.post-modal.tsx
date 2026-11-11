@@ -46,7 +46,7 @@ import {
   slotTimeValue,
   utcIso,
 } from './planner.types';
-import { useViewerTimeZone } from './planner.hook.timezone';
+import { useViewerTimeZone } from '@/i18n/i18n.hook.viewer-time-zone';
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 import { Link } from '@/i18n/i18n.navigation';
 

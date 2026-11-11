@@ -250,8 +250,12 @@ export interface MyTourVariant {
   hotelName?: string;
   hotelStars?: number;
   roomBasis?: string;
+  /** This option's own stated flight; absent means none stated for it. */
+  flightType?: string;
   priceAmount?: number;
   priceCurrency: string;
+  /** What this option's own price covers — never borrowed from the tour. */
+  priceBasis: TourPriceBasis;
   capacityStatus: TourCapacityStatus;
   capacityConfirmedAt?: string;
 }
@@ -280,6 +284,11 @@ export interface MyTour {
   hotelStars?: number;
   flightType?: string;
   nights?: number;
+  /**
+   * Services the source or the agency stated. Absent means none were stated —
+   * not that none are included.
+   */
+  services?: string[];
   /**
    * Gallery order, cover first. Hotlinked from the agency's site on a crawled
    * tour, uploaded to our storage on a hand-entered one — the panel doesn't
@@ -366,6 +375,7 @@ export function toMyTour(tour: TourEntity, agencyActive: boolean): MyTour {
     hotelStars: tour.hotelStars,
     flightType: tour.flightType,
     nights: tour.nights,
+    services: tour.services?.length ? tour.services : undefined,
     images: tour.images ?? [],
 
     departureDate: tour.departureDate?.toISOString(),
@@ -426,8 +436,10 @@ function toMyTourVariant(variant: TourVariantEntity): MyTourVariant {
     hotelName: variant.hotelName,
     hotelStars: variant.hotelStars,
     roomBasis: variant.roomBasis,
+    flightType: variant.flightType,
     priceAmount: variant.priceAmount,
     priceCurrency: variant.priceCurrency,
+    priceBasis: variant.priceBasis,
     capacityStatus: variant.capacityStatus,
     capacityConfirmedAt: variant.capacityConfirmedAt?.toISOString(),
   };

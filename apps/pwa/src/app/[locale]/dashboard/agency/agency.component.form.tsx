@@ -111,7 +111,7 @@ export function AgencyForm({
       }
       reset(data);
       onSaved();
-      if (!agency) router.replace('/dashboard');
+      if (!agency) router.replace(setupReturnPath() ?? '/dashboard');
     } catch (error) {
       toast.error(errorMessage(error, t('saveError')));
     }
@@ -341,4 +341,18 @@ function toFormValues(agency: MyAgency | null): AgencyFormData {
     licenseNumber: agency?.licenseNumber ?? '',
     website: '',
   };
+}
+
+/**
+ * Where a just-created agency goes when setup was entered from another panel
+ * page (`?return=/dashboard/...`, e.g. the future-features request page).
+ * Read at submit time rather than through `useSearchParams`, which would need a
+ * Suspense boundary on this statically rendered route. Only same-app dashboard
+ * paths are honoured, so the parameter cannot send anyone off-site.
+ */
+function setupReturnPath(): string | null {
+  const value = new URLSearchParams(window.location.search).get('return');
+  return value?.startsWith('/dashboard/') && !value.includes('//')
+    ? value
+    : null;
 }

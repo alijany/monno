@@ -2,7 +2,7 @@
 
 **Written:** 2026-10-01 · **Product backlog:** E4-5 / E3-1 / E3-3 (`docs/product/mvp.md`)
 **Revised:** 2026-10-30 — first-launch reporting has no Instagram dependency.
-**Depends on:** `009-lead-follow-up.md`, `021-traveler-tour-requests.md` and their shared
+**Depends on:** the implemented lead workspace and follow-up (`apps/core-api/src/lead/`; engine §Manual lead workspace implementation), `021-traveler-tour-requests.md` and their shared
 manual lead/activity prerequisites
 **Source:** Founder decision, 2026-10-01: handling and learning metrics for agencies and our
 team; approved 2026-10-30 launch revision includes manual leads and public traveler requests.
@@ -113,9 +113,12 @@ remain recorded under engine Deferred measurement; they are not first-launch req
 
 ## 5. Decisions and blockers
 
-Product choices are resolved by the 2026-10-30 revision. Task 009 must provide manual
-follow-up history and task 021 must provide request submissions, explicit decisions and
-exactly-one linked accepted lead. Instagram capture, Meta approval and the inbox are not
+Product choices are resolved by the 2026-10-30 revision. Manual follow-up history is
+implemented (2026-11-11). Task 021 landed (2026-11-11): `TravelerRequestTransitionEntity`
+records `received`/`accepted`/`rejected`/`restored` with immutable time, actor and reject
+reason; an accepted request links exactly one lead whose `created` activity carries
+`captureMethod=traveler_request` and `travelerRequestId` (engine E7 §Traveler requests
+implementation). Instagram capture, Meta approval and the inbox are not
 prerequisites. Missing older facts are shown as unavailable; they are never backfilled.
 
 ## 6. Verification bar

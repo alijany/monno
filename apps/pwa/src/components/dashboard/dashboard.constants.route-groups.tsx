@@ -1,6 +1,6 @@
 'use client';
 
-import { IconBuildingCommunity, IconBuildingStore, IconCalendarPlus, IconDashboard, IconInbox, IconMessages, IconNotification, IconPlaneDeparture, IconRouter, IconSpider, IconUser, IconUsers } from "@tabler/icons-react";
+import { IconAddressBook, IconBuildingCommunity, IconBuildingStore, IconBulb, IconCalendarPlus, IconDashboard, IconInbox, IconMessages, IconNotification, IconPlaneDeparture, IconRouter, IconSparkles, IconSpider, IconUser, IconUsers } from "@tabler/icons-react";
 import { Role } from "../auth/auth.constants.roles";
 
 /**
@@ -69,6 +69,17 @@ export const RouteItems = {
     roles: false as const,
     icon: <IconPlaneDeparture className="size-5" />
   },
+  /**
+   * The lead workspace — available without Instagram, because a lead is
+   * whatever staff record from any source (docs/engine/e2-engagement-agent.md
+   * §2026-10 learning phase).
+   */
+  leads: {
+    href: "/dashboard/leads",
+    labelKey: "leads",
+    roles: false as const,
+    icon: <IconAddressBook className="size-5" />
+  },
   planner: {
     href: "/dashboard/planner",
     labelKey: "planner",
@@ -81,6 +92,17 @@ export const RouteItems = {
     roles: false as const,
     icon: <IconMessages className="size-5" />
   },
+  /**
+   * Where an agency says which future Instagram capability it needs — a quiet
+   * entry at the end of its group, never a setup step and never in the bottom
+   * bar (docs/engine/e4-agency-shell.md §Agency feature-demand evidence).
+   */
+  futureFeatures: {
+    href: "/dashboard/features/instagram",
+    labelKey: "futureFeatures",
+    roles: false as const,
+    icon: <IconSparkles className="size-5" />
+  },
   agencies: {
     href: "/dashboard/agencies",
     labelKey: "agencies",
@@ -92,6 +114,13 @@ export const RouteItems = {
     labelKey: "inquiries",
     roles: [Role.ADMIN],
     icon: <IconInbox className="size-5" />
+  },
+  /** Platform follow-up on those requests, and the current demand snapshot. */
+  featureInterests: {
+    href: "/dashboard/feature-interests",
+    labelKey: "featureInterests",
+    roles: [Role.ADMIN],
+    icon: <IconBulb className="size-5" />
   },
   crawler: {
     href: "/dashboard/crawler",
@@ -140,6 +169,7 @@ export const bottomNavRoutes = {
   /** An agency's own working surface. */
   agency: [
     RouteItems.dashboard,
+    RouteItems.leads,
     RouteItems.myTours,
     RouteItems.planner,
     RouteItems.inbox,
@@ -166,9 +196,11 @@ export const routeGroups: RouteGroup[] = [
     routes: [
       RouteItems.dashboard,
       RouteItems.agency,
+      RouteItems.leads,
       RouteItems.myTours,
       RouteItems.planner,
       RouteItems.inbox,
+      RouteItems.futureFeatures,
     ]
   },
   {
@@ -176,6 +208,7 @@ export const routeGroups: RouteGroup[] = [
     routes: [
       RouteItems.agencies,
       RouteItems.inquiries,
+      RouteItems.featureInterests,
       RouteItems.tours,
       RouteItems.crawler,
       RouteItems.proxies,

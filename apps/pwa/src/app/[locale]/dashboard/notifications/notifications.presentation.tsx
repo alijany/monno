@@ -2,7 +2,9 @@
 
 import { createElement, type ReactElement } from 'react';
 import {
+    IconAddressBook,
     IconAlertTriangle,
+    IconMessageQuestion,
     IconBan,
     IconBell,
     IconCircleCheck,
@@ -14,6 +16,7 @@ import {
     type IconProps,
     type TablerIcon,
 } from '@tabler/icons-react';
+import { isolate } from '@/libs/format/format.bidi';
 import { useTranslations } from 'next-intl';
 import { NotificationEvent, type NotificationResponse } from './notifications.types';
 
@@ -56,6 +59,14 @@ const EVENT_PRESENTATION: Record<NotificationEvent, EventPresentation> = {
     [NotificationEvent.TOURS_IMPORTED]: {
         icon: IconDownload,
         labelKey: 'events.tours_imported',
+    },
+    [NotificationEvent.LEAD_ASSIGNED]: {
+        icon: IconAddressBook,
+        labelKey: 'events.lead_assigned',
+    },
+    [NotificationEvent.TRAVELER_REQUEST_RECEIVED]: {
+        icon: IconMessageQuestion,
+        labelKey: 'events.traveler_request_received',
     },
     [NotificationEvent.CRAWL_SOURCE_OVERDUE]: {
         icon: IconClockExclamation,
@@ -137,6 +148,21 @@ const EVENT_BODY_PARAMS: Record<
     },
     [NotificationEvent.TOURS_IMPORTED]: metadata =>
         typeof metadata.count === 'number' ? { count: metadata.count } : undefined,
+    // An erased lead's alert keeps only its id, so it falls back to the
+    // stored message, which never names the lead.
+    [NotificationEvent.LEAD_ASSIGNED]: metadata => {
+        const leadTitle = text(metadata.leadTitle);
+        const actorName = text(metadata.actorName);
+        return leadTitle && actorName
+            ? { leadTitle: isolate(leadTitle), actorName: isolate(actorName) }
+            : undefined;
+    },
+    // Erasure leaves only the request id, so an erased row falls back to the
+    // stored generic message. The body never carries contact or message text.
+    [NotificationEvent.TRAVELER_REQUEST_RECEIVED]: metadata => {
+        const tourTitle = text(metadata.tourTitle);
+        return tourTitle ? { tourTitle: isolate(tourTitle) } : undefined;
+    },
     [NotificationEvent.CRAWL_SOURCE_OVERDUE]: metadata => {
         const agencyName = text(metadata.agencyName);
         return agencyName ? { agencyName } : undefined;
