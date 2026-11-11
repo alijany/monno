@@ -962,6 +962,45 @@ needs its own scheduled hand-off when sufficient evidence exists.
   backfill, duplicate-person inference, score, employee leaderboard or extra analytics
   provider is introduced by reviving these views.
 
+### First-launch report implementation (2026-11-11)
+
+`LeadReportService` (`apps/core-api/src/lead/lead-report.service.ts`) is the one aggregate
+behind `GET /lead-reports` (agency-scoped, `AGENCY_READ`; the agency comes from membership
+and no parameter can name another) and `GET /admin/lead-reports` (platform `admin`,
+optional `agencyId`). The PWA surfaces are the Report tab at `/dashboard/leads/report` and
+`/dashboard/lead-learning`.
+
+- **Period.** `from`/`to` are UTC instants for `[from, to)` over recording time, at most
+  367 days. The client derives them from the viewer's calendar days (presets 7/30/90 or a
+  picked range) and shows both the local and the UTC boundaries.
+- **Sources of truth.** Request counts read `traveler_request_transition` kinds
+  (`received`, `accepted`, `rejected`, `restored`). Lead counts read `lead_activity` rows,
+  and creations are split by the lead's capture method. A response counts at its recording
+  time. A reschedule is a `next_action_changed` row with `rescheduled=true`. "Leads worked
+  on" counts distinct leads with any activity. Source-at-creation is the `created`
+  activity's `sourceLabel`, and both the source filter and the source breakdown use it.
+  Outcome rows group `closed` activities by the label they carried. Erased leads and
+  requests are excluded from every count.
+- **Filters.** `captureMethod` and `source` narrow leads. A `source` filter or
+  `captureMethod=manual` leaves requests out of scope: they come back `null`, which the UI
+  shows as "not in this filter", never as zero. A creation measure the capture filter
+  excludes is also `null`. The admin may filter by source only with an agency selected.
+- **Coverage.** Each stream's observation start is the earliest platform-wide row in its
+  history table. The state is `complete` if that start is at or before `from`, `partial`
+  if it falls inside the period (the UI shows the date), and `unobserved` if it is at or
+  after `to` or no row exists. An unobserved stream returns `null` period measures. The
+  current snapshot ignores dates and coverage.
+- **Current snapshot.** Pending (non-erased) requests, plus open leads: unassigned, owner
+  without an accepted agency membership (the workspace's rule), and next action due
+  before now. Agency tiles link to the lead and request lists, which honor `status`,
+  `responsibility`, `followUp` and request `status` query parameters. Source and capture
+  filters do not carry over to the lists, and the page says so.
+- **Admin shape.** Label breakdowns (`sources`, `outcomes`, `sourceOptions`) are returned
+  only for a single agency. Without one, `agencies[]` gives each agency's period/current
+  counts, computed by the same grouped queries that are summed for the totals, so admin
+  and agency numbers agree at identical scope. No response carries a title, contact,
+  request message, note or entry value.
+
 ### Manual lead workspace implementation (2026-11-11)
 
 `apps/core-api/src/lead/` owns `LeadEntity` and `LeadActivityEntity`; the PWA workspace is

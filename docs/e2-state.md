@@ -22,7 +22,9 @@ Public traveler intake is implemented (2026-11-11): a traveler sends one public 
 agency a callback request without an account; members are notified in-app, and staff
 accept it into exactly one lead or set it aside (`/dashboard/leads/requests`). Fa/en
 privacy and deletion pages describe the stored callback data. No real customer request
-has been received yet. First-launch reports (task 010) are approved but not implemented.
+has been received yet. First-launch reports are implemented (2026-11-11): an agency
+Report tab under `/dashboard/leads` and the admin `/dashboard/lead-learning` read one
+aggregate; no real launch data has been reported yet.
 Optional information remains agency-led; the old compulsory five travel
 fields, qualification rules and billing counter are deferred. Follow-up no longer waits
 for connected Instagram capture. Reporting
@@ -99,7 +101,7 @@ read back `comments` and `messages`, and reported publishing, comments and messa
 | E7-9 / E3-7 | implemented (2026-11-11); no real request yet | Traveler request to owning agency; explicit acceptance creates one source-linked lead |
 | E2-11 | lead reference implemented (2026-11-11); inbox integration pending | Lead detail supplies scoped, read-only tour facts; the inbox reuses them after Instagram activation |
 | E2-M3 | deferred until lead learning informs scope | HITL drafts, numeric-claim guard and handoff; qualification definition remains open |
-| E2-M4 | manual workspace, follow-up and public-request acceptance implemented (2026-11-11); reports not built | Manual lead workspace, explicit public-request acceptance, responsibility, follow-up and bounded E4-5 reports; no Instagram dependency or qualified-lead meter |
+| E2-M4 | manual workspace, follow-up, public-request acceptance and first-launch reports implemented (2026-11-11); no real launch data yet | Manual lead workspace, explicit public-request acceptance, responsibility, follow-up and bounded E4-5 reports; no Instagram dependency or qualified-lead meter |
 | E2-M5 | proof complete ✅ (2026-09-21) | Planner → dispatcher/worker → public RustFS asset → native Instagram media/permalink |
 | E2-9 tour-linked compose | approved; deferred to Instagram activation | One-tour selection, image reuse/upload and manual caption; independent of first-launch manual work |
 | E2-M5.1 | live proof complete ✅ (2026-09-21) | Signed comment persistence, native-received keyword private reply, and planner-owned list/public-reply/delete workspace |
@@ -133,7 +135,9 @@ read back `comments` and `messages`, and reported publishing, comments and messa
   close/reopen/outcome correction, request-keyed idempotent commands, typed activity and
   the internal lead-erasure primitive. Contract: engine §Manual lead workspace
   implementation. Lead detail also opens a read-only tour reference over the scoped
-  `GET /tours/me[/:id]` reads (engine §Lead reference implementation).
+  `GET /tours/me[/:id]` reads (engine §Lead reference implementation). The shared
+  `LeadReportService` backs the agency Report tab and the admin `/dashboard/lead-learning`
+  report (engine §First-launch report implementation).
 - `apps/core-api/src/agency/` plus the dashboard agency domains — self-registration,
   profile, optional website channel with separate crawl consent, Instagram connection,
   admin review/activation, website crawl status, own-tour management, and team

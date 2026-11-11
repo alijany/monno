@@ -16,13 +16,14 @@ export function LeadWorkspaceTabs({ enabled = true }: { enabled?: boolean }) {
   const pathname = usePathname();
   const pending = usePendingRequestCount(enabled);
   const onRequests = pathname.startsWith('/dashboard/leads/requests');
+  const onReport = pathname.startsWith('/dashboard/leads/report');
 
   const tab = (href: string, active: boolean, label: React.ReactNode) => (
     <Link
       href={href}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex min-h-11 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+        'flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
         active
           ? 'border-primary text-primary-700'
           : 'border-transparent text-slate-500 hover:border-slate-200 hover:text-slate-700',
@@ -33,8 +34,11 @@ export function LeadWorkspaceTabs({ enabled = true }: { enabled?: boolean }) {
   );
 
   return (
-    <nav aria-label={t('label')} className="-mb-px flex gap-1 border-b border-line">
-      {tab('/dashboard/leads', !onRequests, t('leads'))}
+    <nav
+      aria-label={t('label')}
+      className="-mb-px flex gap-1 overflow-x-auto border-b border-line"
+    >
+      {tab('/dashboard/leads', !onRequests && !onReport, t('leads'))}
       {tab(
         '/dashboard/leads/requests',
         onRequests,
@@ -48,6 +52,7 @@ export function LeadWorkspaceTabs({ enabled = true }: { enabled?: boolean }) {
           )}
         </>,
       )}
+      {tab('/dashboard/leads/report', onReport, t('report'))}
     </nav>
   );
 }

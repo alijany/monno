@@ -1,6 +1,6 @@
 'use client';
 
-import { IconAddressBook, IconBuildingCommunity, IconBuildingStore, IconBulb, IconCalendarPlus, IconDashboard, IconInbox, IconMessages, IconNotification, IconPlaneDeparture, IconRouter, IconSparkles, IconSpider, IconUser, IconUsers } from "@tabler/icons-react";
+import { IconAddressBook, IconBuildingCommunity, IconBuildingStore, IconBulb, IconChartBar, IconCalendarPlus, IconDashboard, IconInbox, IconMessages, IconNotification, IconPlaneDeparture, IconRouter, IconSparkles, IconSpider, IconUser, IconUsers } from "@tabler/icons-react";
 import { Role } from "../auth/auth.constants.roles";
 
 /**
@@ -115,6 +115,16 @@ export const RouteItems = {
     roles: [Role.ADMIN],
     icon: <IconInbox className="size-5" />
   },
+  /**
+   * The platform's lead-handling learning report: structural counts across
+   * agencies, never a person, message or note.
+   */
+  leadLearning: {
+    href: "/dashboard/lead-learning",
+    labelKey: "leadLearning",
+    roles: [Role.ADMIN],
+    icon: <IconChartBar className="size-5" />
+  },
   /** Platform follow-up on those requests, and the current demand snapshot. */
   featureInterests: {
     href: "/dashboard/feature-interests",
@@ -208,6 +218,7 @@ export const routeGroups: RouteGroup[] = [
     routes: [
       RouteItems.agencies,
       RouteItems.inquiries,
+      RouteItems.leadLearning,
       RouteItems.featureInterests,
       RouteItems.tours,
       RouteItems.crawler,

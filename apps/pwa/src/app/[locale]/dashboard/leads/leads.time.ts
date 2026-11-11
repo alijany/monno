@@ -36,6 +36,28 @@ export function startOfTomorrow(now: Date, timeZone: string): Date {
 }
 
 /**
+ * The last `days` calendar days including today, in the viewer's zone, as a
+ * `[from, to)` pair of instants: midnight of the first day up to the next
+ * midnight after today.
+ */
+export function lastDays(days: number, now: Date, timeZone: string) {
+  const today = startOfDay(TZDate.tz(timeZone, now.getTime()));
+  return {
+    from: new Date(addDays(today, 1 - days).getTime()),
+    to: new Date(addDays(today, 1).getTime()),
+  };
+}
+
+/** Two picked calendar days as `[from, to)`: the first day's start to the day after the last. */
+export function pickedDays(first: Date, last: Date, timeZone: string) {
+  const from = instantAt(first, '00:00', timeZone);
+  return {
+    from,
+    to: startOfTomorrow(instantAt(last, '00:00', timeZone), timeZone),
+  };
+}
+
+/**
  * The state a row marks, using the API's own rule: overdue once the due
  * instant has passed, due today until the viewer's midnight, never either for
  * a closed lead or an undated action.

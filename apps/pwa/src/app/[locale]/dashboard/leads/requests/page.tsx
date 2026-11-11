@@ -9,7 +9,8 @@ import { Button } from '@/ui/atoms';
 import { DataView } from '@/ui/molecules';
 import { IconChevronLeft, IconInbox } from '@tabler/icons-react';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
 import { useMyAgency } from '../../agency/agency.api';
 import { LeadWorkspaceTabs } from '../leads.component.tabs';
 import { useTravelerRequests } from '../leads.requests.api';
@@ -28,10 +29,24 @@ const PAGE_SIZE = 20;
  * either way it stays listed as what arrived.
  */
 export default function TravelerRequestsPage() {
+  // `useSearchParams` needs a Suspense boundary in the App Router.
+  return (
+    <Suspense fallback={null}>
+      <TravelerRequestsScreen />
+    </Suspense>
+  );
+}
+
+function TravelerRequestsScreen() {
   const t = useTranslations('dashboard.leads.requests');
+  const params = useSearchParams();
   const tLeads = useTranslations('dashboard.leads');
   const format = useFormatter();
-  const [status, setStatus] = useState<TravelerRequestStatus>('pending');
+  // A report drill-down may name the status it counted.
+  const [status, setStatus] = useState<TravelerRequestStatus>(() => {
+    const value = params.get('status') as TravelerRequestStatus | null;
+    return value && TRAVELER_REQUEST_STATUSES.includes(value) ? value : 'pending';
+  });
   const [limit, setLimit] = useState(PAGE_SIZE);
   const { data: agency, isLoading: agencyLoading } = useMyAgency();
   const hasAgency = !!agency?.membership;

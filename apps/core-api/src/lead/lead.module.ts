@@ -2,6 +2,11 @@ import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
 import { AgencyModule } from 'src/agency/agency.module';
 import { LeadActivityEntity } from './lead-activity.entity';
+import {
+  LeadReportAdminController,
+  LeadReportController,
+} from './lead-report.controller';
+import { LeadReportService } from './lead-report.service';
 import { LeadController } from './lead.controller';
 import { LeadDataRemovalService } from './lead.data-removal.service';
 import { LeadEntity } from './lead.entity';
@@ -27,11 +32,18 @@ import { TravelerRequestService } from './traveler-request.service';
     AgencyModule,
   ],
   controllers: [
+    LeadReportController,
+    LeadReportAdminController,
     LeadController,
     TravelerRequestController,
     TravelerRequestPublicController,
   ],
-  providers: [LeadService, LeadDataRemovalService, TravelerRequestService],
+  providers: [
+    LeadService,
+    LeadDataRemovalService,
+    TravelerRequestService,
+    LeadReportService,
+  ],
   // Erasure is an internal operator primitive; traveler-request acceptance
   // builds its lead through `LeadService.buildLead` inside this module.
   exports: [LeadService, LeadDataRemovalService],

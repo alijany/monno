@@ -987,6 +987,7 @@
       "planner": "Publishing calendar",
       "agencies": "Agency review",
       "inquiries": "Agency inquiries",
+      "leadLearning": "Lead handling report",
       "featureInterests": "Feature demand",
       "tours": "Tours",
       "crawler": "Crawlers",
@@ -3231,7 +3232,8 @@
         "label": "Lead workspace sections",
         "leads": "Leads",
         "requests": "Traveler requests",
-        "pendingCount": "{count, plural, one {# pending request} other {# pending requests}}"
+        "pendingCount": "{count, plural, one {# pending request} other {# pending requests}}",
+        "report": "Report"
       },
       "requests": {
         "intro": "Requests travelers sent from your tour pages. Accept one to make it a lead, or set it aside.",
@@ -3302,6 +3304,142 @@
         "confirmReject": "Set aside",
         "cancel": "Cancel",
         "rejected": "Request set aside."
+      },
+      "report": {
+        "intro": "What arrived, what your team decided and recorded, and what is waiting now. Counts only — no contact details or message text.",
+        "filtersLabel": "Report period and filters",
+        "periodLabel": "Period",
+        "lastDays": "{count, plural, one {Last day} other {Last # days}}",
+        "custom": "Custom range…",
+        "captureLabel": "How leads entered",
+        "captureAll": "All entry methods",
+        "capture": {
+          "manual": "Entered manually",
+          "traveler_request": "From an accepted request"
+        },
+        "sourceLabel": "Source at creation",
+        "allSources": "All sources",
+        "boundaries": "From {from} up to, not including, {to}",
+        "changeDays": "{first} – {last}",
+        "loadError": "The report could not be loaded.",
+        "noActivity": "No activity was recorded in this period.",
+        "excluded": "Not in this filter",
+        "unavailable": "Not recorded",
+        "unavailableLegend": "“—” means there is no record for this period or filter. It does not mean zero.",
+        "clicksNote": "Phone and website clicks on public pages are not counted here: a click is not a request, a call or a sale.",
+        "tag": {
+          "now": "Right now",
+          "observed": "Recorded by the platform",
+          "reported": "Reported by staff"
+        },
+        "coverage": {
+          "partial": "Recorded since {date}. Earlier days in this period have no record — unavailable, not zero.",
+          "unobservedSince": "Recorded since {date}, so this period is unavailable, not zero.",
+          "unobserved": "Nothing has been recorded yet, so this period is unavailable, not zero."
+        },
+        "current": {
+          "title": "Waiting now",
+          "note": "A snapshot of this moment. It does not change with the period.",
+          "pendingRequests": "Pending requests",
+          "pendingRequestsDef": "Arrived, not yet accepted or rejected",
+          "openLeads": "Open leads",
+          "openLeadsDef": "Leads that are not closed",
+          "unassigned": "Unassigned",
+          "unassignedDef": "Open leads with nobody responsible",
+          "unavailableOwner": "Owner unavailable",
+          "unavailableOwnerDef": "Open leads whose owner is no longer a member",
+          "overdue": "Overdue",
+          "overdueDef": "Open leads whose next action is past due",
+          "drillFilterNote": "Lists open with every source; the source and entry-method filters do not carry over."
+        },
+        "requests": {
+          "title": "Traveler requests",
+          "note": "Decisions in this period may concern older requests, so they are not a share of this period’s submissions.",
+          "submitted": "Submitted",
+          "submittedDef": "Requests travelers sent from your public tour pages",
+          "accepted": "Accepted",
+          "acceptedDef": "Turned into a lead by staff",
+          "rejected": "Rejected",
+          "rejectedDef": "Set aside by staff",
+          "restored": "Restored",
+          "restoredDef": "A rejection undone, back to pending"
+        },
+        "creations": {
+          "title": "Leads created",
+          "note": "Accepting a request is one decision and one new lead — never two leads.",
+          "manual": "Entered manually",
+          "manualDef": "Leads staff typed in themselves",
+          "travelerRequest": "From requests",
+          "travelerRequestDef": "Leads created by accepting a traveler request"
+        },
+        "followUp": {
+          "title": "Follow-up",
+          "note": "Work recorded on leads in this period. None of it proves a sale.",
+          "reportedHeading": "Responses",
+          "actionsHeading": "Actions taken in the panel",
+          "responsesRecorded": "Responses reported",
+          "responsesRecordedDef": "Staff said they contacted the customer outside the panel; the platform did not observe it",
+          "leadsWithActivity": "Leads worked on",
+          "leadsWithActivityDef": "Distinct leads with at least one recorded change",
+          "nextActionsCompleted": "Next actions done",
+          "nextActionsCompletedDef": "A next action marked as done",
+          "nextActionsRescheduled": "Rescheduled",
+          "nextActionsRescheduledDef": "A next action’s due time moved",
+          "nextActionsCleared": "Removed undone",
+          "nextActionsClearedDef": "A next action removed without being done",
+          "nextActionsCancelled": "Cancelled by closing",
+          "nextActionsCancelledDef": "A next action cancelled when its lead closed",
+          "closed": "Closed",
+          "closedDef": "Each time a lead was closed",
+          "reopened": "Reopened",
+          "reopenedDef": "Each time a lead was opened again"
+        },
+        "sources": {
+          "title": "New leads by source",
+          "note": "The source as written when each lead was created. Labels are your team’s own words.",
+          "empty": "No leads were created in this period.",
+          "noLabel": "No source recorded"
+        },
+        "outcomes": {
+          "title": "Closes by reported outcome",
+          "note": "The outcome label your team wrote at each close. Not a verified booking or sale.",
+          "empty": "No leads were closed in this period.",
+          "noLabel": "No outcome label"
+        },
+        "rangeModal": {
+          "title": "Choose a period",
+          "hint": "Pick the first day, then the last.",
+          "summary": "From {first} through {last}",
+          "pickLast": "Starting {first}. Now pick the last day.",
+          "tooLong": "A period can be at most one year.",
+          "apply": "Show report",
+          "cancel": "Cancel"
+        }
+      }
+    },
+    "leadLearning": {
+      "title": "Lead handling report",
+      "intro": "How agencies handle traveler requests and leads — counts and labels only, never contact details, messages or notes.",
+      "agencyLabel": "Agency",
+      "allAgencies": "All agencies",
+      "sourceNeedsAgency": "Pick an agency first",
+      "labelsNeedAgency": "Source and outcome labels are each agency’s own words and cannot be pooled across agencies. Choose an agency to see them.",
+      "agencies": {
+        "title": "By agency",
+        "note": "The same counts each agency sees in its own report. Pending, open and overdue are as of now.",
+        "empty": "No agency has any record in this period.",
+        "columns": {
+          "submitted": "Requests submitted",
+          "accepted": "Accepted",
+          "rejected": "Rejected",
+          "manual": "Manual leads",
+          "travelerRequest": "Leads from requests",
+          "responses": "Responses reported",
+          "pending": "Pending now",
+          "open": "Open leads",
+          "overdue": "Overdue",
+          "unassigned": "Unassigned"
+        }
       }
     },
     "futureFeatures": {

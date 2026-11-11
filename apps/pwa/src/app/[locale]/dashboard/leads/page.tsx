@@ -15,7 +15,8 @@ import {
   IconAddressBook,
 } from '@tabler/icons-react';
 import { useFormatter, useNow, useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
 import { useMyAgency } from '../agency/agency.api';
 import { can } from '../agency/agency.types';
 import { useLeadOptions, useLeads } from './leads.api';
@@ -46,14 +47,38 @@ const PAGE_SIZE = 30;
  * list, and the status filter brings it back into view.
  */
 export default function LeadsPage() {
+  // `useSearchParams` needs a Suspense boundary in the App Router.
+  return (
+    <Suspense fallback={null}>
+      <LeadsScreen />
+    </Suspense>
+  );
+}
+
+/** A report drill-down opens the list on the work it counted. */
+function initialFilter<T extends string>(
+  value: string | null,
+  allowed: readonly T[],
+  fallback: T,
+): T {
+  return allowed.includes(value as T) ? (value as T) : fallback;
+}
+
+function LeadsScreen() {
   const t = useTranslations('dashboard.leads');
+  const params = useSearchParams();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [source, setSource] = useState('');
-  const [responsibility, setResponsibility] =
-    useState<LeadResponsibility>('all');
-  const [status, setStatus] = useState<LeadStatusFilter>('open');
-  const [followUp, setFollowUp] = useState<LeadFollowUpFilter>('all');
+  const [responsibility, setResponsibility] = useState<LeadResponsibility>(
+    () => initialFilter(params.get('responsibility'), LEAD_RESPONSIBILITIES, 'all'),
+  );
+  const [status, setStatus] = useState<LeadStatusFilter>(() =>
+    initialFilter(params.get('status'), LEAD_STATUS_FILTERS, 'open'),
+  );
+  const [followUp, setFollowUp] = useState<LeadFollowUpFilter>(() =>
+    initialFilter(params.get('followUp'), LEAD_FOLLOW_UP_FILTERS, 'all'),
+  );
   const { timeZone } = useLeadTime();
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [formOpen, setFormOpen] = useState(false);
