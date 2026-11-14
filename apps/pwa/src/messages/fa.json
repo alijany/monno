@@ -48,6 +48,10 @@
       "to": "تا",
       "min": "کمترین",
       "max": "بیشترین"
+    },
+    "pagination": {
+      "label": "صفحه‌بندی",
+      "page": "صفحهٔ {page, number}"
     }
   },
   "errors": {

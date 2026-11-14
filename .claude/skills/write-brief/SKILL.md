@@ -33,6 +33,12 @@ Triage each approved finding:
 - unapproved capability or scope gap → route it to the owning product/state decision surface,
   not into an executable brief.
 
+In a derived project (`git remote get-url boilerplate` succeeds), also classify each
+finding with `AGENTS.md` §Boilerplate and derived projects and record the result in the
+brief's **Lands in** field. Split mixed work into a boilerplate brief and a project brief
+that depends on it; a single brief never spans both repositories. Confirm the
+classification and target branch with the user when the approval did not settle them.
+
 Group by coherent user outcome, implementation coupling, and reviewability—not merely by
 severity or shared filenames. A brief must be one complete, demoable change that one agent
 can verify in a quality pass. Record a queue collision only when concurrent work edits the
@@ -46,6 +52,7 @@ A `ready` brief must:
 - prescribe one complete behavior with no implementation-gating choice;
 - carry only task-specific context, evidence, invariants, and exclusions;
 - name exact code precedents and relevant paths;
+- name where it lands: this repository, or a boilerplate branch first;
 - state observable task-specific verification;
 - identify documentation destinations conditionally by ownership;
 - omit generic execution prompts and rules already loaded from `AGENTS.md` or the app guide.
