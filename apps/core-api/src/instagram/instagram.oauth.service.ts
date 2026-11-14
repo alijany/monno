@@ -66,8 +66,7 @@ function exchangeFailure(step: ExchangeStep, err: unknown): never {
   const response = (err as AxiosError)?.response;
 
   if (!response) {
-    // No response: a transport failure (already classified by the outbound
-    // interceptor). Leave it untouched.
+    // No response: a transport failure, not Meta's answer. Leave it untouched.
     throw err;
   }
 

@@ -17,11 +17,6 @@ export class TelegramNotificationChannel extends BaseNotificationChannel {
   constructor(
     protected notificationRepository: NotificationRepository,
     private configService: ConfigService,
-    /**
-     * The proxied instance from `OutboundHttpModule.forFeature()`, not a bare
-     * axios call: api.telegram.org is unreachable from the deployment network,
-     * and a notification that quietly escaped direct would expose the origin IP.
-     */
     private readonly httpService: HttpService,
   ) {
     super(notificationRepository);

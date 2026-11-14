@@ -145,12 +145,8 @@ Telegram delivery is implemented but needs `chatId`, which is null for every use
 no connect flow. Push is still a `console.log` stub. The MVP ships email, SMS and in-app,
 and does not offer the other two anywhere in the interface.
 
-`TelegramNotificationChannel` sends through `OutboundHttpModule.forFeature()`, not a bare
-`axios` call: `api.telegram.org` is not reachable from the deployment network without the
-proxy, and a notification that quietly escaped direct would expose the origin IP. It is
-the only notification channel on that transport — `SmsNotificationChannel` stays direct
-deliberately, because the SMS provider is domestic and a foreign exit would be a
-regression. See `e2-engagement-agent.md` §10.
+`TelegramNotificationChannel` sends direct through the injected `HttpService`. The outbound
+proxy it used to route through was removed; see `e2-engagement-agent.md` §10.
 
 **The escalation is written in the recipient's language.** It is the only copy this backend
 renders itself, because it is the only one with no request behind it to read a language

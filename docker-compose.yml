@@ -150,49 +150,6 @@ services:
   #   security_opt:
   #     - no-new-privileges:true
 
-  # xray outbound sidecar.
-  # The SOCKS5 exit for everything that must not leave from the origin IP:
-  # src/instagram/ (the only code that talks to Meta) and the Telegram
-  # notification channel. The api reads OUTBOUND_PROXY_URL=socks5h://xray:1080
-  # with OUTBOUND_PROXY_MODE=require, and manages this sidecar's upstreams over
-  # its API at XRAY_API_ADDR=xray:10085 (src/proxy/).
-  #
-  # `blackhole` MUST stay first in the config's outbounds: with no healthy
-  # upstream Xray falls back to the first outbound, and a `freedom` there sends
-  # the request out direct from the origin IP. See docker/xray/README.md.
-  #
-  # The config is the committed file, not a server-provisioned one: upstream
-  # credentials live encrypted in Postgres and are pushed over the API at
-  # runtime, so nothing secret remains in this file and there is no manual
-  # provisioning step. A server needing a bespoke config can override this one
-  # volume; everything else stays as-is.
-  #
-  # No published ports and `app` only. This is a hard security requirement, not
-  # tidiness: Xray's API has NO authentication of any kind, so whoever reaches
-  # port 10085 controls this deployment's routing. Never add a `ports:` entry or
-  # a Traefik label here.
-  #
-  # Behind the `proxy` profile so a plain `docker compose up` (the Drone deploy)
-  # skips it unless OUTBOUND_PROXY_MODE=require (see .drone.yml, which passes
-  # --profile proxy exactly then).
-  xray:
-    profiles: ["proxy"]
-    container_name: ${PROJECT_NAME}-xray
-    # Built from docker/xray/Dockerfile, which bakes the config into the image
-    # instead of bind-mounting it — see that file for why a bind mount breaks
-    # under the Drone deploy. Digest 592ec4d1… (26.3.27) stopped resolving on
-    # GHCR and this host has flaky GHCR egress, so `ghcr.io/xtls/xray-core:latest`
-    # is pre-loaded onto the host daemon from a known-good copy; the build's
-    # `FROM` resolves against that local image without touching the network.
-    build:
-      context: ./docker/xray
-    restart: always
-    command: ["-config", "/opt/xray/config.json"]
-    networks:
-      - app
-    security_opt:
-      - no-new-privileges:true
-
 volumes:
   postgres_data:
   browser_data:

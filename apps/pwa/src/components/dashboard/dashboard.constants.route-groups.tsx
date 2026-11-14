@@ -1,6 +1,6 @@
 'use client';
 
-import { IconAddressBook, IconBuildingCommunity, IconBuildingStore, IconBulb, IconChartBar, IconCalendarPlus, IconDashboard, IconInbox, IconMessages, IconNotification, IconPlaneDeparture, IconRouter, IconSparkles, IconSpider, IconUser, IconUsers } from "@tabler/icons-react";
+import { IconAddressBook, IconBuildingCommunity, IconBuildingStore, IconBulb, IconChartBar, IconCalendarPlus, IconDashboard, IconInbox, IconMessages, IconNotification, IconPlaneDeparture, IconSparkles, IconSpider, IconUser, IconUsers } from "@tabler/icons-react";
 import { Role } from "../auth/auth.constants.roles";
 
 /**
@@ -138,17 +138,6 @@ export const RouteItems = {
     roles: [Role.ADMIN],
     icon: <IconSpider className="size-5" />
   },
-  /**
-   * Platform infrastructure, not an agency surface: the outbound proxy pool
-   * every Instagram and Telegram call leaves through. It sits beside the
-   * crawler because both are operational plumbing an administrator watches.
-   */
-  proxies: {
-    href: "/dashboard/proxies",
-    labelKey: "proxies",
-    roles: [Role.ADMIN],
-    icon: <IconRouter className="size-5" />
-  },
   tours: {
     href: "/dashboard/tours",
     labelKey: "tours",
@@ -222,7 +211,6 @@ export const routeGroups: RouteGroup[] = [
       RouteItems.featureInterests,
       RouteItems.tours,
       RouteItems.crawler,
-      RouteItems.proxies,
       RouteItems.users,
     ]
   },

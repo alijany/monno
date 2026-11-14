@@ -69,7 +69,6 @@ steps:
       BUILDKIT_PROGRESS: plain
     commands:
       - cp -r /environments/. ./
-      - set -a; . ./.env; set +a
       - echo "Building base image for project=$PROJECT_NAME"
       - docker build --build-arg BUILDKIT_INLINE_CACHE=1 --build-arg PROJECT_NAME=$PROJECT_NAME --target dependencies -t $PROJECT_NAME-base:dependencies -f docker/base.Dockerfile .
       - docker tag $PROJECT_NAME-base:dependencies $PROJECT_NAME-base
@@ -96,19 +95,12 @@ steps:
       # docker compose auto-loads PROJECT_NAME from the copied .env
       # --build rebuilds api/pwa from this checkout every deploy (without it
       # `up` reuses the first image it ever built and code changes never ship).
-      # --remove-orphans drops services dropped from the compose file, which
-      # also covers the `proxy` profile flipping off (xray falls out of the
-      # active service set and gets cleaned up as an orphan).
+      # --remove-orphans drops services dropped from the compose file (e.g. the
+      # removed xray sidecar left running by an earlier revision).
       # --wait blocks until api and pwa report healthy; a crash-looping or
       # bad-migration container makes this exit non-zero instead of going green.
-      #
-      # xray only ever starts under the `proxy` profile (see docker-compose.yml)
-      # so a deployment with OUTBOUND_PROXY_MODE=off never needs its image
-      # reachable. Flip that env var to `require` to also bring xray up here.
       - |
-        PROFILE_ARGS=""
-        if [ "$OUTBOUND_PROXY_MODE" = "require" ]; then PROFILE_ARGS="--profile proxy"; fi
-        if ! docker compose $PROFILE_ARGS up -d --build --remove-orphans --wait --wait-timeout 300; then
+        if ! docker compose up -d --build --remove-orphans --wait --wait-timeout 300; then
           echo "=== deploy failed: containers did not become healthy ==="
           docker compose ps
           docker compose logs --tail=80

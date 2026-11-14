@@ -2,7 +2,6 @@ import { UniqueConstraintViolationException } from '@mikro-orm/core';
 import { AgencyEntity } from 'src/agency/agency.entity';
 import { InstagramAccountStatus } from 'src/instagram/instagram.constants';
 import { InstagramSendError } from 'src/instagram/instagram.messaging.service';
-import { OutboundTransportError } from 'src/libs/outbound/outbound.error.transport';
 import { ConversationEntity } from './conversation.entity';
 import { EngagementMessageService } from './engagement-message.service';
 import {
@@ -244,46 +243,6 @@ describe('EngagementMessageService policy', () => {
         code: 'engagement.message.window_account_unavailable',
       });
       expect(messaging.sendText).not.toHaveBeenCalled();
-    });
-
-    it('records a connect failure as FAILED and an inflight failure as UNKNOWN', async () => {
-      const conversation = eligibleConversation();
-      conversations.findOne.mockResolvedValue(conversation);
-      messages.findOne.mockResolvedValue(null);
-      messaging.sendText.mockRejectedValueOnce(
-        new OutboundTransportError('connect', 'no route'),
-      );
-
-      await expect(
-        service.sendMessage({ id: 1 } as AgencyEntity, 5, 'سلام', 'r-3'),
-      ).rejects.toMatchObject({ code: 'engagement.message.send_unavailable' });
-      const failed = entityManager.persistAndFlush.mock.calls
-        .map(([entity]) => entity)
-        .find((entity) => entity instanceof MessageEntity);
-      expect(failed).toMatchObject({
-        sendStatus: EngagementMessageSendStatus.FAILED,
-        failureRetryable: true,
-      });
-    });
-
-    it('marks an ambiguous inflight outcome unknown and never retryable', async () => {
-      const conversation = eligibleConversation();
-      conversations.findOne.mockResolvedValue(conversation);
-      messages.findOne.mockResolvedValue(null);
-      messaging.sendText.mockRejectedValueOnce(
-        new OutboundTransportError('inflight', 'dropped after send'),
-      );
-
-      await expect(
-        service.sendMessage({ id: 1 } as AgencyEntity, 5, 'سلام', 'r-4'),
-      ).rejects.toMatchObject({ code: 'engagement.message.send_unavailable' });
-      const unknown = entityManager.persistAndFlush.mock.calls
-        .map(([entity]) => entity)
-        .find((entity) => entity instanceof MessageEntity);
-      expect(unknown).toMatchObject({
-        sendStatus: EngagementMessageSendStatus.UNKNOWN,
-        failureRetryable: false,
-      });
     });
 
     it('refuses a definite policy rejection without offering retry', async () => {

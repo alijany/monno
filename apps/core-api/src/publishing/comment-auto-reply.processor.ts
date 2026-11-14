@@ -15,7 +15,6 @@ import {
   InstagramMessagingService,
   InstagramSendError,
 } from 'src/instagram/instagram.messaging.service';
-import { OutboundTransportError } from 'src/libs/outbound/outbound.error.transport';
 import { CommentAutoReplyService } from './comment-auto-reply.service';
 import {
   COMMENT_REPLY_QUEUE,
@@ -171,28 +170,6 @@ export class CommentAutoReplyProcessor {
         }`,
       );
     } catch (err) {
-      // A transport failure is not Meta's answer, and the phase decides what we
-      // are allowed to say happened. `connect` means the request never left the
-      // proxy, so no DM exists — recorded exactly like a retryable refusal, and
-      // a later comment on the same post can still be answered. `inflight` is
-      // unknowable and, because a DM cannot be unsent, is never retried: the
-      // claim row stays as the record that this comment has had its one reply
-      // attempt (`attempts: 1` on the queue does the rest).
-      if (err instanceof OutboundTransportError) {
-        if (err.phase === 'connect') {
-          await this.autoReplies.markFailed(
-            claim,
-            `Could not reach Instagram; no message was sent. ${err.message}`,
-          );
-        } else {
-          await this.autoReplies.markUnknown(
-            claim,
-            `The connection dropped after the message was sent; the outcome is unknown. ${err.message}`,
-          );
-        }
-        return;
-      }
-
       const detail =
         err instanceof InstagramSendError
           ? err.detail ?? err.message

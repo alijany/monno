@@ -324,16 +324,6 @@ panel. Backend `apps/core-api/src/publishing/`, panel
    telling the agency to *check Instagram before re-arming*, because the outcome is
    genuinely unknown. An honest "unknown" beats a confident wrong answer in either
    direction. Re-arming is always a human act (`POST /publishing/posts/:id/retry`).
-3a. **A transport failure that never reached Meta is returned to its slot, not burned.**
-   The one exception to decision 3, and only because it is provably not a retry of an
-   attempt Meta saw: an `OutboundTransportError` with phase `connect` releases the claim
-   back to `scheduled` (`PublishingService.releaseClaim`, guarded on `status = PUBLISHING`
-   exactly as `claim()` is) and the minutely dispatcher tries again. `attemptCount` keeps
-   counting, no notification fires, and after `PUBLISH_MAX_TRANSPORT_ATTEMPTS` (5) the post
-   fails with `proxy_unavailable` so the panel blames the server rather than the agency's
-   content. Phase `inflight` takes decision 3's route unchanged: `interrupted`, check
-   Instagram first. The auto-reply worker follows the same split — a `connect` failure
-   means no DM exists, an `inflight` one is never retried because a DM cannot be unsent.
 
 4. **A post is bound to the account it was composed against.** `ScheduledPostEntity.account`
    is set at schedule time, not resolved at fire time. If the agency connects a *different*
@@ -350,8 +340,7 @@ panel. Backend `apps/core-api/src/publishing/`, panel
    to undo it. It also closes E4-1's "publish path on the stored token" item.
 7. **Failures are typed, and the panel answers "what do I do now".** `PublishFailureReason`
    (`no_connection`, `token_invalid`, `quota_exceeded`, `media_unreachable`,
-   `container_failed`, `publish_rejected`, `interrupted`, `proxy_unavailable`,
-   `unknown`) each map to one
+   `container_failed`, `publish_rejected`, `interrupted`, `unknown`) each map to one
    sentence and one action; Meta's raw response is stored verbatim — **token-scrubbed** —
    and shown as collapsible technical detail, never in place of an answer. The agency
    owner is also notified.
@@ -665,50 +654,12 @@ routes in `dashboard.constants.route-groups.tsx`):
   storing third-party credentials.
 - **Env:** `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `INSTAGRAM_REDIRECT_URI`,
   `INSTAGRAM_WEBHOOK_VERIFY_TOKEN`, `TOKEN_ENCRYPTION_KEY` (+ `.env.example` entries).
-- **Outbound transport (`src/libs/outbound/`).** `src/instagram/` and the Telegram
-  notification channel dial through an optional xray SOCKS5 sidecar; every other
-  `HttpModule` importer stays direct, the SMS provider deliberately so — it is domestic
-  and a foreign exit would be a regression. `OUTBOUND_PROXY_MODE=off` (default) attaches
-  no agent and preserves direct behavior exactly; `require` demands `OUTBOUND_PROXY_URL`
-  and refuses to boot without it. There is no "prefer" mode: a silent direct fallback is
-  the origin-IP leak the transport exists to prevent, which is also why `blackhole` must
-  stay first in the sidecar's `outbounds` — with no healthy upstream Xray falls back to
-  the first outbound, and a `freedom` there dials out from the origin IP below the SOCKS
-  boundary where the application cannot see it. `socks5h`, never `socks5`: DNS must
-  resolve at the proxy. See `docker/xray/README.md`.
-- **Upstream control plane (`src/proxy/`).** Which upstreams the sidecar routes through
-  is database state managed over Xray's own API, not a hand-edited file: an admin pastes a
-  subscription list to `POST /proxies/import` and the outbounds are live within seconds,
-  with no restart and no dropped connections. Endpoints are admin-only
-  (`GET/POST /proxies`, `PATCH|DELETE /proxies/:id`, `POST /proxies/reconcile`). Three
-  decisions hold this together. **Runtime outbounds do not survive an xray restart** —
-  verified 2026-08-29, `lso` returned only the bootstrap tags afterwards — so
-  `ProxyReconcilerService` re-asserts the desired set on boot, every 60s and after every
-  mutation; measured restore was 15s with no operator action. The diff never
-  remove-then-adds a matching tag, because that would reset live connections, and a row
-  whose URI cannot be decrypted (rotated key) is still *desired*, so its tag is protected
-  from removal — otherwise a credential problem becomes a full outage. Proxy URIs are
-  credentials: encrypted with the same `TokenCipherService` and key as the Instagram
-  token, refused outright when the key is missing, passed to the binary over **stdin** so
-  they never reach a temp file or an argv, and returned by no endpoint. **Status reports
-  only what is knowable** — `enabled` from the row, `selected` from the balancer, traffic
-  from `statsquery`. There is no per-upstream `alive`: this xray version exposes
-  observatory health only in its log, and under `leastPing` exactly one tag is ever
-  selected, so a synthesised health field would mislead the operator deciding whether to
-  refresh their list. The operator surface for all of this is `/dashboard/proxies`
-  (admin-only): the pool is managed there rather than over SSH, which is the whole reason
-  upstreams are application state. It reads reachability from the reconcile report, not
-  from the list: `GET /proxies` deliberately still returns the configured rows when the
-  sidecar is unreachable, so only `POST /proxies/reconcile` can tell "no upstreams
-  configured" apart from "xray is down" — two states that mean opposite things.
-  ⚠️ **Xray's API is unauthenticated**; the sidecar must stay on the
-  internal `app` network with no published ports. See `docker/xray/README.md`.
-- **Transport failures are classified by phase, not by endpoint.** When no response
-  arrives, `OutboundTransportError` carries `connect` (nothing was written — proxy
-  handshake, DNS, TCP or TLS) or `inflight` (written, outcome unknown). Every ambiguous
-  signal resolves to `inflight`, because on this API variant a duplicate post cannot be
-  deleted and a DM cannot be unsent, so a wrong `connect` is unrecoverable while a wrong
-  `inflight` only asks a person to check Instagram. Consumers in §8.
+- **Outbound transport.** `src/instagram/` and the Telegram notification channel dial
+  direct through the ordinary `HttpModule`. The optional xray SOCKS5 sidecar, its
+  `/dashboard/proxies` upstream pool and the `connect`/`inflight` transport-error
+  classification were removed on 2026-11-14; the reusable feature is kept on the
+  `main-outbound-proxy` branch of the boilerplate remote. A request that gets no response
+  is treated like a 5xx: the caller's own error type marks it retryable.
 - **Dev webhook ingress:** public HTTPS tunnel (cloudflared) exposing core-api at
   `https://api.$DOMAIN`; webhooks don't reach localhost. Built and proven against a real
   Meta handshake 2026-09-05; setup, guards and pitfalls in `.devcontainer/README.md`.
@@ -1325,8 +1276,8 @@ rejected outright, and a late or duplicate delivery can never move it backwards.
 24h response window (`RESPONSE_WINDOW_MS`) is computed from that stored fact alone, and
 is rechecked at send time alongside account connectivity — never cached from an earlier
 read. An operator send is a request-keyed intent identical in shape to the public-reply
-claim: `OutboundTransportError`'s `connect`/`inflight` phases map to `FAILED`
-(retryable, offer manual retry) and `UNKNOWN` (never auto-retried) respectively.
+claim: a retryable `InstagramSendError` (5xx or no response) maps to `FAILED` with a
+manual retry offered, and any other unexpected error to `UNKNOWN` (never auto-retried).
 
 Comment-origin linking uses only a confirmed account-scoped match: at conversation
 creation, the participant's IGSID is looked up against existing top-level customer
@@ -1349,8 +1300,8 @@ scoped to the signed-in agency, and reset when the acting agency changes.
 **Local verification — 2026-09-21:** signed test webhooks (matching the fixture shape)
 exercised inbound ingestion, echo convergence, a future-timestamp rejection, an
 already-expired window, and an attachment-only placeholder against the running
-devcontainer stack; a real send attempt through the unconfigured outbound proxy
-produced a genuine `connect`-phase failure, and a same-request-key retry converged on
+devcontainer stack; a real send attempt through the (since removed) unconfigured
+outbound proxy produced a genuine `connect`-phase failure, and a same-request-key retry converged on
 the same message row rather than duplicating it. This is local/simulated evidence, not
 the brief's own required live-authorized send and native-receipt proof, which remains a
 founder-owned follow-up gate (§"Remaining evidence gates").

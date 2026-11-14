@@ -331,8 +331,7 @@ Known limits, deliberately not addressed here:
 - Following a redirect still makes the one request to the off-site host; only reading
   the page is refused.
 
-These extraction, validation and image clients use ordinary direct HTTP, not the
-Instagram SOCKS module. The corpus does not show that any country or network is
+These extraction, validation and image clients use ordinary direct HTTP. The corpus does not show that any country or network is
 reachable, and it does not enable browser-only sources. Whole-job scheduling and
 recovery are E1-15 (next section); age and deadlines remain E1-16.
 

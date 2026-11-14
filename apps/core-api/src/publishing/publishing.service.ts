@@ -362,8 +362,7 @@ export class PublishingService extends BaseRepositoryService<ScheduledPostEntity
    * published or failed cannot be undone by a late release.
    *
    * `attemptCount` is deliberately **not** decremented. It is a record of how
-   * many times we tried, not of how many failures the agency caused, and the
-   * transport-attempt cap counts on it to stop an endlessly retried post.
+   * many times we tried, not of how many failures the agency caused.
    *
    * Only safe for an attempt that provably never reached Meta — a released post
    * is published again by the next dispatcher tick, and on this API variant a

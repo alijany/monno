@@ -21,7 +21,6 @@ import {
   CodedNotFoundException,
   CodedServiceUnavailableException,
 } from 'src/libs/error/error.exception.coded';
-import { OutboundTransportError } from 'src/libs/outbound/outbound.error.transport';
 import { ConversationEntity } from './conversation.entity';
 import { EngagementCommentEntity } from './engagement-comment.entity';
 import {
@@ -449,14 +448,7 @@ export class EngagementMessageService {
     intent: MessageEntity,
     error: unknown,
   ): Promise<void> {
-    if (error instanceof OutboundTransportError) {
-      intent.sendStatus =
-        error.phase === 'connect'
-          ? EngagementMessageSendStatus.FAILED
-          : EngagementMessageSendStatus.UNKNOWN;
-      intent.failureRetryable = error.phase === 'connect';
-      intent.failureDetail = error.message;
-    } else if (error instanceof InstagramSendError) {
+    if (error instanceof InstagramSendError) {
       intent.sendStatus = EngagementMessageSendStatus.FAILED;
       intent.failureRetryable = error.retryable;
       intent.failureDetail = error.detail ?? error.message;
@@ -469,10 +461,7 @@ export class EngagementMessageService {
   }
 
   private throwMutationError(error: unknown): never {
-    if (
-      error instanceof OutboundTransportError ||
-      (error instanceof InstagramSendError && error.retryable)
-    ) {
+    if (error instanceof InstagramSendError && error.retryable) {
       throw new CodedServiceUnavailableException(
         'engagement.message.send_unavailable',
         'Instagram messaging is unavailable right now.',

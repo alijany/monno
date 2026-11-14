@@ -1,9 +1,9 @@
 import { MikroOrmModule } from '@mikro-orm/nestjs';
+import { HttpModule } from '@nestjs/axios';
 import { BullModule } from '@nestjs/bull';
 import { Module } from '@nestjs/common';
 import { AgencyModule } from 'src/agency/agency.module';
 import { INSTAGRAM_MESSAGE_QUEUE } from 'src/engagement/engagement.constants';
-import { OutboundHttpModule } from 'src/libs/outbound/outbound.module';
 import { COMMENT_REPLY_QUEUE } from 'src/publishing/publishing.constants';
 import { InstagramAccountEntity } from './instagram-account.entity';
 import { InstagramAccountController } from './instagram.account.controller';
@@ -34,7 +34,7 @@ import { InstagramCommentsService } from './instagram.comments.service';
  */
 @Module({
   imports: [
-    OutboundHttpModule.forFeature(),
+    HttpModule,
     AgencyModule,
     BullModule.registerQueue(
       { name: COMMENT_REPLY_QUEUE },

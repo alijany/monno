@@ -2,7 +2,6 @@ import { ProductCapabilitiesService } from 'src/product-capabilities/product-cap
 import { HttpService } from '@nestjs/axios';
 import { Injectable } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
-import { OutboundTransportError } from 'src/libs/outbound/outbound.error.transport';
 
 const GRAPH_BASE = 'https://graph.instagram.com/v21.0';
 const MAX_PAGES = 50;
@@ -204,7 +203,6 @@ export class InstagramCommentsService {
     message: string,
     error: unknown,
   ): never {
-    if (error instanceof OutboundTransportError) throw error;
     if (error instanceof InstagramCommentError) throw error;
 
     const status = (error as { response?: { status?: number } })?.response

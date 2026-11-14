@@ -139,48 +139,6 @@ This makes the devcontainer reachable. It does not change what Meta chooses to
 send: while the app is unpublished, only dashboard test deliveries arrive. See
 `docs/e2-state.md`.
 
-## Exercise the outbound proxy sidecar
-
-The `xray` service runs the committed `docker/xray/config.template.json` and is
-reachable from the app container as `xray` — :1080 SOCKS5, :1081 HTTP, :10085
-control API. `XRAY_API_ADDR` defaults to `xray:10085`, so `src/proxy/` connects
-with no configuration at all.
-
-It starts with an **empty upstream pool**, and traffic through :1080 then fails
-closed against `blackhole`. That is the origin-IP leak guard working, not a
-broken sidecar — confirm it, since a `302` here means the guard regressed:
-
-```bash
-curl -s -o /dev/null -w '%{http_code}\n' --max-time 10 \
-  --socks5-hostname xray:1080 https://www.instagram.com/favicon.ico   # expect 000
-```
-
-Give it upstreams the way an operator would, as an admin (see the login section
-above); no restart is involved, and the reconciler pushes them within seconds:
-
-```bash
-curl -s -X POST http://127.0.0.1:4000/api/v1/proxies/import \
-  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"uris":"vless://...#label\nss://...#label"}'
-
-curl -s http://127.0.0.1:4000/api/v1/proxies -H "Authorization: Bearer $TOKEN"
-```
-
-The `xray` CLI is baked into the devcontainer image, so you can read the
-sidecar's own view directly. **Flags must precede positionals** — `xray api bi
-upstreams -s host` silently dials 127.0.0.1:8080 and tells you nothing:
-
-```bash
-xray api lso -s xray:10085                  # outbounds actually running
-xray api bi  -s xray:10085 -json upstreams  # which upstream is selected
-```
-
-Expect a **warm-up window** after adding upstreams: traffic fails until the
-first observatory probe lands (20s interval; up to ~50s with dead upstreams in
-the pool). Restarting the sidecar wipes its runtime outbounds, and the
-reconciler restores them within its 60s interval — that is the intended
-behavior, so do not re-import after a restart.
-
 ## Lint the provisioning scripts
 
 ShellCheck is baked into the devcontainer image. `scripts/setup/**` must pass

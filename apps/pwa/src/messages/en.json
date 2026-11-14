@@ -357,12 +357,6 @@
         "not_owned": "That tour is not in your list of tours."
       }
     },
-    "proxy": {
-      "upstream": {
-        "encryption_unavailable": "The server has no encryption key configured, so the import stopped rather than storing a proxy address in the clear.",
-        "not_found": "That proxy no longer exists — it may already have been removed."
-      }
-    },
     "tour": {
       "city": {
         "not_found": "The selected city was not found."
@@ -991,7 +985,6 @@
       "featureInterests": "Feature demand",
       "tours": "Tours",
       "crawler": "Crawlers",
-      "proxies": "Outbound proxies",
       "users": "Users",
       "profile": "Profile",
       "notifications": "Notifications",
@@ -2367,10 +2360,6 @@
           "title": "Publishing was left half-finished",
           "hint": "Check your Instagram page first — the post may already be there. Only send it again if it is not."
         },
-        "proxy_unavailable": {
-          "title": "Our server could not reach Instagram",
-          "hint": "There is nothing wrong with your post. Send it again in a few minutes, and tell support if it keeps happening."
-        },
         "unknown": {
           "title": "This post was not published",
           "hint": "Send it again; if it still fails, contact support."
@@ -2797,68 +2786,6 @@
           "total": "{total, plural, one {# change} other {# changes}}",
           "newer": "Newer",
           "older": "Older"
-        }
-      }
-    },
-    "proxies": {
-      "title": "Outbound proxies",
-      "intro": "The upstreams every Instagram and Telegram request leaves through. Paste a fresh subscription here, and disable or remove the ones that have died.",
-      "refresh": "Refresh",
-      "reconcile": "Sync with service",
-      "reconciling": "Syncing…",
-      "importAction": "Import subscription",
-      "state": {
-        "selected": "Carrying traffic",
-        "pooled": "In the pool",
-        "disabled": "Off"
-      },
-      "sidecar": {
-        "title": "The proxy service could not be reached.",
-        "hint": "The list below is stored state, not what traffic is doing right now; changes will not reach the pool until this clears.",
-        "unknownError": "Checking the proxy service failed."
-      },
-      "empty": {
-        "message": "No outbound proxies are configured.",
-        "hint": "While outbound mode is set to proxy, every Instagram and Telegram request will fail.",
-        "action": "Import subscription"
-      },
-      "dataError": {
-        "title": "Proxies could not be loaded",
-        "message": "The server could not be reached. Try again.",
-        "retry": "Try again"
-      },
-      "row": {
-        "enabledLabel": "Enable this proxy",
-        "uplink": "Sent {value}",
-        "downlink": "Received {value}",
-        "lastSelected": "Last selected {time}",
-        "neverSelected": "Never selected",
-        "delete": "Remove",
-        "deleting": "Removing…",
-        "toggleFailed": "Changing this proxy's state failed.",
-        "deleteFailed": "Removing this proxy failed.",
-        "deleteConfirm": {
-          "title": "Remove proxy",
-          "message": "Remove “{name}”? It leaves the pool immediately and stops carrying traffic. Restoring it means importing its subscription line again.",
-          "confirm": "Remove"
-        }
-      },
-      "import": {
-        "title": "Import proxies from a subscription",
-        "intro": "Paste the subscription text as it came, one proxy per line. A malformed line does not stop the valid ones.",
-        "label": "Subscription text",
-        "placeholder": "vless://…\nss://…\ntrojan://…",
-        "action": "Import",
-        "submitting": "Importing…",
-        "cancel": "Cancel",
-        "close": "Close",
-        "summary": "{imported} imported, {failed} failed.",
-        "addedLine": "Line {line}: {name}",
-        "failedLine": "Line {line}:",
-        "reconcileFailed": "The proxies were saved, but the proxy service could not be reached; they join the pool at the next sync.",
-        "errors": {
-          "required": "Paste the subscription text first.",
-          "failed": "Importing the proxies failed."
         }
       }
     },
