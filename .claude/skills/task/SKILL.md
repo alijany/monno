@@ -38,6 +38,22 @@ correction or split. Do not silently implement a smaller subset of the brief.
 For a direct task without a brief, state a compact scope and continue when it fits. If it
 does not fit, propose atomic slices and wait for approval before `/write-brief` records them.
 
+## Decide where the work lands
+
+In a derived project (`git remote get-url boilerplate` succeeds), settle the landing place
+before editing code. Use the brief's **Lands in** field when it has one; otherwise classify
+the work with `AGENTS.md` §Boilerplate and derived projects.
+
+- Boilerplate-first or mixed: state the classification, the target boilerplate branch, and
+  what remains in the project, then wait for approval. Build the generic part through
+  `/upstream-sync` (land upstream first), merge it down, and finish the project part here.
+- Project-only: continue in this repository.
+- Extraction candidate: continue here and say so in the final report, so the next
+  `/upstream-sync` audit picks it up.
+
+Reclassify and stop when implementation shows the brief's classification was wrong, for
+example a project-only task that needs to change a file the boilerplate owns.
+
 ## Design from the existing system
 
 - Name and follow the closest existing code precedent.
@@ -84,3 +100,5 @@ in the queue. If any acceptance criterion remains, keep it `in-progress` or repl
 approved successor briefs; never discard unfinished scope.
 
 Report changed files, verification performed, remaining scope, and any unresolved risk.
+When work landed on the boilerplate, report each repository separately and name any push
+or merge still waiting for approval.

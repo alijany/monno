@@ -30,7 +30,8 @@ apps/pwa/        Next.js 16 App Router frontend, React 19, SWR, next-intl
 docker/          Shared dependency base image for both app images
 docs/            Product scope, living state, architecture, and task briefs
 scripts/         Server provisioning, offline deploy, and local helpers
-.claude/skills/  Agent procedures (task, fix, write-brief, design, SEO, harness review)
+.claude/skills/  Agent procedures (task, fix, write-brief, upstream-sync, design, SEO,
+                 harness review)
 .devcontainer/   Preferred local development environment
 ```
 
@@ -112,6 +113,33 @@ auth bypass or weaken roles for validation.
   Keep Docker identifiers parameterized with it; do not hardcode the project
   name in Docker or Compose files. A rename also changes `"name"` in the root
   `package.json` and the `project_name` Drone secret.
+
+## Boilerplate and derived projects
+
+Products are built from this boilerplate and keep it as a Git remote named
+`boilerplate`, so both sides share history. A checkout without that remote is the
+boilerplate itself. `boilerplate/main` holds what every project gets;
+`boilerplate/main-<module>` branches hold optional capabilities a project adopts by
+merging them.
+
+Generic work lands on the boilerplate first and reaches a project by merge. Before
+starting work in a derived project, classify it:
+
+- **Boilerplate-first** — it would serve another product unchanged: no domain entity,
+  product copy, or product decision. Fixes and improvements to code the boilerplate
+  already owns are always boilerplate-first.
+- **Project-only** — domain features, product copy and docs, project identity, and
+  deployment values.
+- **Mixed** — split it: the generic seam goes to the boilerplate, a thin adapter stays in
+  the project.
+- **Extraction candidate** — probably generic, but its shape is not yet proven by use.
+  Build it in the project, mark it as a candidate, and backport it once it is stable.
+
+Propose the classification and the target branch, and wait for the user's approval before
+touching the boilerplate: a push there reaches every derived project. Move work down with
+`git merge`, never by cherry-picking or copying files. In the boilerplate itself, keep
+product nouns, copy, and docs out. The `upstream-sync` skill owns the procedure, including
+auditing a project for generic work that never reached the boilerplate.
 
 ## Documentation routing
 
