@@ -33,8 +33,7 @@
 				"YoavBls.pretty-ts-errors",
 				"bradlc.vscode-tailwindcss",
 				"ms-azuretools.vscode-docker",
-				"dbaeumer.vscode-eslint",
-				"Anthropic.claude-code"
+				"dbaeumer.vscode-eslint"
 			]
 		}
 	},
