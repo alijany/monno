@@ -25,7 +25,13 @@ module_drone_install() {
       print_info "Skipping Drone installation"
       return
     fi
+  fi
 
+  # Fetch both pinned releases before removing a working installation.
+  exec_cmd "docker pull drone/drone:2.28.2"
+  exec_cmd "docker pull drone/drone-runner-docker:1.8.5"
+
+  if container_exists "drone"; then
     exec_cmd "docker rm -f drone >/dev/null"
     exec_cmd "docker rm -f runner >/dev/null 2>&1 || true"
   fi
@@ -48,7 +54,7 @@ module_drone_install() {
     --restart=always \
     --detach=true \
     --name=drone \
-    drone/drone >/dev/null"
+    drone/drone:2.28.2 >/dev/null"
 
   exec_cmd "docker run --detach \
     --volume=/var/run/docker.sock:/var/run/docker.sock \
@@ -61,7 +67,7 @@ module_drone_install() {
     --publish=3000:3000 \
     --restart=always \
     --name=runner \
-    drone/drone-runner-docker:1 >/dev/null"
+    drone/drone-runner-docker:1.8.5 >/dev/null"
 
   print_success "Drone installed"
 }

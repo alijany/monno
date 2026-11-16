@@ -42,6 +42,8 @@ All prompts happen locally, but commands can execute either locally or remotely 
 ### Drone CI/CD
 - GitHub OAuth-integrated CI/CD server
 - Includes runner container
+- Pins Drone `2.28.2` and Docker runner `1.8.5`; pulls both images before
+  removing existing containers so a failed download leaves them running
 - Customizable ports
 - Works on both local and remote
 
