@@ -48,7 +48,9 @@ The wizard installs: Docker, Traefik (reverse proxy + SSL), Redis, RustFS (S3-co
 
 ## 5. Deploy to Production
 
-1. On your Drone server, add a secret named `project_name` with the same value
+1. Set the `environments` host volume in `.drone.yml` to `/root/<project>-env`;
+   it must match `PROJECT_NAME` in the production `.env`. No `project_name`
+   Drone secret is required; both build steps load the mounted `.env`.
 2. Place your production `.env` in `/root/${PROJECT_NAME}-env/` on the server (Drone mounts this volume)
 3. Push to the `prd` branch — Drone CI will build and deploy automatically
 
