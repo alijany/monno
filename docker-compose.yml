@@ -20,6 +20,7 @@ networks:
 services:
   api:
     container_name: ${PROJECT_NAME}-api
+    image: ${PROJECT_NAME}-api:${DEPLOY_IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: apps/core-api/Dockerfile
@@ -45,6 +46,13 @@ services:
       - traefik.http.routers.${PROJECT_NAME}-api.entrypoints=websecure
       - traefik.http.routers.${PROJECT_NAME}-api.tls.certresolver=letsencrypt
       - traefik.http.services.${PROJECT_NAME}-api.loadbalancer.server.port=4000
+    healthcheck:
+      # Nest listens after module initialization; verify its TCP listener.
+      test: [ "CMD", "node", "-e", "const s=require('node:net').connect(4000,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1));s.setTimeout(5000,()=>process.exit(1))" ]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
 
   db:
     image: postgres:15
@@ -65,6 +73,7 @@ services:
 
   pwa:
     container_name: ${PROJECT_NAME}-pwa
+    image: ${PROJECT_NAME}-pwa:${DEPLOY_IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: apps/pwa/Dockerfile
@@ -94,6 +103,13 @@ services:
       - traefik.http.routers.${PROJECT_NAME}-pwa.entrypoints=websecure
       - traefik.http.routers.${PROJECT_NAME}-pwa.tls.certresolver=letsencrypt
       - traefik.http.services.${PROJECT_NAME}-pwa.loadbalancer.server.port=4000
+    healthcheck:
+      # Standalone Next.js binds to Docker's HOSTNAME unless explicitly overridden.
+      test: [ "CMD", "node", "-e", "fetch('http://'+(process.env.HOSTNAME||'127.0.0.1')+':'+(process.env.PORT||'8000')+'/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" ]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
 
 
 volumes:

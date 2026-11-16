@@ -58,13 +58,48 @@ scripts/
 
 ## CI/CD (Drone)
 
-The pipeline in `.drone.yml` runs on every push to `prd`:
+The pipeline in `.drone.yml` runs on every push to `prd`. A concurrency limit of
+one prevents overlapping builds and deployments within this repository.
 
-1. Builds a shared base image (`${PROJECT_NAME}-base`) from `docker/base.Dockerfile`
-2. Copies production env files from a host-mounted volume
-3. Runs `docker compose up -d --no-build` to deploy
+1. Copies production env files from the host-mounted volume and loads `.env`
+   with shell tracing disabled. `PROJECT_NAME` must be present and valid there;
+   a separate `project_name` Drone secret is not needed.
+2. Builds the shared `${PROJECT_NAME}-base:dependencies` image.
+3. Records the running API/PWA image IDs under `rollback-<build number>` tags.
+   Both existing services must be running and, when health checks exist, healthy.
+   A partial deployment is rejected before any application container is replaced.
+4. Builds both app images with `release-<commit SHA>-<build number>` tags before
+   replacing either service. Compose then deploys those images with `--no-build`
+   and waits up to 300 seconds for readiness.
+5. If rollout fails, attempts to restore the previous app images and waits for
+   readiness again. The pipeline remains failed even if recovery succeeds.
+   A first deployment has no previous images to restore.
+6. On success, removes older `release-*` and `rollback-*` tags for this project's
+   API/PWA, keeping the deployed release and its rollback images.
 
-Required Drone secrets: `project_name` (must match `PROJECT_NAME` in production `.env`).
+The workspace file `.drone-deploy-result.txt` records whether rollout started,
+passed, recovered, or requires manual recovery. It contains no credentials.
+
+Validate changes with `python3 scripts/tests/drone-pipeline.test.py` (Python 3,
+Docker and Compose required). It runs isolated Alpine fixtures for successful
+deployments, build failures, health failures, recovery failures, first deploys,
+partial baselines, and missing/invalid `PROJECT_NAME`; it never contacts production.
+
+### Rollback limits
+
+Automatic recovery restores **application images**, using the current Compose
+configuration and production environment. It does not reverse database
+migrations, restore database contents, or restore an older `.env`/Compose file.
+Only deploy migrations compatible with the previous application version when
+relying on this recovery path. A failed recovery requires operator intervention.
+
+For a reviewed manual image rollback, set `DEPLOY_IMAGE_TAG` to a retained
+`rollback-<build number>` or `release-<commit SHA>-<build number>` tag, then run
+`docker compose up -d --no-build --pull never --no-deps --wait --wait-timeout 300 api pwa`
+from a checkout with the intended Compose file and production `.env`. This is an
+operator recovery procedure; agents do not run it against production without
+authorization. A source-code revert on `prd` starts a new build; it does not
+undo database migrations.
 
 Telegram notification steps are included in `.drone.yml` but commented out — add `token` and `user` secrets to enable them.
 

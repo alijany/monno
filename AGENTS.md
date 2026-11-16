@@ -112,7 +112,7 @@ auth bypass or weaken roles for validation.
 - `PROJECT_NAME` in `.env` names every Docker container, network, and volume.
   Keep Docker identifiers parameterized with it; do not hardcode the project
   name in Docker or Compose files. A rename also changes `"name"` in the root
-  `package.json` and the `project_name` Drone secret.
+  `package.json` and the production env volume path in `.drone.yml`.
 
 ## Boilerplate and derived projects
 
