@@ -29,6 +29,13 @@ module_drone_install() {
       print_info "Skipping Drone installation (already exists)"
       return 0
     fi
+  fi
+
+  # Fetch both pinned releases before removing a working installation.
+  exec_cmd docker pull drone/drone:2.28.2
+  exec_cmd docker pull drone/drone-runner-docker:1.8.5
+
+  if container_exists "drone"; then
     exec_cmd docker rm -f drone
     exec_script <<'SH'
 docker rm -f runner >/dev/null 2>&1 || true
@@ -56,7 +63,7 @@ SH
     --env=DRONE_USER_CREATE="username:${SETUP_GITHUB_ADMIN_USERNAME},admin:true"
     --network traefik-public
     "${TRAEFIK_LABEL_ARGS[@]}"
-    drone/drone
+    drone/drone:2.28.2
   )
   exec_cmd "${server[@]}"
 
@@ -70,7 +77,7 @@ SH
     --env=DRONE_RUNNER_NAME=runner
     --env=DRONE_RPC_SKIP_VERIFY=true
     --publish=3000:3000
-    drone/drone-runner-docker:1
+    drone/drone-runner-docker:1.8.5
   )
   exec_cmd "${runner[@]}"
 
