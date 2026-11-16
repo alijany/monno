@@ -5,6 +5,8 @@ Filename: `<stable NNN>-<short-user-outcome>.md`; allocate the ID from
 
 **Written:** <YYYY-MM-DD> · **Product backlog:** <ID + owning product doc, or "none">
 **Depends on:** <landed prerequisite, or "nothing">
+**Lands in:** <"this repository" · "boilerplate/<branch> first, then merged here" ·
+"this repository, extraction candidate"> — see `AGENTS.md` §Boilerplate and derived projects
 **Source:** <approved audit finding, plan, founder decision, or state-doc next step>
 
 This brief is one approved, reviewable change. `docs/tasks/README.md` alone owns whether it
