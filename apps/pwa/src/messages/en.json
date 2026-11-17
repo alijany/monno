@@ -953,7 +953,6 @@
       "phoneLabel": "Callback number",
       "phoneHint": "Replace it if another number is better for this call.",
       "contactNotice": "This number is used only to follow up on this request.",
-      "urgentLine": "Urgent? Call:",
       "submit": "Send request",
       "submitting": "Sending…",
       "requestError": "The request was not sent. Try again.",
@@ -1394,7 +1393,7 @@
       "filters": {
         "title": "Search and filter users",
         "searchLabel": "Search users",
-        "searchPlaceholder": "Name or mobile number",
+        "searchPlaceholder": "Name, email or mobile number",
         "searchAction": "Search",
         "roleLabel": "Filter by role",
         "statusLabel": "Filter by status",
@@ -1415,14 +1414,17 @@
       },
       "form": {
         "title": "Grant platform access",
-        "intro": "Access becomes active for this number immediately. Its owner can use it after signing in with the one-time code; no separate message is sent.",
+        "intro": "Access becomes active immediately. The person can use it after signing in with the selected email or phone number; no separate message is sent.",
         "close": "Close",
         "role": {
           "label": "User role",
           "userDescription": "Standard access to general account areas",
           "adminDescription": "Full access to agency reviews and platform administration"
         },
+        "identity": "Sign-in identity",
+        "email": { "label": "Email address" },
         "phone": {
+          "disabledHint": "Phone sign-in is currently disabled; this person cannot sign in with this number until it is enabled.",
           "label": "User mobile number",
           "placeholder": "Mobile number",
           "invalid": "Enter a valid number for the selected country."
