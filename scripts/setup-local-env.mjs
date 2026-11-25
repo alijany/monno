@@ -32,6 +32,8 @@ const files = [
       ['S3_ENDPOINT', 'http://rustfs:9000', 'http://localhost:9000'],
       // No nginx on the host, so public object URLs hit RustFS directly.
       ['S3_DOMAIN', 'http://localhost/rustfs', 'http://localhost:9000'],
+      // Crawler browser sidecar (optional camofox service in docker-compose.dev.yml).
+      ['CAMOFOX_BASE_URL', 'http://camofox:9377', 'http://localhost:9377'],
     ],
   },
   {
@@ -41,6 +43,9 @@ const files = [
       // No nginx on the host, so the browser calls the API port directly
       // (core-api enables CORS).
       ['NEXT_PUBLIC_API_URL', '/api/v1', 'http://localhost:4000/api/v1'],
+      // Absolute origin for sitemap/canonical URLs; the built-in fallback is
+      // the devcontainer's nginx origin (src/config/site.config.ts).
+      ['PUBLIC_SITE_URL', null, 'http://localhost:8000'],
     ],
   },
 ];

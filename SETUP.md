@@ -58,7 +58,9 @@ Container. Values you have customized are reported and left unchanged:
 | | `REDIS_HOST` | `redis` | `localhost` |
 | | `S3_ENDPOINT` | `http://rustfs:9000` | `http://localhost:9000` |
 | | `S3_DOMAIN` | `http://localhost/rustfs` | `http://localhost:9000` |
+| | `CAMOFOX_BASE_URL` | `http://camofox:9377` | `http://localhost:9377` |
 | `apps/pwa/.env.local` | `NEXT_PUBLIC_API_URL` | `/api/v1` | `http://localhost:4000/api/v1` |
+| | `PUBLIC_SITE_URL` | unset (`http://127.0.0.1`) | `http://localhost:8000` |
 
 There is no nginx outside the Dev Container. Open the frontend at
 `http://localhost:8000`; the browser calls the API on `:4000` directly.
@@ -66,8 +68,9 @@ There is no nginx outside the Dev Container. Open the frontend at
 6379 is already in use, change `POSTGRES_PORT`/`REDIS_PORT` in
 `apps/core-api/.env`; both Compose and the API read them.
 
-The Dev Container extras (the Playwright MCP Chromium and ShellCheck) are not
-set up by this path.
+The Dev Container extras (the Playwright MCP Chromium, ShellCheck, and the
+Cloudflare tunnel) are not set up by this path. `pnpm db:export`,
+`pnpm db:import`, and `pnpm db:clear` work against these services too.
 
 ## 4. Provision a Fresh Server (first-time production setup)
 
