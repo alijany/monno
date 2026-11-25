@@ -13,7 +13,11 @@
     "lint:back": "pnpm -F core-api lint",
     "db:export": "bash scripts/db-backup.sh export",
     "db:import": "bash scripts/db-backup.sh import",
-    "db:clear": "bash scripts/clear-db.sh"
+    "db:clear": "bash scripts/clear-db.sh",
+    "setup:local": "node scripts/setup-local-env.mjs",
+    "infra:up": "docker compose --env-file apps/core-api/.env -f docker-compose.dev.yml up -d --wait",
+    "infra:down": "docker compose --env-file apps/core-api/.env -f docker-compose.dev.yml down",
+    "infra:logs": "docker compose --env-file apps/core-api/.env -f docker-compose.dev.yml logs -f"
   },
   "workspaces": [
     "apps/*",

@@ -18,6 +18,9 @@ script — an agent deploys by landing code on `prd`.
 
 ## Loose helpers
 
-`clear-db.sh`, `gen-env.sh`, and `db-backup.sh` (with its `db-backup-media.mjs`
-helper; see `.devcontainer/README.md`) are local developer conveniences, not part of any
-deploy path.
+`clear-db.sh` (drops and recreates the local development database), `gen-env.sh` (creates
+the root `.env` with random secrets), `db-backup.sh` (with its `db-backup-media.mjs`
+helper; see `.devcontainer/README.md`), and `setup-local-env.mjs` (`pnpm setup:local`: app
+env files for running without the devcontainer; see `SETUP.md`) are local developer
+conveniences, not part of any deploy path. `setup-local-env.mjs` only rewrites devcontainer
+defaults and is safe to re-run.
