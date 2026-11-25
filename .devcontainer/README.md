@@ -2,6 +2,10 @@
 
 Read only the section needed for the current validation task.
 
+Running on the host without the devcontainer is covered in `SETUP.md`
+(Option B). The login and OTP-log sections below apply there too. The nginx
+URLs, the baked-in Playwright browser, and ShellCheck do not.
+
 ## Start the applications
 
 Run the applications in separate terminals from the repository root:

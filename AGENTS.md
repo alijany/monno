@@ -68,6 +68,9 @@ to files the task did not touch.
 
 When a task needs runtime, browser, authenticated-route, or container-network
 validation, read `.devcontainer/README.md` and follow the relevant section.
+Outside the devcontainer (host Node plus `docker-compose.dev.yml`; see `SETUP.md`
+Option B), there is no nginx: use `http://localhost:8000` for the frontend and
+`http://localhost:4000/api/v1` for the API.
 Use Playwright for rendered frontend checks and verify a relevant API request
 separately; frontend HTML alone does not prove its data path works. Never add an
 auth bypass or weaken roles for validation.

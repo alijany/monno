@@ -22,7 +22,9 @@ run it unless the user explicitly asks for an offline deploy.
 
 ## Loose helpers
 
-`clear-db.sh` (drops and recreates the local development database) and `gen-env.sh` (creates
-the root `.env` with random secrets) are local developer conveniences, not part
-of any deploy path. Both are interactive or destructive; ask before running
-them.
+`clear-db.sh` (drops and recreates the local development database), `gen-env.sh` (creates
+the root `.env` with random secrets), and `setup-local-env.mjs` (`pnpm setup:local`: app env
+files for running without the devcontainer; see `SETUP.md`) are local developer conveniences,
+not part of any deploy path. `clear-db.sh` and `gen-env.sh` are interactive or destructive;
+ask before running them. `setup-local-env.mjs` only rewrites devcontainer defaults and is
+safe to re-run.

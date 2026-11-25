@@ -54,7 +54,7 @@ scripts/
 - **Reverse Proxy**: Traefik with automatic Let's Encrypt SSL
 - **CI/CD**: Drone CI (triggered on `prd` branch push)
 - **Package Manager**: pnpm 9+
-- **Dev Environment**: VS Code Dev Container (PostgreSQL + Redis included)
+- **Dev Environment**: VS Code Dev Container (PostgreSQL + Redis included), or host Node.js with `docker-compose.dev.yml` for the backing services — see [SETUP.md](SETUP.md)
 
 ## CI/CD (Drone)
 

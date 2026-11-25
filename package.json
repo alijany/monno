@@ -10,7 +10,11 @@
     "build:front": "pnpm -F pwa build",
     "build:back": "pnpm -F core-api pwa build",
     "lint:front": "pnpm -F pwa lint",
-    "lint:back": "pnpm -F core-api lint"
+    "lint:back": "pnpm -F core-api lint",
+    "setup:local": "node scripts/setup-local-env.mjs",
+    "infra:up": "docker compose --env-file apps/core-api/.env -f docker-compose.dev.yml up -d --wait",
+    "infra:down": "docker compose --env-file apps/core-api/.env -f docker-compose.dev.yml down",
+    "infra:logs": "docker compose --env-file apps/core-api/.env -f docker-compose.dev.yml logs -f"
   },
   "workspaces": [
     "apps/*",
