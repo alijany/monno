@@ -14,7 +14,7 @@ is the permanent task ID, not its priority. Keep the writing/revision dates insi
 brief; moving a row does not rename its file. Never recycle a closed task ID. Existing
 IDs 006–013 are preserved; 014–016 identify the previously unnumbered deferred briefs.
 
-**Next task ID: 023.** Allocate it here when publishing a new brief, then advance this
+**Next task ID: 024.** Allocate it here when publishing a new brief, then advance this
 counter. Historical closed IDs need no placeholder file or completion row.
 
 Two tables own task state. The **Queue** is scheduled work an agent may claim now; the
@@ -70,6 +70,7 @@ never delete a brief that still has unfinished scope.
 | 014 | [Harden email deliverability](014-email-deliverability-hardening.md) | decision-complete | — | Live SMTP/inbox already validated; revisit before volume grows |
 | 015 | [Route localized production domains](015-localized-domain-routing.md) | decision-complete | — | Separate hostname rollout; operational hostnames must be supplied before real verification |
 | 016 | [Return Instagram OAuth to its originating domain](016-instagram-oauth-domain-return.md) | blocked | 015 localized routing | Later Instagram activation and parked routing dependency |
+| 023 | [Bring the crawler module current and give it host-mode Camoufox settings](023-crawler-module-host-mode.md) | decision-complete | — | Camoufox host settings stay project-local until `main-crawler` catches up with `boilerplate/main` |
 
 Meta contract gates R1–R5 remain in [Meta contract findings](../engine/e2-engagement-agent.md#meta-contract-findings--checked-2026-09-15).
 Interest counts never unlock parked work automatically. The founder must schedule it and

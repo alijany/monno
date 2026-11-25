@@ -1,0 +1,76 @@
+# Backing services for local development WITHOUT the devcontainer.
+#
+# The apps run directly on the host (`pnpm dev:back`, `pnpm dev:front`); only
+# Postgres, Redis, and RustFS run here, published on 127.0.0.1 so nothing is
+# exposed beyond this machine. Start it through the root package scripts, which
+# pass apps/core-api/.env as the interpolation source so the containers are
+# created with the same credentials the API connects with:
+#
+#   pnpm infra:up      # docker compose --env-file apps/core-api/.env -f docker-compose.dev.yml up -d
+#   pnpm infra:down
+#
+# Not used by the devcontainer (.devcontainer/docker-compose.yml) or by
+# production (docker-compose.yml). See SETUP.md, "Option B".
+name: ${PROJECT_NAME:-app}-dev
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pass123}
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${REDIS_PORT:-6379}:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rustfs:
+    image: rustfs/rustfs:latest
+    restart: unless-stopped
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:-rustfsadmin}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:-rustfsadmin}
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_VOLUMES: /data
+    ports:
+      - '127.0.0.1:9000:9000'
+    volumes:
+      - rustfs-data:/data
+
+  # Optional Camoufox stealth-browser sidecar for the crawler. Only needed by
+  # providers that drive a real browser; uncomment and keep
+  # CAMOFOX_BASE_URL=http://localhost:9377 in apps/core-api/.env.
+  # See docs/crawler/developer/browser-gateway-camofox.md
+  # camofox:
+  #   build:
+  #     context: ./comuafox
+  #   restart: unless-stopped
+  #   environment:
+  #     CAMOFOX_API_KEY: ${CAMOFOX_API_KEY:-}
+  #   ports:
+  #     - '127.0.0.1:9377:9377'
+  #   volumes:
+  #     - browser-data:/root/.camofox
+
+volumes:
+  postgres-data:
+  rustfs-data:
+  browser-data:

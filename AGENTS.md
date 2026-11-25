@@ -63,6 +63,9 @@ that both app lint scripts can modify files; inspect the resulting diff.
 
 When a task needs runtime, browser, authenticated-route, or container-network
 validation, read `.devcontainer/README.md` and follow the relevant section.
+Outside the devcontainer (host Node plus `docker-compose.dev.yml`; see `SETUP.md`
+Option B), there is no nginx: use `http://localhost:8000` for the frontend and
+`http://localhost:4000/api/v1` for the API.
 Use Playwright for rendered frontend checks and verify a relevant API request
 separately; frontend HTML alone does not prove its data path works. Never add an
 auth bypass or weaken roles for validation.
@@ -104,6 +107,32 @@ auth bypass or weaken roles for validation.
   credentials and SMS delivery are operational concerns.
 - Keep Docker identifiers parameterized with `PROJECT_NAME`; do not hardcode
   the project name in Docker or Compose files.
+
+## Boilerplate and derived projects
+
+This project was created from the web boilerplate and keeps it as a Git remote
+named `boilerplate`, so both share history. `boilerplate/main` holds what every
+project gets; `boilerplate/main-<module>` branches hold optional capabilities a
+project adopts by merging them.
+
+Generic work lands on the boilerplate first and reaches this project by merge.
+Before starting work here, classify it:
+
+- **Boilerplate-first** — it would serve another product unchanged: no domain entity,
+  product copy, or product decision. Fixes and improvements to code the boilerplate
+  already owns are always boilerplate-first.
+- **Project-only** — domain features, product copy and docs, project identity, and
+  deployment values.
+- **Mixed** — split it: the generic seam goes to the boilerplate, a thin adapter stays in
+  the project.
+- **Extraction candidate** — probably generic, but its shape is not yet proven by use.
+  Build it here, mark it as a candidate, and backport it once it is stable.
+
+Propose the classification and the target branch, and wait for the user's approval before
+touching the boilerplate: a push there reaches every derived project. Move work down with
+`git merge`, never by cherry-picking or copying files. The `upstream-sync` skill owns the
+procedure, including auditing this project for generic work that never reached the
+boilerplate.
 
 ## Documentation routing
 

@@ -2,6 +2,10 @@ kind: pipeline
 type: docker
 name: default
 
+# Serialize builds and deployments that share host images and Compose services.
+concurrency:
+  limit: 1
+
 # Deploy notifications go out by email through the self-hosted Stalwart server
 # at mail.veravoy.com. Submission uses port 2525, not 587: the CZ VPS this runner
 # lives on filters outbound 25/465/587 to any host outside its provider
@@ -68,10 +72,22 @@ steps:
       DOCKER_BUILDKIT: 1
       BUILDKIT_PROGRESS: plain
     commands:
-      - cp -r /environments/. ./
-      - echo "Building base image for project=$PROJECT_NAME"
-      - docker build --build-arg BUILDKIT_INLINE_CACHE=1 --build-arg PROJECT_NAME=$PROJECT_NAME --target dependencies -t $PROJECT_NAME-base:dependencies -f docker/base.Dockerfile .
-      - docker tag $PROJECT_NAME-base:dependencies $PROJECT_NAME-base
+      - |
+        set +x
+        set -eu
+        printf '%s\n' 'No application rollout started; existing containers were not replaced.' > .drone-deploy-result.txt
+        cp -r /environments/. ./
+        set -a
+        # shellcheck disable=SC1091
+        . ./.env
+        set +a
+        : "$${PROJECT_NAME:?Set PROJECT_NAME in the production .env}"
+        case "$PROJECT_NAME" in
+          [!a-z0-9]*|*[!a-z0-9_-]*) echo 'Invalid PROJECT_NAME; use lowercase letters, digits, underscores, or hyphens, starting with a letter or digit.' >&2; exit 1 ;;
+        esac
+        echo "Building base image for project=$PROJECT_NAME"
+        docker build --build-arg BUILDKIT_INLINE_CACHE=1 --build-arg "PROJECT_NAME=$PROJECT_NAME" --target dependencies -t "$PROJECT_NAME-base:dependencies" -f docker/base.Dockerfile .
+        docker tag "$PROJECT_NAME-base:dependencies" "$PROJECT_NAME-base"
     when:
       branch:
         - prd
@@ -90,24 +106,95 @@ steps:
       DOCKER_BUILDKIT: 1
       COMPOSE_DOCKER_CLI_BUILD: 1
     commands:
-      - cp -r /environments/. ./
-      - set -a; . ./.env; set +a
-      # docker compose auto-loads PROJECT_NAME from the copied .env
-      # --build rebuilds api/pwa from this checkout every deploy (without it
-      # `up` reuses the first image it ever built and code changes never ship).
-      # --remove-orphans drops services dropped from the compose file (e.g. the
-      # removed xray sidecar left running by an earlier revision).
-      # --wait blocks until api and pwa report healthy; a crash-looping or
-      # bad-migration container makes this exit non-zero instead of going green.
       - |
-        if ! docker compose up -d --build --remove-orphans --wait --wait-timeout 300; then
-          echo "=== deploy failed: containers did not become healthy ==="
-          docker compose ps
-          docker compose logs --tail=80
-          exit 1
-        fi
-      # Only reached on a healthy deploy.
-      - docker image prune -f
+        set +x
+        set -eu
+        cp -r /environments/. ./
+        set -a
+        # shellcheck disable=SC1091
+        . ./.env
+        set +a
+        : "$${PROJECT_NAME:?Set PROJECT_NAME in the production .env}"
+        : "$${DRONE_COMMIT_SHA:?Drone commit SHA is required}"
+        : "$${DRONE_BUILD_NUMBER:?Drone build number is required}"
+        case "$PROJECT_NAME" in
+          [!a-z0-9]*|*[!a-z0-9_-]*) echo 'Invalid PROJECT_NAME' >&2; exit 1 ;;
+        esac
+        case "$DRONE_COMMIT_SHA" in *[!a-f0-9]*) echo 'Invalid Drone commit SHA' >&2; exit 1 ;; esac
+        [ "$${#DRONE_COMMIT_SHA}" -eq 40 ] || { echo 'Expected a full Drone commit SHA' >&2; exit 1; }
+        case "$DRONE_BUILD_NUMBER" in *[!0-9]*) echo 'Invalid Drone build number' >&2; exit 1 ;; esac
+        export DEPLOY_IMAGE_TAG="release-$DRONE_COMMIT_SHA-$DRONE_BUILD_NUMBER"
+        rollback_tag="rollback-$DRONE_BUILD_NUMBER"
+        rollback_ready=false
+        rollout_started=false
+        compose() { docker compose -p "$PROJECT_NAME" -f docker-compose.yml "$@"; }
+
+        finish() {
+          result=$?
+          trap - EXIT INT TERM
+          if [ "$result" -ne 0 ] && [ "$rollout_started" = true ]; then
+            compose ps || true
+            compose logs --tail=80 api pwa || true
+            if [ "$rollback_ready" = true ]; then
+              echo 'Deployment failed; restoring previous application images.'
+              if docker compose -p "$PROJECT_NAME" -f docker-compose.yml -f .drone-rollback.yml up -d --no-build --pull never --no-deps --wait --wait-timeout 300 api pwa; then
+                printf '%s\n' 'Deployment failed. Previous application images were restored and passed health checks. Database migrations and deployment configuration were not rolled back.' > .drone-deploy-result.txt
+              else
+                printf '%s\n' 'Deployment failed and application-image rollback also failed. Manual recovery is required. Database migrations were not rolled back.' > .drone-deploy-result.txt
+                compose ps || true
+              fi
+            else
+              printf '%s\n' 'Deployment failed. No previous complete application deployment was available for rollback. Manual recovery is required.' > .drone-deploy-result.txt
+            fi
+            cat .drone-deploy-result.txt
+          fi
+          exit "$result"
+        }
+        trap finish EXIT
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+
+        # Snapshot image IDs from containers, including installations using legacy tags.
+        # Refuse a partial/unhealthy baseline rather than promise a working rollback.
+        printf 'services:\n' > .drone-rollback.yml
+        existing=0
+        for service in api pwa; do
+          container=$(compose ps --all --quiet "$service")
+          if [ -n "$container" ]; then
+            state=$(docker inspect --format '{{.State.Status}}' "$container")
+            health=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$container")
+            if [ "$state" != running ] || [ "$health" = unhealthy ] || [ "$health" = starting ]; then
+              echo "Existing $service is not ready; refusing to replace it." >&2
+              exit 1
+            fi
+            image_id=$(docker inspect --format '{{.Image}}' "$container")
+            docker tag "$image_id" "$PROJECT_NAME-$service:$rollback_tag"
+            printf '  %s:\n    image: %s-%s:%s\n' "$service" "$PROJECT_NAME" "$service" "$rollback_tag" >> .drone-rollback.yml
+            existing=$((existing + 1))
+          fi
+        done
+        case "$existing" in
+          2) rollback_ready=true ;;
+          1) echo 'Incomplete existing deployment; refusing to replace it without a complete rollback.' >&2; exit 1 ;;
+        esac
+
+        # Build both versioned images before Compose can replace either service.
+        compose build api pwa
+        rollout_started=true
+        compose up -d --no-build --pull missing --remove-orphans --wait --wait-timeout 300 api pwa
+        printf '%s\n' "Deployment healthy: $DEPLOY_IMAGE_TAG" > .drone-deploy-result.txt
+
+        # Keep this release and its rollback images; leave other repositories alone.
+        for service in api pwa; do
+          docker image ls "$PROJECT_NAME-$service" --format '{{.Repository}}:{{.Tag}}' |
+            while IFS= read -r image; do
+              case "$image" in
+                "$PROJECT_NAME-$service:$DEPLOY_IMAGE_TAG"|"$PROJECT_NAME-$service:$rollback_tag") continue ;;
+                "$PROJECT_NAME-$service":release-*|"$PROJECT_NAME-$service":rollback-*)
+                  docker image rm "$image" || echo "Could not remove old image tag $image; leaving it for operator cleanup." >&2 ;;
+              esac
+            done
+        done
     depends_on:
       - build base
 
@@ -157,6 +244,7 @@ steps:
       status:
         - failure
     settings:
+      attachment: .drone-deploy-result.txt
       host: mail.veravoy.com
       port: 2525
       username: noreply@veravoy.com
@@ -176,7 +264,7 @@ steps:
             </div>
             <div style="padding:28px">
               <p style="margin:0 0 8px;font-size:16px;line-height:1.6">This build could not be deployed. Check the build log for the failing step.</p>
-              <p style="margin:0 0 22px;padding:12px 14px;background:#fff5f5;color:#8b1e1e;border-radius:8px;font-size:14px;line-height:1.5">The previous healthy deployment is still running.</p>
+              <p style="margin:0 0 22px;padding:12px 14px;background:#fff5f5;color:#8b1e1e;border-radius:8px;font-size:14px;line-height:1.5">Application-image recovery is attempted after a failed rollout. See the attached recovery result and build log for the outcome. Database migrations and deployment configuration are not rolled back.</p>
               <table style="width:100%;border-collapse:collapse;font-size:14px">
                 <tr><td style="padding:10px 0;color:#667085">Repository</td><td style="padding:10px 0;font-weight:600">${DRONE_REPO}</td></tr>
                 <tr><td style="padding:10px 0;color:#667085;border-top:1px solid #eef1f3">Branch</td><td style="padding:10px 0;font-weight:600;border-top:1px solid #eef1f3">${DRONE_BRANCH}</td></tr>
@@ -207,9 +295,8 @@ volumes:
       path: /var/run/docker.sock
   - name: environments
     host:
-      # NOTE: Drone does NOT interpolate secrets (project_name) in volume host
-      # paths — only step `environment`/`commands` see the secret. Hardcode the
-      # actual project name here to match PROJECT_NAME / the project_name secret.
+      # Drone does not interpolate secrets in volume host paths. Set this path
+      # to the actual project directory; PROJECT_NAME is loaded from its .env.
       path: /root/veravoy-env
   - name: docker-cache
     host:

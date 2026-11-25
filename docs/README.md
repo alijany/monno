@@ -76,6 +76,7 @@ procedure; this table is only the map.
 | Implement, resume, or start the next approved task | `/task` |
 | Diagnose and fix broken behavior | `/fix` |
 | Turn an approved decision or finding into a hand-off | `/write-brief` |
+| Land generic work on the boilerplate, backport it, or pull boilerplate updates | `/upstream-sync` |
 | Audit or redesign a user-facing surface | `/design-ux-ui-copy` |
 | Create, modify, or review search-facing public pages | `/seo` |
 
@@ -107,7 +108,7 @@ point it at the relevant `SKILL.md`.
 | `product/mvp.md` | Authoritative scope, backlog IDs, phases, gates, live product questions |
 | `engine/` | Durable architecture and decisions of record; one capability per file |
 | `tasks/` | Atomic briefs for approved work; `README.md` alone owns queue and backlog state and `_TEMPLATE.md` owns the format |
-| `.claude/skills/` (repo root) | Procedures: design, brief authoring, task execution, bug fixing, and agent-harness review |
+| `.claude/skills/` (repo root) | Procedures: design, brief authoring, task execution, bug fixing, boilerplate sync, and agent-harness review |
 | `agent-friction-log.md` | Significant observed execution friction; evidence, not an improvement backlog |
 | `crawler/` | Reusable crawler architecture and developer procedures |
 | `discovery/` | Research that informs a decision but is not current scope |

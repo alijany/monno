@@ -13,6 +13,12 @@ non-interactively from automation.
 ./scripts/setup/main.sh help
 ```
 
+## Drone versions
+
+Provisioning pins Drone `2.28.2` and Docker runner `1.8.5`. Both images are
+pulled before existing containers are removed, so a failed download leaves
+them running.
+
 ## Architecture
 
 ```

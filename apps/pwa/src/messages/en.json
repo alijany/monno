@@ -48,6 +48,10 @@
       "to": "To",
       "min": "Lowest",
       "max": "Highest"
+    },
+    "pagination": {
+      "label": "Pagination",
+      "page": "Page {page, number}"
     }
   },
   "errors": {

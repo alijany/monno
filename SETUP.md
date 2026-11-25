@@ -26,15 +26,51 @@ pnpm --filter core-api start:dev   # backend on :4000
 pnpm --filter pwa dev              # frontend on :8000
 ```
 
-### Option B — Manual
+### Option B — Without the Dev Container
 
-Start PostgreSQL and Redis first (locally or via `docker compose up db`), then:
+The apps run directly on your machine. Only Postgres, Redis, and RustFS run in
+Docker, from `docker-compose.dev.yml`, published on `127.0.0.1`.
+
+Prerequisites:
+
+- Node.js 22+
+- pnpm 9: `corepack enable`. Node 25+ no longer bundles Corepack, so there use
+  `npm install -g pnpm@9`.
+- Docker with Compose v2 (Docker Desktop, or Docker Engine on Linux)
+- On Windows, use WSL2 (recommended), or run the bash-based `pnpm dev:back`
+  from Git Bash
 
 ```bash
 pnpm install
-pnpm --filter core-api start:dev   # backend on :4000
-pnpm --filter pwa dev              # frontend on :8000
+pnpm setup:local   # creates the env files (or updates them) for host networking
+# review apps/core-api/.env (ADMIN_PHONE, secrets) before the first start
+pnpm infra:up      # Postgres :5432, Redis :6379, RustFS :9000
+pnpm dev:back      # backend on http://localhost:4000
+pnpm dev:front     # frontend on http://localhost:8000
 ```
+
+`pnpm setup:local` changes only the values that are specific to the Dev
+Container. Values you have customized are reported and left unchanged:
+
+| File | Key | Dev Container | Host |
+| --- | --- | --- | --- |
+| `apps/core-api/.env` | `DB_HOST` | `db` | `localhost` |
+| | `REDIS_HOST` | `redis` | `localhost` |
+| | `S3_ENDPOINT` | `http://rustfs:9000` | `http://localhost:9000` |
+| | `S3_DOMAIN` | `http://localhost/rustfs` | `http://localhost:9000` |
+| | `CAMOFOX_BASE_URL` | `http://camofox:9377` | `http://localhost:9377` |
+| `apps/pwa/.env.local` | `NEXT_PUBLIC_API_URL` | `/api/v1` | `http://localhost:4000/api/v1` |
+| | `PUBLIC_SITE_URL` | unset (`http://127.0.0.1`) | `http://localhost:8000` |
+
+There is no nginx outside the Dev Container. Open the frontend at
+`http://localhost:8000`; the browser calls the API on `:4000` directly.
+`pnpm infra:down` stops the services but keeps the data volumes. If 5432 or
+6379 is already in use, change `POSTGRES_PORT`/`REDIS_PORT` in
+`apps/core-api/.env`; both Compose and the API read them.
+
+The Dev Container extras (the Playwright MCP Chromium, ShellCheck, and the
+Cloudflare tunnel) are not set up by this path. `pnpm db:export`,
+`pnpm db:import`, and `pnpm db:clear` work against these services too.
 
 ## 4. Provision a Fresh Server (first-time production setup)
 
@@ -48,7 +84,9 @@ The wizard installs: Docker, Traefik (reverse proxy + SSL), Redis, RustFS (S3-co
 
 ## 5. Deploy to Production
 
-1. On your Drone server, add a secret named `project_name` with the same value
+1. Set the `environments` host volume in `.drone.yml` to `/root/<project>-env`;
+   it must match `PROJECT_NAME` in the production `.env`. No `project_name`
+   Drone secret is required; both build steps load the mounted `.env`.
 2. Place your production `.env` in `/root/${PROJECT_NAME}-env/` on the server (Drone mounts this volume)
 3. Push to the `prd` branch — Drone CI will build and deploy automatically
 

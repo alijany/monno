@@ -43,6 +43,13 @@ unrelated code on the way past. Stop and propose the approach before editing whe
 changes a product contract, crosses a meaningful system boundary, or has uncertain blast
 radius.
 
+In a derived project, a root cause inside a file the boilerplate owns
+(`git cat-file -e boilerplate/main:<path>` succeeds) is a boilerplate bug: every other
+project has it too. Say so with the diagnosis and propose fixing it through
+`/upstream-sync`, then merging the fix down. When the user needs it fixed here first, make
+the fix in the project and land the identical change on the boilerplate afterwards, so the
+next merge down is clean; report it as owed until it lands.
+
 ## Verify and document conditionally
 
 Reproduce the original path end to end and check the closest regression surface by executing
