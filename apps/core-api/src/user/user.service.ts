@@ -57,23 +57,25 @@ export class UserService extends BaseRepositoryService<UserEntity> {
   }
 
   async inviteUserByRole(dto: InviteUserDto): Promise<RolesEntity> {
-    const validatedPhone = parsePhoneNumberFromString(dto.phone, 'IR');
-    if (!validatedPhone?.isValid()) {
+    if (!!dto.phone === !!dto.email) {
+      throw new CodedBadRequestException(
+        'user.identity.required',
+        'Provide exactly one phone number or email address.',
+      );
+    }
+    const validatedPhone = dto.phone
+      ? parsePhoneNumberFromString(dto.phone, 'IR')
+      : undefined;
+    if (dto.phone && !validatedPhone?.isValid()) {
       throw new CodedBadRequestException(
         'auth.phone.invalid_format',
         'Phone number format is invalid.',
       );
     }
-
-    // Find the user by phone number
-    let user = await this.findOne(
-      {
-        phone: validatedPhone.number,
-      },
-      {
-        populate: ['roles'] as never,
-      },
-    );
+    const identity = validatedPhone
+      ? { phone: validatedPhone.number }
+      : { email: dto.email!.trim().toLowerCase() };
+    let user = await this.findOne(identity, { populate: ['roles'] as never });
 
     const finalRole = dto.role ?? Role.USER;
 
@@ -89,7 +91,7 @@ export class UserService extends BaseRepositoryService<UserEntity> {
 
     // A platform role the user already holds is not something to grant twice.
     // A legacy pending row is activated in place: platform access is granted
-    // by an administrator and possession of the phone is proven at OTP login,
+    // by an administrator and possession of the identity is proven at sign-in,
     // so there is no second invitation-acceptance step.
     if (user) {
       const existingRole = user.roles
@@ -111,7 +113,7 @@ export class UserService extends BaseRepositoryService<UserEntity> {
     // If user doesn't exist, create a new one
     if (!user) {
       user = await this.create({
-        phone: validatedPhone.number,
+        ...identity,
         firstName: dto.firstName,
         lastName: dto.lastName,
       });

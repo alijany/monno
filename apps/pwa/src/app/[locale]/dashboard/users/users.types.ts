@@ -50,7 +50,8 @@ export interface AddUserDto {
   // name?: string;
   firstName?: string;
   lastName?: string;
-  phone: string;
+  phone?: string;
+  email?: string;
   role?: Role;
 }
 

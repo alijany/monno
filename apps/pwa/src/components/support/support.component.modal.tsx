@@ -253,7 +253,6 @@ function SupportForm({ onClose }: { onClose: () => void }) {
             submit button, and never mistaken for the primary way to ask. */}
         <p className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
           <IconPhone className="size-4 shrink-0" stroke={1.8} aria-hidden />
-          <span>{t('urgentLine')}</span>
           <a
             href={`tel:${brand.contact.supportPhone}`}
             className="rounded font-medium text-primary-700 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"

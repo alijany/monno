@@ -1,5 +1,6 @@
 'use client';
 
+import { smsEnabled } from '@/config/features.config';
 import { Role } from '@/components/auth/auth.constants.roles';
 import { Button, Input, isInternationalPhone, PhoneInput } from '@/ui/atoms';
 import { Modal } from '@/ui/atoms/ui.modal';
@@ -19,6 +20,8 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
     const errorMessage = useApiErrorMessage();
     const [isOpen, setIsOpen] = useState(false);
     const [phone, setPhone] = useState('');
+    const [email, setEmail] = useState('');
+    const [identity, setIdentity] = useState<'phone' | 'email'>(smsEnabled ? 'phone' : 'email');
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
     const [role, setRole] = useState<Role.USER | Role.ADMIN>(Role.USER);
@@ -29,6 +32,8 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
     const close = () => {
         setIsOpen(false);
         setPhone('');
+        setEmail('');
+        setIdentity(smsEnabled ? 'phone' : 'email');
         setFirstName('');
         setLastName('');
         setRole(Role.USER);
@@ -38,7 +43,7 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!isInternationalPhone(phone)) {
+        if (identity === 'phone' && !isInternationalPhone(phone)) {
             setFormError(t('form.phone.invalid'));
             return;
         }
@@ -46,7 +51,7 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
         try {
             setFormError(null);
             await submit({
-                phone,
+                ...(identity === 'phone' ? { phone } : { email: email.trim() }),
                 firstName: firstName.trim() || undefined,
                 lastName: lastName.trim() || undefined,
                 role,
@@ -137,18 +142,30 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
                             </div>
                         </fieldset>
 
-                        <PhoneInput
-                            id="phone"
-                            label={t('form.phone.label')}
-                            value={phone}
-                            onChange={(value) => {
-                                setPhone(value);
-                                setFormError(null);
-                            }}
-                            error={formError ?? undefined}
-                            required
-                            disabled={isLoading}
-                        />
+                        <fieldset>
+                            <legend className="mb-2 text-sm font-medium text-slate-700">{t('form.identity')}</legend>
+                            <div className="flex gap-4 text-sm">
+                                {(['email', 'phone'] as const).map((option) => (
+                                    <label key={option} className="flex items-center gap-2">
+                                        <input type="radio" name="identity" value={option} checked={identity === option}
+                                            onChange={() => { setIdentity(option); setFormError(null); }} />
+                                        {t(`form.${option}.label`)}
+                                    </label>
+                                ))}
+                            </div>
+                        </fieldset>
+                        {identity === 'phone' ? (
+                            <PhoneInput id="phone" label={t('form.phone.label')} value={phone}
+                                onChange={(value) => { setPhone(value); setFormError(null); }}
+                                error={formError ?? undefined} required disabled={isLoading} />
+                        ) : (
+                            <Input id="email" type="email" label={t('form.email.label')} value={email}
+                                onChange={(e) => { setEmail(e.target.value); setFormError(null); }}
+                                error={formError ?? undefined} required disabled={isLoading} />
+                        )}
+                        {identity === 'phone' && !smsEnabled && (
+                            <p className="text-sm text-slate-600">{t('form.phone.disabledHint')}</p>
+                        )}
 
                         <Input
                             id="firstName"
@@ -170,7 +187,7 @@ export function AddUserForm({ onSuccess }: AddUserFormProps) {
                             <Button
                                 type="submit"
                                 className="flex-1"
-                                disabled={isLoading || !phone}
+                                disabled={isLoading || !(identity === 'phone' ? phone : email.trim())}
                             >
                                 {isLoading ? t('form.submitting') : t('form.submit')}
                             </Button>

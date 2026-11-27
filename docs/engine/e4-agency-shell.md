@@ -577,7 +577,7 @@ agency through `findByOwner(user.id)`, in 24 places.
   which it always had.
 - **Platform access is an administrator grant, not an agency-style invitation.** The
   admin users surface creates `admin`/`user` rows as `ACCEPTED`; the recipient still
-  proves possession of the granted phone through the normal OTP login, but there is no
+  proves possession of the granted phone or email through normal sign-in, but there is no
   second acceptance step or message. The surface separates these platform grants from
   read-only agency-membership context, exposes legacy pending rows for cancellation, and
   removes roles rather than deleting user accounts. A current administrator cannot revoke

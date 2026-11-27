@@ -59,6 +59,46 @@ describe('UserService platform access', () => {
     });
   });
 
+  it('grants access to a normalized email identity', async () => {
+    const user = { id: 26, email: 'person@example.com' } as UserEntity;
+    repository.findOne.mockResolvedValue(null);
+    repository.create.mockReturnValue(user);
+    roles.create.mockResolvedValue({ user });
+
+    await service.inviteUserByRole({
+      email: ' Person@Example.com ',
+      role: Role.ADMIN,
+    });
+
+    expect(repository.findOne).toHaveBeenCalledWith(
+      { email: 'person@example.com' },
+      expect.anything(),
+    );
+    expect(repository.create).toHaveBeenCalledWith({
+      email: 'person@example.com',
+      firstName: undefined,
+      lastName: undefined,
+    });
+    expect(roles.create).toHaveBeenCalledWith({
+      user,
+      role: Role.ADMIN,
+      invitationStatus: InvitationStatus.ACCEPTED,
+    });
+  });
+
+  it('rejects missing or multiple identities', async () => {
+    await expect(service.inviteUserByRole({})).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(
+      service.inviteUserByRole({
+        phone: '+989121234567',
+        email: 'person@example.com',
+      }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(repository.findOne).not.toHaveBeenCalled();
+  });
+
   it('activates a legacy pending platform grant in place', async () => {
     const pendingAccess = {
       id: 8,

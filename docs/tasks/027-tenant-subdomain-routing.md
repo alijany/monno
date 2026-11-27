@@ -3,7 +3,8 @@
 Filename: `027-tenant-subdomain-routing.md`.
 
 **Written:** 2026-11-27 · **Product backlog:** E10-4 (`docs/product/mvp.md` §E10)
-**Depends on:** nothing
+**Depends on:** nothing. The setup scripts this brief names (`SETUP_*` answers,
+`prompt_secret`, `traefik_build_config`) reached `boilerplate/main` in `99f6bde`.
 **Lands in:** a new optional module branch `boilerplate/main-tenant-subdomains`, branched from
 `boilerplate/main`, then merged here — see `AGENTS.md` §Boilerplate and derived projects
 **Source:** founder approval 2026-11-27 of the wildcard certificate infrastructure change
@@ -39,8 +40,12 @@ docker-compose.yml                 ${PROJECT_NAME}-pwa router: Host(`${DOMAIN}`)
   router keep working unchanged.
 - **Credentials.** DNS provider credentials never appear in `traefik.yml`, Compose files,
   logs or Git. They go only into a mode-600 env file read by the Traefik container.
-- **Router priority.** The subdomain router must not capture `${DOMAIN}`, `api.${DOMAIN}`
-  or the Traefik dashboard host. Give it a priority below those routers.
+- **Router priority.** The subdomain router must not capture `api.${DOMAIN}` or the Traefik
+  dashboard host. Its regex cannot match the bare `${DOMAIN}`. Use `priority=2`: that is
+  below the api router (10) and below the `api.${DOMAIN}` and dashboard routers, whose
+  priority comes from rule length. A value below the apex PWA router's `priority=1` is not
+  possible, because Traefik reads 0 as "work it out from rule length". It is also not
+  needed: both PWA routers serve the same service.
 - **Host header.** The application receives the original `Host` header unchanged. A later
   application layer derives the tenant from it.
 - **Docker naming.** Docker identifiers stay parameterized with `PROJECT_NAME`.
@@ -77,7 +82,7 @@ tenant-subdomain hosting, so it belongs in an optional boilerplate module rather
    - rule: Traefik v3 `HostRegexp` matching exactly one DNS label under `${DOMAIN}`, i.e.
      `^[a-z0-9-]+\.${DOMAIN}$`. Compose cannot escape the dots inside `${DOMAIN}`; accept
      that, because the application validates the exact host.
-   - a priority below the apex PWA router and both api routers; entrypoint `websecure`;
+   - `priority=2` (see §0 Router priority); entrypoint `websecure`;
    - `tls.certresolver=letsencrypt-dns`;
    - `tls.domains[0].main=${DOMAIN}` and `tls.domains[0].sans=*.${DOMAIN}`;
    - the existing `${PROJECT_NAME}-pwa` service.
@@ -116,8 +121,8 @@ None — this brief is decision-complete.
   - contains no credential value;
   - writes the credentials only to the env file path, with mode 600.
 - **Compose config:** `docker compose config` with sample `PROJECT_NAME`/`DOMAIN` values
-  renders the new router with the wildcard SANs and a priority lower than the apex and api
-  routers. The existing routers are unchanged.
+  renders the new router with the wildcard SANs and `priority=2`. The existing routers are
+  unchanged.
 - **Merge:** the project merge produces no conflict markers. `docker compose config` in
   this project renders the router.
 - **Forbidden:** no request to the production Let's Encrypt CA, no DNS change, no real
@@ -127,6 +132,6 @@ None — this brief is decision-complete.
 
 | If this changes | Update |
 |---|---|
-| Durable behavior or rationale | Module documentation on the boilerplate branch (`SETUP.md` deployment section). In this project, add a one-line note to `docs/engine/partner-sales.md` §Storefront hosting that hosting comes from `main-tenant-subdomains`. |
+| Durable behavior or rationale | Module documentation on the boilerplate branch (`SETUP.md` deployment section). In this project, add a one-line note to `docs/engine/partner-sales.md` §Storefront slug that hosting comes from `main-tenant-subdomains` (there is no §Storefront hosting section). |
 | Milestone status, blocker, or next step | None. |
 | Product scope, priority, or gate | None. |

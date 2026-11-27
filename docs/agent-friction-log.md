@@ -289,3 +289,26 @@ update status instead of deleting history when a hypothesis is rejected.
 - Resolution during task: Rendered checks ran against the production server on `:8001`.
 - Task outcome: `succeeded`.
 - Status: `observed`.
+
+### FR-20261127-004 — Brief 027 written against setup scripts the boilerplate lacks
+
+- Observed friction: Brief 027 told the agent to branch from `boilerplate/main` and use
+  `prompt_secret`, `SETUP_*` answer variables, and a config generator. Those exist only in
+  this project's rewritten `scripts/setup/` (`839e99a`), which never reached the
+  boilerplate. The brief also asked for a router priority below an existing `priority=1`.
+- Impact: `medium` — The claim stopped at the scope check; the user chose to put a new
+  backport brief (037) ahead of 027 and to correct the priority.
+- Evidence: `git diff --stat HEAD...boilerplate/main -- scripts/setup` was empty, while
+  `git diff --stat boilerplate/main...HEAD -- scripts/setup` showed about 1,000 lines;
+  `grep -n prompt_secret` found nothing in `boilerplate/main:scripts/setup/lib/common.sh`.
+- Suspected cause: The brief named the project files as precedents without checking that
+  the target boilerplate branch contained them.
+- Confidence: `high`.
+- Related artifacts: `docs/tasks/027-tenant-subdomain-routing.md`,
+  `docs/tasks/037-setup-scripts-backport.md`, `.claude/skills/write-brief/SKILL.md`.
+- Expected path: Claim 027 and build the module on `boilerplate/main`.
+- Actual path: Stop, ask, write 037, and block 027 on it.
+- Recurrence key: `boilerplate-brief-precedent-not-upstream`.
+- Resolution during task: 027 corrected and blocked; 037 queued as `ready`.
+- Task outcome: `blocked`.
+- Status: `observed`.
