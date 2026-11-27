@@ -13,10 +13,15 @@
 // values you set yourself are never touched and re-running is safe. Written in
 // Node rather than bash so it also runs on Windows without WSL.
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+// `PROJECT_NAME` names the Compose project of `pnpm infra:up`. Left at the
+// boilerplate default, every project on the machine shares one `app-dev`
+// stack (containers and database volume), so default it to the folder name.
+const folderName = basename(root).toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^[-_]+/, '') || 'app';
 
 /**
  * Each override is [key, devcontainer default, host value]. A `null` default
@@ -27,6 +32,7 @@ const files = [
     example: 'apps/core-api/.env.example',
     target: 'apps/core-api/.env',
     overrides: [
+      ['PROJECT_NAME', 'App', folderName],
       ['DB_HOST', 'db', 'localhost'],
       ['REDIS_HOST', 'redis', 'localhost'],
       ['S3_ENDPOINT', 'http://rustfs:9000', 'http://localhost:9000'],

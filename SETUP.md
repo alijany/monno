@@ -54,7 +54,8 @@ Container. Values you have customized are reported and left unchanged:
 
 | File | Key | Dev Container | Host |
 | --- | --- | --- | --- |
-| `apps/core-api/.env` | `DB_HOST` | `db` | `localhost` |
+| `apps/core-api/.env` | `PROJECT_NAME` | `App` | the checkout's folder name |
+| | `DB_HOST` | `db` | `localhost` |
 | | `REDIS_HOST` | `redis` | `localhost` |
 | | `S3_ENDPOINT` | `http://rustfs:9000` | `http://localhost:9000` |
 | | `S3_DOMAIN` | `http://localhost/rustfs` | `http://localhost:9000` |
@@ -62,9 +63,13 @@ Container. Values you have customized are reported and left unchanged:
 
 There is no nginx outside the Dev Container. Open the frontend at
 `http://localhost:8000`; the browser calls the API on `:4000` directly.
-`pnpm infra:down` stops the services but keeps the data volumes. If 5432 or
-6379 is already in use, change `POSTGRES_PORT`/`REDIS_PORT` in
-`apps/core-api/.env`; both Compose and the API read them.
+`pnpm infra:down` stops the services but keeps the data volumes.
+
+`PROJECT_NAME` names the Compose project (`<name>-dev`), so each project made
+from this boilerplate gets its own containers and database volume. To run two
+projects at once, also give one of them other ports in `apps/core-api/.env`:
+`POSTGRES_PORT` and `REDIS_PORT` (Compose and the API both read them) and
+`RUSTFS_PORT`, with `S3_ENDPOINT` and `S3_DOMAIN` set to the same port.
 
 The Dev Container extras (the Playwright MCP Chromium and ShellCheck) are not
 set up by this path.
