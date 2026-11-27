@@ -234,6 +234,18 @@ export class AgencyMemberService {
         lastName: dto.lastName,
       });
       this.em.persist(user);
+      // The platform role sign-up grants. Sign-in only adds it to an account
+      // it creates, so an account created here would otherwise hold nothing
+      // but the membership — and the panel treats a user with no platform
+      // role as signed out. Accepted now for the same reason sign-up's is:
+      // the only way into this account is proving the identity at OTP.
+      this.em.persist(
+        this.roles.create({
+          user,
+          role: Role.USER,
+          invitationStatus: InvitationStatus.ACCEPTED,
+        }),
+      );
     }
 
     const existing = await this.roles.findOne({
