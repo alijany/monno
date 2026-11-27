@@ -21,8 +21,17 @@ whole Instagram bundle exposed by the single launch availability flag.
 Directory traffic or a count of ordinary leads does not satisfy that demand gate.
 
 This brings discovery and referral forward; it does not approve cross-agency price
-matching, ranking, booking, payments, a full CRM or automatic qualification. Existing
-neutral/free indexing and service-based revenue principles in `overview.md` still apply.
+matching, ranking, a full CRM or automatic qualification. Existing neutral/free indexing
+and service-based revenue principles in `overview.md` still apply.
+
+**Partner tour sales revision (founder, 2026-11-27).** Booking, payment in Veravoy and
+agency-set partner commission are approved for the partner sales channel only (E10). The
+design is in `../discovery/partner-tour-sales.md`, and the revised commission rule is in
+`overview.md` invariant 6. Agencies open specific tours to approved sales partners.
+Partners promote them through `{slug}.veravoy.com` storefronts. Travelers book and pay in
+Veravoy, and the agency runs the tour. The first checkout is confirm-then-pay: the agency
+confirms seats and the final toman price, then the traveler pays. Organic ranking stays
+independent of commission.
 
 ## 2. Current launch increment
 
@@ -205,6 +214,28 @@ deterministic current-state inventory: the `/seo` skill and
 | E7-9 | Traveler information request on one public tour, delivered to its owning agency | P0 |
 | E7-3/4 | Site-order landing, index placeholder shell | 🅿 — E7-1's listing supersedes the placeholder-shell idea |
 
+### E10 — Partner tour sales 🔨
+
+Approved 2026-11-27 (§1). Requirements, references and money flow:
+`../discovery/partner-tour-sales.md`. The task queue owns execution order; the brief
+numbers below are hand-off references, not priorities.
+
+| # | Requirement | Priority | Briefs |
+|---|---|---|---|
+| E10-1 | Partner application and admin approval: declared channels, audience, storefront slug | P0 | 024 |
+| E10-2 | Agency opens an IRT-priced listed tour to partners with a commission and the standard cancellation policy | P0 | 025 |
+| E10-3 | Approved partner browses open offers with potential earnings and curates a selection | P0 | 026 |
+| E10-4 | Partner storefront at `{slug}.veravoy.com`: selected tours, filters, Veravoy disclosures, canonical to Veravoy tour pages, Veravoy action only | P0 | 027 (wildcard routing, boilerplate), 028 |
+| E10-5 | Signed hand-off from storefront to Veravoy with first-party partner attribution | P0 | 029 |
+| E10-6 | Storefront templates, theme presets and visual editor over a closed block set | P1 | 030, 031 |
+| E10-7 | Booking request, agency confirmation of seats and final toman price, traveler orders page, bookable marking in discovery | P0 | 033 |
+| E10-8 | Payment in Veravoy: payment core, checkout disclosures, receipt, first real gateway | P0 | 032 (boilerplate), 034, 035 |
+| E10-9 | Partner commission states (pending, payable, paid, adjusted) and attributed-order view | P0 before paid launch | none yet |
+| E10-10 | Agency proceeds, refund reserve and payouts per §Money flow | P0 before paid launch | none yet |
+| E10-11 | Cancellations, penalties and refunds under the standard policy | P0 before paid launch | none yet |
+| E10-12 | Instant payment for committed capacity (needs agency seat counts) | 🅿 | none |
+| E10-13 | Partner custom domains | 🅿 | none |
+
 ## 4. Phases and gates
 
 | Phase | Content | Exit gate |
@@ -212,6 +243,7 @@ deterministic current-state inventory: the `/seo` skill and
 | **Launch preparation — now** | E1-14/15/16, manual leads/follow-up/reference, E7-9 intake, E4-12 availability and basic reporting | Every launch source has consent and verified coverage; repeated/restarted runs recover; stale data is honest; a real test request reaches only its agency and can be accepted/followed up without Instagram; disabled Instagram cannot send or block setup |
 | **Limited production pilot** | Initial target: 3–5 agencies, 1–2 destinations, 2–4 weeks; current channels bring initial traffic | Review actual request quality, agency usage/handling and source maintenance effort with examples; choose the next increment from recorded evidence |
 | **Instagram activation — later** | Feature-specific demand evidence, explicit founder decision, applicable Meta approval and authorized live proof | The entire bundle exposed by the single flag has been reviewed/approved before deliberate enabling with safe schedule handling; no traffic/lead-count proxy or implied selective rollout |
+| **Partner sales (E10) — approved 2026-11-27** | E10-1…E10-11 build in parallel with the launch track. Real paid bookings need E10-9…11 and the gates opposite. | Partner program terms, traveler purchase terms and agency terms (commission, Veravoy fee, payout window, refund funding) are agreed. A real gateway and merchant account are verified (035). Refunds and payouts are operable. No real paid booking before all of these. |
 | **Expansion — later** | More sources/destinations, service pricing, or a separately approved comparison/AI increment | Demonstrated pilot need and sustainable operating effort; no automatic promotion of parked scope |
 
 Pilot size/duration is a starting experiment, not a statistical guarantee. No launch date,
@@ -226,7 +258,9 @@ Insights and Human Agent. Their implemented core/evidence and unfinished briefs 
 
 Also parked: AI recipe generation/repair and browser expansion without a demonstrated
 source need; Telegram/other connectors; cross-agency dedup/comparison/ranking (E8);
-booking/payments/commission; full CRM; site builder/widget (E9); ads digitization (E5);
+booking/payments/commission outside the E10 partner channel, instant payment and partner
+custom domains (E10-12/13); full CRM; agency site builder/widget (E9; partner storefronts
+are E10); ads digitization (E5);
 wallet/catalog/cross-sell surfaces; billing beyond later service measurement/manual
 invoicing (E6); lead disputes (E3-4); mobile app. Public tour discovery already exists and
 is not itself the parked E8 comparison engine.
@@ -271,6 +305,9 @@ is not itself the parked E8 comparison engine.
 | Real contact mailboxes, production auth delivery and test access | Founder/operations | Required for real external use; no reviewer/auth workaround |
 | What agencies consider qualified and what service they will pay for | Product + pilot agencies | Later qualification/pricing, not manual capture or request intake |
 | Whether actual sources justify AI recipe tooling/browser expansion | Operations, from pilot setup/failure evidence | No; use working compatible HTTP sources first |
+| First payment gateway, merchant account and callback domain (E10-8) | Founder | Blocks brief 035 and real paid bookings; not the mock-backed build |
+| Attribution window, which orders a claim covers, multi-partner rule (E10-5) | Founder | Blocks brief 029 and therefore 033–034 |
+| Partner program terms, traveler purchase terms, agency terms (Veravoy fee, payout window, refund funding) | Founder/legal | Blocks approving real partners and real paid bookings, not the build |
 
 ## 9. Data entities and boundaries
 
@@ -281,6 +318,11 @@ Built platform acquisition: `AgencyInquiry` for agency demo/contact/support to o
 Approved launch additions, not yet built: `Lead` and typed activity/next-action history;
 a distinct agency-owned traveler tour request with opaque receipt/replay identity and
 an optional accepted-lead relation; structured agency feature-demand evidence.
+
+Approved partner-sales additions (E10), not yet built: `Partner`, `PartnerOffer`,
+`PartnerSelection`, `PartnerAttribution`, `StorefrontPage`, `TourOrder` and its
+transitions, and the payment core's `Payable`, `PaymentAttempt`, `PaymentSettlement`,
+`ProviderEvent` and `PaymentEffect` (from the reworked boilerplate `main-billing`).
 
 Retained Instagram core: `InstagramAccount`, `ScheduledPost`, `PublishedMedia`,
 `Conversation`, `Message` and comment records. Future `AgentDraft`, qualified-lead usage

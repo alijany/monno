@@ -32,6 +32,8 @@ Third pivot of a two-year path. What the previous rounds proved:
   they want full outsourcing with visible results ("more sales"), not dashboards.
 - **Commission models leak.** Untrackable offline transactions → permanent disputes and
   bypasses. Revenue must come from services and qualified leads, never sales commission.
+  Partner tour sales (2026-11-27) is the exception, because payment and attribution stay
+  in Veravoy; see invariant 6.
 - **Big scope burns the team.** Every prior failure traces to it. Ship behind small
   validation gates; minimal P0.
 - **The recurring free signal: unanswered comments/DMs.** Three separate times, unmanaged
@@ -91,9 +93,15 @@ and the deferred qualified-lead meter are owned by `mvp.md`.
    Direct Instagram is a later gated capability; future AI sends remain operator-approved.
    (The old "full automation first on Telegram" clause is superseded — Telegram is out of
    the MVP entirely, 2026-07-17.)
-6. **The index is free and neutral; revenue is from services.** No commission, no
-   pay-per-click. Being indexed is never paid — paying customers win by having fresher,
-   more complete data, not by placement.
+6. **The index is free and neutral; Veravoy provides sales infrastructure, not tours.**
+   Being indexed is never paid, and there is no pay-per-click. Organic ranking never
+   depends on payment, sales fees or partner commission. Paying customers win by having
+   fresher, more complete data, not by placement. Veravoy does not sell tours of its own.
+   In [partner tour sales](../discovery/partner-tour-sales.md), the agency is the
+   traveler's contracting party, approved partners earn the commission the agency sets,
+   and Veravoy may charge a sales fee on eligible bookings paid through Veravoy.
+   (Revised 2026-11-27. The earlier "no commission" rule addressed sales that closed
+   offline, where nobody could attribute them.)
 7. **The traditional user path stays open.** Direct phone contact is never blocked; we
    are the reference filter, not a forced gateway.
 8. **Gate before build.** No heavy development before its validation gate passes

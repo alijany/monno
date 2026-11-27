@@ -14,7 +14,7 @@ is the permanent task ID, not its priority. Keep the writing/revision dates insi
 brief; moving a row does not rename its file. Never recycle a closed task ID. Existing
 IDs 006–013 are preserved; 014–016 identify the previously unnumbered deferred briefs.
 
-**Next task ID: 024.** Allocate it here when publishing a new brief, then advance this
+**Next task ID: 036.** Allocate it here when publishing a new brief, then advance this
 counter. Historical closed IDs need no placeholder file or completion row.
 
 Two tables own task state. The **Queue** is scheduled work an agent may claim now; the
@@ -35,6 +35,18 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
+| 024 | [Let people apply as sales partners and let admins approve them](024-partner-application-approval.md) | ready | — | — |
+| 025 | [Let agencies open a tour to sales partners with a commission](025-agency-partner-offers.md) | ready | — | — |
+| 027 | [Route wildcard subdomains with a DNS-01 wildcard certificate](027-tenant-subdomain-routing.md) | ready | — | — |
+| 032 | [Rebuild the boilerplate payment module as a verified payment core](032-payment-core-rework.md) | ready | — | — |
+| 026 | [Let approved partners choose the offers they promote](026-partner-offer-selection.md) | blocked | 024 and 025 landing | — |
+| 028 | [Serve each partner's storefront at its own subdomain](028-partner-storefront-subdomains.md) | blocked | 026 landing (production rollout also needs 027) | 015 (`proxy.ts` host handling) |
+| 029 | [Hand storefront visitors to Veravoy with signed attribution](029-partner-attribution-handoff.md) | blocked | 028 landing; attribution window, coverage and multi-partner rule (§5) | — |
+| 030 | [Render storefronts from page data with templates and themes](030-storefront-page-templates.md) | blocked | 028 landing | — |
+| 031 | [Let partners design their storefront in the visual editor](031-storefront-visual-editor.md) | blocked | 030 landing | — |
+| 033 | [Let travelers request a booking and agencies confirm price and seats](033-tour-booking-confirmation.md) | blocked | 029 landing | — |
+| 034 | [Let travelers pay a confirmed booking in Veravoy](034-tour-booking-payment.md) | blocked | 032 and 033 landing | — |
+| 035 | [Connect the first real payment gateway](035-first-payment-gateway.md) | blocked | 032 landing; gateway and merchant account choice (§5) | — |
 
 When closing work, delete its queue row without replacing it with a completion summary.
 Record only changed durable facts in their owning engine, state, or product document; Git
