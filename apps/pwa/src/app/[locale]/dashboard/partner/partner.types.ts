@@ -85,3 +85,99 @@ export const partnerStatusMeta: Record<PartnerStatus, { tone: string }> = {
   rejected: { tone: 'bg-red-50 text-red-700 ring-red-100' },
   suspended: { tone: 'bg-red-50 text-red-700 ring-red-100' },
 };
+
+// --- offers and selection (E10-3) ------------------------------------------
+
+/** Mirrors `PartnerOfferPolicy` on the API. */
+export type PartnerOfferPolicy = 'standard_package_v1';
+export type PartnerTourCapacity = 'available' | 'filled' | 'unknown';
+export type PartnerTourPriceBasis = 'per_person' | 'per_room' | 'total' | 'unknown';
+
+export interface PartnerTourPlace {
+  cityId?: number;
+  countryId?: number;
+  nameEn: string;
+  nameFa?: string;
+}
+
+export interface PartnerTourSummary {
+  id: number;
+  title?: string | null;
+  destination?: string | null;
+  place?: PartnerTourPlace;
+  origin?: string | null;
+  departureDate?: string | null;
+  returnDate?: string | null;
+  departureDateRaw?: string | null;
+  returnDateRaw?: string | null;
+  nights?: number | null;
+  image?: string | null;
+}
+
+export interface PartnerOfferPrice {
+  from?: number | null;
+  to?: number | null;
+  currency: string;
+  basis: PartnerTourPriceBasis;
+}
+
+/** The server's per-traveler earnings, already floored. The client does no money arithmetic. */
+export interface PartnerEarnings {
+  basisPoints: number;
+  currency: string;
+  from: number;
+  to?: number | null;
+}
+
+export interface PartnerCatalogItem {
+  offerId: number;
+  tour: PartnerTourSummary;
+  agencyName: string;
+  price: PartnerOfferPrice;
+  capacityStatus: PartnerTourCapacity;
+  services?: string[] | null;
+  cancellationPolicy: PartnerOfferPolicy;
+  commissionBasisPoints: number;
+  earnings: PartnerEarnings;
+  selected: boolean;
+}
+
+export interface PartnerCatalogResponse {
+  items: PartnerCatalogItem[];
+  total: number;
+}
+
+export type PartnerSelectionUnavailableReason =
+  | 'closed'
+  | 'departed'
+  | 'source-removed'
+  | 'agency_inactive'
+  | 'currency_unsupported'
+  | 'price_unknown'
+  | 'not_listed';
+
+export interface PartnerSelectionItem {
+  offerId: number;
+  position: number;
+  selectedAt: string;
+  available: boolean;
+  reason?: PartnerSelectionUnavailableReason;
+  tour: PartnerTourSummary;
+  agencyName: string;
+  price: PartnerOfferPrice;
+  commissionBasisPoints: number;
+  earnings: PartnerEarnings | null;
+}
+
+export interface PartnerSelectionResponse {
+  items: PartnerSelectionItem[];
+}
+
+export interface PartnerCatalogFilters {
+  destination?: string;
+  departureTo?: string;
+  limit: number;
+  offset: number;
+}
+
+export const PARTNER_CATALOG_PAGE_SIZE = 12;

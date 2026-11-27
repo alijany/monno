@@ -35,7 +35,9 @@ apps/pwa/src/app/[locale]/tours/tours.component.detail.tsx   tour facts UI to re
 apps/pwa/src/app/[locale]/tours/tours.component.browser.tsx, tours.component.filters.tsx   list + filters precedent
 apps/core-api/src/tour/tour.public.controller.ts, tour.public.service.ts   public listing, throttling, DTO precedent
 apps/core-api/src/tour/tour.visibility.ts     publicVisibilityWhere()
-apps/core-api/src/partner/                    partners (024) and selections (026)
+apps/core-api/src/partner/                    partners (024)
+apps/core-api/src/partner-selection/          selections (026); availability via listedOfferWhere() in
+                                              partner-offer/partner-offer.listing.ts
 ```
 
 **Task-specific invariants.**

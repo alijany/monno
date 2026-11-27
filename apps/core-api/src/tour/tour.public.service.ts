@@ -53,7 +53,7 @@ export class TourPublicService {
       // One language at a time. `resolveLocale` here is what makes that
       // unconditional: a caller that names no language gets the default one's
       // tours, never a mixed listing.
-      this.buildWhere({ ...query, language: resolveLocale(query.language) }),
+      publicTourWhere({ ...query, language: resolveLocale(query.language) }),
       {
         populate: [
           'agency',
@@ -102,7 +102,7 @@ export class TourPublicService {
    */
   async getOneOrThrow(id: number): Promise<PublicTour> {
     const tour = await this.tourRepository.findOne(
-      { ...this.buildWhere({}), id },
+      { ...publicTourWhere({}), id },
       {
         populate: [
           'agency',
@@ -154,43 +154,6 @@ export class TourPublicService {
         updatedAt: tour.updated_at.toISOString(),
       })),
     };
-  }
-
-  /**
-   * Visibility (the agency is active, the tour is still in its source and
-   * hasn't departed) comes from `tour.visibility.ts`, which also states the
-   * same rules as a per-tour predicate for the agency's own "تورهای من" screen.
-   * Only the browse filters are built here.
-   */
-  private buildWhere(query: PublicToursQueryDto): Record<string, unknown> {
-    const visibility = publicVisibilityWhere();
-
-    if (query.departureFrom) {
-      visibility.$and.push({
-        departureDate: { $gte: new Date(query.departureFrom) },
-      });
-    }
-    if (query.departureTo) {
-      visibility.$and.push({
-        departureDate: { $lte: new Date(query.departureTo) },
-      });
-    }
-
-    const where: Record<string, unknown> = { ...visibility };
-    // Crawled text is not translated, so the listing shows one language rather
-    // than mixing in tours the visitor cannot read (founder, 2026-08-26;
-    // docs/engine/localization.md §"Crawled content"). `list` always resolves a
-    // language; the detail view deliberately passes none.
-    if (query.language) where.contentLanguage = query.language;
-    if (query.destination) {
-      where.destination = { $ilike: `%${query.destination}%` };
-    }
-    if (query.destinationCityId)
-      where.destinationCity = query.destinationCityId;
-    if (query.destinationCountryId) {
-      where.destinationCountry = query.destinationCountryId;
-    }
-    return where;
   }
 
   /**
@@ -258,11 +221,50 @@ export class TourPublicService {
 }
 
 /**
+ * Visibility (the agency is active, the tour is still in its source and
+ * hasn't departed) comes from `tour.visibility.ts`, which also states the
+ * same rules as a per-tour predicate for the agency's own "تورهای من" screen.
+ * Only the browse filters are built here. Exported so the partner catalog
+ * (E10-3) browses with the very same filters rather than a copy of them.
+ */
+export function publicTourWhere(
+  query: PublicToursQueryDto,
+): Record<string, unknown> {
+  const visibility = publicVisibilityWhere();
+
+  if (query.departureFrom) {
+    visibility.$and.push({
+      departureDate: { $gte: new Date(query.departureFrom) },
+    });
+  }
+  if (query.departureTo) {
+    visibility.$and.push({
+      departureDate: { $lte: new Date(query.departureTo) },
+    });
+  }
+
+  const where: Record<string, unknown> = { ...visibility };
+  // Crawled text is not translated, so the listing shows one language rather
+  // than mixing in tours the visitor cannot read (founder, 2026-08-26;
+  // docs/engine/localization.md §"Crawled content"). `list` always resolves a
+  // language; the detail view deliberately passes none.
+  if (query.language) where.contentLanguage = query.language;
+  if (query.destination) {
+    where.destination = { $ilike: `%${query.destination}%` };
+  }
+  if (query.destinationCityId) where.destinationCity = query.destinationCityId;
+  if (query.destinationCountryId) {
+    where.destinationCountry = query.destinationCountryId;
+  }
+  return where;
+}
+
+/**
  * The resolved destination, or undefined when it never resolved — an
  * unresolved tour falls back to its raw `destination` text in the UI rather
  * than showing a guessed place.
  */
-function toPublicPlace(tour: TourEntity): PublicTourPlace | undefined {
+export function toPublicPlace(tour: TourEntity): PublicTourPlace | undefined {
   if (tour.destinationCity) {
     return {
       cityId: tour.destinationCity.id,

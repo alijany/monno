@@ -7,6 +7,7 @@ import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable, Logger } from '@nestjs/common';
 import {
   CodedConflictException,
+  CodedForbiddenException,
   CodedNotFoundException,
 } from 'src/libs/error/error.exception.coded';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
@@ -50,6 +51,22 @@ export class PartnerService extends BaseRepositoryService<PartnerEntity> {
       throw new CodedNotFoundException(
         'partner.not_found',
         'You have not applied to the partner program.',
+      );
+    }
+    return partner;
+  }
+
+  /**
+   * The caller's partner when it may act as one (E10-3). Every other state,
+   * including never having applied, is the same refusal: nothing a partner
+   * does is open to anyone Veravoy has not approved.
+   */
+  async requireApproved(user: UserEntity): Promise<PartnerEntity> {
+    const partner = await this.repository.findOne({ owner: user.id });
+    if (partner?.status !== PartnerStatus.APPROVED) {
+      throw new CodedForbiddenException(
+        'partner.not_approved',
+        'Only an approved partner can do this.',
       );
     }
     return partner;

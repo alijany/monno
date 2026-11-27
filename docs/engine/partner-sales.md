@@ -1,10 +1,10 @@
 # Partner sales
 
-**Status:** §Partners (E10-1) and §Agency offers (E10-2) are built. This document owns the
-durable contracts of the sales-partner channel; requirements and references stay in
-[Partner Tour Sales](../discovery/partner-tour-sales.md), and scope in
-`product/mvp.md` §E10. Later sections (partner selection, storefront hosting and pages,
-attribution) are added by the briefs that build them.
+**Status:** §Partners (E10-1), §Agency offers (E10-2) and §Partner selection (E10-3) are
+built. This document owns the durable contracts of the sales-partner channel; requirements
+and references stay in [Partner Tour Sales](../discovery/partner-tour-sales.md), and scope in
+`product/mvp.md` §E10. Later sections (storefront hosting and pages, attribution) are added
+by the briefs that build them.
 
 ## Partners
 
@@ -113,3 +113,37 @@ the PWA.
 Routes (agency-scoped, the agency resolved from membership; another agency's tour is 404):
 `GET`/`PUT tours/me/:tourId/partner-offer` and `POST tours/me/:tourId/partner-offer/close`
 (idempotent). Each my-tours item carries `partnerOffer: {status, commissionBasisPoints} | null`.
+
+## Partner selection
+
+What an approved partner promotes (E10-3). Code lives in `apps/core-api/src/partner-selection/`
+and the PWA's `dashboard/partner` tabs "Offers", "My selection" and "Application", shown to
+approved partners only.
+
+- **Approved only.** Every route resolves the partner from the session user
+  (`PartnerService.requireApproved`) and answers 403 `partner.not_approved` to any other
+  status, including never having applied. Commission and earnings leave the API only on
+  these routes, never on a public one.
+- **Catalog** (`GET /partners/me/offers`) lists exactly the offers listed to partners,
+  expressed once as a query in `partner-offer.listing.ts` (`listedOfferWhere`). It browses
+  with the public listing's own filter builder (`publicTourWhere`) for `destination`,
+  `departureFrom` and `departureTo`, is not filtered by content language, and pages with
+  `limit`/`offset` (12 by default), soonest departure first. Earnings are the same
+  server-computed per-traveler range as the agency's preview (`partnerEarningsRange`); the
+  PWA formats but never computes money.
+- **Selection** is one `PartnerSelectionEntity` row per `(partner, offer)`, with a relative
+  `position` and `selectedAt`. `PUT /partners/me/selections/:offerId` appends and is
+  idempotent; only adding a row requires the offer to be listed now
+  (`partner.offer_not_listed`, 404). `DELETE` is idempotent. `PUT
+  /partners/me/selections/order` takes the complete ordered id list and renumbers; a list
+  that is not exactly the current selection (missing, extra or repeated) answers 409
+  `partner.selection_mismatch` rather than guessing the intent of a stale client. Every
+  change answers with the whole selection.
+- **Unavailable rows stay.** A selected offer that closes or stops being listed keeps its
+  row and position. `available` is decided by the catalog's own query, so a row is available
+  exactly when the partner could find it in the catalog; `reason` explains a refusal in this
+  order: `closed`, the tour's listing blocker (`departed`, `source-removed`),
+  `agency_inactive`, `currency_unsupported`, `price_unknown`, else `not_listed`. Removing an
+  unavailable row asks first in the PWA, because it cannot be re-selected while unlisted.
+- **No limits, no notifications.** There is no selection cap and partners are not told when
+  a selected offer closes; neither was decided.

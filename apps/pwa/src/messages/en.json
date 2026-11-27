@@ -450,7 +450,10 @@
       "slug_taken": "Someone else has chosen the storefront name {slug}.",
       "slug_locked": "The storefront name can't change after approval.",
       "not_editable": "The application can't be edited in its current status.",
-      "invalid_transition": "This status change isn't allowed for this partner."
+      "invalid_transition": "This status change isn't allowed for this partner.",
+      "not_approved": "Only an approved sales partner can do this.",
+      "offer_not_listed": "This tour is no longer open to sales partners.",
+      "selection_mismatch": "Your selection changed somewhere else. Refresh and try again."
     },
     "partner_offer": {
       "policy_not_accepted": "Accept the cancellation policy to open this tour to partners.",
@@ -3608,7 +3611,7 @@
       },
       "approved": {
         "title": "You're a Veravoy sales partner",
-        "body": "Your storefront address is reserved and won't change. Agency offers and storefront tools become available as the program rolls out."
+        "body": "Your storefront address is reserved and won't change. Choose the tours you want to promote under Offers; storefront tools are coming next."
       },
       "suspended": {
         "title": "Your partnership is suspended",
@@ -3754,6 +3757,97 @@
           "suspended": "Partner suspended",
           "reinstated": "Suspension lifted"
         }
+      }
+    },
+    "tabs": {
+      "label": "Partner sections",
+      "offers": "Offers",
+      "selection": "My selection",
+      "application": "Application"
+    },
+    "tour": {
+      "untitled": "Untitled tour",
+      "nights": "{count, plural, one {# night} other {# nights}}",
+      "dateRange": "{from} to {to}",
+      "dateUnknown": "Dates not stated",
+      "amount": "{amount} {currency}",
+      "range": "From {from} to {to} {currency}",
+      "priceUnknown": "Price not stated",
+      "from": "From {origin}",
+      "priceBasis": {
+        "per_person": "per person",
+        "per_room": "per room",
+        "total": "total price",
+        "unknown": "price basis not stated"
+      },
+      "capacity": {
+        "available": "Seats available",
+        "filled": "Sold out",
+        "unknown": "Capacity not stated"
+      },
+      "commission": "{rate} commission",
+      "earningsLabel": "You earn per traveler",
+      "earningsBasis": "Based on the {basis} price",
+      "earningsUnknown": "Earnings can't be calculated until the tour has a price in toman.",
+      "inclusions": "Includes"
+    },
+    "offers": {
+      "intro": "Tours that agencies have opened to sales partners. Choose the ones you want to promote; your selection is what your storefront will show.",
+      "destinationLabel": "Search destinations",
+      "destinationPlaceholder": "Destination, e.g. Kish",
+      "departureAria": "Departure",
+      "departure": {
+        "any": "Any time",
+        "month": "Next 30 days",
+        "quarter": "Next 3 months"
+      },
+      "clear": "Clear filters",
+      "resultCount": "{count, plural, one {# offer} other {# offers}}",
+      "errorTitle": "The offers didn't load",
+      "empty": "No agency has opened a tour to sales partners yet.",
+      "emptyFiltered": "No offers match these filters.",
+      "select": "Promote this tour",
+      "selected": "Selected",
+      "unselect": "Remove from selection",
+      "paginationAria": "Offer pages",
+      "pageAria": "Page {page, number}",
+      "toast": {
+        "selected": "Added to your selection",
+        "unselected": "Removed from your selection"
+      },
+      "errors": {
+        "change": "The change wasn't saved"
+      }
+    },
+    "selection": {
+      "intro": "The tours you promote, in the order your storefront will show them. Use the up and down buttons to change the order.",
+      "errorTitle": "Your selection didn't load",
+      "empty": "You haven't selected any tours yet. Choose the tours you want to promote under Offers.",
+      "browseOffers": "Browse offers",
+      "position": "Position {position, number}",
+      "moveUp": "Move {tour} up",
+      "moveDown": "Move {tour} down",
+      "remove": "Remove",
+      "removeAria": "Remove {tour} from your selection",
+      "unavailable": "Not available right now — {reason}.",
+      "reasons": {
+        "closed": "the agency closed this tour to partners",
+        "departed": "the tour has already departed",
+        "source-removed": "the tour was removed from the agency's source",
+        "agency_inactive": "the agency's account isn't active",
+        "currency_unsupported": "the tour isn't priced in toman",
+        "price_unknown": "the tour has no price",
+        "not_listed": "the tour isn't listed right now"
+      },
+      "toast": {
+        "removed": "Removed from your selection"
+      },
+      "errors": {
+        "change": "The change wasn't saved"
+      },
+      "confirmRemove": {
+        "title": "Remove an unavailable tour",
+        "message": "This tour isn't available to partners right now. If you remove it, you can't select it again until the agency reopens it."
       }
     }
   },

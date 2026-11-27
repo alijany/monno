@@ -265,3 +265,27 @@ update status instead of deleting history when a hypothesis is rejected.
   and Playwright.
 - Task outcome: `succeeded`.
 - Status: `observed`.
+
+### FR-20261127-003 — Task 026 stale message catalog in host `next dev` (recurrence)
+
+- Observed friction: New `partner.*` keys added to both catalogs rendered as raw keys with
+  `MISSING_MESSAGE` from the running `next dev` on `:8000` (Windows host, `pnpm -F pwa dev`
+  owned by the user). A `touch` of both catalogs and of `src/i18n/i18n.request.ts` did not
+  refresh it; TSX edits in the same batch did hot-reload.
+- Impact: `medium` — A production build plus a separate `next start -p 8001` (and one
+  rebuild after UI fixes) to render the bar; a second `next dev` is refused while one runs.
+- Evidence: Served HTML of `/en/dashboard/partner` kept the old `partner.state.approved.body`
+  while `en.json` held the new one; `.next/dev/logs/next-development.log` showed only
+  `MISSING_MESSAGE`, no load error.
+- Suspected cause: unknown (same as FR-20261111-001).
+- Confidence: `medium`.
+- Related artifacts: `apps/pwa/src/i18n/i18n.request.ts`, `apps/pwa/src/messages/*.json`,
+  FR-20261127-002 (whose `next.config.ts` touch workaround was not found before the build
+  route was taken; the log is not on the runtime-validation reading path).
+- Expected path: Edit catalog keys and see them on reload.
+- Actual path: `pnpm --filter pwa build`, then `next start -p 8001`, then sign-in again on
+  that origin.
+- Recurrence key: `next-dev-stale-message-catalog`.
+- Resolution during task: Rendered checks ran against the production server on `:8001`.
+- Task outcome: `succeeded`.
+- Status: `observed`.

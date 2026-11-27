@@ -23,9 +23,9 @@ import {
   PartnerOfferIneligibility,
   PartnerOfferPolicy,
   PartnerOfferStatus,
-  partnerEarnings,
 } from './partner-offer.constants';
 import { PartnerOfferEntity } from './partner-offer.entity';
+import { partnerEarningsRange } from './partner-offer.listing';
 
 const REFUSALS: Record<PartnerOfferIneligibility, string> = {
   tour_not_listed:
@@ -192,27 +192,13 @@ export class PartnerOfferService {
   ): Promise<PartnerOfferState> {
     const reason = await this.ineligibility(tour);
     const basisPoints = previewBasisPoints ?? offer?.commissionBasisPoints;
-    const canPreview =
-      basisPoints != null &&
-      tour.priceAmount != null &&
-      tour.priceCurrency === PARTNER_OFFER_CURRENCY;
 
     return {
       offer: offer ? toPartnerOfferView(offer) : null,
       eligibility: reason ? { eligible: false, reason } : { eligible: true },
       listedToPartners: offer?.status === PartnerOfferStatus.OPEN && !reason,
-      preview: canPreview
-        ? {
-            basisPoints,
-            currency: tour.priceCurrency,
-            from: partnerEarnings(tour.priceAmount, basisPoints),
-            to:
-              tour.priceToAmount != null &&
-              tour.priceToAmount !== tour.priceAmount
-                ? partnerEarnings(tour.priceToAmount, basisPoints)
-                : undefined,
-          }
-        : null,
+      preview:
+        basisPoints != null ? partnerEarningsRange(tour, basisPoints) : null,
     };
   }
 }

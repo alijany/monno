@@ -3,17 +3,22 @@
 import { RoleProtectedRoute } from '@/components/auth/auth.component.role-protected-route';
 import { RouteItems } from '@/components/dashboard/dashboard.constants.route-groups';
 import { DashboardLayout } from '@/components/dashboard/dashboard.layout';
+import { cn } from '@/libs/style/style.util.helpers';
 import { DataView } from '@/ui/molecules';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useMyPartner } from './partner.api';
 import { PartnerApplicationForm } from './partner.component.form';
+import { PartnerOffersTab } from './partner.component.offers';
+import { PartnerSelectionTab } from './partner.component.selection';
 import { PartnerStatusPanel } from './partner.component.status';
+import { MyPartner } from './partner.types';
 
 /**
  * The sales-partner program from the applicant's side (E10-1): the
  * application until there is one, then its status. Partnership is not a role,
- * so what this page shows is decided by the application alone.
+ * so what this page shows is decided by the application alone. An approved
+ * partner also gets the offer catalog and their selection (E10-3).
  */
 export default function PartnerPage() {
   return (
@@ -49,7 +54,9 @@ function PartnerProgram() {
         isLoading={isLoading}
         onRetry={refresh}
       >
-        {partner && !editing ? (
+        {partner?.status === 'approved' ? (
+          <ApprovedPartnerTabs partner={partner} />
+        ) : partner && !editing ? (
           <PartnerStatusPanel
             partner={partner}
             onEdit={() => setEditing(true)}
@@ -80,6 +87,63 @@ function PartnerProgram() {
           </section>
         )}
       </DataView>
+    </div>
+  );
+}
+
+type PartnerTab = 'offers' | 'selection' | 'application';
+const PARTNER_TABS: PartnerTab[] = ['offers', 'selection', 'application'];
+
+/**
+ * Only an approved partner reaches the catalog: the API refuses everyone else,
+ * and showing them the tabs would promise something it then refuses.
+ */
+function ApprovedPartnerTabs({ partner }: { partner: MyPartner }) {
+  const t = useTranslations('partner.tabs');
+  const [active, setActive] = useState<PartnerTab>('offers');
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div
+        role="tablist"
+        aria-label={t('label')}
+        className="-mb-px flex gap-1 overflow-x-auto border-b border-line"
+      >
+        {PARTNER_TABS.map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            id={`partner-tab-${tab}`}
+            aria-selected={active === tab}
+            aria-controls={`partner-panel-${tab}`}
+            onClick={() => setActive(tab)}
+            className={cn(
+              'flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+              active === tab
+                ? 'border-primary text-primary-700'
+                : 'border-transparent text-slate-500 hover:border-slate-200 hover:text-slate-700',
+            )}
+          >
+            {t(tab)}
+          </button>
+        ))}
+      </div>
+
+      <div
+        role="tabpanel"
+        id={`partner-panel-${active}`}
+        aria-labelledby={`partner-tab-${active}`}
+      >
+        {active === 'offers' && <PartnerOffersTab />}
+        {active === 'selection' && (
+          <PartnerSelectionTab onBrowseOffers={() => setActive('offers')} />
+        )}
+        {active === 'application' && (
+          // Approved applications are not editable, so there is no edit path.
+          <PartnerStatusPanel partner={partner} onEdit={() => undefined} />
+        )}
+      </div>
     </div>
   );
 }

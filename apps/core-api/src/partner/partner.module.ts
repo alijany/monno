@@ -11,5 +11,6 @@ import { PartnerService } from './partner.service';
   // segments must be matched before the admin controller's `:id`.
   controllers: [PartnerMeController, PartnerAdminController],
   providers: [PartnerService],
+  exports: [PartnerService],
 })
 export class PartnerModule {}
