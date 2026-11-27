@@ -241,3 +241,27 @@ update status instead of deleting history when a hypothesis is rejected.
   and observing `:4000` API requests.
 - Task outcome: `succeeded`.
 - Status: `observed`.
+
+### FR-20261127-002 — Task 024 stale message catalog in host `next dev`
+
+- Observed friction: After the first compile of the new dashboard routes, further edits to
+  `apps/pwa/src/messages/fa.json`/`en.json` were not served by the running `next dev`
+  (Windows host, `pnpm dev:front`). Served HTML kept the earlier strings after a reload, a
+  `touch` of both catalogs, and a reverted no-op edit of `src/i18n/i18n.request.ts`.
+- Impact: `medium` — Three retries and two polling loops; rendered copy checks were
+  briefly run against outdated strings.
+- Evidence: `curl` of `/dashboard/partners` with `NEXT_LOCALE=fa` returned the old
+  `partner.form.sections.storefront` value while `fa.json` held the new one.
+- Suspected cause: unknown (same as FR-20261111-001).
+- Confidence: `medium`.
+- Related artifacts: `apps/pwa/src/i18n/i18n.request.ts`, `apps/pwa/src/messages/*.json`,
+  `apps/pwa/next.config.ts`.
+- Expected path: Edit catalog keys and see them on reload.
+- Actual path: Appending a newline to `apps/pwa/next.config.ts` and restoring it made Next
+  restart its own dev server ("Found a change in next.config"); the next request served the
+  current catalog. Needed once per batch of catalog edits.
+- Recurrence key: `next-dev-stale-message-catalog`.
+- Resolution during task: Config-touch restart, then re-verified copy by served-HTML grep
+  and Playwright.
+- Task outcome: `succeeded`.
+- Status: `observed`.

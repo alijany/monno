@@ -1,0 +1,87 @@
+/** Mirrors `PartnerStatus` on the API (`core-api/src/partner/partner.constants.ts`). */
+export type PartnerStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
+
+export type PartnerChannelType =
+  | 'website'
+  | 'instagram'
+  | 'telegram'
+  | 'youtube'
+  | 'other';
+
+export const PARTNER_CHANNEL_TYPES: PartnerChannelType[] = [
+  'instagram',
+  'telegram',
+  'website',
+  'youtube',
+  'other',
+];
+
+export interface PartnerChannel {
+  type: PartnerChannelType;
+  url: string;
+}
+
+export interface MyPartner {
+  id: number;
+  slug: string;
+  displayName: string;
+  bio?: string | null;
+  channels: PartnerChannel[];
+  audienceDescription: string;
+  status: PartnerStatus;
+  /** Present only with a rejection or a suspension — the reviewer wrote it for the applicant. */
+  reviewNote?: string | null;
+  reviewedAt?: string | null;
+  appliedAt: string;
+  /** True once approved: the storefront address is then permanent. */
+  slugLocked: boolean;
+}
+
+/**
+ * `GET /partners/me` answers 404 until someone applies. That is the first state
+ * of this page, not a failure, so the hook folds it into the data.
+ */
+export interface MyPartnerState {
+  partner: MyPartner | null;
+}
+
+export interface PartnerApplicationPayload {
+  slug: string;
+  displayName: string;
+  bio?: string;
+  channels: PartnerChannel[];
+  audienceDescription: string;
+}
+
+export interface SlugAvailability {
+  available: boolean;
+  reason?: 'format' | 'reserved' | 'taken';
+}
+
+/**
+ * The slug format the API enforces. The reserved list is deliberately not
+ * copied here: the availability check reports it, and the API refuses it.
+ */
+export const PARTNER_SLUG_MIN = 3;
+export const PARTNER_SLUG_MAX = 30;
+export const PARTNER_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const PARTNER_CHANNELS_MAX = 5;
+
+export const normalizeSlug = (value: string) => value.trim().toLowerCase();
+
+/**
+ * The host every approved storefront is served under
+ * (docs/discovery/partner-tour-sales.md §Decisions of record, item 2).
+ */
+export const PARTNER_STOREFRONT_DOMAIN = 'veravoy.com';
+
+export const storefrontAddress = (slug: string) =>
+  `${slug}.${PARTNER_STOREFRONT_DOMAIN}`;
+
+/** One tone per status, shared by the applicant page and the admin queue. */
+export const partnerStatusMeta: Record<PartnerStatus, { tone: string }> = {
+  pending: { tone: 'bg-amber-50 text-amber-700 ring-amber-100' },
+  approved: { tone: 'bg-emerald-50 text-emerald-700 ring-emerald-100' },
+  rejected: { tone: 'bg-red-50 text-red-700 ring-red-100' },
+  suspended: { tone: 'bg-red-50 text-red-700 ring-red-100' },
+};

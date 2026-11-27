@@ -1,6 +1,6 @@
 'use client';
 
-import { IconAddressBook, IconBuildingCommunity, IconBuildingStore, IconBulb, IconChartBar, IconCalendarPlus, IconDashboard, IconInbox, IconMessages, IconNotification, IconPlaneDeparture, IconSparkles, IconSpider, IconUser, IconUsers } from "@tabler/icons-react";
+import { IconAddressBook, IconAffiliate, IconBuildingCommunity, IconBuildingStore, IconBulb, IconChartBar, IconCalendarPlus, IconDashboard, IconInbox, IconMessages, IconNotification, IconPlaneDeparture, IconSparkles, IconSpider, IconUser, IconUserCheck, IconUsers } from "@tabler/icons-react";
 import { Role } from "../auth/auth.constants.roles";
 
 /**
@@ -144,6 +144,24 @@ export const RouteItems = {
     roles: [Role.ADMIN],
     icon: <IconPlaneDeparture className="size-5" />
   },
+  /**
+   * A person's own sales-partner application and status (E10-1). Partnership is
+   * not a role, so the route is offered to every signed-in `user` and the page
+   * itself shows the application or its state.
+   */
+  partner: {
+    href: "/dashboard/partner",
+    labelKey: "partner",
+    roles: [Role.USER],
+    icon: <IconAffiliate className="size-5" />
+  },
+  /** The partner review queue. */
+  partners: {
+    href: "/dashboard/partners",
+    labelKey: "partners",
+    roles: [Role.ADMIN],
+    icon: <IconUserCheck className="size-5" />
+  },
   // The admin-only AI chat and AI tasks entries lived here. Both screens are
   // parked for this phase along with their API, so the rows are removed rather
   // than pointing at routes that no longer exist.
@@ -207,6 +225,7 @@ export const routeGroups: RouteGroup[] = [
     routes: [
       RouteItems.agencies,
       RouteItems.inquiries,
+      RouteItems.partners,
       RouteItems.leadLearning,
       RouteItems.featureInterests,
       RouteItems.tours,
@@ -217,6 +236,7 @@ export const routeGroups: RouteGroup[] = [
   {
     labelKey: "account",
     routes: [
+      RouteItems.partner,
       RouteItems.profile,
       RouteItems.notifications,
     ]

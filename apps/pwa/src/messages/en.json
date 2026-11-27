@@ -118,7 +118,14 @@
         "page": "page",
         "requestKey": "request id",
         "limit": "result count",
-        "offset": "result position"
+        "offset": "result position",
+        "slug": "storefront name",
+        "displayName": "display name",
+        "bio": "short bio",
+        "channels": "channels",
+        "type": "channel type",
+        "audienceDescription": "audience description",
+        "reviewNote": "review note"
       },
       "rules": {
         "invalid": "The {field} is not valid.",
@@ -147,7 +154,8 @@
         "max": "The {field} is above the allowed value.",
         "arrayMinSize": "Add more items to the {field}.",
         "arrayMaxSize": "The {field} has too many items.",
-        "nestedValidation": "One of the {field} entries is not valid."
+        "nestedValidation": "One of the {field} entries is not valid.",
+        "isNotIn": "The {field} is reserved. Choose another."
       }
     },
     "agency": {
@@ -431,6 +439,15 @@
       "key_conflict": "This request was already recorded with different content.",
       "rejected": "This request was set aside; move it back to pending before accepting it.",
       "already_accepted": "This request is already a lead; continue the follow-up there."
+    },
+    "partner": {
+      "not_found": "You haven't applied to the partner program yet.",
+      "not_found_by_id": "Partner {id, number} wasn't found.",
+      "already_applied": "You've already applied to the partner program.",
+      "slug_taken": "Someone else has chosen the storefront name {slug}.",
+      "slug_locked": "The storefront name can't change after approval.",
+      "not_editable": "The application can't be edited in its current status.",
+      "invalid_transition": "This status change isn't allowed for this partner."
     }
   },
   "tours": {
@@ -994,7 +1011,9 @@
       "notifications": "Notifications",
       "inbox": "Inbox",
       "leads": "Leads",
-      "futureFeatures": "Upcoming Instagram tools"
+      "futureFeatures": "Upcoming Instagram tools",
+      "partner": "Sales partnership",
+      "partners": "Partner review"
     },
     "profile": {
       "title": "Profile",
@@ -3548,5 +3567,183 @@
   },
   "legal": {
     "updatedAt": "Last updated"
+  },
+  "partner": {
+    "applicant": {
+      "title": "Sell tours as a partner",
+      "intro": "Promote agency tours on your own channels and earn a commission on completed sales. Veravoy reviews every application before approving it."
+    },
+    "statuses": {
+      "pending": "Under review",
+      "approved": "Approved",
+      "rejected": "Not approved",
+      "suspended": "Suspended"
+    },
+    "channelTypes": {
+      "website": "Website",
+      "instagram": "Instagram",
+      "telegram": "Telegram",
+      "youtube": "YouTube",
+      "other": "Other"
+    },
+    "state": {
+      "pending": {
+        "title": "Your application is under review",
+        "body": "We check your identity, that you control the channels you listed, how well your audience fits, and the accuracy of your past promotions. You can edit the application until the review is done."
+      },
+      "rejected": {
+        "title": "Your application wasn't approved",
+        "body": "Update your application based on this note and send it again. We review the updated application."
+      },
+      "approved": {
+        "title": "You're a Veravoy sales partner",
+        "body": "Your storefront address is reserved and won't change. Agency offers and storefront tools become available as the program rolls out."
+      },
+      "suspended": {
+        "title": "Your partnership is suspended",
+        "body": "You can't promote tours until the suspension is lifted. Contact support to follow up.",
+        "contactSupport": "Contact support",
+        "emailLine": "Or email <email></email>."
+      },
+      "noteLabel": "Reviewer's note",
+      "appliedAt": "Submitted {date}",
+      "edit": "Edit application"
+    },
+    "summary": {
+      "title": "Your application",
+      "displayName": "Display name",
+      "address": "Storefront address",
+      "bio": "Short bio",
+      "channels": "Channels",
+      "audience": "Audience"
+    },
+    "form": {
+      "createTitle": "Apply to the partner program",
+      "createIntro": "It takes about five minutes. After you submit, you can edit it until the review is done.",
+      "editTitle": "Edit application",
+      "sections": {
+        "about": "About you",
+        "storefront": "Your storefront",
+        "channels": "Where you promote",
+        "audience": "Your audience"
+      },
+      "displayNameLabel": "Display name",
+      "displayNamePlaceholder": "e.g. Sara's Trips",
+      "displayNameHint": "The name travelers see on your storefront.",
+      "bioLabel": "Short bio (optional)",
+      "bioPlaceholder": "A few sentences about you and the trips you promote.",
+      "slugLabel": "Storefront name",
+      "slugPlaceholder": "sara-travels",
+      "slugHint": "3–30 lowercase letters, digits or hyphens. It can't change after approval.",
+      "addressPreview": "Your storefront address: <address></address>",
+      "slugStatus": {
+        "checking": "Checking the name…",
+        "available": "This name is available.",
+        "taken": "Someone else has chosen this name.",
+        "reserved": "This name is reserved and can't be used.",
+        "format": "Use lowercase letters, digits and hyphens only, with no hyphen at the start, at the end or twice in a row."
+      },
+      "channelsHint": "Pages or channels you run yourself. We check that you control them during review.",
+      "channelTypeLabel": "Channel {index, number} type",
+      "channelUrlLabel": "Channel {index, number} link",
+      "channelUrlPlaceholder": "https://",
+      "addChannel": "Add a channel",
+      "removeChannel": "Remove channel {index, number}",
+      "channelsLimit": "Up to {max, number} channels.",
+      "audienceLabel": "Your audience",
+      "audiencePlaceholder": "e.g. About 15,000 followers in Tehran, mostly families who take short weekend trips.",
+      "audienceHint": "Who follows you, roughly how many, and what kind of trips they look for.",
+      "identityNotice": "Your verified sign-in account identifies you, so no documents are needed.",
+      "submit": "Submit application",
+      "submitting": "Submitting…",
+      "saveChanges": "Save changes",
+      "resubmit": "Send for review again",
+      "cancel": "Cancel",
+      "requestError": "The application wasn't saved. Try again.",
+      "validation": {
+        "displayNameRequired": "Enter a display name.",
+        "displayNameTooLong": "The display name can be at most 80 characters.",
+        "bioTooLong": "The short bio can be at most 500 characters.",
+        "slugLength": "The storefront name must be 3–30 characters.",
+        "slugFormat": "Use lowercase letters, digits and hyphens only, with no hyphen at the start, at the end or twice in a row.",
+        "slugUnavailable": "Choose a different storefront name.",
+        "channelUrl": "Enter the full channel link, starting with https://.",
+        "channelUrlTooLong": "The channel link can be at most 300 characters.",
+        "audienceRequired": "Describe your audience.",
+        "audienceTooLong": "The audience description can be at most 1,000 characters."
+      },
+      "toast": {
+        "applied": "Your application was submitted",
+        "saved": "Changes saved",
+        "resubmitted": "Your application was sent for review again"
+      }
+    },
+    "admin": {
+      "title": "Sales partner review",
+      "intro": "Sales partners must be approved before they promote agency tours.",
+      "refresh": "Refresh",
+      "filters": {
+        "pending": "Under review",
+        "approved": "Approved",
+        "rejected": "Not approved",
+        "suspended": "Suspended",
+        "all": "All"
+      },
+      "empty": {
+        "pending": "No applications are waiting for review.",
+        "other": "No partners have this status."
+      },
+      "errorTitle": "The partner list didn't load",
+      "list": {
+        "applied": "Applied {time}",
+        "channelCount": "{count, plural, one {# channel} other {# channels}}",
+        "review": "Review",
+        "view": "View"
+      },
+      "modal": {
+        "closeLabel": "Close",
+        "checkHint": "Before approving, check the applicant's identity, their control of each channel, how well the audience fits, and the accuracy of past promotions.",
+        "sections": {
+          "applicant": "Applicant",
+          "storefront": "Storefront name",
+          "channels": "Channels",
+          "audience": "Audience",
+          "bio": "Short bio",
+          "previousDecision": "Previous decision",
+          "decision": "Decision"
+        },
+        "owner": {
+          "name": "Name",
+          "phone": "Mobile",
+          "email": "Email",
+          "noName": "No name on file"
+        },
+        "appliedAt": "Submitted {date}",
+        "previousDecision": "{status} on {date}",
+        "previousDecisionBy": "{status} on {date} by <who>{name}</who>",
+        "noteLabel": "Note to the applicant",
+        "notePlaceholder": "e.g. Please list a channel you run yourself.",
+        "noteHint": "The applicant sees this note. It is required to reject or suspend.",
+        "awaitingApplicant": "This application was rejected. It returns to the review queue after the applicant edits it.",
+        "approve": "Approve partner",
+        "reject": "Reject application",
+        "suspend": "Suspend partner",
+        "reinstate": "Lift suspension",
+        "saving": "Saving…",
+        "close": "Close",
+        "validation": {
+          "noteRequired": "Write a note to the applicant to reject or suspend (at least 3 characters)."
+        },
+        "errors": {
+          "decision": "The decision wasn't saved"
+        },
+        "toast": {
+          "approved": "Partner approved",
+          "rejected": "Application rejected",
+          "suspended": "Partner suspended",
+          "reinstated": "Suspension lifted"
+        }
+      }
+    }
   }
 }

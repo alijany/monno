@@ -57,7 +57,7 @@ read the queue and brief first, then only the additional sources the brief names
 | Public tour/agency/legal pages | This file | `engine/e7-public-site.md`, `engine/localization.md` |
 | Locations or destination resolution | Relevant engine doc | `engine/locations.md`, `engine/tour-destination-resolution.md` |
 | Launch, scope or priority decision | `product/mvp.md` | `product/overview.md` for strategy/invariants |
-| Partner tour sales, checkout disclosures and international model references | [Partner Tour Sales](discovery/partner-tour-sales.md) | `product/mvp.md` for launch scope |
+| Partner tour sales: partners, offers, storefronts, attribution | `engine/partner-sales.md` | [Partner Tour Sales](discovery/partner-tour-sales.md) for requirements, checkout disclosures and international references; `product/mvp.md` for launch scope |
 | Traveler tour requests and agency intake | `engine/e7-public-site.md` §Traveler requests | `engine/e2-engagement-agent.md` for manual lead acceptance/activity |
 | Production Instagram availability or feature-demand evidence | `engine/e4-agency-shell.md` §2026-10 launch availability | `product/mvp.md` for activation gates |
 | Approved or in-progress hand-off | `tasks/README.md` for the queue and backlog, then the brief | Only the app/code/docs paths named by the brief |
