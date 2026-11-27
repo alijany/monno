@@ -51,7 +51,7 @@ services:
       RUSTFS_ADDRESS: 0.0.0.0:9000
       RUSTFS_VOLUMES: /data
     ports:
-      - '127.0.0.1:9000:9000'
+      - '127.0.0.1:${RUSTFS_PORT:-9000}:9000'
     volumes:
       - rustfs-data:/data
 

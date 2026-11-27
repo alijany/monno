@@ -41,9 +41,9 @@ Run commands from the repository root:
 
 ```bash
 pnpm install
-pnpm --filter core-api start:dev   # API on :4000
-pnpm --filter pwa dev              # web app on :8000
-pnpm --filter core-api lint        # type-check + ESLint (may auto-fix)
+pnpm dev:back                      # API on :4000, output mirrored to /tmp/back.log (%TEMP%\back.log on Windows)
+pnpm dev:front                     # web app on :8000
+pnpm --filter core-api lint        # type-check + ESLint --fix (modifies files)
 pnpm --filter pwa lint             # type-check + ESLint
 pnpm --filter core-api build
 pnpm --filter pwa build
