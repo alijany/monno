@@ -10,6 +10,7 @@ import {
   formDataFetcher,
   patchFetcher,
   postFetcher,
+  putFetcher,
 } from '@/libs/api/api.util.fetcher';
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
@@ -19,6 +20,8 @@ import {
   MyToursResponse,
   MyToursView,
   MyTourPayload,
+  PartnerOfferState,
+  PutPartnerOfferPayload,
   SetCapacityPayload,
 } from './my-tours.types';
 
@@ -123,5 +126,39 @@ export function deleteTourImage(
 ): Promise<{ tour: MyTour }> {
   return deleteFetcher<{ tour: MyTour }>(
     `${MY_TOURS_KEY}/${tourId}/images?url=${encodeURIComponent(url)}`,
+  );
+}
+
+/**
+ * A tour's partner offer (E10-2). `basisPoints` asks the server for the
+ * earnings preview at a rate being typed, so the preview is never computed
+ * twice in two places; `null` tourId keys the request off.
+ */
+export function usePartnerOffer(tourId: number | null, basisPoints?: number) {
+  const query = basisPoints ? `?basisPoints=${basisPoints}` : '';
+  return useSwrHelper(
+    useSWR<PartnerOfferState>(
+      tourId ? `${MY_TOURS_KEY}/${tourId}/partner-offer${query}` : null,
+      fetcher,
+      { keepPreviousData: true, revalidateOnFocus: false },
+    ),
+  );
+}
+
+export function usePutPartnerOffer(tourId: number) {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      `${MY_TOURS_KEY}/${tourId}/partner-offer`,
+      putFetcher<PutPartnerOfferPayload, PartnerOfferState>,
+    ),
+  );
+}
+
+export function useClosePartnerOffer(tourId: number) {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      `${MY_TOURS_KEY}/${tourId}/partner-offer/close`,
+      postFetcher<Record<string, never>, PartnerOfferState>,
+    ),
   );
 }

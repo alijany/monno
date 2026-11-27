@@ -1,3 +1,5 @@
+import type { MyTourPartnerOffer } from 'src/partner-offer/dtos/partner-offer.dto';
+import type { PartnerOfferEntity } from 'src/partner-offer/partner-offer.entity';
 import { Type } from 'class-transformer';
 import {
   IsArray,
@@ -343,6 +345,13 @@ export interface MyTour {
   /** Concrete gaps the agency can fix before a traveler encounters them. */
   qualityIssues: MyTourQualityIssue[];
 
+  /**
+   * The tour's offer to sales partners (E10-2), or null when it was never
+   * opened. Whether partners can see it is `open` plus `listedPublicly` and a
+   * known toman price — the card derives that rather than a second flag.
+   */
+  partnerOffer: MyTourPartnerOffer | null;
+
   updatedAt: string;
 }
 
@@ -353,7 +362,11 @@ export interface MyToursResponse {
   total: number;
 }
 
-export function toMyTour(tour: TourEntity, agencyActive: boolean): MyTour {
+export function toMyTour(
+  tour: TourEntity,
+  agencyActive: boolean,
+  partnerOffer?: PartnerOfferEntity | null,
+): MyTour {
   const blocker = tourListingBlocker(tour);
   const qualityIssues: MyTourQualityIssue[] = [];
   if (!tour.departureDate && !tour.departureDateRaw) {
@@ -402,6 +415,12 @@ export function toMyTour(tour: TourEntity, agencyActive: boolean): MyTour {
     listingBlocker: blocker ?? undefined,
     sourcePresence: isAgencyOwned(tour) ? undefined : toSourcePresence(tour),
     qualityIssues,
+    partnerOffer: partnerOffer
+      ? {
+          status: partnerOffer.status,
+          commissionBasisPoints: partnerOffer.commissionBasisPoints,
+        }
+      : null,
 
     updatedAt: tour.updated_at.toISOString(),
   };

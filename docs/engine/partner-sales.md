@@ -1,10 +1,10 @@
 # Partner sales
 
-**Status:** §Partners is built (E10-1). This document owns the durable contracts of the
-sales-partner channel; requirements and references stay in
+**Status:** §Partners (E10-1) and §Agency offers (E10-2) are built. This document owns the
+durable contracts of the sales-partner channel; requirements and references stay in
 [Partner Tour Sales](../discovery/partner-tour-sales.md), and scope in
-`product/mvp.md` §E10. Later sections (agency offers, partner selection, storefront
-hosting and pages, attribution) are added by the briefs that build them.
+`product/mvp.md` §E10. Later sections (partner selection, storefront hosting and pages,
+attribution) are added by the briefs that build them.
 
 ## Partners
 
@@ -78,3 +78,38 @@ Each decision replaces `reviewNote`, `reviewedBy` and `reviewedAt`; a decision w
 clears the previous one, so a reinstatement never keeps showing the suspension's reason.
 The note is written for the applicant: they see it with a rejection or a suspension, and
 the review UI says so. Admins see the latest note in every status.
+
+## Agency offers
+
+An offer is an agency's terms for letting partners sell one of its tours (E10-2). Code lives
+in `apps/core-api/src/partner-offer/`, and the my-tours card's "Partner sales" control in
+the PWA.
+
+- **One row per tour.** `PartnerOfferEntity.tour` is unique; closing and reopening reuse
+  the row. `status` is `open` or `closed`.
+- **Commission** is an integer `commissionBasisPoints` from 1 to 10000, never a float.
+  `rateChangedAt` records when the current rate took effect (on opening and on every
+  change). The panel takes a percentage with up to two decimals and sends basis points.
+- **Earnings preview** is computed on the server as `floor(amount × bp / 10000)` per
+  traveler at the tour's price range (`priceAmount`–`priceToAmount`), in whole toman.
+  `GET …/partner-offer?basisPoints=` previews a rate that is still being typed.
+- **Cancellation policy.** v1 has one policy, `standard_package_v1`: the Article 12 table
+  in [Traveler cancels a predefined package](../discovery/partner-tour-sales.md#traveler-cancels-a-predefined-package).
+  Its traveler-facing text is `partnerOffer.policy.standard_package_v1` in the PWA
+  catalogs. Every transition from missing or closed to open requires `acceptPolicy: true`
+  and records `policyAcceptedAt`/`By`; a rate change while open does not re-ask.
+- **Who.** Any member reads the offer (`AGENCY_READ`). Opening, re-rating and closing need
+  `PARTNER_OFFER_WRITE`, granted to `AGENCY_OWNER` only because opening commits the agency
+  to commercial terms. It is not suspension-safe, so a suspended agency is refused.
+- **Eligibility to open or re-rate**, checked in this order: the tour passes the
+  public-listing query `publicVisibilityWhere()` (which also requires an active agency),
+  else `partner_offer.tour_not_listed`; it is priced in `IRT`, else
+  `partner_offer.currency_unsupported`; its `priceAmount` is known, else
+  `partner_offer.price_unknown`.
+- **Listed to partners** means `open` plus that same eligibility. Nothing closes an offer
+  automatically: a tour that departs, leaves its source or loses its price keeps its open
+  row and simply stops being listed, and the card says why using the listing's own reason.
+
+Routes (agency-scoped, the agency resolved from membership; another agency's tour is 404):
+`GET`/`PUT tours/me/:tourId/partner-offer` and `POST tours/me/:tourId/partner-offer/close`
+(idempotent). Each my-tours item carries `partnerOffer: {status, commissionBasisPoints} | null`.

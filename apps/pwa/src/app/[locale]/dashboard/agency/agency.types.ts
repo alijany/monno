@@ -60,6 +60,7 @@ export type AgencyPermission =
   | 'post:write'
   | 'lead:write'
   | 'feature-interest:write'
+  | 'partner-offer:write'
   | 'member:read'
   | 'member:manage';
 

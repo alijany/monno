@@ -82,10 +82,13 @@ export class TourMeController {
       query,
     );
     const isActive = agency.status === AgencyStatus.ACTIVE;
+    const offers = await this.tourService.partnerOffersFor(
+      items.map((tour) => tour.id),
+    );
 
     return {
       agencyStatus: agency.status,
-      items: items.map((tour) => toMyTour(tour, isActive)),
+      items: items.map((tour) => toMyTour(tour, isActive, offers.get(tour.id))),
       total,
     };
   }
@@ -245,9 +248,14 @@ export class TourMeController {
     tourId: number,
   ): Promise<{ tour: MyTour }> {
     const loaded = await this.tourService.getOwnOrThrow(agency.id, tourId);
+    const offers = await this.tourService.partnerOffersFor([loaded.id]);
 
     return {
-      tour: toMyTour(loaded, agency.status === AgencyStatus.ACTIVE),
+      tour: toMyTour(
+        loaded,
+        agency.status === AgencyStatus.ACTIVE,
+        offers.get(loaded.id),
+      ),
     };
   }
 }

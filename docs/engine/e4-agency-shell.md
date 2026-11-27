@@ -537,7 +537,9 @@ agency through `findByOwner(user.id)`, in 24 places.
   route asked "may they publish?", and it cannot express a role that is more trusted in one
   dimension and less in another. The line drawn today is the one E4 already drew with its
   separate doors — identity, website consent, the Instagram connection and who else has
-  access are the owner's; tours and the calendar are the member's.
+  access are the owner's; tours and the calendar are the member's. Opening a tour to sales
+  partners (`PARTNER_OFFER_WRITE`, E10-2) is also the owner's, because it commits the
+  agency to commercial terms ([Agency offers](partner-sales.md#agency-offers)).
 - **Two guards, one composed decorator.** `@AgencyScoped(...)` applies
   `JwtAuthGuard → AgencyContextGuard → AgencyPermissionsGuard` together so it cannot be
   half-applied, and handlers take `@CurrentAgency()`. The agency is resolved from the

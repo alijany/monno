@@ -35,18 +35,17 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| 025 | [Let agencies open a tour to sales partners with a commission](025-agency-partner-offers.md) | ready | — | — |
+| 026 | [Let approved partners choose the offers they promote](026-partner-offer-selection.md) | ready | — | — |
 | 027 | [Route wildcard subdomains with a DNS-01 wildcard certificate](027-tenant-subdomain-routing.md) | ready | — | — |
-| 032 | [Rebuild the boilerplate payment module as a verified payment core](032-payment-core-rework.md) | ready | — | — |
-| 036 | [Help potential sales partners find and start their application](036-partner-program-entry.md) | ready | — | — |
-| 026 | [Let approved partners choose the offers they promote](026-partner-offer-selection.md) | blocked | 025 landing | — |
 | 028 | [Serve each partner's storefront at its own subdomain](028-partner-storefront-subdomains.md) | blocked | 026 landing (production rollout also needs 027) | 015 (`proxy.ts` host handling) |
 | 029 | [Hand storefront visitors to Veravoy with signed attribution](029-partner-attribution-handoff.md) | blocked | 028 landing; attribution window, coverage and multi-partner rule (§5) | — |
 | 030 | [Render storefronts from page data with templates and themes](030-storefront-page-templates.md) | blocked | 028 landing | — |
 | 031 | [Let partners design their storefront in the visual editor](031-storefront-visual-editor.md) | blocked | 030 landing | — |
+| 032 | [Rebuild the boilerplate payment module as a verified payment core](032-payment-core-rework.md) | ready | — | — |
 | 033 | [Let travelers request a booking and agencies confirm price and seats](033-tour-booking-confirmation.md) | blocked | 029 landing | — |
 | 034 | [Let travelers pay a confirmed booking in Veravoy](034-tour-booking-payment.md) | blocked | 032 and 033 landing | — |
 | 035 | [Connect the first real payment gateway](035-first-payment-gateway.md) | blocked | 032 landing; gateway and merchant account choice (§5) | — |
+| 036 | [Help potential sales partners find and start their application](036-partner-program-entry.md) | ready | — | — |
 
 When closing work, delete its queue row without replacing it with a completion summary.
 Record only changed durable facts in their owning engine, state, or product document; Git

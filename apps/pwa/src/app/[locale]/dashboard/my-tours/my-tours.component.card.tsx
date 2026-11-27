@@ -19,6 +19,7 @@ import {
   IconEyeOff,
   IconPencil,
   IconPlaneDeparture,
+  IconUsersGroup,
 } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -26,6 +27,10 @@ import { toast } from 'react-toastify';
 import { useMyTourFormat } from './my-tours.format';
 import { useSetMyTourCapacity, useSetMyVariantCapacity } from './my-tours.api';
 import { TourThumb } from './my-tours.component.images';
+import {
+  PartnerOfferModal,
+  PartnerOfferSummary,
+} from './my-tours.component.partner-offer';
 import { isTerminalBlocker, MyTour, MyTourVariant } from './my-tours.types';
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
@@ -43,6 +48,7 @@ import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 export function MyTourCard({
   tour,
   canWrite,
+  canManagePartnerOffer,
   onChanged,
   onEdit,
   onDuplicate,
@@ -50,14 +56,21 @@ export function MyTourCard({
   tour: MyTour;
   /** Whether this member may change tour *content*. Capacity never asks. */
   canWrite: boolean;
+  /**
+   * Whether this member may open, re-rate or close the partner offer — the
+   * owner's act (`partner-offer:write`). Others still see its state.
+   */
+  canManagePartnerOffer: boolean;
   onChanged: () => void;
   onEdit: (tour: MyTour) => void;
   onDuplicate: (tour: MyTour) => void;
 }) {
   const t = useTranslations('dashboard.myTours.card');
+  const tPartner = useTranslations('partnerOffer.card');
   const errorMessage = useApiErrorMessage();
   const fmt = useMyTourFormat();
   const [showOptions, setShowOptions] = useState(false);
+  const [offerOpen, setOfferOpen] = useState(false);
   const setCapacity = useSetMyTourCapacity(tour.id);
 
   const price = fmt.price(tour);
@@ -279,6 +292,17 @@ export function MyTourCard({
               {t('updateOnWebsite')}
             </a>
           )}
+          {canManagePartnerOffer && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setOfferOpen(true)}
+              className="gap-1.5 border-slate-200 text-slate-600 hover:bg-slate-50"
+            >
+              <IconUsersGroup className="size-4" />
+              {tPartner('manage')}
+            </Button>
+          )}
           {canWrite && (
             <Button
               size="sm"
@@ -293,12 +317,26 @@ export function MyTourCard({
         </div>
       </div>
 
+      {tour.partnerOffer && (
+        <div className="mt-3">
+          <PartnerOfferSummary tour={tour} />
+        </div>
+      )}
+
       <Footnotes
         tour={tour}
         confirmedAgo={confirmedAgo}
         updatedAgo={updatedAgo}
         isSettled={isSettled}
       />
+
+      {offerOpen && (
+        <PartnerOfferModal
+          tour={tour}
+          onClose={() => setOfferOpen(false)}
+          onChanged={onChanged}
+        />
+      )}
     </article>
   );
 }

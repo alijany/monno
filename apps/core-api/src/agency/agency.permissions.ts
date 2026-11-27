@@ -24,6 +24,12 @@ export enum AgencyPermission {
   LEAD_WRITE = 'lead:write',
   /** Request, update or withdraw interest in a future Instagram capability. */
   FEATURE_INTEREST_WRITE = 'feature-interest:write',
+  /**
+   * Open a tour to sales partners, change its commission or close it (E10-2).
+   * Owner-only: opening commits the agency to commercial terms and a
+   * cancellation policy.
+   */
+  PARTNER_OFFER_WRITE = 'partner-offer:write',
   MEMBER_READ = 'member:read',
   /** Invite, change a role, remove, transfer ownership. */
   MEMBER_MANAGE = 'member:manage',

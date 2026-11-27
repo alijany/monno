@@ -29,6 +29,7 @@ import {
   TourPriceBasis,
   TourSourceStatus,
 } from './tour.constants';
+import { PartnerOfferEntity } from 'src/partner-offer/partner-offer.entity';
 import { TourEntity } from './tour.entity';
 import { TourVariantEntity } from './tour-variant.entity';
 import {
@@ -226,6 +227,21 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       offset: query.offset ?? 0,
     });
     return { items, total };
+  }
+
+  /**
+   * The partner offers of these tours, by tour id (E10-2). Read by entity
+   * rather than through the partner-offer module, which itself depends on this
+   * one; a tour with no row is simply absent from the map.
+   */
+  async partnerOffersFor(
+    tourIds: number[],
+  ): Promise<Map<number, PartnerOfferEntity>> {
+    if (!tourIds.length) return new Map();
+    const offers = await this.em.find(PartnerOfferEntity, {
+      tour: { $in: tourIds },
+    });
+    return new Map(offers.map((offer) => [offer.tour.id, offer]));
   }
 
   /**

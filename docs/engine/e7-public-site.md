@@ -21,7 +21,7 @@ reach its own surface without mixing the two pitches in page content.
   ordinary phone/source-site contact remains open.
 - **B2B face (`/for-agencies`) — the agency pitch.** Opens on the repeated work caused by
   scattered tour data, then separates capabilities available today (tour management,
-  public listing and, as they land, manual requests/follow-up) from future Instagram
+  public listing, traveler requests/follow-up and, as it rolls out, selling through approved partners) from future Instagram
   capabilities gated on agency demand and Meta approval. Existing publishing code is not
   advertised as released while production availability is off. It explains onboarding, the agency FAQ,
   self-service agency setup, demo request, and returning-agency login. Self-service is the
@@ -149,7 +149,7 @@ full comparison index remains E8 and stays parked.
 | `/` | The shop window and traveler entry point | Tour cards: destination, dates, nights, price range, agency, availability badge. Filters: destination and departure window. Pagination. |
 | `/tours/[id]` | The decision page | Full tour data, hotel-option (variant) table with stars / room basis / per-option price and availability, services, freshness stamp, agency card + phone-first contact actions, followed by the tour's own agency-site page and Instagram when recorded. |
 | `/about` | Traveler explanation | How the directory works, evidence-bounded trust principles, limits before payment, traveler FAQ, and a return to search. |
-| `/for-agencies` | Agency landing (B2B) | Open, compact hero + self-service setup as the primary CTA, state-labelled current capabilities, onboarding steps, account-safety band, focused agency FAQ, persisted demo/contact form, and returning-agency login. The unavailable Instagram bundle carries one feature-interest link to `/dashboard/features/instagram`: an existing member lands there, and anyone else goes through the normal login/agency-setup path and returns. There is no anonymous waitlist (E4-13). Server component with localized metadata and a route-scoped client catalog for the form. |
+| `/for-agencies` | Agency landing (B2B) | Open, compact hero + self-service setup as the primary CTA, state-labelled current capabilities (tour listing; selling through approved partners, labelled as rolling out until partner selection and checkout land), onboarding steps, focused agency FAQ, persisted demo/contact form, and returning-agency login. The unavailable Instagram bundle carries one feature-interest link to `/dashboard/features/instagram`: an existing member lands there, and anyone else goes through the normal login/agency-setup path and returns. There is no anonymous waitlist (E4-13). Server component with localized metadata and a route-scoped client catalog for the form. |
 | `/dashboard/inquiries` | Admin follow-up inbox | Filter by new/contacted/closed/all, call the submitted number, read the request, keep one internal note, and move the request through reversible follow-up states. Carries public demo/contact requests and panel-raised `support` requests in one oldest-first list, separated by the kind badge's tone rather than by a filter axis. |
 | `/privacy`, `/terms`, `/data-deletion` | Compliance | Stable URLs registered in the Meta app settings; shared shell in `src/components/legal/`. |
 

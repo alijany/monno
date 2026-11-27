@@ -125,7 +125,10 @@
         "channels": "channels",
         "type": "channel type",
         "audienceDescription": "audience description",
-        "reviewNote": "review note"
+        "reviewNote": "review note",
+        "commissionBasisPoints": "commission",
+        "acceptPolicy": "policy acceptance",
+        "basisPoints": "commission"
       },
       "rules": {
         "invalid": "The {field} is not valid.",
@@ -448,6 +451,14 @@
       "slug_locked": "The storefront name can't change after approval.",
       "not_editable": "The application can't be edited in its current status.",
       "invalid_transition": "This status change isn't allowed for this partner."
+    },
+    "partner_offer": {
+      "policy_not_accepted": "Accept the cancellation policy to open this tour to partners.",
+      "tour_not_listed": "Only tours listed publicly can be opened to partners.",
+      "currency_unsupported": "For now, only tours priced in toman can be opened to partners.",
+      "price_unknown": "Add a price to this tour before opening it to partners.",
+      "not_found": "This tour hasn't been opened to partners.",
+      "concurrent_change": "This offer changed at the same time. Reload and try again."
     }
   },
   "tours": {
@@ -706,7 +717,7 @@
     },
     "features": {
       "heading": "What can you do with Veravoy today?",
-      "body": "Tour management, consented website imports and public listings are available today. Traveler requests and manual lead follow-up are being prepared; direct Instagram tools are a later capability.",
+      "body": "Tour management, consented website imports, public listings, traveler requests and lead follow-up are available today, and selling through approved partners is rolling out. Direct Instagram tools are a later capability.",
       "items": {
         "listing": {
           "status": "Available",
@@ -715,7 +726,17 @@
           "points": {
             "first": "Edit tour details, hotels, and images",
             "second": "Update tour and hotel-option availability",
-            "third": "Direct traveler contact with no sales commission"
+            "third": "Direct traveler contact; listing carries no commission"
+          }
+        },
+        "partnerSales": {
+          "status": "Rolling out",
+          "title": "Sell through partners",
+          "body": "Open any publicly listed tour to Veravoy's approved sales partners and set the commission they earn on completed sales. Partners promote tours on their own channels; partner tour selection, storefronts and online payment arrive in stages.",
+          "points": {
+            "first": "Set the commission for each tour and change it at any time",
+            "second": "See partner earnings per traveler and the standard cancellation policy before opening a tour",
+            "third": "Close a tour to partners whenever you want"
           }
         },
         "agent": {
@@ -749,16 +770,6 @@
         }
       }
     },
-    "safety": {
-      "heading": "Your agency controls its tour information",
-      "body": "You decide what to add and whether to allow website reading. Travelers see the owning agency and can contact it directly.",
-      "points": {
-        "officialApi": "Website reading requires separate consent",
-        "noPassword": "No Instagram connection is required",
-        "accountBinding": "Each tour is attributed to its agency",
-        "visibleResult": "Manage tour details and availability from the panel"
-      }
-    },
     "faq": {
       "heading": "Agency questions",
       "body": "About tour listings, agency setup and future Instagram tools.",
@@ -773,7 +784,7 @@
         },
         "listingCost": {
           "question": "Does it cost anything to list tours?",
-          "answer": "No. Public directory placement is free and cannot be bought. Veravoy earns from agency services, not sales commissions or paid ranking."
+          "answer": "No. Public directory placement is free and cannot be bought. Selling through partners is optional: you set the partner commission, and Veravoy may charge a sales fee on bookings paid through Veravoy."
         },
         "workflow": {
           "question": "Do I need to change how I add tours?",
@@ -3743,6 +3754,86 @@
           "suspended": "Partner suspended",
           "reinstated": "Suspension lifted"
         }
+      }
+    }
+  },
+  "partnerOffer": {
+    "policy": {
+      "standard_package_v1": {
+        "title": "Standard cancellation policy",
+        "intro": "If a traveler cancels, the penalty is a share of the package price that depends on when Veravoy receives the request. The rest of what they paid is refunded.",
+        "columns": {
+          "when": "When the cancellation request arrives",
+          "penalty": "Penalty",
+          "refund": "Refund (paid in full)"
+        },
+        "rows": {
+          "month": {
+            "when": "At least one month before departure",
+            "penalty": "20%",
+            "refund": "80%"
+          },
+          "days21": {
+            "when": "At least 21 days and less than one month before departure",
+            "penalty": "30%",
+            "refund": "70%"
+          },
+          "hours72": {
+            "when": "At least 72 hours and less than 21 days before departure",
+            "penalty": "50%",
+            "refund": "50%"
+          },
+          "late": {
+            "when": "Less than 72 hours before departure",
+            "penalty": "70%",
+            "refund": "30%"
+          }
+        }
+      }
+    },
+    "card": {
+      "manage": "Partner sales",
+      "openBadge": "Partners · {rate}",
+      "closed": "Closed to partners",
+      "notVisible": "Not visible to partners — {reason}.",
+      "reasons": {
+        "agencyInactive": "your agency isn't active yet",
+        "priceMissing": "the tour has no price",
+        "currency": "the tour isn't priced in toman"
+      }
+    },
+    "modal": {
+      "title": "Sell through partners",
+      "intro": "Veravoy's approved sales partners can promote this tour and earn a commission on each traveler they bring.",
+      "closeLabel": "Close",
+      "statusOpen": "Open to partners at {rate} commission.",
+      "statusClosed": "Closed to partners.",
+      "hiddenNote": "The offer stays open, but partners won't see it until the tour is listed publicly again.",
+      "ineligible": {
+        "tour_not_listed": "Only tours listed publicly can be opened to partners.",
+        "currency_unsupported": "For now, only tours priced in toman can be opened to partners.",
+        "price_unknown": "Add a price to this tour before opening it to partners."
+      },
+      "rateLabel": "Partner commission (%)",
+      "ratePlaceholder": "8.5",
+      "rateHint": "Up to 2 decimals. The partner earns this share of the price of each traveler they bring.",
+      "rateInvalid": "Enter a percentage from 0.01 to 100, with at most 2 decimals.",
+      "previewLabel": "Partner earnings per traveler",
+      "previewEmpty": "Enter a commission to see what a partner earns.",
+      "acceptLabel": "I accept the standard cancellation policy above for selling this tour through partners.",
+      "acceptRequired": "Accept the cancellation policy to open the tour.",
+      "open": "Open to partners",
+      "save": "Save commission",
+      "closeOffer": "Close to partners",
+      "cancel": "Cancel",
+      "saving": "Saving…",
+      "toast": {
+        "opened": "Tour opened to sales partners",
+        "saved": "Commission saved",
+        "closed": "Tour closed to sales partners"
+      },
+      "errors": {
+        "save": "The change wasn't saved"
       }
     }
   }

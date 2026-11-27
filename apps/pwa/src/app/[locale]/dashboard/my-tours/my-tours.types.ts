@@ -95,9 +95,64 @@ export interface MyTour {
   listedPublicly: boolean;
   listingBlocker?: TourListingBlocker;
   qualityIssues: MyTourQualityIssue[];
+  /** The tour's offer to sales partners, or null when it was never opened. */
+  partnerOffer: MyTourPartnerOffer | null;
 
   updatedAt: string;
 }
+
+// --- partner offers (E10-2; mirrors core-api `partner-offer`) ---
+
+export type PartnerOfferStatus = 'open' | 'closed';
+
+export interface MyTourPartnerOffer {
+  status: PartnerOfferStatus;
+  commissionBasisPoints: number;
+}
+
+export type PartnerOfferIneligibility =
+  | 'tour_not_listed'
+  | 'currency_unsupported'
+  | 'price_unknown';
+
+export interface PartnerOfferState {
+  offer: {
+    status: PartnerOfferStatus;
+    commissionBasisPoints: number;
+    rateChangedAt: string;
+    cancellationPolicy: 'standard_package_v1';
+    policyAcceptedAt: string;
+    openedAt: string;
+    closedAt?: string;
+  } | null;
+  eligibility: { eligible: boolean; reason?: PartnerOfferIneligibility };
+  listedToPartners: boolean;
+  /** Per-traveler earnings across the price range, computed by the server. */
+  preview: {
+    basisPoints: number;
+    currency: string;
+    from: number;
+    to?: number;
+  } | null;
+}
+
+export interface PutPartnerOfferPayload {
+  commissionBasisPoints: number;
+  acceptPolicy?: boolean;
+}
+
+/** The only currency an offer can be opened in (core-api `PARTNER_OFFER_CURRENCY`). */
+export const PARTNER_OFFER_CURRENCY = 'IRT';
+
+/**
+ * Whether partners can see an open offer, from what the card already holds:
+ * the same public-listing answer travelers get, plus a known toman price.
+ */
+export const partnerOfferVisible = (tour: MyTour) =>
+  tour.partnerOffer?.status === 'open' &&
+  tour.listedPublicly &&
+  tour.priceAmount != null &&
+  tour.priceCurrency === PARTNER_OFFER_CURRENCY;
 
 export interface MyToursResponse {
   /** `null` before the agency is registered — an ordinary setup state. */

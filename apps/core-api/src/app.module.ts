@@ -22,6 +22,7 @@ import { CryptoModule } from './libs/crypto/crypto.module';
 import { postgresModuleFactory } from './libs/orm/orm.provider.base';
 import { NotificationModule } from './notification/notification.module';
 import { PartnerModule } from './partner/partner.module';
+import { PartnerOfferModule } from './partner-offer/partner-offer.module';
 import { PublishingModule } from './publishing/publishing.module';
 import { RolesModule } from './roles/roles.module';
 import { S3StorageModule } from './storage/s3-storage.module';
@@ -79,6 +80,7 @@ import { S3StorageModule } from './storage/s3-storage.module';
     PublishingModule,
     LocationsModule,
     PartnerModule,
+    PartnerOfferModule,
   ],
 })
 export class AppModule {}

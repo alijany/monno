@@ -79,6 +79,12 @@ export default function MyToursPage() {
   // copy of them here is a second place for them to be wrong.
   const { data: agency } = useMyAgency();
   const canWrite = can(agency?.membership, 'tour:write');
+  // Opening a tour to sales partners commits the agency to commercial terms,
+  // so it is the owner's capability rather than `tour:write` (E10-2).
+  const canManagePartnerOffer = can(
+    agency?.membership,
+    'partner-offer:write',
+  );
 
   const hasAgency = data ? data.agencyStatus !== null : true;
   const shown = data?.items.length ?? 0;
@@ -271,6 +277,7 @@ export default function MyToursPage() {
                 key={tour.id}
                 tour={tour}
                 canWrite={canWrite}
+                canManagePartnerOffer={canManagePartnerOffer}
                 onChanged={refresh}
                 onEdit={openEdit}
                 onDuplicate={openDuplicate}

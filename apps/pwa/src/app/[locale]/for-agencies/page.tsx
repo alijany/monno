@@ -9,8 +9,8 @@ import { Link } from '@/i18n/i18n.navigation';
 import {
   IconCheck,
   IconMessageChatbot,
-  IconShieldCheck,
   IconSparkles,
+  IconUsersGroup,
 } from '@tabler/icons-react';
 import type { Metadata } from 'next';
 import { useTranslations } from 'next-intl';
@@ -18,19 +18,26 @@ import { getTranslations } from 'next-intl/server';
 import { AgencyInquiryForm } from './agency-inquiry.component.form';
 
 const badgeKeys = ['officialApi', 'noPassword', 'neutralListing'] as const;
-const availableFeatureKeys = ['listing'] as const;
+const availableFeatureKeys = ['listing', 'partnerSales'] as const;
 const featurePointKeys = ['first', 'second', 'third'] as const;
 const stepKeys = ['account', 'connect', 'publish'] as const;
-const safetyPointKeys = [
-  'officialApi',
-  'noPassword',
-  'accountBinding',
-  'visibleResult',
-] as const;
+/**
+ * Available today is emerald; partner sales is sky because the agency side
+ * works while partner selection, storefronts and checkout are still landing.
+ */
+const featureStatusTones: Record<(typeof availableFeatureKeys)[number], string> = {
+  listing: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
+  partnerSales: 'bg-sky-50 text-sky-700 ring-sky-100',
+};
+
 const faqKeys = ['password', 'accountSafety', 'listingCost', 'workflow'] as const;
 
-const featureIcons: Record<'listing' | 'agent', React.ReactNode> = {
+const featureIcons: Record<
+  'listing' | 'partnerSales' | 'agent',
+  React.ReactNode
+> = {
   listing: <IconSparkles className="size-6" stroke={1.6} aria-hidden />,
+  partnerSales: <IconUsersGroup className="size-6" stroke={1.6} aria-hidden />,
   agent: <IconMessageChatbot className="size-6" stroke={1.6} aria-hidden />,
 };
 
@@ -64,7 +71,6 @@ export default function ForAgenciesPage() {
       <Hero />
       <Features />
       <HowItWorks />
-      <Safety />
       <AgencyFaq />
       <InquirySection />
     </RootLayout>
@@ -150,7 +156,7 @@ function Features() {
           </p>
         </div>
 
-        <div className="mt-7 grid gap-4 lg:grid-cols-1">
+        <div className="mt-7 grid gap-4 lg:grid-cols-2">
           {availableFeatureKeys.map((key) => (
             <article
               key={key}
@@ -160,7 +166,9 @@ function Features() {
                 <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primary-50 text-primary-700">
                   {featureIcons[key]}
                 </span>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10.5px] font-semibold text-emerald-700 ring-1 ring-emerald-600/10">
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ${featureStatusTones[key]}`}
+                >
                   {t(`features.items.${key}.status`)}
                 </span>
               </div>
@@ -252,48 +260,6 @@ function HowItWorks() {
   );
 }
 
-function Safety() {
-  const t = useTranslations('agencyLanding');
-
-  return (
-    <section className="border-y border-primary-200 bg-primary-50 py-12 sm:py-16">
-      <div className="container mx-auto max-w-5xl px-4 sm:px-6 md:px-8">
-        <div className="grid gap-8 lg:grid-cols-1">
-          <div>
-            <h2 className="flex items-start gap-2.5 text-xl font-black tracking-[-0.02em] text-brand-ink sm:text-[1.75rem]">
-              <IconShieldCheck
-                className="mt-0.5 size-7 shrink-0 text-primary-700"
-                stroke={1.6}
-                aria-hidden
-              />
-              {t('safety.heading')}
-            </h2>
-            <p className="mt-3 text-sm leading-7 text-slate-600">
-              {t('safety.body')}
-            </p>
-          </div>
-
-          <ul className="space-y-3 rounded-2xl border border-line bg-white p-5">
-            {safetyPointKeys.map((key) => (
-              <li
-                key={key}
-                className="flex items-start gap-2.5 text-[12.5px] leading-6 text-slate-700"
-              >
-                <IconCheck
-                  size={15}
-                  className="mt-0.5 shrink-0 text-primary-700"
-                  aria-hidden
-                />
-                {t(`safety.points.${key}`)}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function AgencyFaq() {
   const t = useTranslations('agencyLanding');
   const items = faqKeys.map((key) => ({
@@ -318,7 +284,7 @@ function InquirySection() {
       id="agency-inquiry"
       className="scroll-mt-20 border-t border-line bg-canvas py-12 sm:py-16"
     >
-      <div className="container mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 md:px-8 lg:grid-cols-[0.7fr_1.3fr] lg:gap-12">
+      <div className="container mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 sm:px-6 md:px-8 lg:grid-cols-[0.7fr_1.3fr] lg:gap-12">
         <div className="lg:pt-5">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-primary-700">
             <IconMessageChatbot className="size-4" stroke={1.8} aria-hidden />
