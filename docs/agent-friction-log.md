@@ -215,3 +215,29 @@ update status instead of deleting history when a hypothesis is rejected.
   rendered checks used the locale/route that had refreshed.
 - Task outcome: `succeeded`.
 - Status: `observed`.
+
+### FR-20261127-001 — Host (non-devcontainer) Playwright MCP setup on Windows
+
+- Observed friction: On a Windows host following `SETUP.md` Option B, the repository
+  `.mcp.json` `playwright` server failed to connect (`CONNECTION_CLOSED`). It launches
+  `bash .devcontainer/playwright-mcp.sh` with `PLAYWRIGHT_BROWSERS_PATH=/ms-playwright`,
+  which expects a globally installed `playwright-mcp` bin and a Linux Chromium baked into the
+  devcontainer image. Option B states the Playwright MCP Chromium is not set up on that path
+  but gives no host alternative.
+- Impact: `medium` — No rendered-check tool at session start; diagnosis plus a per-machine
+  override were needed before Playwright validation was possible.
+- Evidence: `.mcp.json`, `.devcontainer/playwright-mcp.sh`, `SETUP.md` Option B, session MCP
+  connection error.
+- Suspected cause: unknown.
+- Confidence: `high`.
+- Related artifacts: `.mcp.json`, `.devcontainer/playwright-mcp.sh`, `SETUP.md`,
+  `.devcontainer/README.md` "Validate rendered pages with Playwright".
+- Expected path: A documented way to run the Playwright MCP for host development.
+- Actual path: Registered a local-scope `playwright` server (overrides the project entry
+  for this checkout only) running `cmd /c npx -y @playwright/mcp@0.0.86 --browser chrome
+  --headless` against the installed Chrome; no browser was downloaded.
+- Recurrence key: `host-playwright-mcp-devcontainer-only`.
+- Resolution during task: Local-scope override; verified by rendering `/en` through the MCP
+  and observing `:4000` API requests.
+- Task outcome: `succeeded`.
+- Status: `observed`.

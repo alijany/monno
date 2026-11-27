@@ -222,7 +222,7 @@ numbers below are hand-off references, not priorities.
 
 | # | Requirement | Priority | Briefs |
 |---|---|---|---|
-| E10-1 | Partner application and admin approval: declared channels, audience, storefront slug | P0 | 024 |
+| E10-1 | Discover the partner program from the public site or a shared link, apply with channels, audience and storefront slug, and get admin approval | P0 | 024, 036 |
 | E10-2 | Agency opens an IRT-priced listed tour to partners with a commission and the standard cancellation policy | P0 | 025 |
 | E10-3 | Approved partner browses open offers with potential earnings and curates a selection | P0 | 026 |
 | E10-4 | Partner storefront at `{slug}.veravoy.com`: selected tours, filters, Veravoy disclosures, canonical to Veravoy tour pages, Veravoy action only | P0 | 027 (wildcard routing, boilerplate), 028 |
