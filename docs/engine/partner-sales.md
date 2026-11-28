@@ -41,8 +41,11 @@ The slug becomes the DNS label of `{slug}.veravoy.com`
   doubled hyphen. Input is trimmed and lower-cased before any check.
 - **Reserved:** `RESERVED_PARTNER_SLUGS` in `partner.constants.ts` is the single list
   (`www`, `api`, `admin`, `app`, `pay`, `support`, `mail`, `staging`, `help`, `status`,
-  `static`, `cdn`, `veravoy`). The PWA does not copy it; it learns a name is reserved
-  from the availability check.
+  `static`, `cdn`, `veravoy`, `drone`, `portainer`, `s3`, `s3-dev`, `webmail`,
+  `iroonimarket`). Every existing `veravoy.com` DNS label belongs in it: a specific
+  record wins over the `*` wildcard, so a storefront on that name would open the other
+  service. Add a name when its record is created. The PWA does not copy the list; it
+  learns a name is reserved from the availability check.
 - **Unique:** across every partner row, whatever its status, enforced by a unique
   constraint. A rejected or suspended partner keeps its name.
 - **Locked after first approval:** the slug is editable only while the application is

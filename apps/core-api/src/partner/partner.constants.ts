@@ -76,7 +76,9 @@ export const PARTNER_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /**
  * Labels a partner may never hold under `veravoy.com`: platform hosts, and
  * names that would pass a storefront off as a Veravoy function
- * (docs/discovery/partner-tour-sales.md §Decisions of record, item 2).
+ * (docs/discovery/partner-tour-sales.md §Decisions of record, item 2). Every
+ * existing `veravoy.com` DNS label belongs here too: a specific record wins
+ * over the `*` wildcard, so that storefront would open the other service.
  */
 export const RESERVED_PARTNER_SLUGS = [
   'www',
@@ -92,6 +94,12 @@ export const RESERVED_PARTNER_SLUGS = [
   'static',
   'cdn',
   'veravoy',
+  'drone',
+  'portainer',
+  's3',
+  's3-dev',
+  'webmail',
+  'iroonimarket',
 ] as const;
 
 /** Applied before every slug check, so `Pay` is judged as `pay`. */
