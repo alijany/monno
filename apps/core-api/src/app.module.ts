@@ -24,6 +24,7 @@ import { NotificationModule } from './notification/notification.module';
 import { PartnerModule } from './partner/partner.module';
 import { PartnerOfferModule } from './partner-offer/partner-offer.module';
 import { PartnerSelectionModule } from './partner-selection/partner-selection.module';
+import { StorefrontModule } from './storefront/storefront.module';
 import { PublishingModule } from './publishing/publishing.module';
 import { RolesModule } from './roles/roles.module';
 import { S3StorageModule } from './storage/s3-storage.module';
@@ -83,6 +84,7 @@ import { S3StorageModule } from './storage/s3-storage.module';
     PartnerModule,
     PartnerOfferModule,
     PartnerSelectionModule,
+    StorefrontModule,
   ],
 })
 export class AppModule {}

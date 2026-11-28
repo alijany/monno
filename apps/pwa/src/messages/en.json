@@ -515,6 +515,14 @@
       }
     },
     "detail": {
+      "storefront": {
+        "action": "View and book on Veravoy",
+        "disclaimer": "The organizing agency set this price and availability, and they may change. Check the latest details on Veravoy before you book.",
+        "reconfirmShort": "Check on Veravoy",
+        "reconfirmTitle": "Check on Veravoy before you book",
+        "filledDescription": "This tour is full. See the other tours on this storefront.",
+        "priceNotAnnouncedDescription": "The agency hasn't set a price for this tour yet."
+      },
       "unavailableTitle": "This tour is no longer available",
       "unavailableDescription": "Its departure date may have passed, or the agency may have removed it. Explore other active tours.",
       "viewActiveTours": "View active tours",
@@ -3585,6 +3593,16 @@
     "updatedAt": "Last updated"
   },
   "partner": {
+    "storefront": {
+      "title": "Your storefront",
+      "intro": "Share this address with your audience. It shows the tours in My selection, in the same order.",
+      "copy": "Copy address",
+      "copied": "Storefront address copied",
+      "copyTour": "Copy tour link",
+      "copyTourAria": "Copy the storefront link for {tour}",
+      "tourCopied": "Tour link copied",
+      "copyFailed": "Couldn't copy. Select the address and copy it yourself."
+    },
     "applicant": {
       "title": "Sell tours as a partner",
       "intro": "Promote agency tours on your own channels and earn a commission on completed sales. Veravoy reviews every application before approving it."
@@ -3931,6 +3949,42 @@
       "errors": {
         "save": "The change wasn't saved"
       }
+    }
+  },
+  "storefront": {
+    "meta": {
+      "title": "{name} | Selected tours",
+      "description": "Tours selected by {name}. Each tour is run by the agency named on it; booking and support are handled by Veravoy."
+    },
+    "byline": "Veravoy sales partner",
+    "toursHeading": "Selected tours",
+    "filters": {
+      "aria": "Filter tours",
+      "when": "Departure",
+      "origin": "Departing from",
+      "originAny": "Any city",
+      "priceMin": "Price from (toman)",
+      "priceMax": "Price up to (toman)",
+      "reset": "Clear filters"
+    },
+    "empty": "{name} has no tours to show yet.",
+    "emptyFiltered": "No tours match these filters. Change or clear them.",
+    "disclosure": {
+      "title": "Who does what",
+      "agency": "Each tour is run by the agency named on it.",
+      "veravoy": "Booking, payment and support are handled by Veravoy.",
+      "partner": "{name} is an independent sales partner who recommends these tours."
+    },
+    "footer": {
+      "aria": "Veravoy links",
+      "terms": "Terms of use",
+      "privacy": "Privacy policy",
+      "support": "Veravoy support"
+    },
+    "notFound": {
+      "title": "This storefront isn't available",
+      "description": "The address may be wrong, or the page is no longer active.",
+      "cta": "Browse tours on Veravoy"
     }
   }
 }

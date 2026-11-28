@@ -13,6 +13,9 @@ ARG NEXT_PUBLIC_CLARITY_PROJECT_ID
 # Inlined into the client bundle at build time; compose supplies it from the
 # API's SMS_ENABLED so a deployment configures its phone channel in one place.
 ARG NEXT_PUBLIC_SMS_ENABLED
+# The partner-storefront parent host, for the dashboard's copy links; compose
+# supplies DOMAIN, the same value the proxy reads at runtime.
+ARG NEXT_PUBLIC_STOREFRONT_PARENT_HOST
 
 ENV NEXT_TELEMETRY_DISABLED=1
 ARG PROJECT_NAME

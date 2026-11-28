@@ -1,13 +1,13 @@
-import { absoluteSiteUrl } from '@/config/site.config';
 import { RootLayout } from '@/components/layout/layout.component.root';
 import type { Locale } from '@/i18n/i18n.config';
-import { getPathname, redirect } from '@/i18n/i18n.navigation';
+import { redirect } from '@/i18n/i18n.navigation';
 import type { Metadata } from 'next';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { getPublicTour } from '../tours.api.server';
 import { TourDetail } from '../tours.component.detail';
 import { PublicTour, tourDestinationLabel } from '../tours.types';
+import { tourCanonicalUrl } from '../tours.util.canonical';
 
 /**
  * The tour decision page — a Server Component, deliberately.
@@ -32,13 +32,6 @@ import { PublicTour, tourDestinationLabel } from '../tours.types';
 type TourPageProps = {
   params: Promise<{ locale: Locale; id: string }>;
 };
-
-/** Absolute canonical URL of a tour: one address, in its own language. */
-function tourCanonicalUrl(tour: PublicTour): string {
-  return absoluteSiteUrl(
-    getPathname({ href: `/tours/${tour.id}`, locale: tour.contentLanguage }),
-  );
-}
 
 /**
  * The first image we can actually hand to a social crawler. Agency images are

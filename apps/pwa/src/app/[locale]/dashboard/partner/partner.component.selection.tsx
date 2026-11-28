@@ -17,6 +17,7 @@ import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useChangeSelection, usePartnerSelections } from './partner.api';
 import { EarningsBox, PriceLine, TourThumb } from './partner.component.offers';
+import { CopyTourLinkButton } from './partner.component.storefront';
 import { usePartnerTourFormat } from './partner.format';
 import { PartnerSelectionItem } from './partner.types';
 
@@ -26,8 +27,11 @@ import { PartnerSelectionItem } from './partner.types';
  * that stopped being available stay, muted, with the reason.
  */
 export function PartnerSelectionTab({
+  slug,
   onBrowseOffers,
 }: {
+  /** The partner's storefront slug, for the per-tour storefront links. */
+  slug: string;
   onBrowseOffers: () => void;
 }) {
   const t = useTranslations('partner.selection');
@@ -84,6 +88,7 @@ export function PartnerSelectionTab({
           {items.map((item, index) => (
             <SelectionRow
               key={item.offerId}
+              slug={slug}
               item={item}
               index={index}
               isFirst={index === 0}
@@ -122,6 +127,7 @@ export function PartnerSelectionTab({
 }
 
 function SelectionRow({
+  slug,
   item,
   index,
   isFirst,
@@ -130,6 +136,7 @@ function SelectionRow({
   onMove,
   onRemove,
 }: {
+  slug: string;
   item: PartnerSelectionItem;
   index: number;
   isFirst: boolean;
@@ -194,6 +201,15 @@ function SelectionRow({
                   earnings={item.earnings}
                   price={item.price}
                   commissionBasisPoints={item.commissionBasisPoints}
+                />
+              </div>
+              {/* Only an available row is on the storefront; an unavailable
+                  row's link would 404, so it gets none. */}
+              <div>
+                <CopyTourLinkButton
+                  slug={slug}
+                  tourId={tour.id}
+                  tourLabel={headline}
                 />
               </div>
             </div>

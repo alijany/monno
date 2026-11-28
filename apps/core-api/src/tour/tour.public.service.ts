@@ -85,7 +85,7 @@ export class TourPublicService {
     const instagramByAgency = await this.instagramHandles(items);
     return {
       items: items.map((tour) =>
-        this.toPublicTour(tour, instagramByAgency.get(tour.agency.id)),
+        toPublicTour(tour, instagramByAgency.get(tour.agency.id)),
       ),
       total,
     };
@@ -122,7 +122,7 @@ export class TourPublicService {
       );
     }
     const instagramByAgency = await this.instagramHandles([tour]);
-    return this.toPublicTour(tour, instagramByAgency.get(tour.agency.id));
+    return toPublicTour(tour, instagramByAgency.get(tour.agency.id));
   }
 
   /**
@@ -175,49 +175,55 @@ export class TourPublicService {
       channels.map((channel) => [channel.agency.id, channel.address]),
     );
   }
+}
 
-  private toPublicTour(tour: TourEntity, instagram?: string): PublicTour {
-    return {
-      id: tour.id,
-      sourceUrl: tour.sourceUrl ?? undefined,
-      title: tour.title,
-      contentLanguage: tour.contentLanguage,
-      destination: tour.destination,
-      origin: tour.origin,
-      place: toPublicPlace(tour),
-      nights: tour.nights,
-      hotelName: tour.hotelName,
-      hotelStars: tour.hotelStars,
-      flightType: tour.flightType,
-      services: tour.services,
-      images: tour.images,
+/**
+ * The traveler-facing projection of one tour — a whitelist, so a new entity
+ * field never reaches the public surface by accident. Exported so a partner
+ * storefront (E10-4) projects the same fields and then removes the agency's
+ * direct contacts, rather than keeping a copy that drifts.
+ */
+export function toPublicTour(tour: TourEntity, instagram?: string): PublicTour {
+  return {
+    id: tour.id,
+    sourceUrl: tour.sourceUrl ?? undefined,
+    title: tour.title,
+    contentLanguage: tour.contentLanguage,
+    destination: tour.destination,
+    origin: tour.origin,
+    place: toPublicPlace(tour),
+    nights: tour.nights,
+    hotelName: tour.hotelName,
+    hotelStars: tour.hotelStars,
+    flightType: tour.flightType,
+    services: tour.services,
+    images: tour.images,
 
-      departureDate: tour.departureDate?.toISOString(),
-      returnDate: tour.returnDate?.toISOString(),
-      departureDateRaw: tour.departureDateRaw,
-      returnDateRaw: tour.returnDateRaw,
+    departureDate: tour.departureDate?.toISOString(),
+    returnDate: tour.returnDate?.toISOString(),
+    departureDateRaw: tour.departureDateRaw,
+    returnDateRaw: tour.returnDateRaw,
 
-      priceAmount: tour.priceAmount,
-      priceToAmount: tour.priceToAmount,
-      priceCurrency: tour.priceCurrency,
-      priceBasis: tour.priceBasis,
+    priceAmount: tour.priceAmount,
+    priceToAmount: tour.priceToAmount,
+    priceCurrency: tour.priceCurrency,
+    priceBasis: tour.priceBasis,
 
-      capacityStatus: tour.capacityStatus,
-      capacityConfirmedAt: tour.capacityConfirmedAt?.toISOString(),
-      freshness: tourFreshnessOf(tour),
+    capacityStatus: tour.capacityStatus,
+    capacityConfirmedAt: tour.capacityConfirmedAt?.toISOString(),
+    freshness: tourFreshnessOf(tour),
 
-      variants: tour.variants
-        .getItems()
-        .filter((variant) => variant.sourceStatus === TourSourceStatus.ACTIVE)
-        .map(toPublicVariant),
+    variants: tour.variants
+      .getItems()
+      .filter((variant) => variant.sourceStatus === TourSourceStatus.ACTIVE)
+      .map(toPublicVariant),
 
-      agency: {
-        name: tour.agency.name,
-        phone: tour.agency.phone,
-        instagram,
-      },
-    };
-  }
+    agency: {
+      name: tour.agency.name,
+      phone: tour.agency.phone,
+      instagram,
+    },
+  };
 }
 
 /**

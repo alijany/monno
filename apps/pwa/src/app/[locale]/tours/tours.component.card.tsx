@@ -42,7 +42,14 @@ import {
  * plainly, with no badge and nothing suppressed (docs/engine/localization.md
  * §"Crawled content").
  */
-export function TourCard({ tour }: { tour: PublicTour }) {
+export function TourCard({
+  tour,
+  storefront,
+}: {
+  tour: PublicTour;
+  /** On a partner storefront the page behind the card has no agency contact. */
+  storefront?: boolean;
+}) {
   const t = useTranslations('tours.card');
   const locale = useLocale();
   const format = useFormatter();
@@ -268,7 +275,9 @@ export function TourCard({ tour }: { tour: PublicTour }) {
               : 'bg-canvas text-slate-500 group-hover:bg-primary-50 group-hover:text-primary-800',
           )}
         >
-          <span>{isFilled ? t('viewDetails') : t('viewAndContact')}</span>
+          <span>
+            {isFilled || storefront ? t('viewDetails') : t('viewAndContact')}
+          </span>
           <IconArrowLeft
             size={15}
             stroke={2}

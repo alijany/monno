@@ -55,6 +55,12 @@ header implies English, `Asia/Tehran` implies Persian, and Persian is the better
 Steps 2–5 are next-intl's own order. `src/proxy.ts` layers 1 on top and records how
 confident 4 was.
 
+The same precedence applies on every host. A partner storefront host
+(`<slug>.<STOREFRONT_PARENT_HOST>`) is a second host class: after negotiation the proxy
+rewrites it onto the internal `/[locale]/s/<slug>` routes, so `fa` stays unprefixed and
+`/en` prefixed there too, still with no switcher (`docs/engine/partner-sales.md`
+§Storefront hosting and pages). Brief 015's per-locale production hosts would be a third.
+
 ## The global override
 
 Two layers, so there is both a runtime toggle and a lever that still works when the backend

@@ -16,7 +16,9 @@ const nextConfig: NextConfig = {
   // send that header where curl does not, so a 200 from curl hides it. Both
   // documented devcontainer entrypoints (nginx on :80 and the direct :8000
   // port) are 127.0.0.1, so it has to be trusted explicitly. Dev-only setting.
-  allowedDevOrigins: ['127.0.0.1'],
+  // `*.localhost` is the local partner-storefront host class
+  // (`<slug>.localhost:8000` with STOREFRONT_PARENT_HOST=localhost:8000).
+  allowedDevOrigins: ['127.0.0.1', '*.localhost'],
 };
 
 export default withNextIntl(nextConfig);

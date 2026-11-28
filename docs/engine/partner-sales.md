@@ -52,9 +52,7 @@ The slug becomes the DNS label of `{slug}.veravoy.com`
 `{available, reason?: 'format' | 'reserved' | 'taken'}` — and reports the caller's own
 slug as available.
 
-Traffic for `{slug}.veravoy.com` reaches the PWA through the boilerplate module
-`main-tenant-subdomains`, which adds a DNS-01 wildcard certificate and a one-label
-`HostRegexp` router (see `SETUP.md` §Tenant subdomains).
+What the storefront at that address serves: [Storefront hosting and pages](#storefront-hosting-and-pages).
 
 ### States
 
@@ -151,3 +149,48 @@ approved partners only.
   unavailable row asks first in the PWA, because it cannot be re-selected while unlisted.
 - **No limits, no notifications.** There is no selection cap and partners are not told when
   a selected offer closes; neither was decided.
+
+## Storefront hosting and pages
+
+An approved partner's storefront (E10-4) lives at `<slug>.<STOREFRONT_PARENT_HOST>`.
+
+- **Delivery.** In production the boilerplate module `main-tenant-subdomains` routes every
+  one-label subdomain of `veravoy.com` to the PWA with a DNS-01 wildcard certificate
+  (`SETUP.md` §Tenant subdomains). The `*` DNS record is the switch that exposes it.
+- **Host class.** The parent host is `DOMAIN`: Compose passes it to the PWA as the runtime
+  variable `STOREFRONT_PARENT_HOST` (a bare `host[:port]`, never derived from the request)
+  and as the build arg `NEXT_PUBLIC_STOREFRONT_PARENT_HOST`. It cannot differ, since the
+  wildcard router serves `*.${DOMAIN}`. Unset turns storefronts off. `proxy.ts` treats a host
+  that is exactly one slug-format label under it as a storefront: it negotiates the locale
+  as on the main site, then rewrites internally to `/[locale]/s/<slug>/…`, keeping the
+  browser URL and query. On any other host — the parent included — a `/s/…` path answers
+  404, and a storefront host reaches only its own routes. The proxy never looks a slug up.
+- **Public API** (`apps/core-api/src/storefront/`, throttled like `/public/tours`):
+  - `GET /public/storefronts/:slug` returns `{slug, displayName, bio, channels}` for an
+    `approved` partner; every other status, a reserved name or an unknown one is 404.
+  - `GET /public/storefronts/:slug/tours` lists the partner's selections that pass
+    `listedOfferWhere()`, in `position` order — the same rule that marks a row available
+    in "My selection". One content language at a time, like `/public/tours`. Filters:
+    `departureFrom`, `departureTo`, `originCityId`, and `priceMin`/`priceMax` in toman
+    against the from-price. The response adds `origins`, the origin cities over the whole
+    listing in that language, for the filter's choices.
+  - `GET /public/storefronts/:slug/tours/:tourId` returns one listed selection, any
+    language, else 404.
+  - Tours use the public projection (`toPublicTour`) minus the agency's phone, Instagram
+    handle and website. No commission, earnings or owner data is on any storefront route.
+- **Pages.** Both are server-fetched so a missing storefront or tour is a real 404. The home
+  shows the name, bio, selected tours and the disclosure (agency runs the tour; Veravoy
+  handles booking, payment and support; the partner is an independent sales partner). The
+  server renders the first unfiltered page; filters then read the API from the browser
+  through the shared fetcher, so storefronts need an absolute `NEXT_PUBLIC_API_URL` —
+  relative to a storefront host, `/api/v1` reaches the PWA, not the API. Its canonical is
+  the storefront's own address, with `/en` for English. The tour page is `TourDetail` with `storefrontHref`: no agency contacts
+  or request form, one absolute "View and book on Veravoy" link to the Veravoy tour page,
+  which is also its canonical. A tour in the other language redirects to its own locale.
+  The shell carries no main-site navigation; footer links are absolute on
+  `publicSiteOrigin()`.
+- **Dashboard links.** The approved partner copies the storefront address and, per
+  available selection, `<storefront>/tours/<id>`. The PWA builds them from
+  `NEXT_PUBLIC_STOREFRONT_PARENT_HOST` with the dashboard's own scheme.
+- **Not yet.** Partner attribution on the Veravoy action is brief 029; templates and themes
+  are 030–031. Storefronts have no sitemap entries.

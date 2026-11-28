@@ -14,6 +14,7 @@ import { useCurrencyFormatter } from '@/libs/format/format.util';
 import { cn } from '@/libs/style/style.util.helpers';
 import {
   IconAlertCircle,
+  IconArrowUpRight,
   IconBrandInstagram,
   IconBuildingSkyscraper,
   IconCalendarEvent,
@@ -49,9 +50,23 @@ import {
  * a tour written in its own language, because the listing filters by content
  * language and a mismatched link is redirected to the tour's locale before
  * this component sees it (docs/engine/localization.md §"Crawled content").
+ *
+ * On a partner storefront (`storefrontHref` set) the page is the same facts
+ * with a different hand-off: no agency phone, website, Instagram or request
+ * form, and one action that continues to the tour on Veravoy, which handles
+ * booking and support (docs/engine/partner-sales.md §Storefront hosting and
+ * pages). Copy that tells the traveler to contact the agency changes with it.
  */
-export function TourDetail({ tour }: { tour: PublicTour }) {
+export function TourDetail({
+  tour,
+  storefrontHref,
+}: {
+  tour: PublicTour;
+  /** Absolute Veravoy tour URL; turns on storefront mode. */
+  storefrontHref?: string;
+}) {
   const t = useTranslations('tours.detail');
+  const copy = useDetailCopy(storefrontHref);
   const format = useFormatter();
   const now = useNow({ updateInterval: 60_000 });
   const locale = useLocale();
@@ -96,7 +111,7 @@ export function TourDetail({ tour }: { tour: PublicTour }) {
         filled: t('capacity.filled'),
         unknown: t('capacity.unknown'),
       }[capacity]
-    : t('reconfirmShort');
+    : copy.reconfirmShort;
 
   return (
     <div className="container mx-auto max-w-6xl px-4 pb-32 pt-6 sm:px-6 md:px-8 lg:pb-16 lg:pt-8">
@@ -150,7 +165,9 @@ export function TourDetail({ tour }: { tour: PublicTour }) {
 
           <QuickFacts tour={tour} departure={departure} returning={returning} />
 
-          {tour.variants.length > 0 && <HotelOptions tour={tour} />}
+          {tour.variants.length > 0 && (
+            <HotelOptions tour={tour} reconfirmLabel={copy.reconfirmShort} />
+          )}
 
           {tour.services && tour.services.length > 0 && (
             <Section title={t('servicesTitle')}>
@@ -170,7 +187,7 @@ export function TourDetail({ tour }: { tour: PublicTour }) {
 
           <p className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-[11px] leading-relaxed text-amber-800">
             <IconAlertCircle size={16} className="mt-0.5 shrink-0" />
-            <span>{t('disclaimer')}</span>
+            <span>{copy.disclaimer}</span>
           </p>
         </main>
 
@@ -180,11 +197,17 @@ export function TourDetail({ tour }: { tour: PublicTour }) {
             price={price}
             basis={basis}
             isFilled={isFilled}
+            storefrontHref={storefrontHref}
           />
         </aside>
       </div>
 
-      <MobileActionBar tour={tour} price={price} isFilled={isFilled} />
+      <MobileActionBar
+        tour={tour}
+        price={price}
+        isFilled={isFilled}
+        storefrontHref={storefrontHref}
+      />
     </div>
   );
 }
@@ -355,7 +378,13 @@ function QuickFacts({
  * The hotel options behind the price range — the thing a traveler actually
  * compares, and the reason the tour shows "از X تا Y" rather than one number.
  */
-function HotelOptions({ tour }: { tour: PublicTour }) {
+function HotelOptions({
+  tour,
+  reconfirmLabel,
+}: {
+  tour: PublicTour;
+  reconfirmLabel: string;
+}) {
   const t = useTranslations('tours.detail');
 
   return (
@@ -369,6 +398,7 @@ function HotelOptions({ tour }: { tour: PublicTour }) {
             key={variant.id}
             variant={variant}
             reconfirm={needsReconfirmation(tour.freshness)}
+            reconfirmLabel={reconfirmLabel}
           />
         ))}
       </ul>
@@ -379,10 +409,12 @@ function HotelOptions({ tour }: { tour: PublicTour }) {
 function VariantRow({
   variant,
   reconfirm,
+  reconfirmLabel,
 }: {
   variant: PublicTourVariant;
   /** The tour's facts are overdue or undated: no option reads as available. */
   reconfirm: boolean;
+  reconfirmLabel: string;
 }) {
   const t = useTranslations('tours.detail');
   const format = useFormatter();
@@ -399,7 +431,7 @@ function VariantRow({
         filled: t('capacity.filledShort'),
         unknown: t('capacity.unknownShort'),
       }[capacity]
-    : t('reconfirmShort');
+    : reconfirmLabel;
 
   return (
     <li
@@ -471,7 +503,13 @@ function VariantRow({
  * confirm with the agency, and the recorded capacity is kept readable as what
  * it is — a past record. Agency-entered facts carry their edit time instead.
  */
-function FreshnessNote({ tour }: { tour: PublicTour }) {
+function FreshnessNote({
+  tour,
+  reconfirmTitle,
+}: {
+  tour: PublicTour;
+  reconfirmTitle: string;
+}) {
   const t = useTranslations('tours.detail');
   const format = useFormatter();
   const now = useNow({ updateInterval: 60_000 });
@@ -504,7 +542,7 @@ function FreshnessNote({ tour }: { tour: PublicTour }) {
     >
       <IconAlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden />
       <div className="space-y-1 text-[12px] leading-relaxed">
-        <p className="font-semibold">{t('reconfirmTitle')}</p>
+        <p className="font-semibold">{reconfirmTitle}</p>
         <p>{t('reconfirmBody', { relative: seen })}</p>
         {tour.capacityStatus === 'available' && (
           <p className="text-amber-800/80">
@@ -521,13 +559,16 @@ function ContactPanel({
   price,
   basis,
   isFilled,
+  storefrontHref,
 }: {
   tour: PublicTour;
   price: FormattedPrice;
   basis?: string;
   isFilled: boolean;
+  storefrontHref?: string;
 }) {
   const t = useTranslations('tours.detail');
+  const copy = useDetailCopy(storefrontHref);
   const { trackCustomEvent } = useClarityTracking();
   const { phone, instagram, name } = tour.agency;
 
@@ -572,17 +613,17 @@ function ContactPanel({
               {t('priceNotAnnounced')}
             </span>
             <span className="mt-1 block text-[11px] leading-relaxed text-slate-400">
-              {t('priceNotAnnouncedDescription')}
+              {copy.priceNotAnnouncedDescription}
             </span>
           </>
         )}
       </div>
 
-      <FreshnessNote tour={tour} />
+      <FreshnessNote tour={tour} reconfirmTitle={copy.reconfirmTitle} />
 
       {isFilled && (
         <p className="rounded-xl bg-rose-50 px-3 py-2 text-[11px] leading-relaxed text-rose-700 ring-1 ring-rose-200/60">
-          {t('filledDescription')}
+          {copy.filledDescription}
         </p>
       )}
 
@@ -593,6 +634,9 @@ function ContactPanel({
         </p>
       </div>
 
+      {storefrontHref ? (
+        <VeravoyAction href={storefrontHref} />
+      ) : (
       <div className="space-y-2">
         {phone ? (
           <a
@@ -642,8 +686,62 @@ function ContactPanel({
           </a>
         )}
       </div>
+      )}
     </div>
   );
+}
+
+/**
+ * The storefront's single hand-off: an absolute link to the tour on Veravoy.
+ * Absolute on purpose — relative to a storefront host it would resolve to the
+ * storefront's own copy of the page.
+ */
+function VeravoyAction({
+  href,
+  compact,
+}: {
+  href: string;
+  compact?: boolean;
+}) {
+  const t = useTranslations('tours.detail.storefront');
+
+  return (
+    <a
+      href={href}
+      className={cn(
+        'flex items-center justify-center gap-2 rounded-lg bg-primary font-semibold text-primary-ink transition-colors hover:bg-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+        compact
+          ? 'min-h-11 shrink-0 px-4 py-2.5 text-[13px]'
+          : 'w-full px-4 py-3 text-[13px]',
+      )}
+    >
+      {t('action')}
+      <IconArrowUpRight size={17} className="rtl:-scale-x-100" aria-hidden />
+    </a>
+  );
+}
+
+/**
+ * The strings that tell a traveler where to go next. On the main site that is
+ * the agency; on a storefront it is Veravoy, so the page never sends the
+ * reader to a contact it does not show.
+ */
+function useDetailCopy(storefrontHref?: string) {
+  const t = useTranslations('tours.detail');
+  const s = useTranslations('tours.detail.storefront');
+  const storefront = !!storefrontHref;
+
+  return {
+    disclaimer: storefront ? s('disclaimer') : t('disclaimer'),
+    reconfirmShort: storefront ? s('reconfirmShort') : t('reconfirmShort'),
+    reconfirmTitle: storefront ? s('reconfirmTitle') : t('reconfirmTitle'),
+    filledDescription: storefront
+      ? s('filledDescription')
+      : t('filledDescription'),
+    priceNotAnnouncedDescription: storefront
+      ? s('priceNotAnnouncedDescription')
+      : t('priceNotAnnouncedDescription'),
+  };
 }
 
 /** Mobile conversion path: price and the call button always within thumb reach. */
@@ -651,12 +749,15 @@ function MobileActionBar({
   tour,
   price,
   isFilled,
+  storefrontHref,
 }: {
   tour: PublicTour;
   price: FormattedPrice;
   isFilled: boolean;
+  storefrontHref?: string;
 }) {
   const t = useTranslations('tours.detail');
+  const copy = useDetailCopy(storefrontHref);
   const { trackCustomEvent } = useClarityTracking();
   const { phone } = tour.agency;
 
@@ -690,11 +791,14 @@ function MobileActionBar({
           )}
           {needsReconfirmation(tour.freshness) && (
             <span className="block text-[10px] font-medium text-amber-700">
-              {t('reconfirmShort')}
+              {copy.reconfirmShort}
             </span>
           )}
         </div>
 
+        {storefrontHref ? (
+          <VeravoyAction href={storefrontHref} compact />
+        ) : (
         <div className="flex shrink-0 items-center gap-2">
           <TourRequestButton
             tour={tour}
@@ -713,6 +817,7 @@ function MobileActionBar({
             </a>
           )}
         </div>
+        )}
       </div>
     </div>
   );

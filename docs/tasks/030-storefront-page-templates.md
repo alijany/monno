@@ -27,7 +27,7 @@ docs, `docs/archive/`.
 ```text
 apps/pwa/src/app/[locale]/s/[slug]/page.tsx       storefront home from 028 — becomes a Puck Render
 apps/pwa/src/app/[locale]/s/[slug]/layout.tsx     storefront chrome (header/footer/disclosure) — stays outside page data
-apps/core-api/src/partner/                        partner + storefront public API from 024/028
+apps/core-api/src/partner/, src/storefront/      partner (024) and storefront public API (028)
 apps/pwa/src/app/[locale]/dashboard/my-tours/my-tours.api.ts  uploadTourImage() — upload precedent for the logo
 apps/core-api/src/tour/tour.asset.service.ts      server side of image upload/mirroring precedent
 apps/pwa/package.json, pnpm-workspace.yaml / root package.json   dependency + pnpm override

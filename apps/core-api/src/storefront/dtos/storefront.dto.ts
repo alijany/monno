@@ -1,0 +1,102 @@
+import { Type } from 'class-transformer';
+import {
+  IsDateString,
+  IsIn,
+  IsInt,
+  IsOptional,
+  Max,
+  Min,
+} from 'class-validator';
+import { PartnerChannel } from 'src/partner/partner.constants';
+import { AppLocale, SUPPORTED_LOCALES } from 'src/libs/i18n/i18n.constants';
+import { PublicTour } from 'src/tour/dtos/public-tour.dto';
+
+/**
+ * A partner storefront as a traveler sees it (E10-4): who is promoting, in
+ * their own words. Nothing about the owner's account, the partnership's
+ * review or what the partner earns crosses this boundary.
+ */
+export interface PublicStorefront {
+  slug: string;
+  displayName: string;
+  bio?: string;
+  channels: PartnerChannel[];
+}
+
+/**
+ * A selected tour on a storefront: the public tour projection without the
+ * agency's direct contacts. A storefront sends the traveler on to Veravoy, so
+ * the agency's phone, Instagram handle and website (`sourceUrl`) are removed
+ * here rather than hidden by the page — the JSON is public too.
+ */
+export type StorefrontTour = Omit<PublicTour, 'sourceUrl' | 'agency'> & {
+  agency: { name: string };
+};
+
+/** A departure city present among the storefront's listed tours. */
+export interface StorefrontOrigin {
+  cityId: number;
+  nameEn: string;
+  nameFa?: string;
+}
+
+export interface StorefrontToursResponse {
+  items: StorefrontTour[];
+  total: number;
+  /**
+   * The origin-city choices for this storefront in this language, over the
+   * whole listing rather than the filtered page, so picking one never makes
+   * the others disappear.
+   */
+  origins: StorefrontOrigin[];
+}
+
+/**
+ * Storefront browse filters. Prices are toman and compare against the tour's
+ * from-price; every listed offer is priced in toman (`listedOfferWhere`).
+ */
+export class StorefrontToursQueryDto {
+  /** Same one-language rule as `GET /public/tours`; absent means `fa`. */
+  @IsIn(SUPPORTED_LOCALES)
+  @IsOptional()
+  language?: AppLocale;
+
+  @IsDateString()
+  @IsOptional()
+  departureFrom?: string;
+
+  @IsDateString()
+  @IsOptional()
+  departureTo?: string;
+
+  @IsInt()
+  @Min(1)
+  @Type(() => Number)
+  @IsOptional()
+  originCityId?: number;
+
+  @IsInt()
+  @Min(0)
+  @Type(() => Number)
+  @IsOptional()
+  priceMin?: number;
+
+  @IsInt()
+  @Min(0)
+  @Type(() => Number)
+  @IsOptional()
+  priceMax?: number;
+
+  @IsInt()
+  @Min(1)
+  @Max(48)
+  @Type(() => Number)
+  @IsOptional()
+  limit?: number;
+
+  @IsInt()
+  @Min(0)
+  @Type(() => Number)
+  @IsOptional()
+  offset?: number;
+}

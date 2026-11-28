@@ -35,7 +35,6 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| 028 | [Serve each partner's storefront at its own subdomain](028-partner-storefront-subdomains.md) | ready | — (production rollout also needs the `main-tenant-subdomains` server setup) | 015 (`proxy.ts` host handling) |
 | 029 | [Hand storefront visitors to Veravoy with signed attribution](029-partner-attribution-handoff.md) | blocked | 028 landing; attribution window, coverage and multi-partner rule (§5) | — |
 | 030 | [Render storefronts from page data with templates and themes](030-storefront-page-templates.md) | blocked | 028 landing | — |
 | 031 | [Let partners design their storefront in the visual editor](031-storefront-visual-editor.md) | blocked | 030 landing | — |

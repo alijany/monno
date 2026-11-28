@@ -12,6 +12,7 @@ import { PartnerApplicationForm } from './partner.component.form';
 import { PartnerOffersTab } from './partner.component.offers';
 import { PartnerSelectionTab } from './partner.component.selection';
 import { PartnerStatusPanel } from './partner.component.status';
+import { StorefrontAddressPanel } from './partner.component.storefront';
 import { MyPartner } from './partner.types';
 
 /**
@@ -104,6 +105,8 @@ function ApprovedPartnerTabs({ partner }: { partner: MyPartner }) {
 
   return (
     <div className="flex flex-col gap-4">
+      <StorefrontAddressPanel slug={partner.slug} />
+
       <div
         role="tablist"
         aria-label={t('label')}
@@ -137,7 +140,10 @@ function ApprovedPartnerTabs({ partner }: { partner: MyPartner }) {
       >
         {active === 'offers' && <PartnerOffersTab />}
         {active === 'selection' && (
-          <PartnerSelectionTab onBrowseOffers={() => setActive('offers')} />
+          <PartnerSelectionTab
+            slug={partner.slug}
+            onBrowseOffers={() => setActive('offers')}
+          />
         )}
         {active === 'application' && (
           // Approved applications are not editable, so there is no edit path.

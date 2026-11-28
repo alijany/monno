@@ -11,6 +11,10 @@ import {
 import { routing } from '@/i18n/i18n.routing';
 import { negotiationConfidence } from '@/i18n/i18n.util.negotiate';
 import { resolveLocaleOverride } from '@/i18n/i18n.util.override';
+import {
+  storefrontParentHost,
+  storefrontSlugFromHost,
+} from '@/config/storefront.config';
 
 /**
  * Locale negotiation, done once at the edge.
@@ -32,6 +36,11 @@ import { resolveLocaleOverride } from '@/i18n/i18n.util.override';
  *
  * Steps 2–5 are next-intl's own resolution order; we layer 1 on top and record
  * how confident 4 was for the timezone probe to pick up.
+ *
+ * Partner storefront hosts (`<slug>.<STOREFRONT_PARENT_HOST>`) are a second
+ * host class: locale is negotiated exactly as above, then the request is
+ * rewritten onto the internal `/[locale]/s/<slug>` routes while the browser
+ * keeps its URL. On every other host those internal routes do not exist.
  */
 
 const intlMiddleware = createMiddleware(routing);
@@ -85,6 +94,55 @@ function stripTourAlternateLinks(
   return response;
 }
 
+/** Internal storefront routes, in either locale (`/s/x`, `/en/s/x/tours/1`). */
+function isStorefrontRoute(pathname: string): boolean {
+  const path = stripLocalePrefix(pathname);
+  return path === '/s' || path.startsWith('/s/');
+}
+
+/**
+ * A path no route matches, so Next renders its 404. Used to make the internal
+ * storefront routes unreachable from any host but a storefront's own.
+ */
+function notFoundRewrite(request: NextRequest): NextResponse {
+  return NextResponse.rewrite(
+    new URL(`/${defaultLocale}/_not-a-route`, request.url),
+  );
+}
+
+/**
+ * Moves a negotiated response onto the storefront routes.
+ *
+ * A redirect (an `/en` visitor on an unprefixed URL, say) is returned as is:
+ * its target is on the same host and is rewritten when it is requested.
+ * Otherwise next-intl has either rewritten to `/<locale>/<path>` or let a
+ * prefixed path through, so the internal path is always locale-first; the
+ * slug goes right after the locale. Its headers and cookies are kept.
+ */
+function rewriteToStorefront(
+  request: NextRequest,
+  response: NextResponse,
+  slug: string,
+): NextResponse {
+  if (response.headers.has('location')) return response;
+
+  const rewritten = response.headers.get('x-middleware-rewrite');
+  const internal = rewritten
+    ? new URL(rewritten).pathname
+    : request.nextUrl.pathname;
+  const segments = internal.split('/').slice(1);
+  const locale = isLocale(segments[0]) ? segments.shift()! : defaultLocale;
+  const rest = segments.filter(Boolean).join('/');
+
+  const target = new URL(request.nextUrl);
+  target.pathname = `/${locale}/s/${slug}${rest ? `/${rest}` : ''}`;
+
+  const headers = new Headers(response.headers);
+  headers.delete('x-middleware-next');
+  headers.delete('x-middleware-rewrite');
+  return NextResponse.rewrite(target, { headers });
+}
+
 /** Applies the `as-needed` prefix rule: the default locale stays unprefixed. */
 function localePath(pathname: string, locale: Locale): string {
   if (locale === defaultLocale) return pathname;
@@ -92,6 +150,23 @@ function localePath(pathname: string, locale: Locale): string {
 }
 
 export default async function proxy(request: NextRequest) {
+  const slug = storefrontSlugFromHost(
+    request.headers.get('host'),
+    storefrontParentHost(),
+  );
+
+  // A storefront host can only ever reach its own storefront: its `/s/...`
+  // becomes `/s/<slug>/s/...`, which is no route. Every other host — the
+  // parent host included — must not reach these routes at all.
+  if (!slug && isStorefrontRoute(request.nextUrl.pathname)) {
+    return notFoundRewrite(request);
+  }
+
+  const response = await negotiate(request);
+  return slug ? rewriteToStorefront(request, response, slug) : response;
+}
+
+async function negotiate(request: NextRequest): Promise<NextResponse> {
   const override = await resolveLocaleOverride(request.nextUrl.origin);
 
   if (override) {

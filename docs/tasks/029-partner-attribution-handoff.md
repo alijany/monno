@@ -26,7 +26,8 @@ docs, crawler, Instagram internals except the cited HMAC check, `docs/archive/`.
 ```text
 apps/core-api/src/instagram/instagram.controller.ts   HMAC-SHA256 + length-guarded timingSafeEqual precedent (~L150-170)
 apps/core-api/src/instagram/instagram.controller.ts   OAuth callback: public GET that ends in a server-built redirect
-apps/core-api/src/partner/                            partners, selections, storefront public API (024-028)
+apps/core-api/src/partner/, partner-selection/       partners and selections (024-026)
+apps/core-api/src/storefront/                         storefront public API (028)
 apps/pwa/src/app/[locale]/s/[slug]/tours/[id]/page.tsx   storefront tour page whose action changes here
 apps/pwa/src/config/site.config.ts                   publicSiteOrigin()
 ```

@@ -88,9 +88,16 @@ services:
         # The API reads SMS_ENABLED at runtime; the PWA can only read it at
         # build time, so both halves of the phone channel come from one line.
         NEXT_PUBLIC_SMS_ENABLED: ${SMS_ENABLED:-true}
+        # Partner storefronts live at <slug>.$DOMAIN — the same name the
+        # wildcard router below serves — so the parent host is DOMAIN, not a
+        # second setting. The dashboard's copy links need it at build time.
+        NEXT_PUBLIC_STOREFRONT_PARENT_HOST: ${DOMAIN}
     restart: always
     env_file:
       - .env
+    environment:
+      # Read at runtime by the PWA's proxy to recognise storefront hosts.
+      STOREFRONT_PARENT_HOST: ${DOMAIN}
     networks:
       - traefik-public  # For external access via Traefik
     deploy:
