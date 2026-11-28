@@ -3,8 +3,8 @@
 Filename: `028-partner-storefront-subdomains.md`.
 
 **Written:** 2026-11-27 · **Product backlog:** E10-4 (`docs/product/mvp.md` §E10)
-**Depends on:** 026 (partner selection) landed. Production rollout also needs 027
-(wildcard routing and certificate); local verification does not.
+**Depends on:** 026 (partner selection) landed. Production rollout also needs the wildcard routing and certificate from the
+merged `main-tenant-subdomains` module (`SETUP.md` §Tenant subdomains); local verification does not.
 **Lands in:** this repository, extraction candidate (the host-to-tenant rewrite in
 `proxy.ts`) — see `AGENTS.md` §Boilerplate and derived projects
 **Source:** founder decisions 2026-11-27, `docs/discovery/partner-tour-sales.md`
@@ -137,9 +137,9 @@ links; `.env.example`; `storefront` messages.
 |---|---|
 | Signed partner attribution on the Veravoy action | Brief 029. Here the action is a plain link. |
 | Puck layouts, theme presets, logo | Briefs 030–031. Here the layout is the fixed default. |
-| Partner custom domains | Later decision; 027 notes it. |
+| Partner custom domains | Later decision. |
 | Storefront sitemap entries | Not requested. Tour pages canonicalize to Veravoy. |
-| Traefik and certificates | Brief 027. |
+| Traefik and certificates | `main-tenant-subdomains` module, already merged. |
 
 ## 5. Decisions and blockers
 

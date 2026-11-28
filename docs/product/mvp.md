@@ -225,7 +225,7 @@ numbers below are hand-off references, not priorities.
 | E10-1 | Discover the partner program from the public site or a shared link, apply with channels, audience and storefront slug, and get admin approval | P0 | 024, 036 |
 | E10-2 | Agency opens an IRT-priced listed tour to partners with a commission and the standard cancellation policy | P0 | 025 |
 | E10-3 | Approved partner browses open offers with potential earnings and curates a selection | P0 | 026 |
-| E10-4 | Partner storefront at `{slug}.veravoy.com`: selected tours, filters, Veravoy disclosures, canonical to Veravoy tour pages, Veravoy action only | P0 | 027 (wildcard routing, boilerplate), 028 |
+| E10-4 | Partner storefront at `{slug}.veravoy.com`: selected tours, filters, Veravoy disclosures, canonical to Veravoy tour pages, Veravoy action only | P0 | 028 (wildcard routing: `main-tenant-subdomains` module, merged) |
 | E10-5 | Signed hand-off from storefront to Veravoy with first-party partner attribution | P0 | 029 |
 | E10-6 | Storefront templates, theme presets and visual editor over a closed block set | P1 | 030, 031 |
 | E10-7 | Booking request, agency confirmation of seats and final toman price, traveler orders page, bookable marking in discovery | P0 | 033 |
