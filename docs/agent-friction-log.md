@@ -312,3 +312,26 @@ update status instead of deleting history when a hypothesis is rejected.
 - Resolution during task: 027 corrected and blocked; 037 queued as `ready`.
 - Task outcome: `blocked`.
 - Status: `observed`.
+
+### FR-20261128-001 — Traefik recreate left production without a proxy
+
+- Observed friction: Re-running `scripts/setup/main.sh setup` remotely with
+  `SETUP_RECREATE_TRAEFIK=y` ran `docker rm -f traefik`, then the operator's SSH session
+  closed before the config write and `docker run` steps. Production had no Traefik for
+  about five minutes, until the agent started it with a detached server-side script.
+- Impact: `high` — Outage of every site behind the shared Traefik (Veravoy, Drone,
+  Portainer, S3, third-party VPN routes); human noticed the stall.
+- Evidence: Wizard output ended `Connection to 31.57.109.245 closed by remote host.`;
+  afterwards `docker ps -a --filter name=^traefik$` was empty and `/opt/traefik/traefik.yml`
+  still had its old timestamp.
+- Suspected cause: `module_traefik_install` removes the container before its remaining
+  remote steps, each a separate SSH call; the operator's network path appears to run
+  through a VPN that this Traefik routes, so removing it cut the session.
+- Confidence: `medium`.
+- Related artifacts: `scripts/setup/modules/traefik.sh` (`module_traefik_install`).
+- Expected path: Recreate Traefik with the new resolver in one uninterrupted run.
+- Actual path: Container removed, session lost, manual detached restart.
+- Recurrence key: `setup-recreate-removes-before-remote-steps`.
+- Resolution during task: Traefik restarted with the generated config; all hosts rechecked.
+- Task outcome: `completed`.
+- Status: `observed`.
