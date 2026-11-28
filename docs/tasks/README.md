@@ -14,7 +14,7 @@ is the permanent task ID, not its priority. Keep the writing/revision dates insi
 brief; moving a row does not rename its file. Never recycle a closed task ID. Existing
 IDs 006–013 are preserved; 014–016 identify the previously unnumbered deferred briefs.
 
-**Next task ID: 038.** Allocate it here when publishing a new brief, then advance this
+**Next task ID: 039.** Allocate it here when publishing a new brief, then advance this
 counter. Historical closed IDs need no placeholder file or completion row.
 
 Two tables own task state. The **Queue** is scheduled work an agent may claim now; the
@@ -35,8 +35,9 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| 029 | [Hand storefront visitors to Veravoy with signed attribution](029-partner-attribution-handoff.md) | blocked | 028 landing; attribution window, coverage and multi-partner rule (§5) | — |
-| 030 | [Render storefronts from page data with templates and themes](030-storefront-page-templates.md) | blocked | 028 landing | — |
+| 038 | [Keep partners from claiming storefront names that belong to Veravoy hosts](038-reserve-infrastructure-slugs.md) | ready | — | — |
+| 029 | [Hand storefront visitors to Veravoy with signed attribution](029-partner-attribution-handoff.md) | blocked | Attribution window, coverage and multi-partner rule (§5) | — |
+| 030 | [Render storefronts from page data with templates and themes](030-storefront-page-templates.md) | ready | — | — |
 | 031 | [Let partners design their storefront in the visual editor](031-storefront-visual-editor.md) | blocked | 030 landing | — |
 | 032 | [Rebuild the boilerplate payment module as a verified payment core](032-payment-core-rework.md) | ready | — | — |
 | 033 | [Let travelers request a booking and agencies confirm price and seats](033-tour-booking-confirmation.md) | blocked | 029 landing | — |
