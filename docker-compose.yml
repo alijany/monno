@@ -116,6 +116,19 @@ services:
       - traefik.http.routers.${PROJECT_NAME}-pwa.priority=1
       - traefik.http.routers.${PROJECT_NAME}-pwa.entrypoints=websecure
       - traefik.http.routers.${PROJECT_NAME}-pwa.tls.certresolver=letsencrypt
+      # Tenant subdomains (main-tenant-subdomains module): exactly one DNS label
+      # under $DOMAIN, served by the same PWA service with one DNS-01 wildcard
+      # certificate. Compose cannot escape the dots inside $DOMAIN, so the app
+      # validates the exact host. priority=2 keeps every Host() router on the
+      # same names (api.$DOMAIN, dashboards) ahead of it; the Host header
+      # reaches the app unchanged. See SETUP.md "Tenant subdomains".
+      - traefik.http.routers.${PROJECT_NAME}-pwa-subdomains.rule=HostRegexp(`^[a-z0-9-]+\.${DOMAIN}$$`)
+      - traefik.http.routers.${PROJECT_NAME}-pwa-subdomains.priority=2
+      - traefik.http.routers.${PROJECT_NAME}-pwa-subdomains.entrypoints=websecure
+      - traefik.http.routers.${PROJECT_NAME}-pwa-subdomains.tls.certresolver=letsencrypt-dns
+      - traefik.http.routers.${PROJECT_NAME}-pwa-subdomains.tls.domains[0].main=${DOMAIN}
+      - traefik.http.routers.${PROJECT_NAME}-pwa-subdomains.tls.domains[0].sans=*.${DOMAIN}
+      - traefik.http.routers.${PROJECT_NAME}-pwa-subdomains.service=${PROJECT_NAME}-pwa
       # Keep public routing on the same port the container actually listens on.
       # Compose resolves ${PORT} from the same .env supplied to the container, so
       # a non-default PORT moves both together instead of leaving Traefik
