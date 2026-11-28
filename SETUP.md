@@ -84,6 +84,45 @@ Run the interactive setup wizard on the target server (local or remote via SSH):
 
 The wizard installs: Docker, Traefik (reverse proxy + SSL), Redis, RustFS (S3-compatible storage), Drone CI, and Portainer. Choose which components to install interactively.
 
+### Tenant subdomains (`main-tenant-subdomains` module)
+
+This module serves every `<label>.${DOMAIN}` host from the PWA over HTTPS with one
+wildcard certificate, alongside the existing `${DOMAIN}` routing. The PWA receives
+the original `Host` header; deriving a tenant from it is the application's job, and
+the application must validate the exact host because the router's regex cannot
+escape the dots inside `${DOMAIN}`.
+
+Wildcard certificates need the DNS-01 challenge, so the Traefik step asks for:
+
+- `SETUP_TRAEFIK_DNS_PROVIDER` — a [lego DNS provider](https://go-acme.github.io/lego/dns/)
+  code, for example `cloudflare`;
+- `SETUP_TRAEFIK_DNS_CREDENTIALS` — that provider's variables as space-separated
+  `NAME=value` pairs (hidden input), for example `CF_DNS_API_TOKEN=<token>`.
+
+The credentials are written only to `/opt/traefik/dns.env` (mode 0600, owned by the
+user that runs Docker) and passed to the container with `--env-file`; `traefik.yml`
+names only the provider. Recreating Traefik replaces the file. Traefik gains a
+second resolver, `letsencrypt-dns`; the HTTP-01 `letsencrypt` resolver and every
+existing router are unchanged.
+
+Before the first deploy:
+
+1. **DNS.** Add a `*.${DOMAIN}` record pointing at the server, next to the existing
+   `${DOMAIN}` record. A more specific record (for example `api.${DOMAIN}`) still
+   wins for its own name.
+2. **Token scope.** Give the provider credential the least access the challenge
+   needs. For Cloudflare: an API token with *Zone → DNS → Edit* on that one zone.
+3. **Staging first.** Add `caServer: https://acme-staging-v02.api.letsencrypt.org/directory`
+   under `letsencrypt-dns.acme` in `/opt/traefik/traefik.yml`, run
+   `docker restart traefik`, deploy, and check that `https://<any-label>.${DOMAIN}`
+   presents a (staging) certificate for `${DOMAIN}` and `*.${DOMAIN}`. Then stop
+   Traefik, remove the `letsencrypt-dns` entry from
+   `/opt/traefik/letsencrypt/acme.json` (keep the file mode 0600), remove the
+   `caServer` line, and start Traefik again so it issues the production certificate.
+
+One Traefik instance holds one DNS-01 provider. Projects that share a server's
+Traefik must keep their wildcard domains on that provider.
+
 ## 5. Deploy to Production
 
 1. Set the `environments` host volume in `.drone.yml` to `/root/<project>-env`;
