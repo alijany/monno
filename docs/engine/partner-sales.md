@@ -52,6 +52,10 @@ The slug becomes the DNS label of `{slug}.veravoy.com`
 `{available, reason?: 'format' | 'reserved' | 'taken'}` — and reports the caller's own
 slug as available.
 
+Traffic for `{slug}.veravoy.com` reaches the PWA through the boilerplate module
+`main-tenant-subdomains`, which adds a DNS-01 wildcard certificate and a one-label
+`HostRegexp` router (see `SETUP.md` §Tenant subdomains).
+
 ### States
 
 | From | Decision or event | To |
