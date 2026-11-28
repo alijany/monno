@@ -184,9 +184,12 @@ New public read surface in `src/tour/`, alongside (never replacing) the admin on
   `e1-extraction-engine.md` §4) leaves the list and 404s by id. Query and per-tour
   predicate both live in `tour.visibility.ts` and share one `SOURCE_PRESENT_STATUSES`.
 - **Throttle:** `ThrottlerModule` is registered in `app.module.ts` but **no global
-  `APP_GUARD` is wired**, so nothing in the app is actually rate limited today. An
-  unauthenticated endpoint is the first place that matters, so the public controller
-  applies `ThrottlerGuard` explicitly (60 req/min, set for human browsing).
+  `APP_GUARD` is wired**. The public read endpoints (`/public/tours` and
+  `/public/storefronts`) are **not throttled for now** (founder, 2026-11-28): the
+  throttler keys on the request IP, the API does not trust the reverse proxy's client
+  address, and the PWA's server-side reads all come from one address, so a per-IP limit
+  was effectively one limit shared by every visitor. Reinstate it with proxy-aware client
+  IPs. Write endpoints (traveler requests, agency inquiries, OTP) keep their own limits.
 
 Agency inquiry capture lives in `src/agency-inquiry/` rather than relaxing an existing
 admin controller:

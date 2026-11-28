@@ -1,13 +1,4 @@
-import {
-  Controller,
-  Get,
-  Param,
-  ParseIntPipe,
-  Query,
-  UseGuards,
-} from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
-import { CodedThrottlerGuard } from 'src/libs/error/error.guard.throttler';
+import { Controller, Get, Param, ParseIntPipe, Query } from '@nestjs/common';
 import { PublicToursQueryDto } from './dtos/public-tour.dto';
 import { TourPublicService } from './tour.public.service';
 import { validationPipes } from 'src/libs/error/error.pipe.validation';
@@ -19,13 +10,13 @@ import { validationPipes } from 'src/libs/error/error.pipe.validation';
  * a separate controller and a whitelist projection keep the admin surface
  * incapable of leaking (docs/engine/e7-public-site.md §2).
  *
- * The app registers `ThrottlerModule` but no global guard, so nothing is rate
- * limited today; an unauthenticated endpoint is the first place that matters,
- * hence the explicit guard here. The limit is set for human browsing.
+ * Not rate limited for now (founder, 2026-11-28): the throttler keys on the
+ * request IP, the API does not trust the reverse proxy's client address, and
+ * the PWA's server-side reads all arrive from one address — so a per-IP limit
+ * here would be one shared limit for every visitor. Reinstate it together
+ * with proxy-aware client IPs (docs/engine/e7-public-site.md §2).
  */
 @Controller('public/tours')
-@UseGuards(CodedThrottlerGuard)
-@Throttle({ default: { limit: 60, ttl: 60_000 } })
 export class TourPublicController {
   constructor(private readonly tourPublicService: TourPublicService) {}
 

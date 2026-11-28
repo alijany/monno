@@ -1,13 +1,4 @@
-import {
-  Controller,
-  Get,
-  Param,
-  ParseIntPipe,
-  Query,
-  UseGuards,
-} from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
-import { CodedThrottlerGuard } from 'src/libs/error/error.guard.throttler';
+import { Controller, Get, Param, ParseIntPipe, Query } from '@nestjs/common';
 import { validationPipes } from 'src/libs/error/error.pipe.validation';
 import {
   PublicStorefront,
@@ -18,13 +9,10 @@ import {
 import { StorefrontService } from './storefront.service';
 
 /**
- * Partner storefronts, unauthenticated (E10-4). Throttled like the public tour
- * listing it mirrors; the storefront pages are server-fetched, so the limit is
- * per visitor only when the PWA is reached directly.
+ * Partner storefronts, unauthenticated (E10-4). Not rate limited for now, for
+ * the same reason as the public tour listing it mirrors (`TourPublicController`).
  */
 @Controller('public/storefronts')
-@UseGuards(CodedThrottlerGuard)
-@Throttle({ default: { limit: 60, ttl: 60_000 } })
 export class StorefrontPublicController {
   constructor(private readonly storefronts: StorefrontService) {}
 

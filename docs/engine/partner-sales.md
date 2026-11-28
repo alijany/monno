@@ -165,7 +165,7 @@ An approved partner's storefront (E10-4) lives at `<slug>.<STOREFRONT_PARENT_HOS
   as on the main site, then rewrites internally to `/[locale]/s/<slug>/…`, keeping the
   browser URL and query. On any other host — the parent included — a `/s/…` path answers
   404, and a storefront host reaches only its own routes. The proxy never looks a slug up.
-- **Public API** (`apps/core-api/src/storefront/`, throttled like `/public/tours`):
+- **Public API** (`apps/core-api/src/storefront/`, unthrottled like `/public/tours`):
   - `GET /public/storefronts/:slug` returns `{slug, displayName, bio, channels}` for an
     `approved` partner; every other status, a reserved name or an unknown one is 404.
   - `GET /public/storefronts/:slug/tours` lists the partner's selections that pass
