@@ -61,7 +61,8 @@ comment inbox path was then rendered at 390px/fa and 1280px/en.
 The devcontainer's `cloudflared` service publishes core-api at `https://api.veravoy.com`,
 and Meta completed the callback handshake against it (`facebookplatform/1.0` → `200`).
 The app has since been moved out of test mode. Setup and pitfalls:
-`.devcontainer/README.md`.
+`.devcontainer/README.md`. The `api.veravoy.com` DNS record was deleted on 2026-11-28;
+re-activating inbound delivery must re-create it first.
 
 **Live event delivery has two independent subscription layers:**
 

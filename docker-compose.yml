@@ -46,15 +46,6 @@ services:
       - traefik.http.routers.${PROJECT_NAME}-api.entrypoints=websecure
       - traefik.http.routers.${PROJECT_NAME}-api.tls.certresolver=letsencrypt
       - traefik.http.services.${PROJECT_NAME}-api.loadbalancer.server.port=4000
-      # Second, separate router on api.$DOMAIN. Kept as its own router (own LE
-      # cert order) rather than folded into the rule above: a webhook provider
-      # (Meta) sometimes can't reach a CDN-proxied host reliably, so this host
-      # is meant to stay on a plain DNS-only record straight to the origin,
-      # independent of whatever proxy mode $DOMAIN itself is in.
-      - traefik.http.routers.${PROJECT_NAME}-api-inbound.rule=Host(`api.${DOMAIN}`) && PathPrefix(`/api/v1`)
-      - traefik.http.routers.${PROJECT_NAME}-api-inbound.entrypoints=websecure
-      - traefik.http.routers.${PROJECT_NAME}-api-inbound.tls.certresolver=letsencrypt
-      - traefik.http.routers.${PROJECT_NAME}-api-inbound.service=${PROJECT_NAME}-api
     healthcheck:
       # Readiness probe consumed by the Drone deploy gate (`docker compose up
       # --wait`). Node 22 ships a global fetch, so no curl in the image. The API

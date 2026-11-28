@@ -48,7 +48,8 @@ services:
     depends_on:
       - app
 
-  # Cloudflare Tunnel — exposes core-api at https://api.veravoy.com so Meta's
+  # Cloudflare Tunnel — exposed core-api at https://api.veravoy.com (DNS record
+  # retired 2026-11-28; see .devcontainer/README.md) so Meta's
   # Instagram OAuth redirect + webhook callbacks can reach the devcontainer
   # (they can't reach localhost). Requires TUNNEL_TOKEN in the repo-root .env
   # (gitignored, not this dir's .env.example — see docs/e2-state.md, E2-M0).

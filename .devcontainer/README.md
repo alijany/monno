@@ -98,6 +98,11 @@ webhook deliveries (server-to-server) need a public HTTPS origin. The optional
 `cloudflared` service publishes **core-api only** at `https://api.veravoy.com`
 through the remotely-managed Cloudflare Tunnel `veravoy-core-api`.
 
+> **Retired 2026-11-28.** The `api.veravoy.com` DNS record was deleted because the
+> deferred Instagram track no longer needs it; the tunnel remains for
+> `s3-dev.veravoy.com`. To receive Meta callbacks again, re-create the proxied CNAME
+> described below before following this section.
+
 It needs `TUNNEL_TOKEN` in the repository-root `.env` (gitignored; the name is
 fixed by cloudflared, not ours). Without it the container idles harmlessly, so
 it never blocks startup for anyone not working on E2.
