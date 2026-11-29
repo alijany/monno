@@ -20,6 +20,7 @@ import { LocationsModule } from './locations/locations.module';
 import { TourModule } from './tour/tour.module';
 import { CryptoModule } from './libs/crypto/crypto.module';
 import { postgresModuleFactory } from './libs/orm/orm.provider.base';
+import { paymentModules } from './payment/payment.modules';
 import { NotificationModule } from './notification/notification.module';
 import { PartnerModule } from './partner/partner.module';
 import { PartnerOfferModule } from './partner-offer/partner-offer.module';
@@ -85,6 +86,7 @@ import { S3StorageModule } from './storage/s3-storage.module';
     PartnerOfferModule,
     PartnerSelectionModule,
     StorefrontModule,
+    ...paymentModules,
   ],
 })
 export class AppModule {}

@@ -128,7 +128,9 @@
         "reviewNote": "review note",
         "commissionBasisPoints": "commission",
         "acceptPolicy": "policy acceptance",
-        "basisPoints": "commission"
+        "basisPoints": "commission",
+        "method": "payment method",
+        "idempotencyKey": "request ID"
       },
       "rules": {
         "invalid": "The {field} is not valid.",
@@ -409,6 +411,15 @@
         "not_found": "That access could not be found.",
         "self_admin_removal": "To prevent an accidental lockout, an admin cannot remove their own admin access."
       }
+    },
+    "payment": {
+      "payable_not_found": "We could not find what you are paying for.",
+      "attempt_not_found": "We could not find this payment.",
+      "not_payer": "Only the payer can view or make this payment.",
+      "payable_not_open": "This can no longer be paid.",
+      "payable_settled": "This has already been paid.",
+      "method_unavailable": "This payment method is not available right now.",
+      "idempotency_key_reused": "This request does not match the earlier one. Refresh the page and try again."
     },
     "lead": {
       "not_found": "This lead was not found.",
@@ -4210,6 +4221,49 @@
     },
     "faq": {
       "title": "Frequently asked questions"
+    }
+  },
+  "payments": {
+    "attempt": {
+      "loadErrorTitle": "Payment status unavailable",
+      "loadErrorMessage": "We could not read the status of this payment. Try again.",
+      "confirming": {
+        "title": "Confirming your payment",
+        "body": "We are waiting for the gateway's final answer. This page updates by itself, so please do not pay again."
+      },
+      "requiresAction": {
+        "title": "Payment not finished yet",
+        "body": "Continue to the gateway to pay. If you have just paid, wait a moment while we confirm it."
+      },
+      "succeeded": {
+        "title": "Payment complete",
+        "body": "Your payment is confirmed."
+      },
+      "failed": {
+        "title": "Payment did not go through",
+        "body": "The gateway reported this payment as unsuccessful. You can try again."
+      },
+      "canceled": {
+        "title": "Payment canceled",
+        "body": "This payment was canceled."
+      },
+      "expired": {
+        "title": "Payment expired",
+        "body": "The time to make this payment has run out."
+      },
+      "for": "For",
+      "amount": "Amount",
+      "amountValue": "{amount} {currency}",
+      "currency": {
+        "IRT": "toman",
+        "IRR": "rial",
+        "USD": "US dollars",
+        "CAD": "Canadian dollars",
+        "EUR": "euros"
+      },
+      "continueToPayment": "Continue to payment",
+      "continue": "Continue",
+      "back": "Back"
     }
   }
 }
