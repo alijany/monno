@@ -30,9 +30,10 @@ export default function PaymentAttemptPage({
   return (
     <ProtectedRoute>
       <RootLayout>
-        <main className="container mx-auto flex min-h-[60vh] max-w-lg items-center px-4 py-16">
+        {/* RootLayout already provides the page's <main>. */}
+        <div className="container mx-auto flex min-h-[60vh] max-w-lg items-center px-4 py-16">
           <AttemptStatus publicId={publicId} />
-        </main>
+        </div>
       </RootLayout>
     </ProtectedRoute>
   );
