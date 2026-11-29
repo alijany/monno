@@ -5,8 +5,8 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
-import { BillingModule } from './billing/billing.module';
 import { postgresModuleFactory } from './libs/orm/orm.provider.base';
+import { paymentModules } from './payment/payment.modules';
 import { NotificationModule } from './notification/notification.module';
 import { RolesModule } from './roles/roles.module';
 import { S3StorageModule } from './storage/s3-storage.module';
@@ -42,7 +42,7 @@ import { S3StorageModule } from './storage/s3-storage.module';
     AuthModule,
     RolesModule,
     S3StorageModule,
-    BillingModule,
+    ...paymentModules,
   ],
 })
 export class AppModule {}

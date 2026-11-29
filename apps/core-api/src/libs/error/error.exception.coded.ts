@@ -59,6 +59,12 @@ export class CodedUnauthorizedException extends CodedHttpException {
   }
 }
 
+export class CodedForbiddenException extends CodedHttpException {
+  constructor(code: string, message: string, params?: ErrorParams) {
+    super(code, message, HttpStatus.FORBIDDEN, params);
+  }
+}
+
 export class CodedNotFoundException extends CodedHttpException {
   constructor(code: string, message: string, params?: ErrorParams) {
     super(code, message, HttpStatus.NOT_FOUND, params);
