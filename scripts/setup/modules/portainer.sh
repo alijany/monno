@@ -2,31 +2,50 @@
 
 set -euo pipefail
 
+resolve_portainer() {
+  prompt_default SETUP_PORTAINER_VOLUME "Docker volume name for Portainer" "portainer_data"
+  prompt_enum SETUP_PORTAINER_EXPOSURE "Portainer exposure" "host" "traefik" "host"
+  if [[ "$SETUP_PORTAINER_EXPOSURE" == "traefik" ]]; then
+    prompt_required SETUP_PORTAINER_DOMAIN "Portainer domain (e.g. portainer.example.com)"
+    validate_host SETUP_PORTAINER_DOMAIN
+  else
+    prompt_default SETUP_PORTAINER_PORT "Portainer UI host port" "9000"
+    validate_port SETUP_PORTAINER_PORT
+  fi
+  if container_exists "portainer"; then
+    prompt_yes_no SETUP_RECREATE_PORTAINER "Portainer already exists. Recreate it?" "n"
+  fi
+}
+
 module_portainer_install() {
-  # require docker only when running installer locally — remote installs use exec_cmd to run docker on the target
   if [[ "${DEPLOY_TARGET:-local}" == "local" ]]; then
     require_cmd docker
   fi
 
   if container_exists "portainer"; then
-    local recreate
-    recreate="$(prompt_yes_no "Portainer already exists. Recreate it?" "n")"
-    if [[ "$recreate" == "y" ]]; then
-      exec_cmd "docker rm -f portainer"
-    else
-      print_info "Skipping Portainer installation"
-      return
+    if [[ "${SETUP_RECREATE_PORTAINER:-n}" != "y" ]]; then
+      print_info "Skipping Portainer installation (already exists)"
+      return 0
     fi
+    exec_cmd docker rm -f portainer
   fi
 
-  local ui_port volume_name
-  ui_port="$(prompt_default "Enter Portainer UI port" "9000")"
-  volume_name="$(prompt_default "Enter Docker volume name for Portainer" "portainer_data")"
+  local -a expose
+  if [[ "$SETUP_PORTAINER_EXPOSURE" == "traefik" ]]; then
+    ensure_traefik_network
+    # Portainer UI listens on :9000 inside the container.
+    traefik_label_args portainer "$SETUP_PORTAINER_DOMAIN" 9000
+    expose=(--network traefik-public "${TRAEFIK_LABEL_ARGS[@]}")
+  else
+    expose=(-p 8000:8000 -p "${SETUP_PORTAINER_PORT}:9000")
+  fi
 
-  exec_cmd "docker volume create $volume_name >/dev/null"
-  exec_cmd "docker run -d -p 8000:8000 -p '$ui_port':9000 --name=portainer --restart=always \
+  exec_cmd docker volume create "$SETUP_PORTAINER_VOLUME"
+  exec_cmd docker run -d --name=portainer --restart=always \
+    "${expose[@]}" \
     -v /var/run/docker.sock:/var/run/docker.sock \
-    -v '$volume_name':/data portainer/portainer-ce:latest >/dev/null"
+    -v "${SETUP_PORTAINER_VOLUME}:/data" \
+    portainer/portainer-ce:latest
 
   print_success "Portainer installed"
 }

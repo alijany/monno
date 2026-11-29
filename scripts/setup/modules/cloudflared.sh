@@ -5,7 +5,12 @@ set -euo pipefail
 module_cloudflared_install() {
   print_info "Note: Cloudflared installation requires interactive browser authentication"
   print_warning "This module only supports local installation"
-  
+
+  if ! is_interactive; then
+    print_error "cloudflared requires an interactive terminal for browser authentication."
+    exit 1
+  fi
+
   if [[ "${DEPLOY_TARGET:-local}" == "remote" ]]; then
     print_error "Cloudflared cannot be installed remotely due to interactive authentication requirements"
     return
@@ -28,7 +33,8 @@ module_cloudflared_install() {
   fi
 
   local tunnel_name
-  tunnel_name="$(prompt_required "Enter tunnel name")"
+  prompt_required SETUP_CLOUDFLARED_TUNNEL_NAME "Cloudflare tunnel name"
+  tunnel_name="$SETUP_CLOUDFLARED_TUNNEL_NAME"
 
   local tunnel_id
   tunnel_id="$(cloudflared tunnel list 2>/dev/null | awk -v name="$tunnel_name" '$2 == name {print $1; exit}')"
@@ -54,7 +60,8 @@ EOF
   print_warning "Update $HOME/.cloudflared/config.yml hostnames/services before production use"
 
   local install_service
-  install_service="$(prompt_yes_no "Install cloudflared as a system service?" "y")"
+  prompt_yes_no SETUP_CLOUDFLARED_SERVICE "Install cloudflared as a system service?" "y"
+  install_service="$SETUP_CLOUDFLARED_SERVICE"
   if [[ "$install_service" == "y" ]]; then
     sudo cloudflared service install
     sudo systemctl enable cloudflared

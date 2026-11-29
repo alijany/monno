@@ -2,19 +2,22 @@
 
 set -euo pipefail
 
+resolve_dns() {
+  prompt_default SETUP_DNS_PRIMARY "Primary nameserver" "1.1.1.1"
+  prompt_default SETUP_DNS_SECONDARY "Secondary nameserver" "8.8.8.8"
+  validate_host SETUP_DNS_PRIMARY
+  validate_host SETUP_DNS_SECONDARY
+}
+
 module_dns_install() {
-  print_info "Installing resolvconf..."
-  exec_cmd "sudo apt install -y resolvconf"
-
-  local primary secondary
-  primary="$(prompt_default "Enter primary nameserver" "1.1.1.1")"
-  secondary="$(prompt_default "Enter secondary nameserver" "8.8.8.8")"
-
-  print_info "Configuring DNS servers..."
-  exec_cmd "sudo bash -c 'echo \"nameserver $primary\" > /etc/resolvconf/resolv.conf.d/head'"
-  exec_cmd "sudo bash -c 'echo \"nameserver $secondary\" >> /etc/resolvconf/resolv.conf.d/head'"
-  exec_cmd "sudo resolvconf -u"
-  exec_cmd "sudo service resolvconf restart"
-  
+  print_info "Installing and configuring resolvconf..."
+  exec_script_root "$SETUP_DNS_PRIMARY" "$SETUP_DNS_SECONDARY" <<'SH'
+set -eu
+sudo apt-get install -y resolvconf
+head=/etc/resolvconf/resolv.conf.d/head
+printf 'nameserver %s\nnameserver %s\n' "$1" "$2" | sudo tee "$head" >/dev/null
+sudo resolvconf -u
+sudo service resolvconf restart
+SH
   print_success "DNS configuration completed"
 }

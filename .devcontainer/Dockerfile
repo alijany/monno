@@ -11,14 +11,19 @@ FROM mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm
 # [Optional] Uncomment if you want to install more global node modules
 # RUN su node -c "npm install -g <your-package-list-here>"
 
-# Install Docker CLI
-RUN apt-get update && apt-get install -y ca-certificates curl gnupg \
-    && install -m 0755 -d /etc/apt/keyrings \
-    && curl -fsSL https://download.docker.com/linux/debian/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg \
-    && chmod a+r /etc/apt/keyrings/docker.gpg \
-    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/debian bullseye stable" | tee /etc/apt/sources.list.d/docker.list > /dev/null \
-    && apt-get update \
-    && apt-get install -y docker-ce-cli
-
-# Add user to docker group
-RUN groupadd docker && usermod -aG docker node
+# Playwright MCP server (see ../.mcp.json) — the default browser for agents to
+# drive apps/pwa during manual QA. Chromium + its OS deps are baked in here so
+# the `playwright-mcp` global bin (installed below) runs fully offline —
+# `npx @playwright/mcp` would still be a registry lookup since the bin name
+# doesn't match the package name, so .mcp.json invokes `playwright-mcp`
+# directly. Browsers go to a shared, world-readable path since this RUN
+# executes as root but the container runs as "node".
+#
+# The browser download MUST run through @playwright/mcp's own nested playwright
+# CLI: it pins a playwright-core prerelease whose expected chromium build differs
+# from what a top-level `playwright@latest` would fetch, and the server resolves
+# the executable by its own pinned build number, not by whatever is present.
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN npm install -g @playwright/mcp@latest \
+    && "$(npm root -g)/@playwright/mcp/node_modules/.bin/playwright" install --with-deps chromium \
+    && chmod -R o+rx /ms-playwright
