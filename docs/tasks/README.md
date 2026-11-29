@@ -35,10 +35,9 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| 032 | [Rebuild the boilerplate payment module as a verified payment core](032-payment-core-rework.md) | in-progress | — | — |
 | 033 | [Manage tour capacity, reserve seats and confirm bookings](033-tour-booking-confirmation.md) | ready | — | — |
-| 034 | [Collect booking payments and track final confirmation or refund](034-tour-booking-payment.md) | blocked | 032 and 033 landing | — |
-| 035 | [Connect the first real payment gateway](035-first-payment-gateway.md) | blocked | 032 landing; gateway and merchant account choice (§5) | — |
+| 034 | [Collect booking payments and track final confirmation or refund](034-tour-booking-payment.md) | blocked | 033 landing | — |
+| 035 | [Connect the first real payment gateway](035-first-payment-gateway.md) | blocked | Gateway and merchant account choice (§5) | — |
 | 036 | [Help potential sales partners find and start their application](036-partner-program-entry.md) | ready | — | — |
 
 When closing work, delete its queue row without replacing it with a completion summary.

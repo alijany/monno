@@ -1,25 +1,32 @@
 # Payments and Money Movement
 
-**Status:** proposed architecture; not built on the current branch. This document owns
+**Status:** slice 2 (payment core) is built on `boilerplate/main-billing` and merged
+here (brief 032): `apps/core-api/src/payment/`, whose `README.md` is the module guide. No
+real provider and no project purpose exist yet (briefs 034, 035). This document owns
 payment collection, provider integration, manual payment evidence, confirmed settlements,
 refunds, and payment reconciliation. It does not activate a product milestone or choose a
 payment provider. Subscription terms, usage, entitlements, and invoice calculation belong
 to [subscription-billing.md](subscription-billing.md).
 
-The `main-billing` prototype is evidence, not a merge base. Its Jibit, Zibal, mock,
-card-to-card, and bank-deposit flows demonstrate required capabilities, but its user-owned
-orders, client-supplied amounts, generic transactions, and in-process provisioning events
-do not satisfy the current agency and reliability contracts.
+The earlier `main-billing` prototype was replaced, not ported. Its Jibit, Zibal,
+card-to-card and bank-deposit providers remain in that branch's Git history as reference
+for the adapters that follow.
 
 ## Decisions
 
-1. **An invoice is the payable source of truth.** The client chooses a payment method,
-   never the amount, currency, product type, or entitlement to provision.
+1. **A `Payable` owned by the payment core is the payable source of truth.** A domain
+   record (a subscription `Invoice`, a `TourOrder`) owns exactly one through its own
+   foreign key and creates it with a server-derived amount. The core stores only a
+   registered `purpose` key that selects the domain's settlement handler, never a product
+   type, product id or metadata. The client chooses a payment method and nothing else.
+   (Changed 2026-11-27 from "an invoice is the payable", so non-invoice collection such as
+   tour orders shares one core.)
 2. **A payment attempt is not a generic transaction.** Provider attempts, confirmed
    settlements, refunds, invoice adjustments, and wallet ledger entries have separate
    meanings and lifecycles.
-3. **The agency owns commercial records.** A user is the actor who initiated or reviewed
-   an operation; changing membership never transfers invoices or payment history.
+3. **The domain record owns the commercial relationship.** An agency owns its invoices;
+   changing membership never transfers invoices or payment history. A payable names its
+   `payer` user, the only person who may start or read its attempts.
 4. **Money always carries an explicit currency.** Deployment region, UI locale, agency
    language, and provider denomination never determine the stored currency implicitly.
 5. **Only authoritative verification confirms online payment.** Browser redirects and
@@ -86,6 +93,24 @@ declared conventions. No adapter selects currency from server location or locale
 
 The complete model describes boundaries. Implement only the records required by the first
 approved collection flow.
+
+### Payable
+
+```text
+Payable
+  publicId
+  purpose                       # registered key; selects the settlement handler
+  amountMinor, currencyCode     # set by the owning domain on the server
+  payer                         # the user who may pay
+  status: open | settled | canceled | expired
+  expiresAt?
+  returnPath                    # server-set relative path for the attempt page
+  description                   # ≤ 120 characters
+  settledAt?
+```
+
+Attempts, settlements and effects reference the payable. The design's `invoice` fields
+below read as `payable`.
 
 ### Payment attempt
 
@@ -332,19 +357,21 @@ Payment settlement and subscription provisioning do not share one process-level 
 operation. In the settlement transaction, write a durable pending transition such as:
 
 ```text
-BillingTransition
-  sourceType: payment_settlement
-  sourceId
-  action: activate_subscription | renew_subscription | ...
-  status: pending | processing | applied | needs_review
+PaymentEffect
+  payable
+  settlement
+  purpose
+  status: pending | applied | needs_review
   attemptCount
   nextAttemptAt
 
-unique(sourceType, sourceId, action)
+unique(settlement)
 ```
 
-The repository's PostgreSQL dispatcher and Bull worker pattern delivers this transition.
-The consumer records the source settlement identity and applies it once. EventEmitter may
+`PaymentEffect` generalizes the earlier `BillingTransition` to any purpose. A Bull sweep
+claims due rows with `FOR UPDATE SKIP LOCKED` and runs the purpose's handler and the
+`applied` mark in one transaction, so a domain change written through that transaction
+commits exactly once. Handlers are still idempotent on the settlement id. EventEmitter may
 notify local observers after commit, but it is not the delivery mechanism for money or
 entitlement changes.
 
@@ -370,9 +397,9 @@ a successful settlement without authoritative provider or manual-review evidence
 
 ## Authorization, privacy, and audit
 
-Agency-facing invoice and payment routes use `AgencyScoped`; the agency comes from the
-membership context, never a path parameter or request body. A caller may read or initiate
-payment only for an invoice belonging to that agency.
+Attempt routes are payer-only: the caller must be the payable's `payer`, anyone else gets
+403. Agency-facing invoice routes use `AgencyScoped`; the agency comes from the
+membership context, never a path parameter or request body.
 
 Manual review, exceptional settlement handling, and refunds are platform operations with
 explicit permissions. Record actor, timestamp, reason, old state, and new state. Do not
@@ -387,9 +414,9 @@ local public IDs and sanitized provider references; receipt URLs and tokens are 
 Exact routes follow implementation-time conventions, but the boundary should resemble:
 
 ```text
-POST /invoices/:publicId/payment-attempts
+POST /payables/:publicId/payment-attempts
   body: method, idempotencyKey
-  # no amount, currency, agency ID, product type, or entitlement metadata
+  # any other field (amount, currency, payer, purpose) is refused with 400
 
 GET /payment-attempts/:publicId
   # agency-scoped canonical state
@@ -411,6 +438,9 @@ settlements and refunds into a chronological response, but it remains a query pr
 rather than a writable generic transaction resource.
 
 ## Reuse and replacement from `main-billing`
+
+Done in brief 032: everything listed under "replace" was removed, and the provider
+knowledge listed under "reuse" stays in Git history for brief 035.
 
 Reuse selectively:
 
@@ -445,7 +475,7 @@ must not reuse `PaymentAttempt` as its ledger.
 | Slice | Trigger | Minimum new records |
 |---|---|---|
 | 1. Invoice payable | first approved monetary charge | `Invoice`, `InvoiceLine` in subscription billing |
-| 2. Payment core | first collection workflow | `PaymentAttempt`, `PaymentSettlement`, durable billing transition |
+| 2. Payment core — **built** (brief 032) | first collection workflow | `Payable`, `PaymentAttempt`, `PaymentSettlement`, `ProviderEvent`, `PaymentEffect`, persisted mock gateway |
 | 3. First online provider | provider selected and contract verified | adapter; `ProviderEvent` when callbacks are used |
 | 4. Manual payment | manual collection enters operations | `ManualPaymentEvidence` and private upload/review flow |
 | 5. Refund | refund policy and operator exist | `Refund` and provider/manual fulfillment |

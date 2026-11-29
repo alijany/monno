@@ -23,7 +23,7 @@ adapters, crawler, Instagram, storefront code, `docs/archive/`.
 **Files and precedents.**
 
 ```text
-apps/core-api/src/billing/                       payment core from 032: createPayable, cancelPayable, registerPayableHandler
+apps/core-api/src/payment/                       payment core from 032 (README.md): createPayable, cancelPayable, registerPayableHandler
 apps/core-api/src/<tour-order module from 033>    TourOrderEntity, transitions, confirm endpoint, expiry job, notifier
 apps/pwa/src/app/[locale]/orders/[reference]/     traveler order page from 033 — gains checkout and receipt states
 apps/pwa/src/app/[locale]/payments/attempts/[publicId]/   attempt status page from 032

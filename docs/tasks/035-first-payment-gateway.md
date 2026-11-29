@@ -28,7 +28,7 @@ git show 02dfe4f:apps/core-api/src/billing/payment/providers/zibal-gateway.servi
 git show 02dfe4f:apps/core-api/src/billing/payment/providers/jibit-gateway.service.ts
 git show 02dfe4f:apps/core-api/src/billing/payment/dtos/zibal.dto.ts, jibit.dto.ts
         prototype request/verify mapping and IRT→IRR ×10 conversion — knowledge only; check against current docs
-apps/core-api/src/billing/ (after 032)   provider port, DI registration, mock adapter as the shape to match
+apps/core-api/src/payment/ (after 032)   provider port, DI registration, mock adapter as the shape to match
 ```
 
 **Task-specific invariants.**
