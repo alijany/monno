@@ -66,11 +66,12 @@ export function storefrontToursPath(
   slug: string,
   language: string,
   filters: StorefrontFilters,
+  pageSize = STOREFRONT_PAGE_SIZE,
 ): string {
   const params = new URLSearchParams({
     language,
-    limit: String(STOREFRONT_PAGE_SIZE),
-    offset: String((filters.page - 1) * STOREFRONT_PAGE_SIZE),
+    limit: String(pageSize),
+    offset: String((filters.page - 1) * pageSize),
   });
   if (filters.departureTo) params.set('departureTo', filters.departureTo);
   if (filters.origin) params.set('originCityId', String(filters.origin));

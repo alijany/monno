@@ -149,14 +149,20 @@ stated separately where published.
 - Apply consistent attribution to orders from individual links and partner storefronts,
   including orders completed in Veravoy after a call or message. Program terms explain
   how attribution works if multiple partners introduce the same order.
+  Decided 2026-11-29: the last successful hand-off wins, for 10 days — see
+  [Partner sales §Attribution](../engine/partner-sales.md#attribution).
 
 ## Booking and payment requirements
 
-1. The traveler sees the final amount and applicable terms before paying. A departure with
-   committed capacity supports immediate payment. When the traveler needs an agency price
-   or seat confirmation, the order shows that status. Once the agency confirms, it holds
-   the quoted price and seats through the payment deadline. The traveler completes payment
-   in Veravoy in both cases.
+1. **Booking decision (2026-11-29).** The agency can enter and edit one capacity count per
+   departure from its tour list. The agency chooses the number. Label it “Capacity” and
+   describe it in seats, without suggesting exclusivity. With a final toman price and enough
+   available seats, hold seats during checkout. Show the response deadline and full-refund
+   promise before collecting money. A verified payment holds the seats pending the agency's
+   final confirmation at the paid price. Rejection or a missed response deadline automatically
+   starts a full refund. The traveler can follow it through completion. When price or capacity
+   needs an inquiry, the agency can first confirm a quote and hold seats through its payment
+   deadline. Both paths use Veravoy checkout.
 2. **Before payment, the traveler must see the operating agency's name, Veravoy's role in
    the booking, and a clear way to follow up on the order.** Place all three in the checkout
    itself. Explain that the agency runs the tour and what Veravoy handles for the traveler.
@@ -177,7 +183,7 @@ stated separately where published.
 
 ### Price and collection
 
-- The agency confirms availability, the toman amount due and the quote expiry. An offer
+- For orders requiring a quote, the agency confirms availability, the toman amount due and the quote expiry. An offer
   priced partly or entirely in a foreign currency shows the original denomination, the
   agreed conversion basis and the toman amount before the traveler pays. Full payment
   within the quote window locks the confirmed price. An expired quote requires a new offer
@@ -191,8 +197,9 @@ stated separately where published.
 ### Agency and partner payouts
 
 1. The agency's net proceeds become payable before the tour, within a short payout window
-   specified in the agency terms. A confirmed payment and the booking requirements for that
-   stage determine release. For staged orders, use the signed contract for the deposit and
+   specified in the agency terms. Both verified payment and final agency confirmation are
+   required before releasing proceeds. A later cancellation, including an agency canceling
+   the tour after payout, follows the refund and recovery rules below. For staged orders, use the signed contract for the deposit and
    the confirmed booking documents for the balance when those milestones apply. This gives
    the agency funds to secure services. After receipt, the agency controls its currency
    conversion and supplier purchases. The agency terms assign any currency risk if Veravoy

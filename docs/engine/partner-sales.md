@@ -3,8 +3,7 @@
 **Status:** §Partners (E10-1), §Agency offers (E10-2) and §Partner selection (E10-3) are
 built. This document owns the durable contracts of the sales-partner channel; requirements
 and references stay in [Partner Tour Sales](../discovery/partner-tour-sales.md), and scope in
-`product/mvp.md` §E10. Later sections (storefront hosting and pages, attribution) are added
-by the briefs that build them.
+`product/mvp.md` §E10. Later sections are added by the briefs that build them.
 
 ## Partners
 
@@ -169,8 +168,9 @@ An approved partner's storefront (E10-4) lives at `<slug>.<STOREFRONT_PARENT_HOS
   browser URL and query. On any other host — the parent included — a `/s/…` path answers
   404, and a storefront host reaches only its own routes. The proxy never looks a slug up.
 - **Public API** (`apps/core-api/src/storefront/`, unthrottled like `/public/tours`):
-  - `GET /public/storefronts/:slug` returns `{slug, displayName, bio, channels}` for an
-    `approved` partner; every other status, a reserved name or an unknown one is 404.
+  - `GET /public/storefronts/:slug?language=` returns `{slug, displayName, bio, channels,
+    page, logoUrl}` for an `approved` partner; every other status, a reserved name or an
+    unknown one is 404. `page` is described under §Storefront page documents.
   - `GET /public/storefronts/:slug/tours` lists the partner's selections that pass
     `listedOfferWhere()`, in `position` order — the same rule that marks a row available
     in "My selection". One content language at a time, like `/public/tours`. Filters:
@@ -182,18 +182,140 @@ An approved partner's storefront (E10-4) lives at `<slug>.<STOREFRONT_PARENT_HOS
   - Tours use the public projection (`toPublicTour`) minus the agency's phone, Instagram
     handle and website. No commission, earnings or owner data is on any storefront route.
 - **Pages.** Both are server-fetched so a missing storefront or tour is a real 404. The home
-  shows the name, bio, selected tours and the disclosure (agency runs the tour; Veravoy
-  handles booking, payment and support; the partner is an independent sales partner). The
-  server renders the first unfiltered page; filters then read the API from the browser
+  renders the partner's page document (§Storefront page documents); the shell around it
+  keeps the header, the disclosure (agency runs the tour; Veravoy handles booking, payment
+  and support; the partner is an independent sales partner) and the footer. A `TourGrid`
+  block server-renders the first unfiltered page; filters then read the API from the browser
   through the shared fetcher, so storefronts need an absolute `NEXT_PUBLIC_API_URL` —
   relative to a storefront host, `/api/v1` reaches the PWA, not the API. Its canonical is
   the storefront's own address, with `/en` for English. The tour page is `TourDetail` with `storefrontHref`: no agency contacts
-  or request form, one absolute "View and book on Veravoy" link to the Veravoy tour page,
-  which is also its canonical. A tour in the other language redirects to its own locale.
+  or request form, one absolute "View and book on Veravoy" link to the attribution claim on
+  the main site (§Attribution), which lands on the Veravoy tour page; that page is also its
+  canonical. A tour in the other language redirects to its own locale.
   The shell carries no main-site navigation; footer links are absolute on
   `publicSiteOrigin()`.
 - **Dashboard links.** The approved partner copies the storefront address and, per
   available selection, `<storefront>/tours/<id>`. The PWA builds them from
   `NEXT_PUBLIC_STOREFRONT_PARENT_HOST` with the dashboard's own scheme.
-- **Not yet.** Partner attribution on the Veravoy action is brief 029; templates and themes
-  are 030–031. Storefronts have no sitemap entries.
+- **Not yet.** Storefronts have no sitemap entries.
+
+## Attribution
+
+Which partner introduced a traveler (E10-5). Code lives in `apps/core-api/src/partner/`
+(`partner-attribution.*`).
+
+- **Hand-off token.** Cookies on `{slug}.veravoy.com` do not reach the main host, so the
+  storefront's Veravoy action carries a signed token instead:
+  `base64url(payload).base64url(HMAC-SHA256(secret, payload))` over `{p: partnerId,
+  o: offerId, iat}`, keyed by `PARTNER_ATTRIBUTION_SECRET` (32+ characters; core-api
+  refuses to start without it in production, and uses a per-process secret elsewhere).
+  `GET /public/storefronts/:slug/tours/:tourId` mints it per read as `handoffToken`. It
+  lives 24 hours: it covers only the hop to Veravoy, not the attribution window.
+- **Claim.** The action links to
+  `<publicSiteOrigin()>/api/v1/public/partner-attribution/claim?t=<token>`, so it is served
+  on the main host. A token that verifies (constant-time), is under 24 hours old, names an
+  `approved` partner and an offer listed to partners (`listedOfferWhere`) creates a
+  `PartnerAttributionEntity` (`key` uuid, partner, offer, tour, `claimedAt`, `expiresAt`) and
+  sets `vv_partner_attr=<key>` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` in
+  production, `Max-Age` of the window). Attribution is never created from an unsigned
+  value, a `Referer` or the storefront host.
+- **Never blocks the traveler.** The answer is always a relative 302 built on the server:
+  to the tour's path in its own language (`/tours/<id>`, `/en/tours/<id>`) when the token
+  is ours and names an existing offer, otherwise `/tours`, with no cookie on any failure.
+  No query parameter can change the target. It is `no-store`, and not rate limited until
+  the API trusts the proxy's client address (founder decision 2026-11-29, as for the public
+  reads).
+- **Window:** 10 days from the claim (founder decision 2026-11-29).
+- **Last hand-off wins.** A newer successful claim replaces the cookie; its row links to the
+  claim the incoming cookie named (`previous`), so earlier claims stay as a chain of
+  history. An unknown incoming cookie links nothing.
+- **Order-time read.** `PartnerAttributionService.resolveForOrder({attributionId, tourId,
+  at})`, exported by the partner module, returns `{attributionId, partnerId, offerId,
+  commissionBasisPoints}` or `null`. It covers any order for a tour with an `open` partner
+  offer, placed before `expiresAt`, at that ordered tour's own current rate — not only the
+  tour handed off on. `null` for an unknown id, an expired window, a partner no longer
+  `approved`, or an ordered tour without an open offer. Checkout reads the cookie with
+  `readPartnerAttributionCookie(request)` and snapshots the result onto the order (brief
+  033); nothing recomputes it later.
+- **Not built.** Partner-facing click or claim statistics, attribution on traveler
+  requests, and program terms text.
+
+## Storefront page documents
+
+A storefront home (E10-6) is a Puck `Data` document, `{root: {props}, content, zones}`,
+stored per partner in `StorefrontPageEntity` (`partner` unique, `publishedData`,
+`publishedAt`, `publishedBy`, `version` counting publishes, `draftData`,
+`draftUpdatedAt`). A row may hold only a draft: until the first publish, visitors keep
+seeing the default template in their own locale.
+
+- **Closed block set.** `Hero` (`title` ≤80, `subtitle` ≤200), `PartnerProfile` (no
+  fields; renders the partner record), `TourGrid` (`heading` ≤80, `maxItems` 1–24,
+  `showFilters`), `RichText` (`doc`) and `Faq` (`items` 1–12 of `question` ≤200 /
+  `answer` ≤1000, plain text). At most 20 blocks, and exactly one `TourGrid`: a storefront
+  always lists tours, and the editor offers no way to add, duplicate or delete the grid. Root props are `theme` and an optional
+  `logoAssetKey`. Partners get no colors, fonts, CSS, HTML or embeds: a closed set keeps
+  every storefront legible and safe.
+- **The API is the authority.** `validateStorefrontPage()`
+  (`apps/core-api/src/storefront/storefront-page.validator.ts`) runs on every write and
+  rejects an unknown block, an unknown prop, a wrong type, an over-limit length or count,
+  and any `zones` entry (v1 has no slots), answering 400 `storefront.page.invalid` with the
+  failing path. A `logoAssetKey` must be one of this partner's uploads. The PWA's
+  `storefront.page.manifest.json` names the blocks, props and themes; the validator spec
+  reads it and fails when the two disagree, since the PWA has no test runner.
+- **Rich text is Tiptap JSON, never HTML.** Only paragraph, heading (levels 2–3), bold,
+  italic, bullet and ordered lists, list items, and `https:` links, with at most 5,000
+  text characters. A string value is rejected. The storefront renders the JSON as React
+  elements with no HTML parsing. This matters because the Puck editor's first render
+  injects stored HTML raw, so the server must be the gate.
+- **Live tour facts.** Page data never holds prices, capacity or tour facts. `TourGrid`
+  reads the 028 listing when the page renders.
+- **Templates** are API data in `storefront-page.templates.ts`: `featured` (Hero,
+  TourGrid, Faq) and `personal` (PartnerProfile, RichText, TourGrid), with placeholder
+  copy in `fa` and `en` that passes the validator. Applying one replaces `content` and
+  keeps the theme and logo. Its copy uses the request's `language` (the dashboard's
+  locale). A partner with no published page is served `featured` in the visitor's locale,
+  filled with the partner's name.
+- **Theme presets** `meadow`, `harbor` and `clay` are CSS-variable sets, and every text
+  pairing passes 4.5:1 (`apps/pwa/DESIGN_LANGUAGE.md` §Storefront theme presets). The shell
+  applies the preset and shows the logo in the header, falling back to the name.
+- **Owner API** (`/partners/me/storefront-page`, approved partners, else 403
+  `partner.not_approved`): `GET` (published page, `draftData`, `draftUpdatedAt`, and both
+  logo URLs), `PUT draft {data}`, `POST publish` (re-validates the draft, copies it to
+  `publishedData`, increments `version`, clears the draft; 400 `storefront.draft.missing`
+  without one), `DELETE draft`, `PUT template {templateId}`, `PATCH theme {theme,
+  logoAssetKey?}` (an absent key removes the logo) and `POST logo` (multipart `file`).
+  Template, theme and logo writes edit the draft while one exists, and publish otherwise,
+  so they never publish part of unpublished editor work.
+- **Logos** are PNG, JPEG or WebP, checked by magic bytes, up to 1 MB. Like tour images
+  they are public-read objects under `storefront-logos/partner-<id>/`. After every write
+  the service deletes any previous logo that neither the published page nor the draft
+  still uses. There is no private storage path, so a logo is public as soon as it is
+  uploaded.
+- **Editor** (`/dashboard/partner/storefront/edit`, brief 031). Puck in the browser only,
+  at 1024px and wider; narrower screens get a "use a larger screen" state. It loads
+  `draftData ?? publishedData ?? default template`, autosaves the draft 2 s after the last
+  change, shows saved, saving and failed states, and on a 400 names and selects the block
+  the error path points at while keeping local state. Publish saves pending work first.
+  Previews use the storefront's own block markup (`storefront.component.blocks.tsx`); the
+  tour grid previews the public listing through SWR. Puck's built-in Publish control is a
+  non-focusable `span`, so the header renders its own button. All Puck UI text comes from
+  `partner.editor.puck.*` through the `dictionary` prop; dnd-kit's screen-reader drag
+  announcements are outside that dictionary and stay English.
+- **Editor security conditions.** The canvas is a same-origin, unsandboxed iframe, so it
+  only ever starts from validator-accepted data, and staff review storefronts through the
+  rendered public page, never the editor. The editor imports `@puckeditor/core/no-external.css`,
+  never `puck.css`, and makes no third-party request. Puck's rich-text field emits HTML;
+  the editor converts it with Tiptap `generateJSON` and exactly the allowed extension set
+  (link marks keep only `href`) before saving. The canvas overrides Puck's default
+  rich-text transform, which writes HTML with `dangerouslySetInnerHTML`, and draws the
+  converted JSON as React text instead.
+- **Rendering.** The storefront renders with `Render` from `@puckeditor/core/rsc` and
+  imports no Puck stylesheet, so it requests nothing from a third-party host. The page's
+  `h1` is the first Hero or PartnerProfile block; with neither, a visually hidden `h1`
+  holds the name.
+- **Dependency pin.** `@puckeditor/core` is pinned to exactly `0.24.2`. Its dependency
+  `@puckeditor/cli` resolves to `latest`, which has only canary releases, so the root
+  `pnpm.overrides` pins the reviewed `0.25.0-canary.8b6e0f33`. The runtime never imports
+  the CLI. The editor's `@tiptap/*` packages are direct PWA dependencies, pinned to the
+  `3.35.1` Puck already installs, so the conversion and Puck's editor share one schema
+  implementation.

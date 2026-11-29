@@ -29,5 +29,10 @@
   "packageManager": "pnpm@9.14.4+sha512.c8180b3fbe4e4bca02c94234717896b5529740a6cbadf19fa78254270403ea2f27d4e1d46a08a0f56c89b63dc8ebfd3ee53326da720273794e6200fcf0d184ab",
   "devDependencies": {
     "@changesets/cli": "^2.28.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "@puckeditor/cli": "0.25.0-canary.8b6e0f33"
+    }
   }
 }

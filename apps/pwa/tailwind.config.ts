@@ -30,6 +30,16 @@ export default {
         },
         canvas: '#F7F8F4',
         line: '#E2E7DE',
+        // Partner storefront theme presets (E10-6). Set per storefront by
+        // `storefront.theme.ts`; legal only inside the storefront shell.
+        storefront: {
+          ink: 'var(--sf-ink)',
+          accent: 'var(--sf-accent)',
+          hero: 'var(--sf-hero)',
+          'hero-ink': 'var(--sf-hero-ink)',
+          'hero-muted': 'var(--sf-hero-muted)',
+          tint: 'var(--sf-tint)',
+        },
       },
       boxShadow: {
         lift: '0 16px 36px -28px rgb(0 56 47 / 0.38)',

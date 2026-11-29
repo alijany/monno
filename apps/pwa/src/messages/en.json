@@ -462,6 +462,19 @@
       "price_unknown": "Add a price to this tour before opening it to partners.",
       "not_found": "This tour hasn't been opened to partners.",
       "concurrent_change": "This offer changed at the same time. Reload and try again."
+    },
+    "storefront": {
+      "draft": {
+        "missing": "There are no unpublished changes to publish."
+      },
+      "page": {
+        "invalid": "The storefront page content isn't valid ({path})."
+      },
+      "logo": {
+        "missing": "No image has been chosen.",
+        "invalid_type": "Only a PNG, JPG or WebP image can be uploaded.",
+        "too_large": "The logo must be under {megabytes, number} MB."
+      }
     }
   },
   "tours": {
@@ -2277,7 +2290,7 @@
           "size": "The image has to be smaller than {size, number} MB.",
           "broken": "This file is not a readable JPG image. Choose another one.",
           "extended": "Instagram does not accept multi-picture JPG files (MPO or JPS) — choose a plain JPG.",
-          "ratio": "The aspect ratio has to be between 4:5 (portrait) and 1.91:1 (landscape); this image is {width, number} × {height, number}."
+          "ratio": "The aspect ratio has to be between 4:5 (portrait) and 1.91:1 (landscape); this image is {width, number, ::group-off} × {height, number}."
         }
       },
       "compose": {
@@ -3601,7 +3614,8 @@
       "copyTour": "Copy tour link",
       "copyTourAria": "Copy the storefront link for {tour}",
       "tourCopied": "Tour link copied",
-      "copyFailed": "Couldn't copy. Select the address and copy it yourself."
+      "copyFailed": "Couldn't copy. Select the address and copy it yourself.",
+      "design": "Design storefront"
     },
     "applicant": {
       "title": "Sell tours as a partner",
@@ -3869,6 +3883,205 @@
         "title": "Remove an unavailable tour",
         "message": "This tour isn't available to partners right now. If you remove it, you can't select it again until the agency reopens it."
       }
+    },
+    "design": {
+      "title": "Storefront design",
+      "intro": "Choose your storefront's template, colors and logo. While you have no unpublished draft, each change is published right away; otherwise it goes into that draft.",
+      "back": "Back to the partner program",
+      "viewLive": "View storefront",
+      "notApproved": "Storefront design opens once your partner application is approved.",
+      "published": "Storefront updated",
+      "draftSaved": "Added to your draft. Publish it from the editor to show it on your storefront.",
+      "edit": "Edit page",
+      "editHint": "Add, reorder and edit blocks, and see the result before you publish.",
+      "unpublished": "Unpublished changes",
+      "template": {
+        "title": "Page template",
+        "hint": "The template sets your storefront home's layout and starting text. Tours always come from My selection.",
+        "inUse": "In use",
+        "use": "Use this template",
+        "failed": "The template wasn't applied. Try again.",
+        "confirmTitle": "Change the page template?",
+        "confirmMessage": "Your current home page content is replaced by the new template. Your colors and logo stay the same.",
+        "confirm": "Replace page",
+        "featured": {
+          "name": "Tour showcase",
+          "description": "A title with your name, your tours with filters, and a few common questions."
+        },
+        "personal": {
+          "name": "Personal introduction",
+          "description": "You and your channels, a short text, then your tours."
+        }
+      },
+      "theme": {
+        "title": "Colors",
+        "hint": "Each color set is chosen so text stays readable in all of them.",
+        "failed": "The colors weren't changed. Try again.",
+        "meadow": "Meadow",
+        "harbor": "Harbor",
+        "clay": "Clay"
+      },
+      "logo": {
+        "title": "Logo",
+        "hint": "Shown in your storefront's header instead of your name. PNG, JPG or WebP, up to {size, number} MB.",
+        "alt": "Current storefront logo",
+        "upload": "Upload logo",
+        "replace": "Replace logo",
+        "remove": "Remove logo",
+        "badType": "Only a PNG, JPG or WebP image can be uploaded.",
+        "tooLarge": "The logo must be under {size, number} MB.",
+        "failed": "The logo wasn't saved. Try again."
+      }
+    },
+    "editor": {
+      "backToDesign": "Back to storefront design",
+      "title": "Storefront editor",
+      "drawerTitle": "Add a block",
+      "headerTitle": "Storefront home",
+      "back": "Storefront design",
+      "status": {
+        "clean": "No unpublished changes",
+        "saving": "Saving…",
+        "saved": "Draft saved",
+        "failed": "Not saved.",
+        "invalidBlock": "Not saved. Check the “{block}” block.",
+        "invalidPage": "Not saved. The page needs one tour list and at most {max, number} blocks.",
+        "retry": "Save again"
+      },
+      "discard": "Discard draft",
+      "discardTitle": "Discard unpublished changes?",
+      "discardMessage": "The page goes back to the published version, and your unpublished changes are deleted.",
+      "discardConfirm": "Discard changes",
+      "discarded": "Draft discarded",
+      "discardFailed": "The draft wasn't discarded. Try again.",
+      "published": "Storefront published",
+      "publishFailed": "The storefront wasn't published. Try again.",
+      "smallScreen": {
+        "title": "Use a larger screen",
+        "message": "The storefront editor needs a screen at least {width, number, ::group-off} pixels wide. Open it on a computer, or a tablet in landscape. You can still change the template, colors and logo here."
+      },
+      "viewports": {
+        "small": "Phone",
+        "medium": "Tablet",
+        "large": "Desktop"
+      },
+      "blocks": {
+        "Hero": "Title",
+        "PartnerProfile": "About you",
+        "TourGrid": "Tour list",
+        "RichText": "Text",
+        "Faq": "Common questions"
+      },
+      "fields": {
+        "title": "Title",
+        "subtitle": "Subtitle",
+        "heading": "Heading",
+        "maxItems": "Tours per page",
+        "showFilters": "Filters",
+        "filtersOn": "Show",
+        "filtersOff": "Hide",
+        "doc": "Text",
+        "items": "Questions",
+        "question": "Question",
+        "answer": "Answer",
+        "theme": "Colors",
+        "logo": "Logo",
+        "profileHint": "Your name, bio and channels come from your partner profile.",
+        "tourGridHint": "Tours come from My selection, in the same order. This block can't be deleted."
+      },
+      "defaults": {
+        "richText": "Write your text here.",
+        "question": "New question",
+        "answer": "Write the answer here."
+      },
+      "link": {
+        "add": "Add link",
+        "remove": "Remove link",
+        "title": "Add a link",
+        "label": "Link address",
+        "hint": "Only addresses that start with https://.",
+        "invalid": "The address must start with https://.",
+        "save": "Add",
+        "cancel": "Cancel"
+      },
+      "preview": {
+        "toursEmpty": "You don't have any tours in My selection to show on your storefront yet."
+      },
+      "puck": {
+        "header-publish": "Publish",
+        "header-undo": "Undo",
+        "header-redo": "Redo",
+        "header-toggle-leftsidebar": "Show or hide the blocks panel",
+        "header-toggle-rightsidebar": "Show or hide the settings panel",
+        "header-toggle-menubar": "Show or hide the toolbar",
+        "action-selectparent": "Select parent block",
+        "action-drag": "Drag to reorder",
+        "action-duplicate": "Duplicate",
+        "action-delete": "Delete",
+        "label-page": "Page",
+        "label-component": "Block",
+        "outline-empty": "No blocks",
+        "outline-item-collapse": "Collapse",
+        "outline-item-expand": "Expand",
+        "outline-header-title": "Page outline",
+        "outline-header-collapseall": "Collapse all",
+        "outline-item-duplicate": "Duplicate",
+        "outline-item-delete": "Delete",
+        "drawer-category-collapse": "Collapse {title}",
+        "drawer-category-expand": "Expand {title}",
+        "drawer-category-other": "Other",
+        "canvas-noconfig": "The {type} block isn't supported",
+        "field-readonly": "Read-only",
+        "field-arrayitem-summary": "Item {index}",
+        "field-arrayitem-duplicate": "Duplicate",
+        "field-arrayitem-delete": "Delete",
+        "field-external-selectdata": "Select data",
+        "field-external-search": "Search",
+        "field-external-togglefilters": "Show or hide filters",
+        "field-external-item": "External item",
+        "field-external-result-singular": "{count} result",
+        "field-external-result-plural": "{count} results",
+        "field-richtext-bold": "Bold",
+        "field-richtext-italic": "Italic",
+        "field-richtext-underline": "Underline",
+        "field-richtext-strikethrough": "Strikethrough",
+        "field-richtext-blockquote": "Quote",
+        "field-richtext-code-inline": "Inline code",
+        "field-richtext-code-block": "Code block",
+        "field-richtext-list-bullet": "Bulleted list",
+        "field-richtext-list-ordered": "Numbered list",
+        "field-richtext-horizontalrule": "Divider",
+        "field-richtext-align-left": "Align left",
+        "field-richtext-align-center": "Align center",
+        "field-richtext-align-right": "Align right",
+        "field-richtext-align-justify": "Justify",
+        "field-richtext-select": "Select",
+        "field-richtext-headingselect-1": "Heading 1",
+        "field-richtext-headingselect-2": "Heading 2",
+        "field-richtext-headingselect-3": "Heading 3",
+        "field-richtext-headingselect-4": "Heading 4",
+        "field-richtext-headingselect-5": "Heading 5",
+        "field-richtext-headingselect-6": "Heading 6",
+        "field-richtext-alignselect-left": "Left",
+        "field-richtext-alignselect-center": "Center",
+        "field-richtext-alignselect-right": "Right",
+        "field-richtext-alignselect-justify": "Justify",
+        "field-richtext-listselect-bullet": "Bulleted list",
+        "field-richtext-listselect-ordered": "Numbered list",
+        "viewport-zoom-in": "Zoom in",
+        "viewport-zoom-out": "Zoom out",
+        "viewport-zoom-auto": "{zoom}% (Auto)",
+        "viewport-toggle-menu": "Show or hide screen sizes",
+        "viewport-switch": "Preview at {label} size",
+        "viewport-switch-default": "Change preview size",
+        "plugin-blocks": "Blocks",
+        "plugin-outline": "Outline",
+        "plugin-fields": "Settings",
+        "plugin-components": "Blocks",
+        "layout-maximize": "Maximize",
+        "layout-minimize": "Minimize",
+        "loader-loading": "Loading"
+      }
     }
   },
   "partnerOffer": {
@@ -3957,7 +4170,6 @@
       "description": "Tours selected by {name}. Each tour is run by the agency named on it; booking and support are handled by Veravoy."
     },
     "byline": "Veravoy sales partner",
-    "toursHeading": "Selected tours",
     "filters": {
       "aria": "Filter tours",
       "when": "Departure",
@@ -3985,6 +4197,19 @@
       "title": "This storefront isn't available",
       "description": "The address may be wrong, or the page is no longer active.",
       "cta": "Browse tours on Veravoy"
+    },
+    "profile": {
+      "channelsAria": "The sales partner's channels",
+      "channels": {
+        "website": "Website",
+        "instagram": "Instagram",
+        "telegram": "Telegram",
+        "youtube": "YouTube",
+        "other": "Other channel"
+      }
+    },
+    "faq": {
+      "title": "Frequently asked questions"
     }
   }
 }

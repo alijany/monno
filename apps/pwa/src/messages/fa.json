@@ -462,6 +462,19 @@
       "price_unknown": "برای باز کردن این تور برای همکاران، اول قیمت آن را ثبت کنید.",
       "not_found": "این تور هنوز برای همکاران باز نشده است.",
       "concurrent_change": "این پیشنهاد هم‌زمان تغییر کرد. صفحه را تازه کنید و دوباره تلاش کنید."
+    },
+    "storefront": {
+      "draft": {
+        "missing": "تغییر منتشرنشده‌ای برای انتشار وجود ندارد."
+      },
+      "page": {
+        "invalid": "محتوای صفحهٔ ویترین معتبر نیست ({path})."
+      },
+      "logo": {
+        "missing": "تصویری انتخاب نشده است.",
+        "invalid_type": "فقط تصویر PNG، JPG یا WebP را می‌توان بارگذاری کرد.",
+        "too_large": "حجم لوگو باید کمتر از {megabytes, number} مگابایت باشد."
+      }
     }
   },
   "tours": {
@@ -2277,7 +2290,7 @@
           "size": "حجم تصویر باید کمتر از {size, number} مگابایت باشد.",
           "broken": "این فایل یک تصویر JPG سالم نیست؛ تصویر دیگری انتخاب کنید.",
           "extended": "اینستاگرام JPG چندتصویری (MPO یا JPS) را نمی‌پذیرد؛ یک JPG ساده انتخاب کنید.",
-          "ratio": "نسبت ابعاد تصویر باید بین ۴:۵ (عمودی) و ۱٫۹۱:۱ (افقی) باشد؛ این تصویر {width, number} × {height, number} است."
+          "ratio": "نسبت ابعاد تصویر باید بین ۴:۵ (عمودی) و ۱٫۹۱:۱ (افقی) باشد؛ این تصویر {width, number, ::group-off} × {height, number} است."
         }
       },
       "compose": {
@@ -3601,7 +3614,8 @@
       "copyTour": "کپی پیوند تور",
       "copyTourAria": "کپی پیوند ویترین برای {tour}",
       "tourCopied": "پیوند تور کپی شد",
-      "copyFailed": "کپی نشد. نشانی را دستی انتخاب و کپی کنید."
+      "copyFailed": "کپی نشد. نشانی را دستی انتخاب و کپی کنید.",
+      "design": "طراحی ویترین"
     },
     "applicant": {
       "title": "همکاری در فروش تور",
@@ -3869,6 +3883,205 @@
         "title": "حذف تور ناموجود",
         "message": "این تور فعلاً برای همکاران فروش در دسترس نیست. اگر آن را حذف کنید، تا وقتی آژانس دوباره بازش نکند نمی‌توانید دوباره انتخابش کنید."
       }
+    },
+    "design": {
+      "title": "طراحی ویترین",
+      "intro": "قالب، رنگ‌بندی و لوگوی ویترینتان را انتخاب کنید. تا وقتی پیش‌نویس منتشرنشده‌ای ندارید، هر تغییر بلافاصله در ویترین منتشر می‌شود؛ وگرنه به همان پیش‌نویس اضافه می‌شود.",
+      "back": "بازگشت به همکاری در فروش",
+      "viewLive": "مشاهدهٔ ویترین",
+      "notApproved": "طراحی ویترین پس از تأیید درخواست همکاری در دسترس است.",
+      "published": "ویترین به‌روز شد",
+      "draftSaved": "به پیش‌نویس اضافه شد. برای نمایش در ویترین، آن را در ویرایشگر منتشر کنید.",
+      "edit": "ویرایش صفحه",
+      "editHint": "بلوک‌ها را اضافه، جابه‌جا و ویرایش کنید و پیش از انتشار نتیجه را ببینید.",
+      "unpublished": "تغییرات منتشرنشده",
+      "template": {
+        "title": "قالب صفحه",
+        "hint": "قالب، چیدمان و متن آغازین صفحهٔ اصلی ویترین را تعیین می‌کند. تورها همیشه از «انتخاب‌های من» خوانده می‌شوند.",
+        "inUse": "در حال استفاده",
+        "use": "استفاده از این قالب",
+        "failed": "قالب اعمال نشد. دوباره امتحان کنید.",
+        "confirmTitle": "قالب صفحه عوض شود؟",
+        "confirmMessage": "محتوای فعلی صفحهٔ اصلی با قالب تازه جایگزین می‌شود. رنگ‌بندی و لوگو تغییری نمی‌کنند.",
+        "confirm": "جایگزینی صفحه",
+        "featured": {
+          "name": "ویترین تورها",
+          "description": "عنوانی با نام شما، فهرست تورها با فیلتر و چند پرسش پرتکرار."
+        },
+        "personal": {
+          "name": "معرفی شخصی",
+          "description": "معرفی شما و کانال‌هایتان، یک متن کوتاه و سپس فهرست تورها."
+        }
+      },
+      "theme": {
+        "title": "رنگ‌بندی",
+        "hint": "رنگ‌بندی‌ها طوری انتخاب شده‌اند که متن در همهٔ آن‌ها خوانا بماند.",
+        "failed": "رنگ‌بندی تغییر نکرد. دوباره امتحان کنید.",
+        "meadow": "چمنزار",
+        "harbor": "بندر",
+        "clay": "سفال"
+      },
+      "logo": {
+        "title": "لوگو",
+        "hint": "در سربرگ ویترین به جای نام شما نمایش داده می‌شود. PNG، JPG یا WebP، حداکثر {size, number} مگابایت.",
+        "alt": "لوگوی فعلی ویترین",
+        "upload": "بارگذاری لوگو",
+        "replace": "تعویض لوگو",
+        "remove": "حذف لوگو",
+        "badType": "فقط تصویر PNG، JPG یا WebP را می‌توان بارگذاری کرد.",
+        "tooLarge": "حجم لوگو باید کمتر از {size, number} مگابایت باشد.",
+        "failed": "لوگو ذخیره نشد. دوباره امتحان کنید."
+      }
+    },
+    "editor": {
+      "backToDesign": "بازگشت به طراحی ویترین",
+      "title": "ویرایشگر ویترین",
+      "drawerTitle": "افزودن بلوک",
+      "headerTitle": "صفحهٔ اصلی ویترین",
+      "back": "طراحی ویترین",
+      "status": {
+        "clean": "تغییر منتشرنشده‌ای ندارید",
+        "saving": "در حال ذخیره…",
+        "saved": "پیش‌نویس ذخیره شد",
+        "failed": "ذخیره نشد.",
+        "invalidBlock": "ذخیره نشد. بلوک «{block}» را بررسی کنید.",
+        "invalidPage": "ذخیره نشد. صفحه باید یک فهرست تور و حداکثر {max, number} بلوک داشته باشد.",
+        "retry": "ذخیرهٔ دوباره"
+      },
+      "discard": "کنار گذاشتن پیش‌نویس",
+      "discardTitle": "تغییرات منتشرنشده کنار گذاشته شود؟",
+      "discardMessage": "صفحه به نسخهٔ منتشرشده برمی‌گردد و تغییرات منتشرنشده پاک می‌شوند.",
+      "discardConfirm": "کنار گذاشتن تغییرات",
+      "discarded": "پیش‌نویس کنار گذاشته شد",
+      "discardFailed": "پیش‌نویس کنار گذاشته نشد. دوباره امتحان کنید.",
+      "published": "ویترین منتشر شد",
+      "publishFailed": "ویترین منتشر نشد. دوباره امتحان کنید.",
+      "smallScreen": {
+        "title": "از صفحه‌نمایش بزرگ‌تری استفاده کنید",
+        "message": "ویرایشگر ویترین به صفحه‌ای با عرض دست‌کم {width, number, ::group-off} پیکسل نیاز دارد. آن را در رایانه یا تبلت افقی باز کنید. قالب، رنگ‌بندی و لوگو را همین‌جا هم می‌توانید تغییر دهید."
+      },
+      "viewports": {
+        "small": "تلفن همراه",
+        "medium": "تبلت",
+        "large": "رایانه"
+      },
+      "blocks": {
+        "Hero": "عنوان",
+        "PartnerProfile": "معرفی شما",
+        "TourGrid": "فهرست تورها",
+        "RichText": "متن",
+        "Faq": "پرسش‌های پرتکرار"
+      },
+      "fields": {
+        "title": "عنوان",
+        "subtitle": "زیرعنوان",
+        "heading": "سرتیتر",
+        "maxItems": "تعداد تور در هر صفحه",
+        "showFilters": "فیلترها",
+        "filtersOn": "نمایش",
+        "filtersOff": "پنهان",
+        "doc": "متن",
+        "items": "پرسش‌ها",
+        "question": "پرسش",
+        "answer": "پاسخ",
+        "theme": "رنگ‌بندی",
+        "logo": "لوگو",
+        "profileHint": "نام، معرفی و کانال‌های شما از پروفایل همکاری خوانده می‌شود.",
+        "tourGridHint": "تورها از «انتخاب‌های من» و به همان ترتیب خوانده می‌شوند. این بلوک حذف نمی‌شود."
+      },
+      "defaults": {
+        "richText": "متن خود را اینجا بنویسید.",
+        "question": "پرسش تازه",
+        "answer": "پاسخ را اینجا بنویسید."
+      },
+      "link": {
+        "add": "افزودن پیوند",
+        "remove": "حذف پیوند",
+        "title": "افزودن پیوند",
+        "label": "نشانی پیوند",
+        "hint": "فقط نشانی‌هایی که با https:// شروع می‌شوند.",
+        "invalid": "نشانی باید با https:// شروع شود.",
+        "save": "افزودن",
+        "cancel": "انصراف"
+      },
+      "preview": {
+        "toursEmpty": "هنوز توری در «انتخاب‌های من» ندارید که در ویترین نمایش داده شود."
+      },
+      "puck": {
+        "header-publish": "انتشار",
+        "header-undo": "واگرد",
+        "header-redo": "ازنو",
+        "header-toggle-leftsidebar": "نمایش یا پنهان کردن ستون بلوک‌ها",
+        "header-toggle-rightsidebar": "نمایش یا پنهان کردن ستون تنظیمات",
+        "header-toggle-menubar": "نمایش یا پنهان کردن نوار ابزار",
+        "action-selectparent": "انتخاب بلوک بالاتر",
+        "action-drag": "برای جابه‌جایی بکشید",
+        "action-duplicate": "تکثیر",
+        "action-delete": "حذف",
+        "label-page": "صفحه",
+        "label-component": "بلوک",
+        "outline-empty": "بلوکی وجود ندارد",
+        "outline-item-collapse": "بستن",
+        "outline-item-expand": "باز کردن",
+        "outline-header-title": "ساختار صفحه",
+        "outline-header-collapseall": "بستن همه",
+        "outline-item-duplicate": "تکثیر",
+        "outline-item-delete": "حذف",
+        "drawer-category-collapse": "بستن {title}",
+        "drawer-category-expand": "باز کردن {title}",
+        "drawer-category-other": "سایر",
+        "canvas-noconfig": "بلوک {type} پشتیبانی نمی‌شود",
+        "field-readonly": "فقط خواندنی",
+        "field-arrayitem-summary": "مورد {index}",
+        "field-arrayitem-duplicate": "تکثیر",
+        "field-arrayitem-delete": "حذف",
+        "field-external-selectdata": "انتخاب داده",
+        "field-external-search": "جست‌وجو",
+        "field-external-togglefilters": "نمایش یا پنهان کردن فیلترها",
+        "field-external-item": "مورد بیرونی",
+        "field-external-result-singular": "{count} نتیجه",
+        "field-external-result-plural": "{count} نتیجه",
+        "field-richtext-bold": "پررنگ",
+        "field-richtext-italic": "مورب",
+        "field-richtext-underline": "زیرخط",
+        "field-richtext-strikethrough": "خط‌خورده",
+        "field-richtext-blockquote": "نقل‌قول",
+        "field-richtext-code-inline": "کد درون‌خطی",
+        "field-richtext-code-block": "بلوک کد",
+        "field-richtext-list-bullet": "فهرست نقطه‌ای",
+        "field-richtext-list-ordered": "فهرست شماره‌دار",
+        "field-richtext-horizontalrule": "خط جداکننده",
+        "field-richtext-align-left": "چپ‌چین",
+        "field-richtext-align-center": "وسط‌چین",
+        "field-richtext-align-right": "راست‌چین",
+        "field-richtext-align-justify": "تراز دوطرفه",
+        "field-richtext-select": "انتخاب",
+        "field-richtext-headingselect-1": "سرتیتر ۱",
+        "field-richtext-headingselect-2": "سرتیتر ۲",
+        "field-richtext-headingselect-3": "سرتیتر ۳",
+        "field-richtext-headingselect-4": "سرتیتر ۴",
+        "field-richtext-headingselect-5": "سرتیتر ۵",
+        "field-richtext-headingselect-6": "سرتیتر ۶",
+        "field-richtext-alignselect-left": "چپ",
+        "field-richtext-alignselect-center": "وسط",
+        "field-richtext-alignselect-right": "راست",
+        "field-richtext-alignselect-justify": "دوطرفه",
+        "field-richtext-listselect-bullet": "فهرست نقطه‌ای",
+        "field-richtext-listselect-ordered": "فهرست شماره‌دار",
+        "viewport-zoom-in": "بزرگ‌نمایی",
+        "viewport-zoom-out": "کوچک‌نمایی",
+        "viewport-zoom-auto": "{zoom}٪ (خودکار)",
+        "viewport-toggle-menu": "نمایش یا پنهان کردن اندازه‌های نمایش",
+        "viewport-switch": "نمایش در اندازهٔ {label}",
+        "viewport-switch-default": "تغییر اندازهٔ نمایش",
+        "plugin-blocks": "بلوک‌ها",
+        "plugin-outline": "ساختار",
+        "plugin-fields": "تنظیمات",
+        "plugin-components": "بلوک‌ها",
+        "layout-maximize": "بزرگ کردن",
+        "layout-minimize": "کوچک کردن",
+        "loader-loading": "در حال بارگذاری"
+      }
     }
   },
   "partnerOffer": {
@@ -3957,7 +4170,6 @@
       "description": "تورهای منتخب {name}. هر تور را آژانس نام‌برده برگزار می‌کند و رزرو و پشتیبانی با ورَوی است."
     },
     "byline": "همکار فروش ورَوی",
-    "toursHeading": "تورهای منتخب",
     "filters": {
       "aria": "فیلتر تورها",
       "when": "زمان حرکت",
@@ -3985,6 +4197,19 @@
       "title": "این ویترین در دسترس نیست",
       "description": "ممکن است نشانی اشتباه باشد یا این صفحه دیگر فعال نباشد.",
       "cta": "مشاهدهٔ تورها در ورَوی"
+    },
+    "profile": {
+      "channelsAria": "کانال‌های همکار فروش",
+      "channels": {
+        "website": "وب‌سایت",
+        "instagram": "اینستاگرام",
+        "telegram": "تلگرام",
+        "youtube": "یوتیوب",
+        "other": "کانال دیگر"
+      }
+    },
+    "faq": {
+      "title": "پرسش‌های پرتکرار"
     }
   }
 }

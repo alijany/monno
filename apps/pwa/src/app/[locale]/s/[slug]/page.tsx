@@ -1,23 +1,31 @@
 import type { Locale } from '@/i18n/i18n.config';
+import { Render } from '@puckeditor/core/rsc';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { getStorefront, getStorefrontTours } from '../storefront.api.server';
-import { StorefrontToursBrowser } from '../storefront.component.browser';
+import { getStorefront } from '../storefront.api.server';
 import {
   StorefrontDisclosure,
   StorefrontShell,
 } from '../storefront.component.shell';
+import {
+  storefrontRenderConfig,
+  StorefrontRenderMetadata,
+} from '../storefront.page.config';
 import { storefrontUrl } from '../storefront.util';
 
 /**
- * A partner's storefront home (E10-4): their name and introduction, the tours
- * they selected — filterable — and who does what.
+ * A partner's storefront home (E10-4): the partner's page document (E10-6)
+ * rendered inside the fixed shell, then who does what.
+ *
+ * The page is the partner's published Puck document, or the default template
+ * filled with their name; Puck's server `Render` draws it with the blocks in
+ * `storefront.page.config.tsx`, and the tour grid reads live tour data as it
+ * renders. No Puck stylesheet is imported: the blocks are styled here.
  *
  * A Server Component for the same reason as the public tour page: an unknown,
  * reserved, pending or suspended storefront must answer a real 404, decided
- * before anything streams, so there is no `loading.tsx` in this segment. The
- * first page of tours is rendered here too; filters then run in the browser.
+ * before anything streams, so there is no `loading.tsx` in this segment.
  */
 
 type StorefrontPageProps = {
@@ -28,7 +36,7 @@ export async function generateMetadata({
   params,
 }: StorefrontPageProps): Promise<Metadata> {
   const { locale, slug } = await params;
-  const storefront = await getStorefront(slug);
+  const storefront = await getStorefront(slug, locale);
   if (!storefront) notFound();
 
   const t = await getTranslations({ locale, namespace: 'storefront.meta' });
@@ -49,48 +57,32 @@ export async function generateMetadata({
 
 export default async function StorefrontPage({ params }: StorefrontPageProps) {
   const { locale, slug } = await params;
-  const storefront = await getStorefront(slug);
+  const storefront = await getStorefront(slug, locale);
   if (!storefront) notFound();
 
-  const tours = await getStorefrontTours(slug, locale);
-  // The storefront answered a moment ago; a 404 now means it just closed.
-  if (!tours) notFound();
-
-  const t = await getTranslations('storefront');
+  const { page } = storefront;
+  const headingBlock = page.content.find(
+    (block) => block.type === 'Hero' || block.type === 'PartnerProfile',
+  );
+  const metadata: StorefrontRenderMetadata = {
+    storefront,
+    locale,
+    headingBlockId: headingBlock?.props.id ?? null,
+  };
 
   return (
     <StorefrontShell storefront={storefront}>
-      <div className="container mx-auto flex max-w-6xl flex-col gap-6 px-4 pb-14 pt-7 sm:px-6 sm:pt-10 md:px-8">
-        <header className="max-w-3xl">
-          {/* `bdi`, not `dir="auto"` on the block: a Latin name keeps its own
-              order but the heading still aligns with the page's direction. */}
-          <h1 className="text-[2rem] font-black leading-[1.2] tracking-[-0.035em] text-brand-ink sm:text-[2.5rem]">
+      <div className="container mx-auto flex max-w-6xl flex-col gap-10 px-4 pb-14 pt-7 sm:gap-12 sm:px-6 sm:pt-10 md:px-8">
+        {!headingBlock && (
+          <h1 className="sr-only">
             <bdi>{storefront.displayName}</bdi>
           </h1>
-          {storefront.bio && (
-            <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600">
-              <bdi>{storefront.bio}</bdi>
-            </p>
-          )}
-        </header>
-
-        <section
-          aria-labelledby="storefront-tours"
-          className="flex flex-col gap-4"
-        >
-          <h2
-            id="storefront-tours"
-            className="text-xl font-black tracking-[-0.02em] text-brand-ink sm:text-[1.75rem]"
-          >
-            {t('toursHeading')}
-          </h2>
-          <StorefrontToursBrowser
-            slug={slug}
-            displayName={storefront.displayName}
-            initial={tours}
-          />
-        </section>
-
+        )}
+        <Render
+          config={storefrontRenderConfig}
+          data={page}
+          metadata={metadata as unknown as Record<string, unknown>}
+        />
         <StorefrontDisclosure displayName={storefront.displayName} />
       </div>
     </StorefrontShell>

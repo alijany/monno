@@ -3,7 +3,7 @@ import { fetchPublicJson } from '@/libs/api/api.util.server';
 import { cache } from 'react';
 import {
   PublicStorefront,
-  StorefrontTour,
+  StorefrontTourDetail,
   StorefrontToursResponse,
 } from './storefront.types';
 import {
@@ -23,11 +23,17 @@ import {
  * `error.tsx` (see `fetchPublicJson`).
  */
 
-/** Shared by `generateMetadata` and the page body, so they agree. */
+/**
+ * Shared by `generateMetadata`, the page body and the shell, so they agree.
+ * `language` only picks the default template's placeholder copy for a partner
+ * with no saved page.
+ */
 export const getStorefront = cache(
-  async (slug: string): Promise<PublicStorefront | null> => {
+  async (slug: string, language: string): Promise<PublicStorefront | null> => {
     if (!isStorefrontLabel(slug)) return null;
-    return fetchPublicJson<PublicStorefront>(`/public/storefronts/${slug}`);
+    return fetchPublicJson<PublicStorefront>(
+      `/public/storefronts/${slug}?language=${encodeURIComponent(language)}`,
+    );
   },
 );
 
@@ -38,19 +44,20 @@ export const getStorefront = cache(
 export async function getStorefrontTours(
   slug: string,
   language: string,
+  pageSize: number,
 ): Promise<StorefrontToursResponse | null> {
   return fetchPublicJson<StorefrontToursResponse>(
-    storefrontToursPath(slug, language, DEFAULT_STOREFRONT_FILTERS),
+    storefrontToursPath(slug, language, DEFAULT_STOREFRONT_FILTERS, pageSize),
   );
 }
 
 /** One listed tour of this storefront, or `null` when it is not one. */
 export const getStorefrontTour = cache(
-  async (slug: string, id: string): Promise<StorefrontTour | null> => {
+  async (slug: string, id: string): Promise<StorefrontTourDetail | null> => {
     // A non-numeric id is a 400 from `ParseIntPipe`; it is still just an
     // address that was never a tour.
     if (!isStorefrontLabel(slug) || !/^\d+$/.test(id)) return null;
-    return fetchPublicJson<StorefrontTour>(
+    return fetchPublicJson<StorefrontTourDetail>(
       `/public/storefronts/${slug}/tours/${id}`,
     );
   },

@@ -3,6 +3,7 @@ import { absoluteSiteUrl } from '@/config/site.config';
 import { getPathname, Link } from '@/i18n/i18n.navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import Image from 'next/image';
+import { storefrontThemeStyle } from '@/libs/storefront/storefront.theme';
 import type { PublicStorefront } from './storefront.types';
 
 /**
@@ -13,6 +14,10 @@ import type { PublicStorefront } from './storefront.types';
  *
  * Footer links are absolute on the configured public site. Relative to a
  * storefront host they would resolve to the storefront itself.
+ *
+ * The partner's theme preset and logo (E10-6) apply here, so the home and
+ * tour pages share them; the header, footer and disclosure themselves are
+ * fixed and never part of page data.
  */
 export async function StorefrontShell({
   storefront,
@@ -27,16 +32,30 @@ export async function StorefrontShell({
     absoluteSiteUrl(getPathname({ href, locale }));
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas">
-      <header className="border-b border-line bg-white">
+    <div
+      className="flex min-h-screen flex-col bg-canvas"
+      style={storefrontThemeStyle(storefront.page.root.props.theme)}
+    >
+      <header className="border-b border-t-4 border-b-line border-t-storefront-accent bg-white">
         <div className="container mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 md:px-8">
           <Link
             href="/"
             className="min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
-            <span className="block truncate text-[15px] font-bold text-brand-ink">
-              <bdi>{storefront.displayName}</bdi>
-            </span>
+            {storefront.logoUrl ? (
+              // A partner upload on Veravoy's own asset host, like tour
+              // photos (`tours.component.image.tsx`).
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={storefront.logoUrl}
+                alt={storefront.displayName}
+                className="block h-9 w-auto max-w-[10rem] object-contain ltr:object-left rtl:object-right"
+              />
+            ) : (
+              <span className="block truncate text-[15px] font-bold text-storefront-ink">
+                <bdi>{storefront.displayName}</bdi>
+              </span>
+            )}
             <span className="block text-xs text-slate-500">{t('byline')}</span>
           </Link>
           <Image

@@ -256,6 +256,25 @@ Traveler pages, `/for-agencies`, the shared public navbar and footer, and auth s
 - **Tour card:** keep the entire card as the link, photography dominant, metadata
   scannable, and the action label an affordance rather than a nested competing action.
 
+## Storefront theme presets
+
+Partner storefronts (`app/[locale]/s/`) carry the partner's brand through one of three
+closed presets: `meadow` (Veravoy's own green), `harbor` (deep blue, dark hero band) and
+`clay` (terracotta). Partners choose a preset and may upload a logo; they never supply a
+color, font or CSS. Values live in `src/libs/storefront/storefront.theme.ts`.
+
+- The storefront shell sets six variables per preset — `--sf-ink`, `--sf-accent`,
+  `--sf-hero`, `--sf-hero-ink`, `--sf-hero-muted`, `--sf-tint` — and Tailwind exposes them
+  as `storefront-*` colors (`tailwind.config.ts`).
+- The `storefront-*` colors are legal only inside the storefront shell, where the
+  variables are defined. Elsewhere they resolve to nothing.
+- Each preset only recolors headings, accents, the hero band and quiet panels. Body text,
+  borders, cards, focus rings and status tones keep the shared tokens, so a preset cannot
+  change state meaning.
+- Every text pairing passes 4.5:1: `ink` and `accent` on white, canvas and `tint`;
+  `hero-ink` and `hero-muted` on `hero`; slate-700 body text on `tint`. Re-measure all of
+  them when adding or changing a value.
+
 ---
 
 # Dashboard surfaces

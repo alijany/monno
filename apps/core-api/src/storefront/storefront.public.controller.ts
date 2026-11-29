@@ -2,7 +2,8 @@ import { Controller, Get, Param, ParseIntPipe, Query } from '@nestjs/common';
 import { validationPipes } from 'src/libs/error/error.pipe.validation';
 import {
   PublicStorefront,
-  StorefrontTour,
+  StorefrontQueryDto,
+  StorefrontTourDetail,
   StorefrontToursQueryDto,
   StorefrontToursResponse,
 } from './dtos/storefront.dto';
@@ -17,8 +18,11 @@ export class StorefrontPublicController {
   constructor(private readonly storefronts: StorefrontService) {}
 
   @Get(':slug')
-  get(@Param('slug') slug: string): Promise<PublicStorefront> {
-    return this.storefronts.get(slug);
+  get(
+    @Param('slug') slug: string,
+    @Query(...validationPipes) query: StorefrontQueryDto,
+  ): Promise<PublicStorefront> {
+    return this.storefronts.get(slug, query.language);
   }
 
   @Get(':slug/tours')
@@ -33,7 +37,7 @@ export class StorefrontPublicController {
   tour(
     @Param('slug') slug: string,
     @Param('tourId', ParseIntPipe) tourId: number,
-  ): Promise<StorefrontTour> {
+  ): Promise<StorefrontTourDetail> {
     return this.storefronts.tour(slug, tourId);
   }
 }

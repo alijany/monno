@@ -1,8 +1,9 @@
 'use client';
 
 import { clientStorefrontParentHost } from '@/config/storefront.config';
+import { Link } from '@/i18n/i18n.navigation';
 import { Button } from '@/ui/atoms';
-import { IconCopy, IconLink } from '@tabler/icons-react';
+import { IconCopy, IconLink, IconPalette } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'react-toastify';
 
@@ -54,16 +55,25 @@ export function StorefrontAddressPanel({ slug }: { slug: string }) {
           </span>
         </p>
       </div>
-      <Button
-        variant="outline"
-        className="min-h-11 shrink-0 gap-1.5"
-        onClick={() =>
-          void copy(storefrontLink(host), t('copied'), t('copyFailed'))
-        }
-      >
-        <IconCopy className="size-4" aria-hidden />
-        {t('copy')}
-      </Button>
+      <div className="flex shrink-0 flex-wrap gap-2">
+        <Link
+          href="/dashboard/partner/storefront"
+          className="flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-semibold text-primary-ink transition-colors duration-200 hover:bg-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+        >
+          <IconPalette className="size-4" aria-hidden />
+          {t('design')}
+        </Link>
+        <Button
+          variant="outline"
+          className="min-h-11 gap-1.5"
+          onClick={() =>
+            void copy(storefrontLink(host), t('copied'), t('copyFailed'))
+          }
+        >
+          <IconCopy className="size-4" aria-hidden />
+          {t('copy')}
+        </Button>
+      </div>
     </section>
   );
 }

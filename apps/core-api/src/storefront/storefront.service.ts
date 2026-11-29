@@ -8,14 +8,17 @@ import {
   partnerSlugProblem,
 } from 'src/partner/partner.constants';
 import { PartnerEntity } from 'src/partner/partner.entity';
+import { PartnerAttributionService } from 'src/partner/partner-attribution.service';
 import { listedOfferWhere } from 'src/partner-offer/partner-offer.listing';
 import { PartnerSelectionEntity } from 'src/partner-selection/partner-selection.entity';
 import { publicTourWhere, toPublicTour } from 'src/tour/tour.public.service';
 import { TourEntity } from 'src/tour/tour.entity';
+import { StorefrontPageService } from './storefront-page.service';
 import {
   PublicStorefront,
   StorefrontOrigin,
   StorefrontTour,
+  StorefrontTourDetail,
   StorefrontToursQueryDto,
   StorefrontToursResponse,
 } from './dtos/storefront.dto';
@@ -42,15 +45,30 @@ const TOUR_POPULATE = [
  */
 @Injectable()
 export class StorefrontService {
-  constructor(private readonly em: EntityManager) {}
+  constructor(
+    private readonly em: EntityManager,
+    private readonly pages: StorefrontPageService,
+    private readonly attributions: PartnerAttributionService,
+  ) {}
 
-  async get(slug: string): Promise<PublicStorefront> {
+  /**
+   * The storefront and its home page document (E10-6). `language` only picks
+   * the placeholder copy of the default template, for a partner who has not
+   * saved a page.
+   */
+  async get(slug: string, language?: string): Promise<PublicStorefront> {
     const partner = await this.requireStorefront(slug);
+    const { page, logoUrl } = await this.pages.publicPage(
+      partner,
+      resolveLocale(language),
+    );
     return {
       slug: partner.slug,
       displayName: partner.displayName,
       bio: partner.bio ?? undefined,
       channels: partner.channels,
+      page,
+      logoUrl,
     };
   }
 
@@ -99,8 +117,11 @@ export class StorefrontService {
    * One tour, only while it is a listed selection of this partner. Not
    * filtered by language, like the public detail view: a shared link keeps
    * working and the page moves the reader to the tour's own locale.
+   *
+   * Carries the signed hand-off for the "View and book on Veravoy" action
+   * (E10-5), minted per request so a link is never older than the page.
    */
-  async tour(slug: string, tourId: number): Promise<StorefrontTour> {
+  async tour(slug: string, tourId: number): Promise<StorefrontTourDetail> {
     const partner = await this.requireStorefront(slug);
     const row = await this.em.findOne(
       PartnerSelectionEntity,
@@ -117,7 +138,10 @@ export class StorefrontService {
         { tourId },
       );
     }
-    return toStorefrontTour(row.offer.tour);
+    return {
+      ...toStorefrontTour(row.offer.tour),
+      handoffToken: this.attributions.issueToken(partner.id, row.offer.id),
+    };
   }
 
   /** Distinct origin cities over every listed selection in `language`. */

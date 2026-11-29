@@ -6,11 +6,10 @@ import { cn } from '@/libs/style/style.util.helpers';
 import { DataView } from '@/ui/molecules';
 import { IconMapSearch } from '@tabler/icons-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import useSWR from 'swr';
 import { TourCard, TourCardSkeleton } from '../tours/tours.component.card';
 import {
-  STOREFRONT_PAGE_SIZE,
   StorefrontDepartureWindow,
   StorefrontFilters,
   StorefrontOrigin,
@@ -29,7 +28,9 @@ const fieldClass =
   'min-h-11 w-full rounded-xl border border-line bg-white px-3 text-sm text-slate-800 transition-colors duration-200 focus:outline-none focus:ring-1 focus:ring-primary';
 
 /**
- * A storefront's selected tours with the four filters (E10-4).
+ * A storefront's selected tours with the four filters (E10-4), as a page's
+ * TourGrid block configures it (E10-6): `pageSize` tours per page, and the
+ * filters only when `showFilters` is on.
  *
  * The server renders the first unfiltered page and hands it over as
  * `initial`, so the HTML already lists the tours; filtering then reads the
@@ -42,10 +43,14 @@ export function StorefrontToursBrowser({
   slug,
   displayName,
   initial,
+  pageSize,
+  showFilters,
 }: {
   slug: string;
   displayName: string;
   initial: StorefrontToursResponse;
+  pageSize: number;
+  showFilters: boolean;
 }) {
   const t = useTranslations('storefront');
   const tb = useTranslations('tours.browse');
@@ -59,6 +64,7 @@ export function StorefrontToursBrowser({
   const [priceMaxText, setPriceMaxText] = useState('');
   const [prices, setPrices] = useState<{ min?: number; max?: number }>({});
   const [page, setPage] = useState(1);
+  const top = useRef<HTMLDivElement>(null);
 
   // Typed prices wait for a pause, so each keystroke is not a request.
   useEffect(() => {
@@ -80,8 +86,13 @@ export function StorefrontToursBrowser({
     [departureTo, origin, prices, page],
   );
   const filtered = hasActiveFilters(filters);
-  const initialKey = storefrontToursPath(slug, locale, DEFAULT_STOREFRONT_FILTERS);
-  const key = storefrontToursPath(slug, locale, filters);
+  const initialKey = storefrontToursPath(
+    slug,
+    locale,
+    DEFAULT_STOREFRONT_FILTERS,
+    pageSize,
+  );
+  const key = storefrontToursPath(slug, locale, filters, pageSize);
 
   const { data, error, isLoading, refresh } = useSwrHelper(
     useSWR<StorefrontToursResponse>(key, fetcher, {
@@ -92,7 +103,7 @@ export function StorefrontToursBrowser({
   );
   // Choices come from the whole listing, so they never shrink to the result.
   const origins: StorefrontOrigin[] = data?.origins ?? initial.origins;
-  const pageCount = data ? Math.ceil(data.total / STOREFRONT_PAGE_SIZE) : 0;
+  const pageCount = data ? Math.ceil(data.total / pageSize) : 0;
 
   const reset = () => {
     setWhen('any');
@@ -105,8 +116,8 @@ export function StorefrontToursBrowser({
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      {(initial.total > 0 || filtered) && (
+    <div ref={top} className="flex scroll-mt-4 flex-col gap-4">
+      {showFilters && (initial.total > 0 || filtered) && (
         <div
           role="group"
           aria-label={t('filters.aria')}
@@ -251,7 +262,9 @@ export function StorefrontToursBrowser({
               type="button"
               onClick={() => {
                 setPage(index + 1);
-                globalThis.scrollTo({ top: 0, behavior: 'smooth' });
+                // To this grid, not the page top: a page can hold blocks
+                // above it, and more than one grid.
+                top.current?.scrollIntoView({ behavior: 'smooth' });
               }}
               aria-current={page === index + 1 ? 'page' : undefined}
               aria-label={tb('pageAria', { page: index + 1 })}

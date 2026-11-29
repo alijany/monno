@@ -1,0 +1,11 @@
+{
+  "blocks": {
+    "Hero": ["title", "subtitle"],
+    "PartnerProfile": [],
+    "TourGrid": ["heading", "maxItems", "showFilters"],
+    "RichText": ["doc"],
+    "Faq": ["items"]
+  },
+  "root": ["theme", "logoAssetKey"],
+  "themes": ["meadow", "harbor", "clay"]
+}

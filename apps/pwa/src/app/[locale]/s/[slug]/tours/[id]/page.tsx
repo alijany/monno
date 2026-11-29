@@ -1,3 +1,4 @@
+import { absoluteSiteUrl } from '@/config/site.config';
 import type { Locale } from '@/i18n/i18n.config';
 import { redirect } from '@/i18n/i18n.navigation';
 import type { Metadata } from 'next';
@@ -21,9 +22,19 @@ import {
  * selected, or its offer closed — is not a page here.
  *
  * Canonical is the Veravoy tour page, so a storefront copy never competes with
- * the original in search. No language alternates: tour text is never
+ * the original in search. The action is not that page but the attribution
+ * claim on the main site, which records this partner and then redirects there
+ * (E10-5). The token is signed on each uncached read, so it is never older
+ * than the page. No language alternates: tour text is never
  * translated (docs/engine/localization.md §"Crawled content").
  */
+
+/** The main-site claim that turns this storefront's hand-off into attribution. */
+function handoffUrl(token: string): string {
+  return absoluteSiteUrl(
+    `/api/v1/public/partner-attribution/claim?t=${encodeURIComponent(token)}`,
+  );
+}
 
 type StorefrontTourPageProps = {
   params: Promise<{ locale: Locale; slug: string; id: string }>;
@@ -32,9 +43,9 @@ type StorefrontTourPageProps = {
 export async function generateMetadata({
   params,
 }: StorefrontTourPageProps): Promise<Metadata> {
-  const { slug, id } = await params;
+  const { locale: pageLocale, slug, id } = await params;
   const [storefront, tour] = await Promise.all([
-    getStorefront(slug),
+    getStorefront(slug, pageLocale),
     getStorefrontTour(slug, id),
   ]);
   if (!storefront || !tour) notFound();
@@ -60,7 +71,7 @@ export default async function StorefrontTourPage({
 }: StorefrontTourPageProps) {
   const { locale, slug, id } = await params;
   const [storefront, tour] = await Promise.all([
-    getStorefront(slug),
+    getStorefront(slug, locale),
     getStorefrontTour(slug, id),
   ]);
   if (!storefront || !tour) notFound();
@@ -74,7 +85,7 @@ export default async function StorefrontTourPage({
 
   return (
     <StorefrontShell storefront={storefront}>
-      <TourDetail tour={tour} storefrontHref={tourCanonicalUrl(tour)} />
+      <TourDetail tour={tour} storefrontHref={handoffUrl(tour.handoffToken)} />
       <div className="container mx-auto max-w-6xl px-4 pb-32 sm:px-6 md:px-8 lg:pb-16">
         <StorefrontDisclosure displayName={storefront.displayName} />
       </div>

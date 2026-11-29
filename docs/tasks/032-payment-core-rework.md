@@ -7,7 +7,7 @@ Filename: `032-payment-core-rework.md`.
 **Lands in:** `boilerplate/main-billing` first (reworked in place), then merged here — see
 `AGENTS.md` §Boilerplate and derived projects
 **Source:** founder decisions 2026-11-27: rework `main-billing` rather than start a new
-module; gateway not yet chosen; first checkout is confirm-then-pay.
+module; gateway not yet chosen. The tour checkout rules are in briefs 033 and 034.
 `docs/engine/payments-and-money-movement.md` is the architecture of record.
 
 This brief is one approved, reviewable change. `docs/tasks/README.md` alone owns whether it

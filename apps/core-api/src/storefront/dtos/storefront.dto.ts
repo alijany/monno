@@ -10,6 +10,7 @@ import {
 import { PartnerChannel } from 'src/partner/partner.constants';
 import { AppLocale, SUPPORTED_LOCALES } from 'src/libs/i18n/i18n.constants';
 import { PublicTour } from 'src/tour/dtos/public-tour.dto';
+import type { StorefrontPageData } from '../storefront-page.validator';
 
 /**
  * A partner storefront as a traveler sees it (E10-4): who is promoting, in
@@ -21,6 +22,21 @@ export interface PublicStorefront {
   displayName: string;
   bio?: string;
   channels: PartnerChannel[];
+  /**
+   * The home page document (E10-6): the partner's published page, or the
+   * default template filled with their name. Layout and copy only — tours
+   * come from `/tours` when the page renders.
+   */
+  page: StorefrontPageData;
+  /** The page's logo as a public URL, or null for the name-only header. */
+  logoUrl: string | null;
+}
+
+export class StorefrontQueryDto {
+  /** Language of the default template's placeholder copy; absent means `fa`. */
+  @IsIn(SUPPORTED_LOCALES)
+  @IsOptional()
+  language?: AppLocale;
 }
 
 /**
@@ -32,6 +48,12 @@ export interface PublicStorefront {
 export type StorefrontTour = Omit<PublicTour, 'sourceUrl' | 'agency'> & {
   agency: { name: string };
 };
+
+/**
+ * One storefront tour, with the signed token its Veravoy action carries to
+ * `GET /public/partner-attribution/claim` (E10-5).
+ */
+export type StorefrontTourDetail = StorefrontTour & { handoffToken: string };
 
 /** A departure city present among the storefront's listed tours. */
 export interface StorefrontOrigin {

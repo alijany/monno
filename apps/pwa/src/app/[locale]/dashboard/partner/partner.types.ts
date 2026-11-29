@@ -1,3 +1,5 @@
+import type { StorefrontPageData } from '../../s/storefront.types';
+
 /** Mirrors `PartnerStatus` on the API (`core-api/src/partner/partner.constants.ts`). */
 export type PartnerStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
 
@@ -181,3 +183,35 @@ export interface PartnerCatalogFilters {
 }
 
 export const PARTNER_CATALOG_PAGE_SIZE = 12;
+
+// --- storefront page (E10-6) -----------------------------------------------
+
+export type StorefrontTemplateId = 'featured' | 'personal';
+
+/**
+ * The block types each template starts with, in order — how the settings page
+ * recognises which template a page still is. Mirrors the API's
+ * `storefront-page.templates.ts`.
+ */
+export const STOREFRONT_TEMPLATE_BLOCKS: Record<StorefrontTemplateId, string[]> = {
+  featured: ['Hero', 'TourGrid', 'Faq'],
+  personal: ['PartnerProfile', 'RichText', 'TourGrid'],
+};
+
+/** The owner's view of their storefront page (`GET /partners/me/storefront-page`). */
+export interface MyStorefrontPage {
+  /** The published page, or the default template when none is published. */
+  page: StorefrontPageData;
+  /** False while visitors still see the default template. */
+  saved: boolean;
+  version: number | null;
+  publishedAt: string | null;
+  logoUrl: string | null;
+  /** The editor's unpublished work (brief 031), or null when there is none. */
+  draftData: StorefrontPageData | null;
+  draftUpdatedAt: string | null;
+  draftLogoUrl: string | null;
+}
+
+export const STOREFRONT_LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+export const STOREFRONT_LOGO_MAX_BYTES = 1024 * 1024;

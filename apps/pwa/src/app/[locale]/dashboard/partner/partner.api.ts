@@ -8,21 +8,26 @@ import type { ApiError } from '@/libs/api/api.types.error';
 import {
   deleteFetcher,
   fetcher,
+  formDataFetcher,
   patchFetcher,
   postFetcher,
   putFetcher,
 } from '@/libs/api/api.util.fetcher';
 import useSWR, { useSWRConfig } from 'swr';
 import useSWRMutation from 'swr/mutation';
+import type { StorefrontTheme } from '@/libs/storefront/storefront.theme';
 import {
   MyPartner,
   MyPartnerState,
+  MyStorefrontPage,
   PartnerApplicationPayload,
   PartnerCatalogFilters,
   PartnerCatalogResponse,
   PartnerSelectionResponse,
   SlugAvailability,
+  StorefrontTemplateId,
 } from './partner.types';
+import type { StorefrontPageData } from '../../s/storefront.types';
 
 const MY_PARTNER_KEY = '/partners/me';
 
@@ -141,4 +146,94 @@ export function useChangeSelection() {
     }),
   );
   return mutation;
+}
+
+// --- storefront page (E10-6) -----------------------------------------------
+
+const STOREFRONT_PAGE_KEY = '/partners/me/storefront-page';
+
+/**
+ * Every write answers with the whole page state, which becomes the cache.
+ * Template, theme and logo changes edit the draft while one exists.
+ * `language` is the dashboard's locale: it picks the language of a template's
+ * placeholder copy, which the backend never negotiates itself.
+ */
+export function useMyStorefrontPage(language: string) {
+  return useSwrHelper(
+    useSWR<MyStorefrontPage>(storefrontPageKey(language), fetcher),
+  );
+}
+
+function storefrontPageKey(language: string) {
+  return `${STOREFRONT_PAGE_KEY}?language=${language}`;
+}
+
+/**
+ * The editor's autosave (brief 031). The answer becomes the cached page
+ * state, so the settings page sees the draft without refetching.
+ */
+export function useSaveStorefrontDraft(language: string) {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      storefrontPageKey(language),
+      (_key: string, { arg }: { arg: StorefrontPageData }) =>
+        putFetcher<
+          { data: StorefrontPageData; language: string },
+          MyStorefrontPage
+        >(`${STOREFRONT_PAGE_KEY}/draft`, { arg: { data: arg, language } }),
+      { populateCache: true, revalidate: false },
+    ),
+  );
+}
+
+/** Makes the saved draft the live storefront. */
+export function publishStorefrontDraft(
+  language: string,
+): Promise<MyStorefrontPage> {
+  return postFetcher<Record<string, never>, MyStorefrontPage>(
+    `${STOREFRONT_PAGE_KEY}/publish?language=${language}`,
+    { arg: {} },
+  );
+}
+
+/** Drops the draft; the published page is what remains. */
+export function discardStorefrontDraft(
+  language: string,
+): Promise<MyStorefrontPage> {
+  return deleteFetcher<MyStorefrontPage>(
+    `${STOREFRONT_PAGE_KEY}/draft?language=${language}`,
+  );
+}
+
+export type StorefrontPageChange =
+  | { action: 'template'; templateId: StorefrontTemplateId }
+  | { action: 'theme'; theme: StorefrontTheme; logoAssetKey?: string }
+  | { action: 'logo'; file: File };
+
+export function changeStorefrontPage(
+  language: string,
+  change: StorefrontPageChange,
+): Promise<MyStorefrontPage> {
+  if (change.action === 'template') {
+    return putFetcher<
+      { templateId: StorefrontTemplateId; language: string },
+      MyStorefrontPage
+    >(`${STOREFRONT_PAGE_KEY}/template`, {
+      arg: { templateId: change.templateId, language },
+    });
+  }
+  if (change.action === 'theme') {
+    return patchFetcher<
+      { theme: StorefrontTheme; logoAssetKey?: string; language: string },
+      MyStorefrontPage
+    >(`${STOREFRONT_PAGE_KEY}/theme`, {
+      arg: { theme: change.theme, logoAssetKey: change.logoAssetKey, language },
+    });
+  }
+  const form = new FormData();
+  form.append('file', change.file);
+  return formDataFetcher<MyStorefrontPage>(
+    `${STOREFRONT_PAGE_KEY}/logo?language=${language}`,
+    { arg: form },
+  );
 }

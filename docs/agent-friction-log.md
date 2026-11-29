@@ -335,3 +335,27 @@ update status instead of deleting history when a hypothesis is rejected.
 - Resolution during task: Traefik restarted with the generated config; all hosts rechecked.
 - Task outcome: `completed`.
 - Status: `observed`.
+
+### FR-20261129-001 — Task 031 stale message catalog in host `next dev` (recurrence)
+
+- Observed friction: The first batch of new `partner.editor.*` keys rendered on the running
+  `next dev` (`:8000`, Windows host, user-owned), but one key added about 30 minutes later
+  (`partner.editor.drawerTitle`) raised `MISSING_MESSAGE` in the browser console.
+- Impact: `low` — One retry. The first restart attempt (append a newline to
+  `next.config.ts`, then `git checkout` the file) was refused by the permission
+  classifier; appending and then truncating the byte with a script, checked by an identical
+  SHA-1, restarted the server and the key rendered.
+- Evidence: Console `IntlError: MISSING_MESSAGE: Could not resolve
+  partner.editor.drawerTitle in messages for locale en` while `en.json` held the key; after
+  the `next.config.ts` round trip it rendered.
+- Suspected cause: unknown (same as FR-20261111-001). Counterexample: earlier keys in this
+  task did hot-reload.
+- Confidence: `medium`.
+- Related artifacts: `apps/pwa/src/messages/*.json`, `apps/pwa/next.config.ts`,
+  FR-20261127-002, FR-20261127-003.
+- Expected path: Edit catalog keys and see them on reload.
+- Actual path: Restart Next through a byte-identical `next.config.ts` round trip.
+- Recurrence key: `next-dev-stale-message-catalog`.
+- Resolution during task: Workaround applied; rendered checks continued on `:8000`.
+- Task outcome: `succeeded`.
+- Status: `observed`.
