@@ -232,7 +232,7 @@ numbers below are hand-off references, not priorities.
 | E10-7 | Booking request, agency quote or final booking confirmation, traveler orders page, bookable marking in discovery | P0 | 033 |
 | E10-8 | Payment in Veravoy: payment core, checkout disclosures, receipt, first real gateway | P0 | 032 (boilerplate), 034, 035 |
 | E10-9 | Partner commission states (pending, payable, paid, adjusted) and attributed-order view | P0 before paid launch | none yet |
-| E10-10 | Agency proceeds, refund reserve and payouts per §Money flow | P0 before paid launch | none yet |
+| E10-10 | Agency proceeds, refund reserve and payouts per §Money flow | P0 before paid launch | [Manual payout recording built](../engine/partner-sales.md#bookings); computed proceeds, refund reserve and payout schedule remain |
 | E10-11 | Cancellations, penalties and refunds under the standard policy | P0 before paid launch | none yet |
 | E10-12 | Editable departure capacity, seat holds and payment before final agency confirmation | P0 | 033, 034 |
 | E10-13 | Partner custom domains | 🅿 | none |

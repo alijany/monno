@@ -214,6 +214,18 @@ export class TourOrderEntity extends BaseEntity<
 
   @ManyToOne(() => UserEntity, { nullable: true })
   refundedBy?: UserEntity | null;
+
+  @Property({ type: new BigIntType('number'), nullable: true })
+  payoutAmountMinor?: number | null;
+
+  @Property({ length: 64, nullable: true })
+  payoutTransferReference?: string | null;
+
+  @Property({ type: 'timestamp', nullable: true })
+  paidOutAt?: Date | null;
+
+  @ManyToOne(() => UserEntity, { nullable: true })
+  paidOutBy?: UserEntity | null;
 }
 
 /**

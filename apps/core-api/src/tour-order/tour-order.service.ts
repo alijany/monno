@@ -14,6 +14,7 @@ import {
   CodedConflictException,
   CodedNotFoundException,
 } from 'src/libs/error/error.exception.coded';
+import { validationExceptionFactory } from 'src/libs/error/error.pipe.validation';
 import { resolveLocale } from 'src/libs/i18n/i18n.constants';
 import { SmsContent, SmsTemplate } from 'src/libs/i18n/i18n.templates.sms';
 import { NotificationEvent } from 'src/notification/notification.constants';
@@ -47,8 +48,13 @@ import {
   ConfirmTourOrderDto,
   CreateTourOrderDto,
   DeclineTourOrderDto,
+  RecordTourOrderPayoutDto,
   RecordTourOrderRefundDto,
   TourOrderPayment,
+  TourOrderPayout,
+  TourOrderPayoutListQueryDto,
+  TourOrderPayoutListResponse,
+  TourOrderPayoutQueueItem,
   TourOrderRefundListQueryDto,
   TourOrderRefundListResponse,
   TourOrderRefundQueueItem,
@@ -84,6 +90,16 @@ import {
   TourOrderTransitionEntity,
 } from './tour-order.entity';
 import { heldSeatsForTour } from './tour-order.seats';
+
+const payoutDue: FilterQuery<TourOrderEntity> = {
+  status: TourOrderStatus.PAID,
+  finalConfirmedAt: { $ne: null },
+  paidOutAt: null,
+};
+const payoutRecorded: FilterQuery<TourOrderEntity> = {
+  paidOutAt: { $ne: null },
+};
+const payoutPopulate = ['tour', 'agency', 'partner', 'paidOutBy'] as const;
 
 /** Orders the expiry job ends per tick; the rest follow on the next one. */
 const EXPIRY_BATCH = 100;
@@ -451,10 +467,10 @@ export class TourOrderService implements OnModuleInit {
       decidedBy: personName(order.decidedBy),
       transitions: transitions.map((transition) => ({
         kind: transition.kind,
-        // A refund is recorded by Veravoy staff, whose name or phone is not
-        // the agency's to see.
+        // Platform staff identities are only shown in the admin queues.
         actor:
-          transition.kind === TourOrderTransitionKind.REFUNDED
+          transition.kind === TourOrderTransitionKind.REFUNDED ||
+          transition.kind === TourOrderTransitionKind.PAID_OUT
             ? null
             : personName(transition.actor),
         reason: transition.reason ?? null,
@@ -719,6 +735,110 @@ export class TourOrderService implements OnModuleInit {
         { populate: ['tour', 'agency', 'traveler', 'refundedBy'] },
       );
     return this.toRefundItem(order);
+  }
+
+  async listPayouts(
+    query: TourOrderPayoutListQueryDto,
+  ): Promise<TourOrderPayoutListResponse> {
+    const em = this.em.fork();
+    const due = query.status !== 'paid_out';
+    const [[rows, total], otherCount] = await Promise.all([
+      em.findAndCount(TourOrderEntity, due ? payoutDue : payoutRecorded, {
+        populate: payoutPopulate,
+        orderBy: due
+          ? { finalConfirmedAt: 'ASC', id: 'ASC' }
+          : { paidOutAt: 'DESC', id: 'DESC' },
+        limit: query.limit ?? TOUR_ORDER_PAGE_SIZE,
+        offset: query.offset ?? 0,
+      }),
+      em.count(TourOrderEntity, due ? payoutRecorded : payoutDue),
+    ]);
+    return {
+      items: rows.map((row) => this.toPayoutItem(row)),
+      total,
+      counts: {
+        due: due ? total : otherCount,
+        paid_out: due ? otherCount : total,
+      },
+    };
+  }
+
+  async recordPayout(
+    admin: UserEntity,
+    reference: string,
+    dto: RecordTourOrderPayoutDto,
+  ): Promise<TourOrderPayoutQueueItem> {
+    const normalized = this.validReference(reference);
+    const done = await this.em.transactional(async (em) => {
+      const order = await em.findOne(
+        TourOrderEntity,
+        { reference: normalized },
+        { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true },
+      );
+      if (!order) throw this.notFound(reference);
+      if (order.paidOutAt) {
+        if (
+          order.payoutAmountMinor === dto.amountMinor &&
+          order.payoutTransferReference === dto.transferReference
+        ) {
+          return null;
+        }
+        throw new CodedConflictException(
+          'tour_order.already_paid_out',
+          'A different payout was already recorded for this booking.',
+        );
+      }
+      if (
+        order.status !== TourOrderStatus.PAID ||
+        !order.finalConfirmedAt ||
+        order.amountMinor == null
+      ) {
+        throw new CodedConflictException(
+          'tour_order.not_payable_out',
+          'This booking is not eligible for payout.',
+        );
+      }
+      if (dto.amountMinor > order.amountMinor) {
+        throw validationExceptionFactory([
+          {
+            property: 'amountMinor',
+            constraints: { max: 'Exceeds paid amount.' },
+          },
+        ]);
+      }
+
+      order.payoutAmountMinor = dto.amountMinor;
+      order.payoutTransferReference = dto.transferReference;
+      order.paidOutAt = new Date();
+      order.paidOutBy = em.getReference(UserEntity, admin.id);
+      this.transition(em, order, TourOrderTransitionKind.PAID_OUT, admin);
+      return order;
+    });
+
+    if (done) {
+      await this.notifier.notifyMembers(
+        done.agency.id,
+        NotificationEvent.TOUR_ORDER_PAID_OUT,
+        {
+          message: `Veravoy transferred ${dto.amountMinor} toman for booking ${done.reference}.`,
+          link: `/dashboard/bookings/${done.reference}`,
+          metadata: {
+            reference: done.reference,
+            amountMinor: dto.amountMinor,
+            currencyCode: done.currencyCode ?? TOUR_ORDER_CURRENCY,
+          },
+        },
+      );
+    }
+
+    const order = await this.em
+      .fork()
+      .findOneOrFail(
+        TourOrderEntity,
+        { reference: normalized },
+        { populate: payoutPopulate },
+      );
+    return this.toPayoutItem(order);
   }
 
   // --- payment ---
@@ -1458,6 +1578,32 @@ export class TourOrderService implements OnModuleInit {
       paymentDeadline: order.paymentDeadline?.toISOString() ?? null,
       createdAt: order.created_at.toISOString(),
       ...this.toPayment(order),
+      ...this.toPayout(order),
+    };
+  }
+
+  private toPayout(order: TourOrderEntity): TourOrderPayout {
+    return {
+      payoutAmountMinor: order.payoutAmountMinor ?? null,
+      payoutTransferReference: order.payoutTransferReference ?? null,
+      paidOutAt: order.paidOutAt?.toISOString() ?? null,
+    };
+  }
+
+  private toPayoutItem(order: TourOrderEntity): TourOrderPayoutQueueItem {
+    return {
+      ...this.toPayout(order),
+      reference: order.reference,
+      status: order.paidOutAt ? 'paid_out' : 'due',
+      tour: this.toTour(order),
+      agencyName: order.agency.name,
+      amountMinor: order.amountMinor ?? null,
+      currencyCode: order.currencyCode ?? TOUR_ORDER_CURRENCY,
+      paidAt: order.paidAt?.toISOString() ?? null,
+      finalConfirmedAt: order.finalConfirmedAt?.toISOString() ?? null,
+      commissionBasisPoints: order.commissionBasisPoints ?? null,
+      partnerName: order.partner?.displayName ?? null,
+      paidOutBy: personName(order.paidOutBy),
     };
   }
 

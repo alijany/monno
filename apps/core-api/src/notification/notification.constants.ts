@@ -60,6 +60,7 @@ export enum NotificationEvent {
   TOUR_ORDER_REFUND_REQUESTED = 'tour_order_refund_requested',
   /** The traveler, escalated: the refund transfer was recorded. */
   TOUR_ORDER_REFUNDED = 'tour_order_refunded',
+  TOUR_ORDER_PAID_OUT = 'tour_order_paid_out',
 }
 
 export enum NotificationCategory {

@@ -1,6 +1,6 @@
 'use client';
 
-import { IconAddressBook, IconAffiliate, IconBuildingCommunity, IconBuildingStore, IconBulb, IconChartBar, IconCalendarPlus, IconDashboard, IconInbox, IconMessages, IconNotification, IconPlaneDeparture, IconReceipt, IconReceiptRefund, IconSparkles, IconSpider, IconTicket, IconUser, IconUserCheck, IconUsers } from "@tabler/icons-react";
+import { IconAddressBook, IconAffiliate, IconBuildingCommunity, IconBuildingStore, IconBulb, IconChartBar, IconCalendarPlus, IconDashboard, IconInbox, IconMessages, IconNotification, IconPlaneDeparture, IconReceipt, IconReceiptRefund, IconSparkles, IconSpider, IconTicket, IconTransfer, IconUser, IconUserCheck, IconUsers } from "@tabler/icons-react";
 import { Role } from "../auth/auth.constants.roles";
 
 /**
@@ -186,6 +186,12 @@ export const RouteItems = {
     roles: [Role.ADMIN],
     icon: <IconReceiptRefund className="size-5" />
   },
+  payouts: {
+    href: "/dashboard/payouts",
+    labelKey: "payouts",
+    roles: [Role.ADMIN],
+    icon: <IconTransfer className="size-5" />
+  },
   // The admin-only AI chat and AI tasks entries lived here. Both screens are
   // parked for this phase along with their API, so the rows are removed rather
   // than pointing at routes that no longer exist.
@@ -252,6 +258,7 @@ export const routeGroups: RouteGroup[] = [
       RouteItems.inquiries,
       RouteItems.partners,
       RouteItems.refunds,
+      RouteItems.payouts,
       RouteItems.leadLearning,
       RouteItems.featureInterests,
       RouteItems.tours,

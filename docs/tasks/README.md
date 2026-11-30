@@ -35,7 +35,6 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| 039 | [Record manual agency payouts for confirmed, paid bookings](039-manual-agency-payout.md) | ready | — | — |
 | 035 | [Connect the first real payment gateway](035-first-payment-gateway.md) | blocked | Gateway and merchant account choice (§5) | — |
 | 036 | [Help potential sales partners find and start their application](036-partner-program-entry.md) | ready | — | — |
 

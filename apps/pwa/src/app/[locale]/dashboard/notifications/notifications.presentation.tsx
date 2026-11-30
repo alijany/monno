@@ -15,6 +15,7 @@ import {
     IconReceiptRefund,
     IconKey,
     IconTicket,
+    IconTransfer,
     IconUserPlus,
     IconWorld,
     type IconProps,
@@ -107,6 +108,10 @@ const EVENT_PRESENTATION: Record<NotificationEvent, EventPresentation> = {
     [NotificationEvent.TOUR_ORDER_REFUNDED]: {
         icon: IconReceiptRefund,
         labelKey: 'events.tour_order_refunded',
+    },
+    [NotificationEvent.TOUR_ORDER_PAID_OUT]: {
+        icon: IconTransfer,
+        labelKey: 'events.tour_order_paid_out',
     },
 };
 
@@ -241,6 +246,13 @@ const EVENT_BODY_PARAMS: Record<
     [NotificationEvent.TOUR_ORDER_REFUNDED]: metadata => {
         const reference = text(metadata.reference);
         return reference ? { reference } : undefined;
+    },
+    [NotificationEvent.TOUR_ORDER_PAID_OUT]: metadata => {
+        const reference = text(metadata.reference);
+        const amount = metadata.amountMinor;
+        return reference && typeof amount === 'number'
+            ? { reference: isolate(reference), amount }
+            : undefined;
     },
 };
 

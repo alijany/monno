@@ -242,9 +242,10 @@ Which partner introduced a traveler (E10-5). Code lives in `apps/core-api/src/pa
 
 ## Bookings
 
-A traveler's booking of one tour (E10-7) and its payment (E10-8). Code lives in
+A traveler's booking of one tour (E10-7), its payment (E10-8), and the manual agency
+payout (E10-10). Code lives in
 `apps/core-api/src/tour-order/`, the PWA's `tours/[id]/book`, `orders`,
-`dashboard/bookings` and `dashboard/refunds`, and the my-tours "Capacity" field.
+`dashboard/bookings`, `dashboard/refunds` and `dashboard/payouts`, and the my-tours "Capacity" field.
 
 - **Bookable** means the tour passes `publicVisibilityWhere()` and has an `open` partner
   offer. The public tour API carries `bookable`, list cards show "Bookable on Veravoy" and
@@ -299,8 +300,7 @@ A traveler's booking of one tour (E10-7) and its payment (E10-8). Code lives in
   live window before launch. The agency `finalize`s at the paid price or `final-decline`s
   with 033's reasons. The tick times out a missed deadline. All three lock the order and
   act only on `paid` without `finalConfirmedAt` before the deadline, so the first wins and a
-  late confirmation is `tour_order.not_awaiting_final`. A payout needs both verified
-  payment and `finalConfirmedAt` (manual payouts: brief 039).
+  late confirmation is `tour_order.not_awaiting_final`.
 - **Manual refund (v1, founder decision 2026-11-30).** Decline or timeout after payment
   sets `refund_pending`, returns the seats, and records `refundAmountMinor` (always the paid
   amount), `refundReason` (`agency_declined` or `agency_timeout`) and `refundRequestedAt`.
@@ -311,6 +311,20 @@ A traveler's booking of one tour (E10-7) and its payment (E10-8). Code lives in
   That sets `refunded` and tells the traveler. A repeat with the same reference is a no-op;
   another reference is `tour_order.already_refunded`. The agency sees the refund but not
   the admin who recorded it.
+- **Manual agency payout (v1, founder decision 2026-11-30).** An order enters Due once
+  its status is `paid` and `finalConfirmedAt` is set. The admin queue at
+  `/dashboard/payouts` reads `GET tour-orders/admin/payouts?status=due|paid_out`.
+  Due shows the oldest confirmation first and includes the paid amount and partner
+  commission snapshot. After making the transfer to the destination agreed
+  outside Veravoy, the admin records one payout per order with
+  `POST tour-orders/admin/:reference/payout {amountMinor, transferReference}`. The actual
+  transferred amount is a positive whole-toman amount capped at the traveler's payment.
+  The order lock protects the payout record and the `paid_out` history entry. An identical
+  retry returns the saved record. A different amount or reference returns
+  `tour_order.already_paid_out`. The booking remains `paid` and the agency sees the
+  payout amount, recorded time and bank reference. Accepted agency members receive an
+  in-app notification after the write commits. The admin queue includes the recording
+  admin. The payout amount does not compute a sales fee, reserve or net proceeds.
 - **Snapshots** taken once at creation and never recomputed: price (`amountMinor`,
   `currencyCode`) when set, `cancellationPolicy` from the offer plus `policyAcceptedAt`
   (the form requires `acceptPolicy: true`), `contactPhone` from the account (an account

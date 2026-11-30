@@ -55,6 +55,7 @@ Everything else belongs on the screen that owns it, not in a bell.
 | Refund pending (`tour_order_refund_pending`) | the traveler | yes | The agency declined or missed its deadline after payment; support will call for the destination account. Once, after the commit that queued the refund |
 | Manual refund needed (`tour_order_refund_requested`) | accepted platform admins | no | A refund waits in `/dashboard/refunds` until someone transfers it; sent with `refund_pending` |
 | Refund transferred (`tour_order_refunded`) | the traveler | yes | Carries amount and the bank's transfer reference; a repeat record with the same reference sends nothing |
+| Agency payout recorded (`tour_order_paid_out`) | accepted members of the booking's agency | no | Sent after the payout commits, with the amount and booking reference. Links to the agency booking detail. An identical retry sends no additional notification |
 
 The traveler escalations are the tier's first non-agency events. They follow the same
 channel rule: email when the account has an address, SMS otherwise.

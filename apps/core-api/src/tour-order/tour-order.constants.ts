@@ -55,6 +55,7 @@ export enum TourOrderTransitionKind {
   REFUND_REQUESTED = 'refund_requested',
   /** An admin recorded the manual refund transfer. */
   REFUNDED = 'refunded',
+  PAID_OUT = 'paid_out',
 }
 
 /** Why a paid order is being refunded in full. */

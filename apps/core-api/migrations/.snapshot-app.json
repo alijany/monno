@@ -7734,7 +7734,8 @@
             "tour_order_final_confirmed",
             "tour_order_refund_pending",
             "tour_order_refund_requested",
-            "tour_order_refunded"
+            "tour_order_refunded",
+            "tour_order_paid_out"
           ],
           "mappedType": "enum"
         },
@@ -14359,6 +14360,70 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "integer"
+        },
+        "payout_amount_minor": {
+          "name": "payout_amount_minor",
+          "type": "int8",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": 64,
+          "scale": 0,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "bigint"
+        },
+        "payout_transfer_reference": {
+          "name": "payout_transfer_reference",
+          "type": "varchar(64)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 64,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "paid_out_at": {
+          "name": "paid_out_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "paid_out_by_id": {
+          "name": "paid_out_by_id",
+          "type": "int4",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": 32,
+          "scale": 0,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "integer"
         }
       },
       "name": "tour_order_entity",
@@ -14495,6 +14560,19 @@
           "constraintName": "tour_order_entity_offer_id_foreign",
           "localTableName": "public.tour_order_entity",
           "referencedTableName": "public.partner_offer_entity",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "updateRule": "cascade",
+          "deleteRule": "set null"
+        },
+        "tour_order_entity_paid_out_by_id_foreign": {
+          "columnNames": [
+            "paid_out_by_id"
+          ],
+          "constraintName": "tour_order_entity_paid_out_by_id_foreign",
+          "localTableName": "public.tour_order_entity",
+          "referencedTableName": "public.user_entity",
           "referencedColumnNames": [
             "id"
           ],
@@ -14701,7 +14779,8 @@
             "paid",
             "final_confirmed",
             "refund_requested",
-            "refunded"
+            "refunded",
+            "paid_out"
           ],
           "mappedType": "enum"
         },

@@ -270,7 +270,6 @@ function BookingBody({
             {booking.transitions.map((transition, index) => (
               <li key={index} className="flex flex-wrap justify-between gap-x-3">
                 <span>
-                  {/* A timeout has no actor; a refund is recorded by Veravoy staff, whose name is not the agency's to see. */}
                   {t(`transitions.${transition.kind === 'refund_requested' && !transition.actor ? 'refund_timeout' : transition.kind}`, {
                     actor: transition.actor ? isolate(transition.actor) : '',
                     reason: transition.reason ? tBooking(`declineReasons.${transition.reason}`) : '',
@@ -625,6 +624,7 @@ function PaymentStatus({
     return null;
   })();
   if (!state) return null;
+  const payoutDue = booking.status === 'paid' && !!booking.finalConfirmedAt && !booking.paidOutAt;
 
   return (
     <div className="rounded-2xl border border-line bg-white p-4 lg:p-5">
@@ -652,6 +652,27 @@ function PaymentStatus({
         )}
         {booking.refundedAt && <Fact label={t('refundedAt')} value={when(booking.refundedAt)} />}
       </dl>
+      {(payoutDue || booking.paidOutAt) && (
+        <div className="mt-4 border-t border-line pt-4">
+          <p className="text-sm font-semibold text-slate-800">
+            {t(booking.paidOutAt ? 'paidOut' : 'payoutDue')}
+          </p>
+          {booking.paidOutAt && (
+            <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+              {booking.payoutAmountMinor != null && (
+                <Fact label={t('payoutAmount')} value={money(booking.payoutAmountMinor)} />
+              )}
+              <Fact label={t('paidOutAt')} value={when(booking.paidOutAt)} />
+              {booking.payoutTransferReference && (
+                <Fact
+                  label={t('payoutReference')}
+                  value={<bdi className="break-all font-mono">{booking.payoutTransferReference}</bdi>}
+                />
+              )}
+            </dl>
+          )}
+        </div>
+      )}
     </div>
   );
 }

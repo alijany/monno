@@ -18,7 +18,11 @@ import {
 import { Role } from 'src/roles/roles.constants';
 import { UserEntity } from 'src/user/user.entity';
 import {
+  RecordTourOrderPayoutDto,
   RecordTourOrderRefundDto,
+  TourOrderPayoutListQueryDto,
+  TourOrderPayoutListResponse,
+  TourOrderPayoutQueueItem,
   TourOrderRefundListQueryDto,
   TourOrderRefundListResponse,
   TourOrderRefundQueueItem,
@@ -26,8 +30,7 @@ import {
 import { TourOrderService } from './tour-order.service';
 
 /**
- * The manual refund queue (brief 034). Platform staff transfer the money
- * outside Veravoy and record the bank's reference here. Admin only.
+ * Platform staff record manual booking transfers made outside Veravoy.
  */
 @Controller('tour-orders/admin')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -49,5 +52,21 @@ export class TourOrderAdminController {
     @Body(...formPipes) dto: RecordTourOrderRefundDto,
   ): Promise<TourOrderRefundQueueItem> {
     return this.orders.recordRefund(user, reference, dto);
+  }
+
+  @Get('payouts')
+  payouts(
+    @Query(...validationPipes) query: TourOrderPayoutListQueryDto,
+  ): Promise<TourOrderPayoutListResponse> {
+    return this.orders.listPayouts(query);
+  }
+
+  @Post(':reference/payout')
+  recordPayout(
+    @CurrentUser() user: UserEntity,
+    @Param('reference') reference: string,
+    @Body(...formPipes) dto: RecordTourOrderPayoutDto,
+  ): Promise<TourOrderPayoutQueueItem> {
+    return this.orders.recordPayout(user, reference, dto);
   }
 }

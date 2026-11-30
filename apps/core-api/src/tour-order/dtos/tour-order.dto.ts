@@ -138,8 +138,7 @@ export class TourOrderListQueryDto {
   offset?: number = 0;
 }
 
-/** An admin's record of the manual refund transfer; the amount is never typed. */
-export class RecordTourOrderRefundDto {
+class TourOrderTransferReferenceDto {
   @Transform(clean)
   @IsString()
   @IsNotEmpty()
@@ -147,11 +146,9 @@ export class RecordTourOrderRefundDto {
   transferReference: string;
 }
 
-export class TourOrderRefundListQueryDto {
-  @IsOptional()
-  @IsIn([TourOrderStatus.REFUND_PENDING, TourOrderStatus.REFUNDED])
-  status?: TourOrderStatus.REFUND_PENDING | TourOrderStatus.REFUNDED;
+export class RecordTourOrderRefundDto extends TourOrderTransferReferenceDto {}
 
+class TourOrderAdminPageQueryDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -164,6 +161,33 @@ export class TourOrderRefundListQueryDto {
   @IsInt()
   @Min(0)
   offset?: number = 0;
+}
+
+export class TourOrderRefundListQueryDto extends TourOrderAdminPageQueryDto {
+  @IsOptional()
+  @IsIn([TourOrderStatus.REFUND_PENDING, TourOrderStatus.REFUNDED])
+  status?: TourOrderStatus.REFUND_PENDING | TourOrderStatus.REFUNDED;
+}
+
+export class RecordTourOrderPayoutDto extends TourOrderTransferReferenceDto {
+  @Transform(({ value }) =>
+    typeof value === 'string' && /^\d+$/.test(value.trim())
+      ? Number(value)
+      : value,
+  )
+  @IsInt()
+  @Min(1)
+  @Max(Number.MAX_SAFE_INTEGER)
+  amountMinor: number;
+}
+
+const payoutStatuses = ['due', 'paid_out'] as const;
+type TourOrderPayoutStatus = (typeof payoutStatuses)[number];
+
+export class TourOrderPayoutListQueryDto extends TourOrderAdminPageQueryDto {
+  @IsOptional()
+  @IsIn(payoutStatuses)
+  status?: TourOrderPayoutStatus;
 }
 
 // --- responses ---
@@ -237,7 +261,35 @@ export interface TravelerTourOrderListResponse {
   total: number;
 }
 
-export interface AgencyTourOrderSummary extends TourOrderPayment {
+export interface TourOrderPayout {
+  payoutAmountMinor: number | null;
+  payoutTransferReference: string | null;
+  paidOutAt: string | null;
+}
+
+export interface TourOrderPayoutQueueItem extends TourOrderPayout {
+  reference: string;
+  status: TourOrderPayoutStatus;
+  tour: TourOrderTour;
+  agencyName: string;
+  amountMinor: number | null;
+  currencyCode: string;
+  paidAt: string | null;
+  finalConfirmedAt: string | null;
+  commissionBasisPoints: number | null;
+  partnerName: string | null;
+  paidOutBy: string | null;
+}
+
+export interface TourOrderPayoutListResponse {
+  items: TourOrderPayoutQueueItem[];
+  total: number;
+  counts: Record<TourOrderPayoutStatus, number>;
+}
+
+export interface AgencyTourOrderSummary
+  extends TourOrderPayment,
+    TourOrderPayout {
   reference: string;
   status: TourOrderStatus;
   path: TourOrderPath;

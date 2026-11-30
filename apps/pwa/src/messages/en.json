@@ -214,7 +214,9 @@
       "already_paid": "This booking is paid, so it can’t be canceled here. Contact support.",
       "not_awaiting_final": "This booking is no longer waiting for your final confirmation.",
       "already_refunded": "This refund was already recorded with another transfer reference.",
-      "not_refund_pending": "This booking has no refund waiting."
+      "not_refund_pending": "This booking has no refund waiting.",
+      "not_payable_out": "This booking is not eligible for payout.",
+      "already_paid_out": "A different payout was already recorded for this booking."
     },
     "validation": {
       "failed": "Some of the information you entered is not valid.",
@@ -1217,6 +1219,7 @@
         "final_confirmed": "Confirmed after payment by {actor}",
         "refund_requested": "Declined after payment by {actor}: {reason}; full refund queued",
         "refund_timeout": "Final confirmation deadline passed; full refund queued",
+        "paid_out": "Agency payout recorded",
         "refunded": "Refunded to the traveler by Veravoy"
       },
       "confirmModal": {
@@ -1269,7 +1272,12 @@
           "agency_declined": "declined by the agency",
           "agency_timeout": "confirmation deadline passed"
         },
-        "refundedAt": "Refunded"
+        "refundedAt": "Refunded",
+        "payoutDue": "Payout due",
+        "paidOut": "Paid out",
+        "payoutAmount": "Payout amount",
+        "paidOutAt": "Payout recorded at",
+        "payoutReference": "Transfer reference"
       },
       "finalizeModal": {
         "title": "Confirm paid booking",
@@ -1279,6 +1287,45 @@
         "cancel": "Cancel",
         "done": "Booking confirmed. The traveler was notified.",
         "error": "We could not confirm this booking."
+      }
+    },
+    "payouts": {
+      "title": "Payouts",
+      "intro": "Record agency payouts for paid, confirmed bookings after the bank transfer.",
+      "refresh": "Refresh",
+      "filters": { "due": "Due", "paid_out": "Paid out" },
+      "empty": {
+        "due": "No bookings are waiting for an agency payout.",
+        "paid_out": "No agency payouts have been recorded."
+      },
+      "errorTitle": "Payouts could not be loaded",
+      "errorMessage": "Try again to load the payout queue.",
+      "record": "Record payout",
+      "tourUnknown": "Unknown tour",
+      "paidAmount": "Traveler paid",
+      "paidAt": "Payment received",
+      "confirmedAt": "Booking confirmed",
+      "partner": "Sales partner",
+      "commission": "Partner commission rate at booking",
+      "payoutAmount": "Payout amount",
+      "paidOutAt": "Payout recorded at",
+      "transferReference": "Transfer reference",
+      "paidOutBy": "Recorded by",
+      "modal": {
+        "title": "Record agency payout",
+        "body": "Enter the amount you transferred to the agency for booking <code>{reference}</code> and the bank’s transfer reference.",
+        "paidAmount": "The traveler paid {amount}.",
+        "amount": "Amount transferred (toman)",
+        "transferReference": "Transfer reference",
+        "positiveWholeAmount": "Enter a whole amount greater than zero.",
+        "amountExceedsPayment": "Enter an amount no greater than the traveler’s payment.",
+        "referenceRequired": "Enter the bank’s transfer reference.",
+        "referenceTooLong": "Enter a transfer reference of up to {max, number} characters.",
+        "submit": "Record payout",
+        "submitting": "Recording…",
+        "cancel": "Cancel",
+        "done": "Payout recorded.",
+        "error": "We could not record the payout."
       }
     },
     "refunds": {
@@ -1391,7 +1438,8 @@
       "futureFeatures": "Upcoming Instagram tools",
       "partner": "Sales partnership",
       "partners": "Partner review",
-      "refunds": "Refunds"
+      "refunds": "Refunds",
+      "payouts": "Payouts"
     },
     "profile": {
       "title": "Profile",
@@ -1474,6 +1522,7 @@
         "tour_order_refund_pending": "Refund on its way",
         "tour_order_refund_requested": "Manual refund needed",
         "tour_order_refunded": "Refund transferred",
+        "tour_order_paid_out": "Agency payout transferred",
         "agency_invitation": "Agency invitation",
         "agency_ownership_transferred": "Agency ownership transferred",
         "scheduled_post_failed": "Scheduled post failed",
@@ -1494,6 +1543,7 @@
         "tour_order_refund_pending": "Booking {reference} was not confirmed; your full payment will be refunded.",
         "tour_order_refund_requested": "Booking {reference} needs a manual refund.",
         "tour_order_refunded": "Your payment for booking {reference} was refunded.",
+        "tour_order_paid_out": "Veravoy transferred {amount, number} toman to the agency for booking {reference}.",
         "agency_invitation": "You have been invited to the “{agencyName}” agency panel. Sign in with this same phone number to join.",
         "agency_ownership_transferred": "Ownership of “{agencyName}” was transferred to you.",
         "scheduled_post_failed": "Your scheduled Instagram post could not be published. Open the publishing calendar to see why and try again.",

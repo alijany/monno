@@ -18,6 +18,9 @@ export interface AgencyBookingSummary extends TourOrderPayment {
   currencyCode: string | null;
   paymentDeadline: string | null;
   createdAt: string;
+  payoutAmountMinor: number | null;
+  payoutTransferReference: string | null;
+  paidOutAt: string | null;
 }
 
 export type BookingTransitionKind =
@@ -30,7 +33,8 @@ export type BookingTransitionKind =
   | 'paid'
   | 'final_confirmed'
   | 'refund_requested'
-  | 'refunded';
+  | 'refunded'
+  | 'paid_out';
 
 export interface AgencyBookingDetail extends AgencyBookingSummary {
   travelerName: string | null;
