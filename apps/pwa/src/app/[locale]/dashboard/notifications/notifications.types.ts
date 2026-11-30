@@ -39,6 +39,11 @@ export enum NotificationEvent {
     TOUR_ORDER_REQUESTED = 'tour_order_requested',
     TOUR_ORDER_CONFIRMED = 'tour_order_confirmed',
     TOUR_ORDER_DECLINED = 'tour_order_declined',
+    TOUR_ORDER_PAID = 'tour_order_paid',
+    TOUR_ORDER_FINAL_CONFIRMED = 'tour_order_final_confirmed',
+    TOUR_ORDER_REFUND_PENDING = 'tour_order_refund_pending',
+    TOUR_ORDER_REFUND_REQUESTED = 'tour_order_refund_requested',
+    TOUR_ORDER_REFUNDED = 'tour_order_refunded',
 }
 
 export interface NotificationResponse {

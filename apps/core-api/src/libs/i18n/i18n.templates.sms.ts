@@ -21,6 +21,10 @@ export enum SmsTemplate {
   SCHEDULED_POST_FAILED = 'scheduled_post_failed',
   TOUR_ORDER_CONFIRMED = 'tour_order_confirmed',
   TOUR_ORDER_DECLINED = 'tour_order_declined',
+  TOUR_ORDER_PAID = 'tour_order_paid',
+  TOUR_ORDER_FINAL_CONFIRMED = 'tour_order_final_confirmed',
+  TOUR_ORDER_REFUND_PENDING = 'tour_order_refund_pending',
+  TOUR_ORDER_REFUNDED = 'tour_order_refunded',
 }
 
 /** What each template interpolates. */
@@ -39,6 +43,25 @@ export interface SmsTemplateParams {
     url: string;
   };
   [SmsTemplate.TOUR_ORDER_DECLINED]: { reference: string; url: string };
+  /** `awaitingAgency`: an immediate booking the agency still has to confirm. */
+  [SmsTemplate.TOUR_ORDER_PAID]: {
+    reference: string;
+    amountMinor: number;
+    awaitingAgency: boolean;
+    url: string;
+  };
+  [SmsTemplate.TOUR_ORDER_FINAL_CONFIRMED]: { reference: string; url: string };
+  [SmsTemplate.TOUR_ORDER_REFUND_PENDING]: {
+    reference: string;
+    amountMinor: number;
+    url: string;
+  };
+  [SmsTemplate.TOUR_ORDER_REFUNDED]: {
+    reference: string;
+    amountMinor: number;
+    transferReference: string;
+    url: string;
+  };
 }
 
 /**
@@ -143,6 +166,56 @@ const SMS_TEMPLATES: SmsCatalog = {
       `آژانس نتوانست رزرو ${reference} را تأیید کند. جزئیات: ${url}`,
     en: ({ reference, url }) =>
       `The agency could not confirm booking ${reference}. Details: ${url}`,
+  },
+  [SmsTemplate.TOUR_ORDER_PAID]: {
+    fa: ({ reference, amountMinor, awaitingAgency, url }) =>
+      `پرداخت ${formatSmsToman(
+        amountMinor,
+        'fa',
+      )} تومان برای رزرو ${reference} انجام شد.${
+        awaitingAgency
+          ? ' منتظر تأیید نهایی آژانس بمانید؛ اگر تأیید نشود کل مبلغ بازگردانده می‌شود.'
+          : ' رزرو شما قطعی است.'
+      } رسید: ${url}`,
+    en: ({ reference, amountMinor, awaitingAgency, url }) =>
+      `Payment of ${formatSmsToman(
+        amountMinor,
+        'en',
+      )} toman for booking ${reference} received.${
+        awaitingAgency
+          ? ' The agency will now confirm it; if it does not, you get a full refund.'
+          : ' Your booking is confirmed.'
+      } Receipt: ${url}`,
+  },
+  [SmsTemplate.TOUR_ORDER_FINAL_CONFIRMED]: {
+    fa: ({ reference, url }) =>
+      `آژانس رزرو ${reference} را به‌طور نهایی تأیید کرد. جزئیات: ${url}`,
+    en: ({ reference, url }) =>
+      `The agency confirmed booking ${reference}. It is final. Details: ${url}`,
+  },
+  [SmsTemplate.TOUR_ORDER_REFUND_PENDING]: {
+    fa: ({ reference, amountMinor, url }) =>
+      `رزرو ${reference} از سوی آژانس تأیید نشد. کل مبلغ (${formatSmsToman(
+        amountMinor,
+        'fa',
+      )} تومان) به شما بازگردانده می‌شود و پشتیبانی برای آن با شما تماس می‌گیرد. پیگیری: ${url}`,
+    en: ({ reference, amountMinor, url }) =>
+      `Booking ${reference} was not confirmed by the agency. Your full ${formatSmsToman(
+        amountMinor,
+        'en',
+      )} toman will be refunded; support will contact you about it. Details: ${url}`,
+  },
+  [SmsTemplate.TOUR_ORDER_REFUNDED]: {
+    fa: ({ reference, amountMinor, transferReference, url }) =>
+      `مبلغ ${formatSmsToman(
+        amountMinor,
+        'fa',
+      )} تومان رزرو ${reference} بازگردانده شد. شمارهٔ پیگیری واریز: ${transferReference}. جزئیات: ${url}`,
+    en: ({ reference, amountMinor, transferReference, url }) =>
+      `${formatSmsToman(
+        amountMinor,
+        'en',
+      )} toman for booking ${reference} has been refunded. Transfer reference: ${transferReference}. Details: ${url}`,
   },
 };
 

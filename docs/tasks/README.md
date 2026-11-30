@@ -14,7 +14,7 @@ is the permanent task ID, not its priority. Keep the writing/revision dates insi
 brief; moving a row does not rename its file. Never recycle a closed task ID. Existing
 IDs 006–013 are preserved; 014–016 identify the previously unnumbered deferred briefs.
 
-**Next task ID: 039.** Allocate it here when publishing a new brief, then advance this
+**Next task ID: 040.** Allocate it here when publishing a new brief, then advance this
 counter. Historical closed IDs need no placeholder file or completion row.
 
 Two tables own task state. The **Queue** is scheduled work an agent may claim now; the
@@ -35,7 +35,7 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| 034 | [Collect booking payments and track final confirmation or refund](034-tour-booking-payment.md) | ready | — | — |
+| 039 | [Record manual agency payouts for confirmed, paid bookings](039-manual-agency-payout.md) | ready | — | — |
 | 035 | [Connect the first real payment gateway](035-first-payment-gateway.md) | blocked | Gateway and merchant account choice (§5) | — |
 | 036 | [Help potential sales partners find and start their application](036-partner-program-entry.md) | ready | — | — |
 

@@ -359,3 +359,55 @@ update status instead of deleting history when a hypothesis is rejected.
 - Resolution during task: Workaround applied; rendered checks continued on `:8000`.
 - Task outcome: `succeeded`.
 - Status: `observed`.
+
+### FR-20261130-001 — Brief 034 queued `ready` but needs a refund capability no slice owns
+
+- Observed friction: `/task` selected the top Queue row, 034 (`ready`, "decision-complete").
+  The 2026-11-29 revision adds an immediate-path flow that "automatically requests a full
+  refund against the original settlement", shows refund progress "until repayment is
+  verified", and verifies it "with the mock". The payment core has no `Refund` record, the
+  provider port has no `refund` capability, and the mock gateway cannot refund
+  (`apps/core-api/src/payment/README.md` §Not built yet). The brief's own Out table puts
+  refund execution in E10-11, and the payment core is boilerplate-owned (`main-billing`),
+  which contradicts `Lands in: this repository`. The agency response window has no value,
+  and "payout eligibility" (E10-10) has no model.
+- Impact: `medium` — Implementation stopped at the scope-integrity check; human decision
+  needed to split or correct the brief.
+- Evidence: `grep -rn refund apps/core-api/src/payment` finds only the README's "Not built
+  yet" line; `docs/engine/payments-and-money-movement.md` §Implementation order lists
+  Refund as slice 5, not built.
+- Suspected cause: The 2026-11-29 revision widened 034 after the Queue row was set `ready`.
+- Confidence: `high`.
+- Related artifacts: `docs/tasks/034-tour-booking-payment.md`, `docs/tasks/README.md`.
+- Expected path: Claim and implement the top `ready` brief.
+- Actual path: Stop before claiming; propose a split.
+- Recurrence key: `ready-brief-widened-past-dependencies`.
+- Resolution during task: Founder chose manual v1 refunds and payouts (2026-11-30); 034 revised, payouts split into 039.
+- Task outcome: `blocked`.
+- Status: `observed`.
+
+### FR-20261130-002 — Task 034 API could not bind :4000; port is hard-coded
+
+- Observed friction: `pnpm dev:back` compiled, ran the new migration, then died with
+  `listen EACCES: permission denied 0.0.0.0:4000`. Windows held the excluded TCP range
+  3991–4090 (`netsh interface ipv4 show excludedportrange protocol=tcp`). `main.ts` calls
+  `app.listen(4000)` and ignores `PORT=4000` in `apps/core-api/.env`, so the API could not
+  be moved without a code change. The PWA's `NEXT_PUBLIC_API_URL` and the payment core's
+  default `PAYMENT_PUBLIC_API_URL` also assume :4000. The Playwright and Chrome DevTools MCP
+  servers both failed to connect in the same session.
+- Impact: `medium` — Runtime validation needed a scratchpad preload that remaps the listen
+  port (built `dist` run with `node -r`), a separate `next build` + `next start -p 8001`
+  with `NEXT_PUBLIC_API_URL` overridden (`:8000` was taken by the user's own server), and a
+  hand-written `playwright-core` script driving the system Chrome.
+- Evidence: back.log `Error: listen EACCES: permission denied 0.0.0.0:4000`;
+  `apps/core-api/src/main.ts:29`.
+- Suspected cause: Host Hyper-V/WinNAT port reservations (recurring, see memory) combined
+  with the hard-coded listen port.
+- Confidence: `high`.
+- Related artifacts: `apps/core-api/src/main.ts`, `apps/core-api/.env`, `SETUP.md` Option B.
+- Expected path: `pnpm dev:back` and `pnpm dev:front`, then browser MCP checks.
+- Actual path: Port-remap preload, production frontend build on :8001, scripted Chrome.
+- Recurrence key: `windows-reserved-port-4000-hardcoded-listen`.
+- Resolution during task: Workaround only; no repository change.
+- Task outcome: `succeeded`.
+- Status: `observed`.

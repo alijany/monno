@@ -7,24 +7,33 @@ import {
 } from '@/components/booking/booking.component.disclosure';
 import { tourOrderTone } from '@/components/booking/booking.constants';
 import { RootLayout } from '@/components/layout/layout.component.root';
-import { Link } from '@/i18n/i18n.navigation';
+import { useViewerTimeZone } from '@/i18n/i18n.hook.viewer-time-zone';
+import { Link, useRouter } from '@/i18n/i18n.navigation';
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 import { useCurrencyFormatter } from '@/libs/format/format.util';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button, Modal } from '@/ui/atoms';
 import { DataView } from '@/ui/molecules';
-import { IconArrowRight, IconClockHour4, IconX } from '@tabler/icons-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import {
+  IconArrowRight,
+  IconCircleCheck,
+  IconClockHour4,
+  IconCreditCard,
+  IconReceiptRefund,
+  IconX,
+} from '@tabler/icons-react';
+import { useFormatter, useNow, useTranslations } from 'next-intl';
 import { use, useState } from 'react';
 import { toast } from 'react-toastify';
-import { useCancelMyOrder, useMyOrder } from '../orders.api';
+import { useCancelMyOrder, useMyOrder, useStartPayment } from '../orders.api';
 import { TravelerTourOrder } from '../orders.types';
 
 /**
- * One booking, as its traveler follows it (E10-7): where it stands, the
- * quoted total and deadline once the agency confirms, the agency and
- * Veravoy's role, the accepted policy, the support route with the reference,
- * and cancel while nothing is paid. Payment arrives with brief 034.
+ * One booking, as its traveler follows it (E10-7, E10-8): where it stands,
+ * the total and deadline, checkout with its disclosures while payment is
+ * open, the receipt once paid, and the refund while one is pending or done.
+ * The agency and Veravoy's role, the accepted policy and the support route
+ * with the reference stay on the page in every state.
  */
 export default function OrderPage({
   params,
@@ -73,6 +82,42 @@ function OrderScreen({ reference }: { reference: string }) {
   );
 }
 
+/**
+ * Which explanation the order shows. A paid order splits on the agency's final
+ * confirmation; everything else is its status.
+ */
+type Stage =
+  | Exclude<TravelerTourOrder['status'], 'paid'>
+  | 'paid_awaiting'
+  | 'booked';
+
+function stageOf(order: TravelerTourOrder): Stage {
+  if (order.status !== 'paid') return order.status;
+  return order.finalConfirmedAt ? 'booked' : 'paid_awaiting';
+}
+
+/** Checkout is open while the payable is and its deadline has not passed. */
+function isPayable(order: TravelerTourOrder, now: Date) {
+  return (
+    (order.status === 'awaiting_payment' || order.status === 'confirmed') &&
+    order.payableStatus === 'open' &&
+    !!order.paymentDeadline &&
+    new Date(order.paymentDeadline) > now
+  );
+}
+
+/** Formats an instant in the viewer's own zone, as the brief requires for deadlines. */
+function useWhen() {
+  const format = useFormatter();
+  const timeZone = useViewerTimeZone();
+  return (iso: string) =>
+    format.dateTime(new Date(iso), {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone,
+    });
+}
+
 function OrderBody({
   order,
   onChanged,
@@ -83,9 +128,11 @@ function OrderBody({
   const t = useTranslations('booking');
   const format = useFormatter();
   const currencyName = useCurrencyFormatter();
+  const when = useWhen();
+  const now = useNow({ updateInterval: 30_000 });
   const [confirming, setConfirming] = useState(false);
-  const when = (iso: string) =>
-    format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' });
+  const stage = stageOf(order);
+  const payable = isPayable(order, now);
 
   return (
     <>
@@ -114,10 +161,10 @@ function OrderBody({
           })}
         </p>
         <p className="mt-3 text-sm leading-6 text-slate-700">
-          {t(`orders.explain.${order.status}`)}
+          {t(`orders.explain.${stage}`)}
         </p>
 
-        {order.amountMinor != null && (
+        {order.amountMinor != null && !order.paidAt && (
           <div className="mt-4 rounded-xl bg-canvas p-3">
             <p className="text-[11px] text-slate-500">{t('orders.amount')}</p>
             <p className="text-2xl font-black tracking-tight text-slate-900">
@@ -126,15 +173,17 @@ function OrderBody({
                 {currencyName(order.currencyCode ?? 'IRT')}
               </span>
             </p>
-            {order.paymentDeadline &&
-              (order.status === 'confirmed' || order.status === 'awaiting_payment') && (
-                <p className="mt-1 flex items-center gap-1.5 text-[13px] text-slate-700">
-                  <IconClockHour4 className="size-4 text-primary-700" aria-hidden />
-                  <time dateTime={order.paymentDeadline}>
-                    {t('orders.deadline', { when: when(order.paymentDeadline) })}
-                  </time>
-                </p>
-              )}
+            {order.paymentDeadline && payable && (
+              <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[13px] text-slate-700">
+                <IconClockHour4 className="size-4 text-primary-700" aria-hidden />
+                <time dateTime={order.paymentDeadline}>
+                  {t('orders.deadline', { when: when(order.paymentDeadline) })}
+                </time>
+                <span className="text-slate-500">
+                  ({format.relativeTime(new Date(order.paymentDeadline), now)})
+                </span>
+              </p>
+            )}
           </div>
         )}
 
@@ -158,6 +207,9 @@ function OrderBody({
           </div>
         )}
       </header>
+
+      {payable && <Checkout order={order} />}
+      {order.paidAt && <Receipt order={order} stage={stage} />}
 
       <section className="rounded-2xl border border-line bg-white p-4 lg:p-5">
         <h2 className="text-[15px] font-bold text-slate-900">{t('orders.details')}</h2>
@@ -208,6 +260,241 @@ function OrderBody({
         />
       )}
     </>
+  );
+}
+
+/**
+ * Pay on this page. The disclosures (agency, Veravoy's role, support, amount,
+ * policy) are all on the page above and below this block, before the Pay
+ * action; this block adds what only matters while paying. One idempotency key
+ * per mounted checkout: a double click resumes the same attempt, and coming
+ * back after a failed payment starts a fresh one.
+ */
+function Checkout({ order }: { order: TravelerTourOrder }) {
+  const t = useTranslations('booking.checkout');
+  const format = useFormatter();
+  const currencyName = useCurrencyFormatter();
+  const errorMessage = useApiErrorMessage();
+  const router = useRouter();
+  // Rendered only while the payable is open, so it exists.
+  const start = useStartPayment(order.payablePublicId!);
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [accepted, setAccepted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const method = order.paymentMethods[0];
+  const busy = start.isLoading || leaving;
+
+  const onPay = async () => {
+    if (!accepted) {
+      setError(t('acceptRequired'));
+      return;
+    }
+    if (!method) return;
+    setError(null);
+    try {
+      const attempt = await start.submit({ method, idempotencyKey });
+      setLeaving(true);
+      if (attempt.redirectUrl) {
+        window.location.assign(attempt.redirectUrl);
+      } else {
+        router.push(`/payments/attempts/${attempt.publicId}`);
+      }
+    } catch (cause) {
+      setError(errorMessage(cause, t('error')));
+    }
+  };
+
+  return (
+    <section
+      aria-labelledby="checkout-title"
+      className="rounded-2xl border-2 border-primary-200 bg-white p-4 lg:p-5"
+    >
+      <h2 id="checkout-title" className="flex items-center gap-2 text-[15px] font-bold text-slate-900">
+        <IconCreditCard className="size-5 text-primary-700" aria-hidden />
+        {t('title')}
+      </h2>
+      <ul className="mt-3 flex list-disc flex-col gap-1.5 ps-5 text-[13px] leading-6 text-slate-700">
+        <li>
+          {t.rich('total', {
+            amount: format.number(order.amountMinor ?? 0, 'integer'),
+            currency: currencyName(order.currencyCode ?? 'IRT'),
+            b: (chunks) => <b className="text-slate-900">{chunks}</b>,
+          })}
+        </li>
+        <li>
+          {t.rich('agency', {
+            agency: order.agencyName,
+            b: (chunks) => <bdi className="font-semibold text-slate-900">{chunks}</bdi>,
+          })}
+        </li>
+        {order.path === 'immediate' ? (
+          <li>{t('finalWindow', { hours: order.finalDecisionHours })}</li>
+        ) : (
+          <li>{t('quoteFinal')}</li>
+        )}
+        <li>{t('policy')}</li>
+      </ul>
+
+      {method ? (
+        <>
+          <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 text-[13px] leading-relaxed text-slate-700 focus-within:ring-2 focus-within:ring-primary">
+            <input
+              type="checkbox"
+              checked={accepted}
+              onChange={(event) => {
+                setAccepted(event.target.checked);
+                setError(null);
+              }}
+              aria-invalid={!!error && !accepted}
+              className="mt-0.5 size-4 shrink-0 accent-primary-700"
+            />
+            <span>
+              {t.rich('accept', {
+                terms: (chunks) => (
+                  <Link
+                    href="/terms"
+                    target="_blank"
+                    className="font-semibold text-primary-700 underline decoration-primary-200 underline-offset-4"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </span>
+          </label>
+          {error && (
+            <p role="alert" className="mt-2 text-sm text-red-600">
+              {error}
+            </p>
+          )}
+          <Button onClick={onPay} disabled={busy} className="mt-3 w-full gap-1.5 sm:w-auto">
+            <IconCreditCard className="size-4" aria-hidden />
+            {busy
+              ? t('paying')
+              : t('pay', {
+                  amount: format.number(order.amountMinor ?? 0, 'integer'),
+                  currency: currencyName(order.currencyCode ?? 'IRT'),
+                })}
+          </Button>
+        </>
+      ) : (
+        <p className="mt-4 rounded-xl bg-amber-50 px-3 py-2.5 text-[13px] text-amber-800 ring-1 ring-amber-100">
+          {t('unavailable')}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** The receipt, and the refund while one is pending or done. */
+function Receipt({ order, stage }: { order: TravelerTourOrder; stage: Stage }) {
+  const t = useTranslations('booking.receipt');
+  const tBooking = useTranslations('booking');
+  const format = useFormatter();
+  const currencyName = useCurrencyFormatter();
+  const when = useWhen();
+  const currency = currencyName(order.currencyCode ?? 'IRT');
+  const money = (amount: number) => `${format.number(amount, 'integer')} ${currency}`;
+  const refunding = stage === 'refund_pending' || stage === 'refunded';
+
+  const headline = (() => {
+    switch (stage) {
+      case 'booked':
+        return { icon: IconCircleCheck, tone: 'text-emerald-700', title: t('booked') };
+      case 'paid_awaiting':
+        return { icon: IconClockHour4, tone: 'text-sky-700', title: t('awaiting') };
+      case 'refund_pending':
+        return { icon: IconReceiptRefund, tone: 'text-amber-700', title: t('refundPending') };
+      default:
+        return { icon: IconReceiptRefund, tone: 'text-slate-700', title: t('refunded') };
+    }
+  })();
+  const Icon = headline.icon;
+
+  return (
+    <section
+      aria-labelledby="receipt-title"
+      className="rounded-2xl border border-line bg-white p-4 lg:p-5"
+    >
+      <h2 id="receipt-title" className={cn('flex items-center gap-2 text-[15px] font-bold', headline.tone)}>
+        <Icon className="size-5" aria-hidden />
+        {headline.title}
+      </h2>
+
+      {stage === 'paid_awaiting' && order.finalDecisionDeadline && (
+        <p className="mt-2 text-[13px] leading-6 text-slate-700">
+          {t('awaitingBody', { when: when(order.finalDecisionDeadline) })}
+        </p>
+      )}
+
+      {refunding && (
+        <div className="mt-3 rounded-xl bg-canvas p-3 text-[13px] leading-6 text-slate-700">
+          <p className="font-semibold text-slate-900">
+            {order.refundReason === 'agency_timeout'
+              ? t('reasonTimeout')
+              : t('reasonDeclined')}
+          </p>
+          {order.refundReason === 'agency_declined' && order.declineReason && (
+            <p>{tBooking(`declineReasons.${order.declineReason}`)}</p>
+          )}
+          {order.declineNote && (
+            <p dir="auto" className="mt-1 whitespace-pre-wrap text-start">
+              {order.declineNote}
+            </p>
+          )}
+          {stage === 'refund_pending' ? (
+            <p className="mt-2">
+              {t('pendingBody', { amount: money(order.refundAmountMinor ?? 0) })}
+            </p>
+          ) : (
+            <dl className="mt-2 grid gap-2 sm:grid-cols-3">
+              <Fact label={t('refundAmount')} value={money(order.refundAmountMinor ?? 0)} />
+              {order.refundedAt && (
+                <Fact label={t('refundedAt')} value={when(order.refundedAt)} />
+              )}
+              {order.refundTransferReference && (
+                <Fact
+                  label={t('transferReference')}
+                  value={
+                    <span dir="ltr" className="font-mono font-semibold">
+                      {order.refundTransferReference}
+                    </span>
+                  }
+                />
+              )}
+            </dl>
+          )}
+        </div>
+      )}
+
+      <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+        <Fact
+          label={t('reference')}
+          value={
+            <span dir="ltr" className="font-mono font-semibold">
+              {order.reference}
+            </span>
+          }
+        />
+        <Fact label={t('amountPaid')} value={money(order.amountMinor ?? 0)} />
+        {order.paidAt && <Fact label={t('paidAt')} value={when(order.paidAt)} />}
+        <Fact label={t('agency')} value={<bdi>{order.agencyName}</bdi>} />
+      </dl>
+      <p className="mt-3 text-[12px] leading-5 text-slate-500">{t('role')}</p>
+      <p className="mt-3 border-t border-line pt-3 text-[13px] leading-6 text-slate-700">
+        {t.rich('routes', {
+          support: (chunks) => (
+            <a
+              href="#booking-disclosure-title"
+              className="font-semibold text-primary-700 underline decoration-primary-200 underline-offset-4"
+            >
+              {chunks}
+            </a>
+          ),
+        })}
+      </p>
+    </section>
   );
 }
 

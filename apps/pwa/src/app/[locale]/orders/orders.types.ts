@@ -1,11 +1,12 @@
 import type {
   TourOrderDeclineReason,
   TourOrderPath,
+  TourOrderPayment,
   TourOrderStatus,
 } from '@/components/booking/booking.constants';
 
 /** Mirrors core-api `TravelerTourOrder`: the traveler's own view of one order. */
-export interface TravelerTourOrder {
+export interface TravelerTourOrder extends TourOrderPayment {
   reference: string;
   status: TourOrderStatus;
   path: TourOrderPath;
@@ -26,6 +27,17 @@ export interface TravelerTourOrder {
   declinedAt: string | null;
   canceledAt: string | null;
   expiredAt: string | null;
+  /** Methods checkout can start now; empty when payment is unavailable. */
+  paymentMethods: string[];
+  /** The agency's window to confirm a paid immediate booking. */
+  finalDecisionHours: number;
+}
+
+/** `POST /payables/:publicId/payment-attempts` — the payment core's attempt view. */
+export interface StartedPaymentAttempt {
+  publicId: string;
+  status: string;
+  redirectUrl?: string;
 }
 
 export interface TravelerTourOrderListResponse {

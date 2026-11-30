@@ -485,6 +485,12 @@ must not reuse `PaymentAttempt` as its ledger.
 Online and manual collection can swap order. Do not build every provider, refund, wallet,
 or report integration for the first slice.
 
+The first registered purpose is `tour_order` (brief 034, `docs/engine/partner-sales.md`
+§Bookings). Slice 5 is still unbuilt: v1 tour-order refunds are manual (founder decision
+2026-11-30). An admin transfers the full settled amount outside the system and records the
+bank reference on the tour order. No `Refund` record or provider refund exists, and the
+original settlement is never rewritten.
+
 ## Verification requirements
 
 Use PostgreSQL-backed integration tests where uniqueness or concurrency is part of the

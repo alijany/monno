@@ -69,4 +69,25 @@ export class TourOrderAgencyController {
   ): Promise<AgencyTourOrderDetail> {
     return this.orders.decline(agency.id, user, reference, dto);
   }
+
+  /** A paid immediate booking: confirm at the paid price. */
+  @Post(':reference/finalize')
+  finalize(
+    @CurrentAgency() agency: AgencyEntity,
+    @CurrentUser() user: UserEntity,
+    @Param('reference') reference: string,
+  ): Promise<AgencyTourOrderDetail> {
+    return this.orders.finalize(agency.id, user, reference);
+  }
+
+  /** A paid immediate booking: decline; the full refund is queued. */
+  @Post(':reference/final-decline')
+  finalDecline(
+    @CurrentAgency() agency: AgencyEntity,
+    @CurrentUser() user: UserEntity,
+    @Param('reference') reference: string,
+    @Body(...formPipes) dto: DeclineTourOrderDto,
+  ): Promise<AgencyTourOrderDetail> {
+    return this.orders.finalDecline(agency.id, user, reference, dto);
+  }
 }

@@ -10,7 +10,9 @@ import {
     IconCircleCheck,
     IconCircleX,
     IconClockExclamation,
+    IconCreditCard,
     IconDownload,
+    IconReceiptRefund,
     IconKey,
     IconTicket,
     IconUserPlus,
@@ -85,6 +87,26 @@ const EVENT_PRESENTATION: Record<NotificationEvent, EventPresentation> = {
     [NotificationEvent.TOUR_ORDER_DECLINED]: {
         icon: IconCircleX,
         labelKey: 'events.tour_order_declined',
+    },
+    [NotificationEvent.TOUR_ORDER_PAID]: {
+        icon: IconCreditCard,
+        labelKey: 'events.tour_order_paid',
+    },
+    [NotificationEvent.TOUR_ORDER_FINAL_CONFIRMED]: {
+        icon: IconCircleCheck,
+        labelKey: 'events.tour_order_final_confirmed',
+    },
+    [NotificationEvent.TOUR_ORDER_REFUND_PENDING]: {
+        icon: IconReceiptRefund,
+        labelKey: 'events.tour_order_refund_pending',
+    },
+    [NotificationEvent.TOUR_ORDER_REFUND_REQUESTED]: {
+        icon: IconReceiptRefund,
+        labelKey: 'events.tour_order_refund_requested',
+    },
+    [NotificationEvent.TOUR_ORDER_REFUNDED]: {
+        icon: IconReceiptRefund,
+        labelKey: 'events.tour_order_refunded',
     },
 };
 
@@ -195,6 +217,28 @@ const EVENT_BODY_PARAMS: Record<
         return reference ? { reference } : undefined;
     },
     [NotificationEvent.TOUR_ORDER_DECLINED]: metadata => {
+        const reference = text(metadata.reference);
+        return reference ? { reference } : undefined;
+    },
+    // Sent to the traveler and to the agency's members alike, so the body
+    // names only what both share.
+    [NotificationEvent.TOUR_ORDER_PAID]: metadata => {
+        const reference = text(metadata.reference);
+        return reference ? { reference } : undefined;
+    },
+    [NotificationEvent.TOUR_ORDER_FINAL_CONFIRMED]: metadata => {
+        const reference = text(metadata.reference);
+        return reference ? { reference } : undefined;
+    },
+    [NotificationEvent.TOUR_ORDER_REFUND_PENDING]: metadata => {
+        const reference = text(metadata.reference);
+        return reference ? { reference } : undefined;
+    },
+    [NotificationEvent.TOUR_ORDER_REFUND_REQUESTED]: metadata => {
+        const reference = text(metadata.reference);
+        return reference ? { reference } : undefined;
+    },
+    [NotificationEvent.TOUR_ORDER_REFUNDED]: metadata => {
         const reference = text(metadata.reference);
         return reference ? { reference } : undefined;
     },

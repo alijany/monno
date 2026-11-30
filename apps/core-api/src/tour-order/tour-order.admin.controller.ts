@@ -1,0 +1,53 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
+import { Roles } from 'src/auth/decorators/roles.decorator';
+import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { RolesGuard } from 'src/auth/guards/roles.guard';
+import {
+  formPipes,
+  validationPipes,
+} from 'src/libs/error/error.pipe.validation';
+import { Role } from 'src/roles/roles.constants';
+import { UserEntity } from 'src/user/user.entity';
+import {
+  RecordTourOrderRefundDto,
+  TourOrderRefundListQueryDto,
+  TourOrderRefundListResponse,
+  TourOrderRefundQueueItem,
+} from './dtos/tour-order.dto';
+import { TourOrderService } from './tour-order.service';
+
+/**
+ * The manual refund queue (brief 034). Platform staff transfer the money
+ * outside Veravoy and record the bank's reference here. Admin only.
+ */
+@Controller('tour-orders/admin')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.ADMIN)
+export class TourOrderAdminController {
+  constructor(private readonly orders: TourOrderService) {}
+
+  @Get('refunds')
+  refunds(
+    @Query(...validationPipes) query: TourOrderRefundListQueryDto,
+  ): Promise<TourOrderRefundListResponse> {
+    return this.orders.listRefunds(query);
+  }
+
+  @Post(':reference/refund')
+  recordRefund(
+    @CurrentUser() user: UserEntity,
+    @Param('reference') reference: string,
+    @Body(...formPipes) dto: RecordTourOrderRefundDto,
+  ): Promise<TourOrderRefundQueueItem> {
+    return this.orders.recordRefund(user, reference, dto);
+  }
+}

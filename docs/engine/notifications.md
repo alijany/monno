@@ -50,6 +50,11 @@ Everything else belongs on the screen that owns it, not in a bell.
 | Booking request received (`tour_order_requested`) | every accepted agency member | no | A traveler waits for the agency's price on the quote path. Once on first creation, after commit; replays and immediate-checkout orders send none. Metadata is `{reference, tourTitle, travelerCount}`, never the phone or note |
 | Booking confirmed (`tour_order_confirmed`) | the traveler | yes | They must pay before a deadline they cannot see anywhere else. The escalation carries reference, toman amount, the deadline in Tehran time and the absolute order link |
 | Booking declined (`tour_order_declined`) | the traveler | yes | They must stop expecting the booking. The escalation carries reference and order link; the reason is on the order page |
+| Booking paid (`tour_order_paid`) | the traveler, and every accepted agency member | traveler only | The traveler needs proof of payment; on the immediate path the agency must now confirm before its deadline. The settlement handler cannot notify, so the per-minute tour-order tick claims `paidNotifiedAt` under the order lock, then sends: once per settlement. Metadata `{reference, tourTitle, amountMinor, awaitingAgency}` |
+| Paid booking confirmed (`tour_order_final_confirmed`) | the traveler | yes | The booking became final after payment |
+| Refund pending (`tour_order_refund_pending`) | the traveler | yes | The agency declined or missed its deadline after payment; support will call for the destination account. Once, after the commit that queued the refund |
+| Manual refund needed (`tour_order_refund_requested`) | accepted platform admins | no | A refund waits in `/dashboard/refunds` until someone transfers it; sent with `refund_pending` |
+| Refund transferred (`tour_order_refunded`) | the traveler | yes | Carries amount and the bank's transfer reference; a repeat record with the same reference sends nothing |
 
 The traveler escalations are the tier's first non-agency events. They follow the same
 channel rule: email when the account has an address, SMS otherwise.

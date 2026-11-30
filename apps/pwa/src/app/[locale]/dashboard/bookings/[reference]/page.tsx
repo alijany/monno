@@ -17,6 +17,7 @@ import { DataView } from '@/ui/molecules';
 import {
   IconArrowRight,
   IconCheck,
+  IconClockHour4,
   IconPhone,
   IconX,
 } from '@tabler/icons-react';
@@ -30,6 +31,8 @@ import {
   useAgencyBooking,
   useConfirmBooking,
   useDeclineBooking,
+  useFinalDeclineBooking,
+  useFinalizeBooking,
 } from '../bookings.api';
 import {
   AgencyBookingDetail,
@@ -40,10 +43,12 @@ import {
 } from '../bookings.types';
 
 /**
- * One booking (E10-7). A quote request is confirmed with the final toman
- * total and a payment deadline, or declined with a reason; the traveler is
- * told either way by SMS. Reads need agency read; deciding needs
- * `booking:write` and an active agency.
+ * One booking (E10-7, E10-8). A quote request is confirmed with the final
+ * toman total and a payment deadline, or declined with a reason. A paid
+ * immediate booking is confirmed at its paid price or declined before its
+ * final-decision deadline; a decline or a missed deadline refunds the
+ * traveler in full. The traveler is told by SMS each time. Reads need agency
+ * read; deciding needs `booking:write` and an active agency.
  */
 export default function BookingPage() {
   const t = useTranslations('dashboard.bookings');
@@ -103,10 +108,23 @@ function BookingBody({
   const tBooking = useTranslations('booking');
   const format = useFormatter();
   const currencyName = useCurrencyFormatter();
-  const [modal, setModal] = useState<'confirm' | 'decline' | null>(null);
+  const [modal, setModal] = useState<
+    'confirm' | 'decline' | 'finalize' | 'finalDecline' | null
+  >(null);
   const when = (iso: string) =>
     format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' });
   const pending = booking.status === 'requested';
+  const awaitingFinal =
+    booking.status === 'paid' &&
+    !booking.finalConfirmedAt &&
+    !!booking.finalDecisionDeadline &&
+    new Date(booking.finalDecisionDeadline) > new Date();
+  const explainKey =
+    booking.status === 'paid'
+      ? booking.finalConfirmedAt
+        ? 'paid_final'
+        : 'paid_awaiting'
+      : booking.status;
 
   return (
     <>
@@ -144,10 +162,28 @@ function BookingBody({
               </Button>
             </div>
           )}
+          {canWrite && awaitingFinal && (
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => setModal('finalize')} className="gap-1.5">
+                <IconCheck className="size-4" aria-hidden />
+                {t('finalize')}
+              </Button>
+              <Button variant="outline" onClick={() => setModal('finalDecline')} className="gap-1.5">
+                <IconX className="size-4" aria-hidden />
+                {t('decline')}
+              </Button>
+            </div>
+          )}
         </div>
         <p className="mt-3 text-[13px] leading-6 text-slate-600">
-          {t(`explain.${booking.status}`)}
+          {t(`explain.${explainKey}`)}
         </p>
+        {awaitingFinal && (
+          <p className="mt-2 flex items-center gap-1.5 rounded-xl bg-sky-50 px-3 py-2.5 text-[13px] font-medium text-sky-800 ring-1 ring-sky-100">
+            <IconClockHour4 className="size-4 shrink-0" aria-hidden />
+            {t('finalDeadline', { when: when(booking.finalDecisionDeadline!) })}
+          </p>
+        )}
         {suspended && (
           <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2.5 text-[13px] text-amber-800 ring-1 ring-amber-100">
             {t('suspended')}
@@ -192,7 +228,9 @@ function BookingBody({
             </p>
           </div>
 
-          {booking.amountMinor != null && (
+          <PaymentStatus booking={booking} when={when} />
+
+          {booking.amountMinor != null && !booking.paidAt && (
             <div className="rounded-2xl border border-line bg-white p-4 lg:p-5">
               <h2 className="font-semibold text-slate-900">{t('quote')}</h2>
               <p className="mt-2 text-2xl font-black text-slate-900">
@@ -212,7 +250,8 @@ function BookingBody({
             </div>
           )}
 
-          {booking.status === 'declined' && booking.declineReason && (
+          {(booking.status === 'declined' || booking.refundReason === 'agency_declined') &&
+            booking.declineReason && (
             <div className="rounded-2xl border border-line bg-white p-4 lg:p-5">
               <h2 className="font-semibold text-slate-900">{t('declined')}</h2>
               <p className="mt-2 text-sm text-slate-700">{tBooking(`declineReasons.${booking.declineReason}`)}</p>
@@ -231,7 +270,8 @@ function BookingBody({
             {booking.transitions.map((transition, index) => (
               <li key={index} className="flex flex-wrap justify-between gap-x-3">
                 <span>
-                  {t(`transitions.${transition.kind}`, {
+                  {/* A timeout has no actor; a refund is recorded by Veravoy staff, whose name is not the agency's to see. */}
+                  {t(`transitions.${transition.kind === 'refund_requested' && !transition.actor ? 'refund_timeout' : transition.kind}`, {
                     actor: transition.actor ? isolate(transition.actor) : '',
                     reason: transition.reason ? tBooking(`declineReasons.${transition.reason}`) : '',
                   })}
@@ -255,9 +295,20 @@ function BookingBody({
           }}
         />
       )}
-      {modal === 'decline' && (
+      {modal === 'finalize' && (
+        <FinalizeModal
+          booking={booking}
+          onClose={() => setModal(null)}
+          onDone={(next) => {
+            onChanged(next);
+            setModal(null);
+          }}
+        />
+      )}
+      {(modal === 'decline' || modal === 'finalDecline') && (
         <DeclineModal
           booking={booking}
+          final={modal === 'finalDecline'}
           onClose={() => setModal(null)}
           onDone={(next) => {
             onChanged(next);
@@ -433,10 +484,13 @@ function ConfirmModal({
 
 function DeclineModal({
   booking,
+  final,
   onClose,
   onDone,
 }: {
   booking: AgencyBookingDetail;
+  /** After payment: the decline refunds the traveler in full. */
+  final: boolean;
   onClose: () => void;
   onDone: (next: AgencyBookingDetail) => void;
 }) {
@@ -444,7 +498,9 @@ function DeclineModal({
   const tBooking = useTranslations('booking');
   const errorMessage = useApiErrorMessage();
   const id = useId();
-  const { submit, isLoading } = useDeclineBooking(booking.reference);
+  const quoteDecline = useDeclineBooking(booking.reference);
+  const finalDecline = useFinalDeclineBooking(booking.reference);
+  const { submit, isLoading } = final ? finalDecline : quoteDecline;
   const [reason, setReason] = useState<TourOrderDeclineReason | null>(null);
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState<{ reason?: string; note?: string; form?: string }>({});
@@ -494,7 +550,7 @@ function DeclineModal({
         </>
       }
     >
-      <p className="text-[12px] leading-5 text-slate-500">{t('hint')}</p>
+      <p className="text-[12px] leading-5 text-slate-500">{final ? t('finalHint') : t('hint')}</p>
       <div role="radiogroup" aria-labelledby={`${id}-reason`} aria-invalid={!!errors.reason}>
         <p id={`${id}-reason`} className="mb-2 font-medium text-slate-700">
           {t('reason')}
@@ -542,6 +598,124 @@ function DeclineModal({
         dir="auto"
         error={errors.note}
       />
+    </ModalShell>
+  );
+}
+
+/** Where the money stands: awaiting, paid, expired, refund pending or refunded. */
+function PaymentStatus({
+  booking,
+  when,
+}: {
+  booking: AgencyBookingDetail;
+  when: (iso: string) => string;
+}) {
+  const t = useTranslations('dashboard.bookings.payment');
+  const format = useFormatter();
+  const currencyName = useCurrencyFormatter();
+  const money = (amount: number) =>
+    `${format.number(amount, 'integer')} ${currencyName(booking.currencyCode ?? 'IRT')}`;
+
+  const state = (() => {
+    if (booking.status === 'refunded') return 'refunded';
+    if (booking.status === 'refund_pending') return 'refund_pending';
+    if (booking.paidAt) return 'paid';
+    if (booking.status === 'expired' && booking.payablePublicId) return 'expired';
+    if (booking.payableStatus === 'open') return 'awaiting';
+    return null;
+  })();
+  if (!state) return null;
+
+  return (
+    <div className="rounded-2xl border border-line bg-white p-4 lg:p-5">
+      <h2 className="font-semibold text-slate-900">{t('title')}</h2>
+      <p className="mt-2 text-sm font-semibold text-slate-800">{t(`state.${state}`)}</p>
+      <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+        {booking.amountMinor != null && (
+          <Fact
+            label={booking.paidAt ? t('paidAmount') : t('dueAmount')}
+            value={money(booking.amountMinor)}
+          />
+        )}
+        {state === 'awaiting' && booking.paymentDeadline && (
+          <Fact label={t('dueBy')} value={when(booking.paymentDeadline)} />
+        )}
+        {booking.paidAt && <Fact label={t('paidAt')} value={when(booking.paidAt)} />}
+        {booking.finalConfirmedAt && (
+          <Fact label={t('finalConfirmedAt')} value={when(booking.finalConfirmedAt)} />
+        )}
+        {booking.refundRequestedAt && (
+          <Fact
+            label={t('refundRequested')}
+            value={`${when(booking.refundRequestedAt)} · ${t(`refundReason.${booking.refundReason ?? 'agency_declined'}`)}`}
+          />
+        )}
+        {booking.refundedAt && <Fact label={t('refundedAt')} value={when(booking.refundedAt)} />}
+      </dl>
+    </div>
+  );
+}
+
+/** Confirm a paid immediate booking at the price the traveler paid. */
+function FinalizeModal({
+  booking,
+  onClose,
+  onDone,
+}: {
+  booking: AgencyBookingDetail;
+  onClose: () => void;
+  onDone: (next: AgencyBookingDetail) => void;
+}) {
+  const t = useTranslations('dashboard.bookings.finalizeModal');
+  const format = useFormatter();
+  const currencyName = useCurrencyFormatter();
+  const errorMessage = useApiErrorMessage();
+  const { submit, isLoading } = useFinalizeBooking(booking.reference);
+  const [error, setError] = useState<string | null>(null);
+
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    try {
+      const result = await submit({});
+      toast.success(t('done'));
+      onDone(result);
+    } catch (cause) {
+      setError(errorMessage(cause, t('error')));
+    }
+  };
+
+  return (
+    <ModalShell
+      title={t('title')}
+      onClose={onClose}
+      onSubmit={onSubmit}
+      busy={isLoading}
+      footer={
+        <>
+          {error && (
+            <p role="alert" className="text-sm text-red-600">
+              {error}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={isLoading}>
+              {isLoading ? t('submitting') : t('submit')}
+            </Button>
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t('cancel')}
+            </Button>
+          </div>
+        </>
+      }
+    >
+      <p className="text-sm leading-6 text-slate-700">
+        {t('body', {
+          amount: format.number(booking.amountMinor ?? 0, 'integer'),
+          currency: currencyName(booking.currencyCode ?? 'IRT'),
+          count: booking.travelerCount,
+        })}
+      </p>
     </ModalShell>
   );
 }

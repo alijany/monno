@@ -1,7 +1,10 @@
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
 import { AgencyModule } from 'src/agency/agency.module';
+import { NotificationModule } from 'src/notification/notification.module';
 import { PartnerModule } from 'src/partner/partner.module';
+import { PaymentModule } from 'src/payment/payment.module';
+import { TourOrderAdminController } from './tour-order.admin.controller';
 import { TourOrderAgencyController } from './tour-order.agency.controller';
 import { TourOrderController } from './tour-order.controller';
 import {
@@ -14,7 +17,9 @@ import { TourOrderService } from './tour-order.service';
 /**
  * Tour bookings (E10-7, docs/engine/partner-sales.md §Bookings). Depends on
  * the agency module for the scoped guards and the notifier, and on the
- * partner module for `resolveForOrder`. The tour module reads held seats from
+ * partner module for `resolveForOrder`, on the payment core for the
+ * `tour_order` payable and its settlement handler (brief 034), and on the
+ * notification module for the platform admins a refund is sent to. The tour module reads held seats from
  * the table only (`tour-order.seats.ts`), so no module edge points back here.
  */
 @Module({
@@ -22,11 +27,16 @@ import { TourOrderService } from './tour-order.service';
     MikroOrmModule.forFeature([TourOrderEntity, TourOrderTransitionEntity]),
     AgencyModule,
     PartnerModule,
+    PaymentModule,
+    NotificationModule,
   ],
-  // The agency controller first, so `agency` is matched as its own prefix.
-  controllers: [TourOrderAgencyController, TourOrderController],
+  // The agency and admin controllers first, so each prefix is matched as its own.
+  controllers: [
+    TourOrderAgencyController,
+    TourOrderAdminController,
+    TourOrderController,
+  ],
   providers: [TourOrderService, TourOrderExpiry],
-  // Brief 034 registers the `tour_order` payable handler against this.
   exports: [TourOrderService],
 })
 export class TourOrderModule {}

@@ -48,6 +48,26 @@ export function useConfirmBooking(reference: string) {
   );
 }
 
+/** A paid immediate booking: confirm at the paid price. */
+export function useFinalizeBooking(reference: string) {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      `${BOOKINGS_KEY}/${encodeURIComponent(reference)}/finalize`,
+      postFetcher<Record<string, never>, AgencyBookingDetail>,
+    ),
+  );
+}
+
+/** A paid immediate booking: decline; Veravoy refunds the traveler in full. */
+export function useFinalDeclineBooking(reference: string) {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      `${BOOKINGS_KEY}/${encodeURIComponent(reference)}/final-decline`,
+      postFetcher<DeclineBookingPayload, AgencyBookingDetail>,
+    ),
+  );
+}
+
 export function useDeclineBooking(reference: string) {
   return useSwrMutationHelper(
     useSWRMutation(

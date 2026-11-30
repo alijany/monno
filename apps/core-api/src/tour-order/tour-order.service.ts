@@ -4,7 +4,7 @@ import {
   UniqueConstraintViolationException,
 } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, randomInt } from 'node:crypto';
 import { AgencyEntity } from 'src/agency/agency.entity';
@@ -15,13 +15,22 @@ import {
   CodedNotFoundException,
 } from 'src/libs/error/error.exception.coded';
 import { resolveLocale } from 'src/libs/i18n/i18n.constants';
-import { SmsTemplate } from 'src/libs/i18n/i18n.templates.sms';
+import { SmsContent, SmsTemplate } from 'src/libs/i18n/i18n.templates.sms';
 import { NotificationEvent } from 'src/notification/notification.constants';
+import { UserResolverService } from 'src/notification/services/user-resolver.service';
 import { PartnerAttributionEntity } from 'src/partner/partner-attribution.entity';
 import { PartnerAttributionService } from 'src/partner/partner-attribution.service';
 import { PartnerEntity } from 'src/partner/partner.entity';
 import { PartnerOfferStatus } from 'src/partner-offer/partner-offer.constants';
 import { PartnerOfferEntity } from 'src/partner-offer/partner-offer.entity';
+import { PayableEntity } from 'src/payment/entities/payable.entity';
+import { PayableService } from 'src/payment/payable.service';
+import {
+  PAYABLE_DESCRIPTION_MAX,
+  PayableStatus,
+} from 'src/payment/payment.constants';
+import type { PayableSettledEvent } from 'src/payment/payment.types';
+import { PaymentProviderRegistry } from 'src/payment/providers/payment-provider.registry';
 import {
   TourCapacityStatus,
   TourPriceBasis,
@@ -38,6 +47,11 @@ import {
   ConfirmTourOrderDto,
   CreateTourOrderDto,
   DeclineTourOrderDto,
+  RecordTourOrderRefundDto,
+  TourOrderPayment,
+  TourOrderRefundListQueryDto,
+  TourOrderRefundListResponse,
+  TourOrderRefundQueueItem,
   TourOrderListQueryDto,
   TourOrderPreview,
   TourOrderPreviewQueryDto,
@@ -48,14 +62,19 @@ import {
 import {
   CHECKOUT_HOLD_MINUTES,
   EXPIRING_STATUSES,
+  FINAL_DECISION_HOURS,
   remainingSeats,
   TOUR_ORDER_CURRENCY,
   TOUR_ORDER_PAGE_SIZE,
+  TOUR_ORDER_PAYABLE_PURPOSE,
+  TOUR_ORDER_PAYMENT_METHODS,
   TOUR_ORDER_REFERENCE_ALPHABET,
   TOUR_ORDER_REFERENCE_LENGTH,
   TOUR_ORDER_REFERENCE_PATTERN,
   TOUR_ORDER_REFERENCE_PREFIX,
+  TourOrderDeclineReason,
   TourOrderPath,
+  TourOrderRefundReason,
   TourOrderStatus,
   TourOrderTransitionKind,
   TRAVELER_CANCELABLE_STATUSES,
@@ -126,7 +145,7 @@ interface BookingTerms {
  * row lock, so a seat is returned exactly once.
  */
 @Injectable()
-export class TourOrderService {
+export class TourOrderService implements OnModuleInit {
   private readonly logger = new Logger(TourOrderService.name);
 
   constructor(
@@ -134,7 +153,17 @@ export class TourOrderService {
     private readonly attributions: PartnerAttributionService,
     private readonly notifier: AgencyNotifier,
     private readonly config: ConfigService,
+    private readonly payables: PayableService,
+    private readonly providers: PaymentProviderRegistry,
+    private readonly users: UserResolverService,
   ) {}
+
+  onModuleInit() {
+    this.payables.registerPayableHandler(
+      TOUR_ORDER_PAYABLE_PURPOSE,
+      (event, em) => this.applySettlement(event, em as EntityManager),
+    );
+  }
 
   // --- traveler ---
 
@@ -240,6 +269,7 @@ export class TourOrderService {
             : null,
           commissionBasisPoints: attribution?.commissionBasisPoints ?? null,
         });
+        if (immediate) await this.openPayable(tx, created);
         this.transition(
           tx,
           created,
@@ -288,7 +318,7 @@ export class TourOrderService {
     const where: FilterQuery<TourOrderEntity> = { traveler: travelerId };
     if (query.status) where.status = query.status;
     const [rows, total] = await em.findAndCount(TourOrderEntity, where, {
-      populate: ['tour', 'agency'],
+      populate: ['tour', 'agency', 'payable'],
       orderBy: { created_at: 'DESC', id: 'DESC' },
       limit: query.limit ?? TOUR_ORDER_PAGE_SIZE,
       offset: query.offset ?? 0,
@@ -305,17 +335,37 @@ export class TourOrderService {
       .findOne(
         TourOrderEntity,
         { reference: this.validReference(reference), traveler: travelerId },
-        { populate: ['tour', 'agency'] },
+        { populate: ['tour', 'agency', 'payable'] },
       );
     if (!order) throw this.notFound(reference);
     return this.toTraveler(order);
   }
 
-  /** Unpaid only; repeating a cancel answers with the canceled order. */
+  /**
+   * Unpaid only; repeating a cancel answers with the canceled order. The
+   * payable is closed first: once it is closed no payment can settle, and a
+   * settled one refuses, which is how a payment that got there first wins.
+   */
   async cancel(
     traveler: UserEntity,
     reference: string,
   ): Promise<TravelerTourOrder> {
+    const current = await this.em
+      .fork()
+      .findOne(
+        TourOrderEntity,
+        { reference: this.validReference(reference), traveler: traveler.id },
+        { populate: ['payable'] },
+      );
+    if (!current) throw this.notFound(reference);
+    if (
+      current.payable &&
+      TRAVELER_CANCELABLE_STATUSES.includes(current.status) &&
+      !(await this.closePayable(current.payable.publicId))
+    ) {
+      throw this.alreadyPaid(current.status);
+    }
+
     await this.em.transactional(async (em) => {
       const order = await em.findOne(
         TourOrderEntity,
@@ -324,6 +374,7 @@ export class TourOrderService {
       );
       if (!order) throw this.notFound(reference);
       if (order.status === TourOrderStatus.CANCELED) return;
+      if (order.paidAt) throw this.alreadyPaid(order.status);
       if (!TRAVELER_CANCELABLE_STATUSES.includes(order.status)) {
         throw new CodedConflictException(
           'tour_order.not_cancelable',
@@ -350,7 +401,7 @@ export class TourOrderService {
     if (query.status) where.status = query.status;
     const [[rows, total], counts] = await Promise.all([
       em.findAndCount(TourOrderEntity, where, {
-        populate: ['tour'],
+        populate: ['tour', 'payable'],
         orderBy: { created_at: 'DESC', id: 'DESC' },
         limit: query.limit ?? TOUR_ORDER_PAGE_SIZE,
         offset: query.offset ?? 0,
@@ -372,7 +423,7 @@ export class TourOrderService {
     const order = await em.findOne(
       TourOrderEntity,
       { reference: this.validReference(reference), agency: agencyId },
-      { populate: ['tour', 'variant', 'traveler', 'decidedBy'] },
+      { populate: ['tour', 'variant', 'traveler', 'decidedBy', 'payable'] },
     );
     if (!order) throw this.notFound(reference);
 
@@ -400,7 +451,12 @@ export class TourOrderService {
       decidedBy: personName(order.decidedBy),
       transitions: transitions.map((transition) => ({
         kind: transition.kind,
-        actor: personName(transition.actor),
+        // A refund is recorded by Veravoy staff, whose name or phone is not
+        // the agency's to see.
+        actor:
+          transition.kind === TourOrderTransitionKind.REFUNDED
+            ? null
+            : personName(transition.actor),
         reason: transition.reason ?? null,
         at: transition.created_at.toISOString(),
       })),
@@ -446,11 +502,23 @@ export class TourOrderService {
       );
       order.confirmedAt = now;
       order.decidedBy = em.getReference(UserEntity, actor.id);
+      await this.openPayable(em, order);
       this.transition(em, order, TourOrderTransitionKind.CONFIRMED, actor);
       return order;
     });
 
-    await this.tellTraveler(confirmed, NotificationEvent.TOUR_ORDER_CONFIRMED);
+    await this.tellTraveler(confirmed, NotificationEvent.TOUR_ORDER_CONFIRMED, {
+      message: `Your booking ${confirmed.reference} was confirmed.`,
+      sms: (url) => ({
+        template: SmsTemplate.TOUR_ORDER_CONFIRMED,
+        params: {
+          reference: confirmed.reference,
+          amountMinor: confirmed.amountMinor!,
+          deadline: confirmed.paymentDeadline!.toISOString(),
+          url,
+        },
+      }),
+    });
     return this.agencyDetail(agencyId, reference);
   }
 
@@ -478,8 +546,246 @@ export class TourOrderService {
       return order;
     });
 
-    await this.tellTraveler(declined, NotificationEvent.TOUR_ORDER_DECLINED);
+    await this.tellTraveler(declined, NotificationEvent.TOUR_ORDER_DECLINED, {
+      message: `Your booking ${declined.reference} was declined.`,
+      sms: (url) => ({
+        template: SmsTemplate.TOUR_ORDER_DECLINED,
+        params: { reference: declined.reference, url },
+      }),
+    });
     return this.agencyDetail(agencyId, reference);
+  }
+
+  /**
+   * Immediate path, after payment: the agency confirms at the paid price.
+   * Serialized with the final decline and the timeout by the order row lock;
+   * the first one wins, so a late confirmation cannot finalize the booking.
+   */
+  async finalize(
+    agencyId: number,
+    actor: UserEntity,
+    reference: string,
+  ): Promise<AgencyTourOrderDetail> {
+    const order = await this.em.transactional(async (em) => {
+      const order = await this.lockAgencyOrder(em, agencyId, reference);
+      this.requireAwaitingFinal(order, new Date());
+      order.finalConfirmedAt = new Date();
+      order.decidedBy = em.getReference(UserEntity, actor.id);
+      this.transition(
+        em,
+        order,
+        TourOrderTransitionKind.FINAL_CONFIRMED,
+        actor,
+      );
+      return order;
+    });
+
+    await this.tellTraveler(
+      order,
+      NotificationEvent.TOUR_ORDER_FINAL_CONFIRMED,
+      {
+        message: `Your booking ${order.reference} is final.`,
+        sms: (url) => ({
+          template: SmsTemplate.TOUR_ORDER_FINAL_CONFIRMED,
+          params: { reference: order.reference, url },
+        }),
+      },
+    );
+    return this.agencyDetail(agencyId, reference);
+  }
+
+  /** Immediate path, after payment: the agency declines; the refund is queued. */
+  async finalDecline(
+    agencyId: number,
+    actor: UserEntity,
+    reference: string,
+    dto: DeclineTourOrderDto,
+  ): Promise<AgencyTourOrderDetail> {
+    const order = await this.em.transactional(async (em) => {
+      const order = await this.lockAgencyOrder(em, agencyId, reference);
+      const now = new Date();
+      this.requireAwaitingFinal(order, now);
+      order.declineReason = dto.reason;
+      order.declineNote = dto.note || null;
+      order.declinedAt = now;
+      order.decidedBy = em.getReference(UserEntity, actor.id);
+      this.requestRefund(
+        em,
+        order,
+        TourOrderRefundReason.AGENCY_DECLINED,
+        now,
+        actor,
+        dto.reason,
+      );
+      return order;
+    });
+
+    await this.afterRefundRequested(order);
+    return this.agencyDetail(agencyId, reference);
+  }
+
+  // --- admin: manual refunds ---
+
+  async listRefunds(
+    query: TourOrderRefundListQueryDto,
+  ): Promise<TourOrderRefundListResponse> {
+    const em = this.em.fork();
+    const status = query.status ?? TourOrderStatus.REFUND_PENDING;
+    const [rows, total] = await em.findAndCount(
+      TourOrderEntity,
+      { status },
+      {
+        populate: ['tour', 'agency', 'traveler', 'refundedBy'],
+        orderBy:
+          status === TourOrderStatus.REFUND_PENDING
+            ? { refundRequestedAt: 'ASC', id: 'ASC' }
+            : { refundedAt: 'DESC', id: 'DESC' },
+        limit: query.limit ?? TOUR_ORDER_PAGE_SIZE,
+        offset: query.offset ?? 0,
+      },
+    );
+    const [pending, refunded] = await Promise.all([
+      em.count(TourOrderEntity, { status: TourOrderStatus.REFUND_PENDING }),
+      em.count(TourOrderEntity, { status: TourOrderStatus.REFUNDED }),
+    ]);
+    return {
+      items: rows.map((row) => this.toRefundItem(row)),
+      total,
+      counts: { refund_pending: pending, refunded },
+    };
+  }
+
+  /**
+   * Record the manual transfer. The amount is the order's refund amount,
+   * never typed. Repeating with the same transfer reference answers with the
+   * order; a different reference is refused.
+   */
+  async recordRefund(
+    admin: UserEntity,
+    reference: string,
+    dto: RecordTourOrderRefundDto,
+  ): Promise<TourOrderRefundQueueItem> {
+    const done = await this.em.transactional(async (em) => {
+      const order = await em.findOne(
+        TourOrderEntity,
+        { reference: this.validReference(reference) },
+        { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true },
+      );
+      if (!order) throw this.notFound(reference);
+      if (order.status === TourOrderStatus.REFUNDED) {
+        if (order.refundTransferReference === dto.transferReference) {
+          return null;
+        }
+        throw new CodedConflictException(
+          'tour_order.already_refunded',
+          'This refund was already recorded with another transfer reference.',
+        );
+      }
+      if (order.status !== TourOrderStatus.REFUND_PENDING) {
+        throw new CodedConflictException(
+          'tour_order.not_refund_pending',
+          'This booking has no refund waiting.',
+          { status: order.status },
+        );
+      }
+      order.status = TourOrderStatus.REFUNDED;
+      order.refundedAt = new Date();
+      order.refundTransferReference = dto.transferReference;
+      order.refundedBy = em.getReference(UserEntity, admin.id);
+      this.transition(em, order, TourOrderTransitionKind.REFUNDED, admin);
+      return order;
+    });
+
+    if (done) {
+      await this.tellTraveler(done, NotificationEvent.TOUR_ORDER_REFUNDED, {
+        message: `The refund for booking ${done.reference} was transferred.`,
+        sms: (url) => ({
+          template: SmsTemplate.TOUR_ORDER_REFUNDED,
+          params: {
+            reference: done.reference,
+            amountMinor: done.refundAmountMinor!,
+            transferReference: done.refundTransferReference!,
+            url,
+          },
+        }),
+      });
+    }
+
+    const order = await this.em
+      .fork()
+      .findOneOrFail(
+        TourOrderEntity,
+        { reference: this.validReference(reference) },
+        { populate: ['tour', 'agency', 'traveler', 'refundedBy'] },
+      );
+    return this.toRefundItem(order);
+  }
+
+  // --- payment ---
+
+  /**
+   * The `tour_order` settlement handler. Runs inside the payment core's
+   * effect transaction, so it only writes through `em` and never notifies:
+   * the per-minute sweep (`notifyPaid`) sends the paid notifications.
+   * Idempotent on `settlementId`. An order that already ended (a race the
+   * payable close should prevent) throws, so the effect lands in the core's
+   * review queue instead of resurrecting the order.
+   */
+  async applySettlement(
+    event: PayableSettledEvent,
+    em: EntityManager,
+  ): Promise<void> {
+    const payable = await em.findOneOrFail(PayableEntity, {
+      publicId: event.payablePublicId,
+    });
+    const order = await em.findOne(
+      TourOrderEntity,
+      { payable: payable.id },
+      { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true },
+    );
+    if (!order) {
+      throw new Error(`No tour order owns payable ${event.payablePublicId}`);
+    }
+    if (order.settlementId === event.settlementId) return;
+    if (order.settlementId) {
+      throw new Error(
+        `Tour order ${order.reference} already applied settlement ${order.settlementId}`,
+      );
+    }
+    if (
+      order.status !== TourOrderStatus.AWAITING_PAYMENT &&
+      order.status !== TourOrderStatus.CONFIRMED
+    ) {
+      throw new Error(
+        `Tour order ${order.reference} is ${order.status}; settlement ${event.settlementId} needs review`,
+      );
+    }
+    if (
+      event.amountMinor !== order.amountMinor ||
+      event.currencyCode !== order.currencyCode
+    ) {
+      throw new Error(
+        `Settlement ${event.settlementId} does not match tour order ${order.reference}`,
+      );
+    }
+
+    const paidAt = event.settledAt;
+    order.status = TourOrderStatus.PAID;
+    order.paidAt = paidAt;
+    order.settlementId = event.settlementId;
+    order.paidNotifiedAt = null;
+    if (order.path === TourOrderPath.QUOTE) {
+      // The agency already confirmed this price: payment completes it.
+      order.finalConfirmedAt = paidAt;
+    } else {
+      // Counted from when the agency can first act on it, so a delayed
+      // effect delivery does not eat into the agency's window.
+      order.finalDecisionDeadline = new Date(
+        Math.max(paidAt.getTime(), Date.now()) +
+          FINAL_DECISION_HOURS * 3600_000,
+      );
+    }
+    this.transition(em, order, TourOrderTransitionKind.PAID, null);
   }
 
   // --- expiry ---
@@ -497,15 +803,18 @@ export class TourOrderService {
         paymentDeadline: { $lte: now },
       },
       {
-        fields: ['id'],
+        populate: ['payable'],
         limit: EXPIRY_BATCH,
         orderBy: { paymentDeadline: 'ASC' },
       },
     );
 
     let expired = 0;
-    for (const { id } of due) {
+    for (const { id, payable } of due) {
       try {
+        // A settled payable means the payment won: leave the order to the
+        // settlement handler.
+        if (payable && !(await this.closePayable(payable.publicId))) continue;
         const done = await this.em.fork().transactional(async (em) => {
           const order = await em.findOne(
             TourOrderEntity,
@@ -534,6 +843,137 @@ export class TourOrderService {
       }
     }
     return expired;
+  }
+
+  /**
+   * Immediate orders the agency let pass their final-decision deadline: the
+   * seats return and the refund is queued, once, under the order lock.
+   */
+  async expireFinalDecisions(now = new Date()): Promise<number> {
+    const due = await this.em.fork().find(
+      TourOrderEntity,
+      {
+        status: TourOrderStatus.PAID,
+        path: TourOrderPath.IMMEDIATE,
+        finalConfirmedAt: null,
+        finalDecisionDeadline: { $lte: now },
+      },
+      {
+        fields: ['id'],
+        limit: EXPIRY_BATCH,
+        orderBy: { finalDecisionDeadline: 'ASC' },
+      },
+    );
+
+    let ended = 0;
+    for (const { id } of due) {
+      try {
+        const order = await this.em.fork().transactional(async (em) => {
+          const order = await em.findOne(
+            TourOrderEntity,
+            { id },
+            { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true },
+          );
+          if (
+            !order ||
+            !this.awaitingFinal(order) ||
+            order.finalDecisionDeadline! > now
+          ) {
+            return null;
+          }
+          this.requestRefund(
+            em,
+            order,
+            TourOrderRefundReason.AGENCY_TIMEOUT,
+            now,
+            null,
+          );
+          return order;
+        });
+        if (order) {
+          ended++;
+          await this.afterRefundRequested(order);
+        }
+      } catch (error) {
+        this.logger.warn(
+          `Could not time out tour order ${id}: ${(error as Error).message}`,
+        );
+      }
+    }
+    return ended;
+  }
+
+  /**
+   * Send the paid notifications the settlement handler could not. Each order
+   * is claimed under its row lock before anything is sent, so a payment is
+   * announced once even when two ticks overlap.
+   */
+  async notifyPaid(): Promise<number> {
+    const due = await this.em
+      .fork()
+      .find(
+        TourOrderEntity,
+        { paidAt: { $ne: null }, paidNotifiedAt: null },
+        { fields: ['id'], limit: EXPIRY_BATCH, orderBy: { paidAt: 'ASC' } },
+      );
+
+    let sent = 0;
+    for (const { id } of due) {
+      try {
+        const order = await this.em.fork().transactional(async (em) => {
+          const order = await em.findOne(
+            TourOrderEntity,
+            { id },
+            { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true },
+          );
+          if (!order || order.paidNotifiedAt) return null;
+          order.paidNotifiedAt = new Date();
+          return order;
+        });
+        if (!order) continue;
+        sent++;
+
+        const awaitingAgency = order.path === TourOrderPath.IMMEDIATE;
+        await this.notifier.notifyMembers(
+          order.agency.id,
+          NotificationEvent.TOUR_ORDER_PAID,
+          {
+            message: awaitingAgency
+              ? 'A traveler paid for a booking. Confirm it before the deadline.'
+              : 'A traveler paid for a booking you confirmed.',
+            link: `/dashboard/bookings/${order.reference}`,
+            priority: awaitingAgency ? 'high' : 'normal',
+            metadata: {
+              reference: order.reference,
+              tourTitle: order.tourTitle ?? null,
+              amountMinor: order.amountMinor,
+              awaitingAgency,
+              deadline: order.finalDecisionDeadline?.toISOString() ?? null,
+            },
+          },
+        );
+        await this.tellTraveler(order, NotificationEvent.TOUR_ORDER_PAID, {
+          message: `Your payment for booking ${order.reference} was received.`,
+          sms: (url) => ({
+            template: SmsTemplate.TOUR_ORDER_PAID,
+            params: {
+              reference: order.reference,
+              amountMinor: order.amountMinor!,
+              awaitingAgency,
+              url,
+            },
+          }),
+          metadata: { amountMinor: order.amountMinor, awaitingAgency },
+        });
+      } catch (error) {
+        this.logger.warn(
+          `Could not announce payment of tour order ${id}: ${
+            (error as Error).message
+          }`,
+        );
+      }
+    }
+    return sent;
   }
 
   // --- helpers ---
@@ -649,6 +1089,146 @@ export class TourOrderService {
     return source.priceAmount * order.travelerCount;
   }
 
+  /**
+   * Create the order's payable in the caller's transaction, so the hold or
+   * quote and what the traveler pays commit together.
+   */
+  private async openPayable(em: EntityManager, order: TourOrderEntity) {
+    const title = order.tourTitle?.trim();
+    const description = (
+      title ? `${order.reference} · ${title}` : order.reference
+    ).slice(0, PAYABLE_DESCRIPTION_MAX);
+    order.payable = await this.payables.createPayable(
+      {
+        purpose: TOUR_ORDER_PAYABLE_PURPOSE,
+        amountMinor: order.amountMinor!,
+        currencyCode: order.currencyCode!,
+        payerUserId: order.traveler.id,
+        expiresAt: order.paymentDeadline!,
+        returnPath: `/orders/${order.reference}`,
+        description,
+      },
+      em,
+    );
+  }
+
+  /** Close an open payable; false when it is already settled. */
+  private async closePayable(publicId: string): Promise<boolean> {
+    try {
+      await this.payables.cancelPayable(publicId);
+      return true;
+    } catch (error) {
+      if (
+        error instanceof CodedConflictException &&
+        error.code === 'payment.payable_settled'
+      ) {
+        return false;
+      }
+      throw error;
+    }
+  }
+
+  private awaitingFinal(order: TourOrderEntity) {
+    return (
+      order.status === TourOrderStatus.PAID &&
+      order.path === TourOrderPath.IMMEDIATE &&
+      !order.finalConfirmedAt &&
+      !!order.finalDecisionDeadline
+    );
+  }
+
+  private requireAwaitingFinal(order: TourOrderEntity, now: Date) {
+    if (!this.awaitingFinal(order) || order.finalDecisionDeadline! <= now) {
+      throw new CodedConflictException(
+        'tour_order.not_awaiting_final',
+        'This booking is no longer waiting for your final confirmation.',
+        { status: order.status },
+      );
+    }
+  }
+
+  /**
+   * Decline or timeout after payment, under the order lock held by the
+   * caller: the seats return and a full refund of the settled amount is
+   * queued for an admin. Called only from `awaitingFinal`, so once.
+   */
+  private requestRefund(
+    em: EntityManager,
+    order: TourOrderEntity,
+    reason: TourOrderRefundReason,
+    now: Date,
+    actor: UserEntity | null,
+    declineReason?: TourOrderDeclineReason,
+  ) {
+    order.status = TourOrderStatus.REFUND_PENDING;
+    order.heldSeats = 0;
+    order.refundAmountMinor = order.amountMinor;
+    order.refundReason = reason;
+    order.refundRequestedAt = now;
+    this.transition(
+      em,
+      order,
+      TourOrderTransitionKind.REFUND_REQUESTED,
+      actor,
+      declineReason,
+    );
+  }
+
+  /** After commit: tell the traveler, and every platform admin who transfers it. */
+  private async afterRefundRequested(order: TourOrderEntity) {
+    await this.tellTraveler(
+      order,
+      NotificationEvent.TOUR_ORDER_REFUND_PENDING,
+      {
+        message: `Booking ${order.reference} will be refunded in full.`,
+        sms: (url) => ({
+          template: SmsTemplate.TOUR_ORDER_REFUND_PENDING,
+          params: {
+            reference: order.reference,
+            amountMinor: order.refundAmountMinor!,
+            url,
+          },
+        }),
+        metadata: { refundReason: order.refundReason },
+      },
+    );
+
+    let admins: UserEntity[] = [];
+    try {
+      admins = await this.users.getAdminUsers();
+    } catch (error) {
+      this.logger.warn(
+        `Could not resolve admins for refund ${order.reference}: ${
+          (error as Error).message
+        }`,
+      );
+    }
+    for (const admin of admins) {
+      await this.notifier.notifyUser(
+        admin,
+        NotificationEvent.TOUR_ORDER_REFUND_REQUESTED,
+        {
+          message: `Booking ${order.reference} needs a manual refund.`,
+          link: '/dashboard/refunds',
+          priority: 'high',
+          metadata: {
+            reference: order.reference,
+            amountMinor: order.refundAmountMinor,
+            refundReason: order.refundReason,
+          },
+        },
+      );
+    }
+  }
+
+  private alreadyPaid(status: TourOrderStatus) {
+    return new CodedConflictException(
+      'tour_order.already_paid',
+      'This booking is paid, so it cannot be canceled here; contact support.',
+      { status },
+    );
+  }
+
   private async lockTour(em: EntityManager, tourId: number) {
     return em.findOneOrFail(
       TourEntity,
@@ -691,7 +1271,7 @@ export class TourOrderService {
       .findOne(
         TourOrderEntity,
         { requestKey },
-        { populate: ['tour', 'agency', 'traveler'] },
+        { populate: ['tour', 'agency', 'traveler', 'payable'] },
       );
   }
 
@@ -747,9 +1327,12 @@ export class TourOrderService {
   /** In-app plus the escalation (SMS, or email when the account has one). */
   private async tellTraveler(
     order: TourOrderEntity,
-    event:
-      | NotificationEvent.TOUR_ORDER_CONFIRMED
-      | NotificationEvent.TOUR_ORDER_DECLINED,
+    event: NotificationEvent,
+    content: {
+      message: string;
+      sms: (url: string) => SmsContent;
+      metadata?: Record<string, unknown>;
+    },
   ) {
     const traveler = await this.em
       .fork()
@@ -757,31 +1340,16 @@ export class TourOrderService {
     if (!traveler) return;
     const path = this.orderPath(order.reference, traveler.locale);
     const url = `${this.publicOrigin()}${path}`;
-    const confirmed = event === NotificationEvent.TOUR_ORDER_CONFIRMED;
 
     await this.notifier.notifyUser(traveler, event, {
-      message: confirmed
-        ? `Your booking ${order.reference} was confirmed.`
-        : `Your booking ${order.reference} was declined.`,
+      message: content.message,
       link: path,
       escalate: true,
-      sms: confirmed
-        ? {
-            template: SmsTemplate.TOUR_ORDER_CONFIRMED,
-            params: {
-              reference: order.reference,
-              amountMinor: order.amountMinor!,
-              deadline: order.paymentDeadline!.toISOString(),
-              url,
-            },
-          }
-        : {
-            template: SmsTemplate.TOUR_ORDER_DECLINED,
-            params: { reference: order.reference, url },
-          },
+      sms: content.sms(url),
       metadata: {
         reference: order.reference,
         tourTitle: order.tourTitle ?? null,
+        ...content.metadata,
       },
     });
   }
@@ -821,6 +1389,32 @@ export class TourOrderService {
     };
   }
 
+  /** Payment, final decision and refund facts both sides read. */
+  private toPayment(order: TourOrderEntity): TourOrderPayment {
+    const iso = (date?: Date | null) => date?.toISOString() ?? null;
+    return {
+      payablePublicId: order.payable?.publicId ?? null,
+      payableStatus: order.payable?.status ?? null,
+      paidAt: iso(order.paidAt),
+      finalConfirmedAt: iso(order.finalConfirmedAt),
+      finalDecisionDeadline: iso(order.finalDecisionDeadline),
+      refundAmountMinor: order.refundAmountMinor ?? null,
+      refundReason: order.refundReason ?? null,
+      refundRequestedAt: iso(order.refundRequestedAt),
+      refundedAt: iso(order.refundedAt),
+      refundTransferReference: order.refundTransferReference ?? null,
+    };
+  }
+
+  /** The methods a registered provider serves now for this order's currency. */
+  private paymentMethods(order: TourOrderEntity): string[] {
+    if (order.payable?.status !== PayableStatus.OPEN) return [];
+    return TOUR_ORDER_PAYMENT_METHODS.filter(
+      (method) =>
+        !!this.providers.forMethod(method, order.payable!.currencyCode),
+    );
+  }
+
   private toTraveler(order: TourOrderEntity): TravelerTourOrder {
     return {
       reference: order.reference,
@@ -837,12 +1431,16 @@ export class TourOrderService {
       declineReason: order.declineReason ?? null,
       declineNote: order.declineNote ?? null,
       cancellationPolicy: order.cancellationPolicy,
-      canCancel: TRAVELER_CANCELABLE_STATUSES.includes(order.status),
+      canCancel:
+        TRAVELER_CANCELABLE_STATUSES.includes(order.status) && !order.paidAt,
       createdAt: order.created_at.toISOString(),
       confirmedAt: order.confirmedAt?.toISOString() ?? null,
       declinedAt: order.declinedAt?.toISOString() ?? null,
       canceledAt: order.canceledAt?.toISOString() ?? null,
       expiredAt: order.expiredAt?.toISOString() ?? null,
+      ...this.toPayment(order),
+      paymentMethods: this.paymentMethods(order),
+      finalDecisionHours: FINAL_DECISION_HOURS,
     };
   }
 
@@ -859,6 +1457,29 @@ export class TourOrderService {
       currencyCode: order.currencyCode ?? null,
       paymentDeadline: order.paymentDeadline?.toISOString() ?? null,
       createdAt: order.created_at.toISOString(),
+      ...this.toPayment(order),
+    };
+  }
+
+  private toRefundItem(order: TourOrderEntity): TourOrderRefundQueueItem {
+    return {
+      reference: order.reference,
+      status: order.status,
+      tour: this.toTour(order),
+      agencyName: order.agency.name,
+      travelerName: order.traveler.name || null,
+      contactPhone: order.contactPhone,
+      amountMinor: order.refundAmountMinor ?? order.amountMinor ?? 0,
+      currencyCode: order.currencyCode ?? TOUR_ORDER_CURRENCY,
+      settlementId: order.settlementId ?? null,
+      paidAt: order.paidAt?.toISOString() ?? null,
+      refundReason: order.refundReason ?? null,
+      declineReason: order.declineReason ?? null,
+      declineNote: order.declineNote ?? null,
+      refundRequestedAt: order.refundRequestedAt?.toISOString() ?? null,
+      refundedAt: order.refundedAt?.toISOString() ?? null,
+      refundTransferReference: order.refundTransferReference ?? null,
+      refundedBy: personName(order.refundedBy),
     };
   }
 

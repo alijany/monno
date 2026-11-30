@@ -3,7 +3,9 @@ import {
   Equals,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
+  IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
@@ -20,9 +22,11 @@ import {
   TOUR_ORDER_NOTE_MAX,
   TOUR_ORDER_PAGE_SIZE,
   TOUR_ORDER_TRAVELERS_MAX,
+  TOUR_ORDER_TRANSFER_REFERENCE_MAX,
   TOUR_ORDER_TRAVELERS_MIN,
   TourOrderDeclineReason,
   TourOrderPath,
+  TourOrderRefundReason,
   TourOrderStatus,
   TourOrderTransitionKind,
 } from '../tour-order.constants';
@@ -134,7 +138,51 @@ export class TourOrderListQueryDto {
   offset?: number = 0;
 }
 
+/** An admin's record of the manual refund transfer; the amount is never typed. */
+export class RecordTourOrderRefundDto {
+  @Transform(clean)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(TOUR_ORDER_TRANSFER_REFERENCE_MAX)
+  transferReference: string;
+}
+
+export class TourOrderRefundListQueryDto {
+  @IsOptional()
+  @IsIn([TourOrderStatus.REFUND_PENDING, TourOrderStatus.REFUNDED])
+  status?: TourOrderStatus.REFUND_PENDING | TourOrderStatus.REFUNDED;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number = TOUR_ORDER_PAGE_SIZE;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  offset?: number = 0;
+}
+
 // --- responses ---
+
+/** Payment, final decision and refund facts, on both sides' order views. */
+export interface TourOrderPayment {
+  payablePublicId: string | null;
+  payableStatus: 'open' | 'settled' | 'canceled' | 'expired' | null;
+  paidAt: string | null;
+  /** The booking is final: a paid quote, or the agency's confirm after payment. */
+  finalConfirmedAt: string | null;
+  /** Immediate path, paid: the agency must confirm before this. */
+  finalDecisionDeadline: string | null;
+  refundAmountMinor: number | null;
+  refundReason: TourOrderRefundReason | null;
+  refundRequestedAt: string | null;
+  refundedAt: string | null;
+  refundTransferReference: string | null;
+}
 
 export interface TourOrderPreview {
   path: TourOrderPath;
@@ -157,7 +205,7 @@ export interface TourOrderTour {
 }
 
 /** What the traveler sees of their own order. */
-export interface TravelerTourOrder {
+export interface TravelerTourOrder extends TourOrderPayment {
   reference: string;
   status: TourOrderStatus;
   path: TourOrderPath;
@@ -178,6 +226,10 @@ export interface TravelerTourOrder {
   declinedAt: string | null;
   canceledAt: string | null;
   expiredAt: string | null;
+  /** Methods checkout can start now; empty when payment is unavailable. */
+  paymentMethods: string[];
+  /** The agency's window to confirm a paid immediate booking, for checkout. */
+  finalDecisionHours: number;
 }
 
 export interface TravelerTourOrderListResponse {
@@ -185,7 +237,7 @@ export interface TravelerTourOrderListResponse {
   total: number;
 }
 
-export interface AgencyTourOrderSummary {
+export interface AgencyTourOrderSummary extends TourOrderPayment {
   reference: string;
   status: TourOrderStatus;
   path: TourOrderPath;
@@ -223,4 +275,32 @@ export interface AgencyTourOrderListResponse {
   items: AgencyTourOrderSummary[];
   total: number;
   counts: Record<TourOrderStatus, number>;
+}
+
+/** One row of the admin's manual refund queue. */
+export interface TourOrderRefundQueueItem {
+  reference: string;
+  status: TourOrderStatus;
+  tour: TourOrderTour;
+  agencyName: string;
+  travelerName: string | null;
+  /** Support calls the traveler here for the destination account. */
+  contactPhone: string;
+  amountMinor: number;
+  currencyCode: string;
+  settlementId: string | null;
+  paidAt: string | null;
+  refundReason: TourOrderRefundReason | null;
+  declineReason: TourOrderDeclineReason | null;
+  declineNote: string | null;
+  refundRequestedAt: string | null;
+  refundedAt: string | null;
+  refundTransferReference: string | null;
+  refundedBy: string | null;
+}
+
+export interface TourOrderRefundListResponse {
+  items: TourOrderRefundQueueItem[];
+  total: number;
+  counts: { refund_pending: number; refunded: number };
 }

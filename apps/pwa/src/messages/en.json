@@ -7,7 +7,9 @@
       "paid": "Paid",
       "declined": "Declined",
       "canceled": "Canceled",
-      "expired": "Expired"
+      "expired": "Expired",
+      "refund_pending": "Refund pending",
+      "refunded": "Refunded"
     },
     "path": {
       "immediate": "Pay now",
@@ -82,7 +84,11 @@
         "declined": "The agency could not confirm this booking. Nothing was charged.",
         "canceled": "You canceled this booking. Nothing was charged.",
         "expired": "The payment deadline passed, so the seats were released. Nothing was charged.",
-        "paid": "Paid. The agency is finalizing your booking."
+        "paid": "Paid. The agency is finalizing your booking.",
+        "paid_awaiting": "Your payment went through. The agency now confirms the booking by the deadline below; if it does not, you get your full payment back.",
+        "booked": "Paid. Your booking is confirmed.",
+        "refund_pending": "The agency did not confirm this booking. The seats were released and your full payment will be refunded.",
+        "refunded": "Your full payment for this booking was refunded."
       },
       "amount": "Amount",
       "deadline": "Pay by {when}",
@@ -102,6 +108,39 @@
       "canceling": "Canceling…",
       "confirmCancel": "Cancel booking",
       "keep": "Keep booking"
+    },
+    "checkout": {
+      "title": "Payment",
+      "total": "Final amount: <b>{amount} {currency}</b>",
+      "agency": "<b>{agency}</b> runs this tour and is your contracting party. Veravoy handles payment, support and any refund on the agency’s behalf.",
+      "finalWindow": "After you pay, the agency has {hours, plural, one {# hour} other {# hours}} to confirm the booking at this price. If it declines or does not answer in time, you get a full refund.",
+      "quoteFinal": "The agency confirmed this price; paying makes your booking final.",
+      "policy": "Cancelling after payment follows the cancellation policy at the bottom of this page.",
+      "accept": "I have read and accept the purchase terms in the <terms>terms and conditions</terms>.",
+      "acceptRequired": "Accept the purchase terms to pay.",
+      "pay": "Pay {amount} {currency}",
+      "paying": "Opening the payment page…",
+      "error": "We could not start the payment. Try again.",
+      "unavailable": "Online payment is not available right now. Contact support to continue."
+    },
+    "receipt": {
+      "booked": "Booking confirmed",
+      "awaiting": "Paid, awaiting agency confirmation",
+      "refundPending": "Refund pending",
+      "refunded": "Refunded",
+      "awaitingBody": "The agency has until {when} to confirm. If it does not, you get your full payment back.",
+      "reasonDeclined": "The agency declined the booking.",
+      "reasonTimeout": "The agency did not answer in time.",
+      "pendingBody": "Your full payment ({amount}) will be refunded. Veravoy support will call your mobile number for the account to send it to.",
+      "refundAmount": "Refund amount",
+      "refundedAt": "Transferred",
+      "transferReference": "Transfer reference",
+      "reference": "Booking reference",
+      "amountPaid": "Amount paid",
+      "paidAt": "Paid",
+      "agency": "Agency",
+      "role": "The agency runs the tour and is your contracting party. Veravoy handles booking, payment, support and refunds on its behalf.",
+      "routes": "This page always shows your booking’s status. To request a change, cancellation or refund, contact <support>Veravoy support</support> with your booking reference."
     }
   },
   "meta": {
@@ -171,7 +210,11 @@
       "not_cancelable": "This booking can no longer be canceled here. Contact support.",
       "not_requested": "This booking is no longer waiting for the agency.",
       "tour_unavailable": "This tour no longer exists, so the booking can’t be confirmed.",
-      "phone_required": "Sign in with your mobile number to book, so the agency and Veravoy can reach you."
+      "phone_required": "Sign in with your mobile number to book, so the agency and Veravoy can reach you.",
+      "already_paid": "This booking is paid, so it can’t be canceled here. Contact support.",
+      "not_awaiting_final": "This booking is no longer waiting for your final confirmation.",
+      "already_refunded": "This refund was already recorded with another transfer reference.",
+      "not_refund_pending": "This booking has no refund waiting."
     },
     "validation": {
       "failed": "Some of the information you entered is not valid.",
@@ -1131,6 +1174,8 @@
       "confirm": "Confirm with price",
       "decline": "Decline",
       "suspended": "Your agency is suspended, so bookings can be read but not answered.",
+      "finalize": "Confirm booking",
+      "finalDeadline": "Confirm or decline by {when}. After that, the traveler is refunded in full.",
       "explain": {
         "requested": "The traveler is waiting for your answer. Confirm with the final toman total and a payment deadline, or decline.",
         "awaiting_payment": "The traveler is paying at the listed price. Their seats are held until the checkout deadline.",
@@ -1138,7 +1183,11 @@
         "declined": "You declined this booking. The traveler was told by SMS.",
         "canceled": "The traveler canceled before paying.",
         "expired": "The payment deadline passed without payment. Any held seats were released.",
-        "paid": "The traveler has paid."
+        "paid": "The traveler has paid.",
+        "paid_awaiting": "The traveler paid the listed price and the seats are held. Confirm the booking at this price, or decline it.",
+        "paid_final": "Paid. The booking is final.",
+        "refund_pending": "This booking was not confirmed after payment. The seats were released and Veravoy is refunding the traveler in full.",
+        "refunded": "Veravoy refunded the traveler in full."
       },
       "request": "Request",
       "traveler": "Traveler",
@@ -1163,7 +1212,12 @@
         "confirmed": "Confirmed by {actor}",
         "declined": "Declined by {actor}: {reason}",
         "canceled": "Canceled by {actor}",
-        "expired": "Expired at its deadline"
+        "expired": "Expired at its deadline",
+        "paid": "Paid by the traveler",
+        "final_confirmed": "Confirmed after payment by {actor}",
+        "refund_requested": "Declined after payment by {actor}: {reason}; full refund queued",
+        "refund_timeout": "Final confirmation deadline passed; full refund queued",
+        "refunded": "Refunded to the traveler by Veravoy"
       },
       "confirmModal": {
         "title": "Confirm booking",
@@ -1184,6 +1238,7 @@
       "declineModal": {
         "title": "Decline booking",
         "hint": "The traveler is told by SMS and sees your reason and note.",
+        "finalHint": "The traveler has paid. Declining releases the seats and Veravoy refunds the traveler in full. They see your reason and note.",
         "reason": "Reason",
         "reasonRequired": "Choose a reason.",
         "note": "Note to the traveler (optional)",
@@ -1194,6 +1249,78 @@
         "cancel": "Cancel",
         "done": "Booking declined. The traveler was notified.",
         "error": "We could not decline this booking."
+      },
+      "payment": {
+        "title": "Payment",
+        "state": {
+          "awaiting": "Waiting for the traveler to pay",
+          "paid": "Paid",
+          "expired": "Payment deadline passed; nothing was paid",
+          "refund_pending": "Refund to the traveler pending",
+          "refunded": "Refunded to the traveler"
+        },
+        "paidAmount": "Amount paid",
+        "dueAmount": "Amount due",
+        "dueBy": "Pay by",
+        "paidAt": "Paid",
+        "finalConfirmedAt": "Final",
+        "refundRequested": "Refund requested",
+        "refundReason": {
+          "agency_declined": "declined by the agency",
+          "agency_timeout": "confirmation deadline passed"
+        },
+        "refundedAt": "Refunded"
+      },
+      "finalizeModal": {
+        "title": "Confirm paid booking",
+        "body": "You confirm this booking for {count, plural, one {# traveler} other {# travelers}} at the paid {amount} {currency}. The traveler is texted.",
+        "submit": "Confirm booking",
+        "submitting": "Confirming…",
+        "cancel": "Cancel",
+        "done": "Booking confirmed. The traveler was notified.",
+        "error": "We could not confirm this booking."
+      }
+    },
+    "refunds": {
+      "title": "Refunds",
+      "intro": "Paid bookings the agency declined or did not confirm in time. Call the traveler, transfer the full amount, then record the bank’s transfer reference.",
+      "refresh": "Refresh",
+      "filters": {
+        "refund_pending": "To transfer",
+        "refunded": "Transferred"
+      },
+      "errorTitle": "Refunds could not be loaded",
+      "empty": {
+        "refund_pending": "No refunds are waiting.",
+        "refunded": "No refunds have been recorded yet."
+      },
+      "tourUnknown": "Tour no longer exists",
+      "record": "Record transfer",
+      "traveler": "Traveler",
+      "agency": "Agency",
+      "reason": "Reason",
+      "reasons": {
+        "agency_declined": "Agency declined after payment",
+        "agency_timeout": "Agency did not confirm in time"
+      },
+      "paidAt": "Paid",
+      "requestedAt": "Requested",
+      "settlement": "Settlement ID",
+      "refundedAt": "Transferred",
+      "transferReference": "Transfer reference",
+      "refundedBy": "Recorded by",
+      "modal": {
+        "title": "Record refund transfer",
+        "body": "Transfer the full <b>{amount}</b> for booking <code>{reference}</code> to the account the traveler gave you, then enter the bank’s transfer reference.",
+        "label": "Bank transfer reference",
+        "hint": "The traveler sees this reference on the booking page and by SMS.",
+        "required": "Enter the transfer reference.",
+        "tooLong": "Keep the reference to {max} characters.",
+        "submit": "Record and notify",
+        "submitting": "Recording…",
+        "cancel": "Cancel",
+        "done": "Refund recorded. The traveler was notified.",
+        "error": "We could not record this refund."
       }
     },
     "shell": {
@@ -1263,7 +1390,8 @@
       "leads": "Leads",
       "futureFeatures": "Upcoming Instagram tools",
       "partner": "Sales partnership",
-      "partners": "Partner review"
+      "partners": "Partner review",
+      "refunds": "Refunds"
     },
     "profile": {
       "title": "Profile",
@@ -1341,6 +1469,11 @@
         "tour_order_requested": "Booking request",
         "tour_order_confirmed": "Booking confirmed",
         "tour_order_declined": "Booking declined",
+        "tour_order_paid": "Booking paid",
+        "tour_order_final_confirmed": "Booking final",
+        "tour_order_refund_pending": "Refund on its way",
+        "tour_order_refund_requested": "Manual refund needed",
+        "tour_order_refunded": "Refund transferred",
         "agency_invitation": "Agency invitation",
         "agency_ownership_transferred": "Agency ownership transferred",
         "scheduled_post_failed": "Scheduled post failed",
@@ -1356,6 +1489,11 @@
         "tour_order_requested": "A traveler asked to book “{tourTitle}” for {count, plural, one {# traveler} other {# travelers}} ({reference}).",
         "tour_order_confirmed": "The agency confirmed your booking {reference}. Pay before the deadline to secure it.",
         "tour_order_declined": "The agency could not confirm your booking {reference}.",
+        "tour_order_paid": "Payment for booking {reference} was received.",
+        "tour_order_final_confirmed": "The agency confirmed your booking {reference}. It is final.",
+        "tour_order_refund_pending": "Booking {reference} was not confirmed; your full payment will be refunded.",
+        "tour_order_refund_requested": "Booking {reference} needs a manual refund.",
+        "tour_order_refunded": "Your payment for booking {reference} was refunded.",
         "agency_invitation": "You have been invited to the “{agencyName}” agency panel. Sign in with this same phone number to join.",
         "agency_ownership_transferred": "Ownership of “{agencyName}” was transferred to you.",
         "scheduled_post_failed": "Your scheduled Instagram post could not be published. Open the publishing calendar to see why and try again.",

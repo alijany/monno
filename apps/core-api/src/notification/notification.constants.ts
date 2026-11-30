@@ -47,6 +47,19 @@ export enum NotificationEvent {
   TOUR_ORDER_CONFIRMED = 'tour_order_confirmed',
   /** The traveler, escalated: the agency declined their booking request. */
   TOUR_ORDER_DECLINED = 'tour_order_declined',
+  /**
+   * The traveler (escalated) and every accepted agency member: a booking was
+   * paid. On the immediate path the agency must now confirm it.
+   */
+  TOUR_ORDER_PAID = 'tour_order_paid',
+  /** The traveler, escalated: the agency confirmed a paid booking. */
+  TOUR_ORDER_FINAL_CONFIRMED = 'tour_order_final_confirmed',
+  /** The traveler, escalated: a paid booking will be refunded in full. */
+  TOUR_ORDER_REFUND_PENDING = 'tour_order_refund_pending',
+  /** Platform admins: a refund is waiting for a manual transfer. */
+  TOUR_ORDER_REFUND_REQUESTED = 'tour_order_refund_requested',
+  /** The traveler, escalated: the refund transfer was recorded. */
+  TOUR_ORDER_REFUNDED = 'tour_order_refunded',
 }
 
 export enum NotificationCategory {

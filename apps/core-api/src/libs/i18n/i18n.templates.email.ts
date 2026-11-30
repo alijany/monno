@@ -286,6 +286,94 @@ const ESCALATION_TEMPLATES: EscalationCatalog = {
       action: 'View booking',
     }),
   },
+  [SmsTemplate.TOUR_ORDER_PAID]: {
+    fa: ({ reference, amountMinor, awaitingAgency }) => ({
+      subject: `پرداخت رزرو ${reference} انجام شد`,
+      paragraphs: [
+        `پرداخت ${formatSmsToman(
+          amountMinor,
+          'fa',
+        )} تومان برای رزرو ${reference} تأیید شد.`,
+        awaitingAgency
+          ? 'آژانس باید رزرو را به‌طور نهایی تأیید کند. اگر تأیید نکند یا مهلتش بگذرد، کل مبلغ بازگردانده می‌شود.'
+          : 'رزرو شما قطعی است. رسید در صفحهٔ رزرو است.',
+      ],
+      action: 'مشاهدهٔ رسید',
+    }),
+    en: ({ reference, amountMinor, awaitingAgency }) => ({
+      subject: `Payment received for booking ${reference}`,
+      paragraphs: [
+        `Your payment of ${formatSmsToman(
+          amountMinor,
+          'en',
+        )} toman for booking ${reference} is confirmed.`,
+        awaitingAgency
+          ? 'The agency now confirms the booking. If it declines or does not answer in time, you get a full refund.'
+          : 'Your booking is confirmed. The receipt is on the booking page.',
+      ],
+      action: 'View receipt',
+    }),
+  },
+  [SmsTemplate.TOUR_ORDER_FINAL_CONFIRMED]: {
+    fa: ({ reference }) => ({
+      subject: `رزرو ${reference} قطعی شد`,
+      paragraphs: [`آژانس رزرو ${reference} را به‌طور نهایی تأیید کرد.`],
+      action: 'مشاهدهٔ رزرو',
+    }),
+    en: ({ reference }) => ({
+      subject: `Booking ${reference} is final`,
+      paragraphs: [`The agency confirmed booking ${reference}. It is final.`],
+      action: 'View booking',
+    }),
+  },
+  [SmsTemplate.TOUR_ORDER_REFUND_PENDING]: {
+    fa: ({ reference, amountMinor }) => ({
+      subject: `بازپرداخت رزرو ${reference}`,
+      paragraphs: [
+        `آژانس رزرو ${reference} را تأیید نکرد.`,
+        `کل مبلغ (${formatSmsToman(
+          amountMinor,
+          'fa',
+        )} تومان) به شما بازگردانده می‌شود. پشتیبانی برای دریافت حساب مقصد با شما تماس می‌گیرد.`,
+      ],
+      action: 'پیگیری بازپرداخت',
+    }),
+    en: ({ reference, amountMinor }) => ({
+      subject: `Refund for booking ${reference}`,
+      paragraphs: [
+        `The agency did not confirm booking ${reference}.`,
+        `Your full ${formatSmsToman(
+          amountMinor,
+          'en',
+        )} toman will be refunded. Support will contact you for the account to send it to.`,
+      ],
+      action: 'Follow the refund',
+    }),
+  },
+  [SmsTemplate.TOUR_ORDER_REFUNDED]: {
+    fa: ({ reference, amountMinor, transferReference }) => ({
+      subject: `رزرو ${reference} بازپرداخت شد`,
+      paragraphs: [
+        `مبلغ ${formatSmsToman(
+          amountMinor,
+          'fa',
+        )} تومان رزرو ${reference} به شما واریز شد.`,
+        `شمارهٔ پیگیری واریز: ${transferReference}`,
+      ],
+      action: 'مشاهدهٔ رزرو',
+    }),
+    en: ({ reference, amountMinor, transferReference }) => ({
+      subject: `Booking ${reference} refunded`,
+      paragraphs: [
+        `${formatSmsToman(
+          amountMinor,
+          'en',
+        )} toman for booking ${reference} has been transferred to you.`,
+        `Transfer reference: ${transferReference}`,
+      ],
+      action: 'View booking',
+    }),
+  },
 };
 
 /**

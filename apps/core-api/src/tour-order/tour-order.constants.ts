@@ -7,7 +7,10 @@
  * `requested`; the agency either `confirmed` it with the final toman total and
  * a payment deadline (holding counted seats until then) or `declined` it.
  * Unpaid orders end `canceled` by the traveler or `expired` at their deadline.
- * `paid` is reached only through verified payment (brief 034).
+ * `paid` is reached only through verified payment. A paid immediate order then
+ * waits for the agency's final confirmation (`finalConfirmedAt`); a decline or
+ * a missed deadline moves it to `refund_pending`, and an admin's recorded
+ * transfer to `refunded`.
  */
 export enum TourOrderStatus {
   REQUESTED = 'requested',
@@ -17,6 +20,8 @@ export enum TourOrderStatus {
   CANCELED = 'canceled',
   EXPIRED = 'expired',
   PAID = 'paid',
+  REFUND_PENDING = 'refund_pending',
+  REFUNDED = 'refunded',
 }
 
 export enum TourOrderPath {
@@ -42,6 +47,20 @@ export enum TourOrderTransitionKind {
   DECLINED = 'declined',
   CANCELED = 'canceled',
   EXPIRED = 'expired',
+  /** The settlement handler applied a verified payment. */
+  PAID = 'paid',
+  /** Immediate path: the agency confirmed the paid booking. */
+  FINAL_CONFIRMED = 'final_confirmed',
+  /** Immediate path: declined after payment (with its reason) or timed out. */
+  REFUND_REQUESTED = 'refund_requested',
+  /** An admin recorded the manual refund transfer. */
+  REFUNDED = 'refunded',
+}
+
+/** Why a paid order is being refunded in full. */
+export enum TourOrderRefundReason {
+  AGENCY_DECLINED = 'agency_declined',
+  AGENCY_TIMEOUT = 'agency_timeout',
 }
 
 /** The traveler may cancel only while nothing has been paid. */
@@ -74,6 +93,25 @@ export const TOUR_ORDER_CURRENCY = 'IRT';
  * not keep seats from other travelers for long.
  */
 export const CHECKOUT_HOLD_MINUTES = 30;
+
+/**
+ * How long the agency has to confirm a paid immediate booking. Not a founder
+ * figure: an engineering default until the booking terms set the live window
+ * before launch. Shown to the traveler at checkout.
+ */
+export const FINAL_DECISION_HOURS = 24;
+
+/** The payment-core purpose key for a tour order's payable. */
+export const TOUR_ORDER_PAYABLE_PURPOSE = 'tour_order';
+
+/**
+ * Payment methods checkout offers, in order, filtered to those a registered
+ * provider serves. Only the mock exists until brief 035, and it is absent in
+ * production, so production checkout shows payment as unavailable.
+ */
+export const TOUR_ORDER_PAYMENT_METHODS = ['mock'];
+
+export const TOUR_ORDER_TRANSFER_REFERENCE_MAX = 64;
 
 /** `VV-` plus six characters with no 0/O, 1/I/L look-alikes. */
 export const TOUR_ORDER_REFERENCE_PREFIX = 'VV-';

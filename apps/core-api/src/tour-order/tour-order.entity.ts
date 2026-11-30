@@ -4,6 +4,7 @@ import {
   Enum,
   Index,
   ManyToOne,
+  OneToOne,
   Property,
   Unique,
 } from '@mikro-orm/core';
@@ -13,12 +14,14 @@ import { PartnerAttributionEntity } from 'src/partner/partner-attribution.entity
 import { PartnerEntity } from 'src/partner/partner.entity';
 import { PartnerOfferPolicy } from 'src/partner-offer/partner-offer.constants';
 import { PartnerOfferEntity } from 'src/partner-offer/partner-offer.entity';
+import { PayableEntity } from 'src/payment/entities/payable.entity';
 import { TourVariantEntity } from 'src/tour/tour-variant.entity';
 import { TourEntity } from 'src/tour/tour.entity';
 import { UserEntity } from 'src/user/user.entity';
 import {
   TourOrderDeclineReason,
   TourOrderPath,
+  TourOrderRefundReason,
   TourOrderStatus,
   TourOrderTransitionKind,
 } from './tour-order.constants';
@@ -41,6 +44,7 @@ import {
 @Index({ properties: ['agency', 'status', 'created_at'] })
 @Index({ properties: ['traveler', 'created_at'] })
 @Index({ properties: ['status', 'paymentDeadline'] })
+@Index({ properties: ['status', 'finalDecisionDeadline'] })
 export class TourOrderEntity extends BaseEntity<
   'status' | 'heldSeats' | 'path'
 > {
@@ -161,6 +165,55 @@ export class TourOrderEntity extends BaseEntity<
   /** The staff member behind the latest confirm or decline. */
   @ManyToOne(() => UserEntity, { nullable: true })
   decidedBy?: UserEntity | null;
+
+  // --- payment (brief 034, docs/engine/partner-sales.md §Bookings) ---
+
+  /**
+   * What the traveler pays, created with the checkout hold or the quote
+   * confirm. Only the `tour_order` settlement handler marks the order paid.
+   */
+  @OneToOne(() => PayableEntity, { nullable: true, owner: true })
+  payable?: PayableEntity | null;
+
+  @Property({ type: 'timestamp', nullable: true })
+  paidAt?: Date | null;
+
+  /** The applied settlement; the handler is idempotent on it. */
+  @Property({ length: 64, nullable: true })
+  settlementId?: string | null;
+
+  /** Set when the paid notifications are claimed; null means still due. */
+  @Property({ type: 'timestamp', nullable: true })
+  paidNotifiedAt?: Date | null;
+
+  /** Immediate path: the agency must confirm the paid booking before this. */
+  @Property({ type: 'timestamp', nullable: true })
+  finalDecisionDeadline?: Date | null;
+
+  /** The booking is final: the paid quote, or the agency's confirm after payment. */
+  @Property({ type: 'timestamp', nullable: true })
+  finalConfirmedAt?: Date | null;
+
+  // --- manual refund (v1: an admin transfers and records the reference) ---
+
+  /** Always the settled amount: a full refund, never typed. */
+  @Property({ type: new BigIntType('number'), nullable: true })
+  refundAmountMinor?: number | null;
+
+  @Enum({ items: () => TourOrderRefundReason, nullable: true })
+  refundReason?: TourOrderRefundReason | null;
+
+  @Property({ type: 'timestamp', nullable: true })
+  refundRequestedAt?: Date | null;
+
+  @Property({ type: 'timestamp', nullable: true })
+  refundedAt?: Date | null;
+
+  @Property({ length: 64, nullable: true })
+  refundTransferReference?: string | null;
+
+  @ManyToOne(() => UserEntity, { nullable: true })
+  refundedBy?: UserEntity | null;
 }
 
 /**

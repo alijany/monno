@@ -1,11 +1,12 @@
 import type {
   TourOrderDeclineReason,
   TourOrderPath,
+  TourOrderPayment,
   TourOrderStatus,
 } from '@/components/booking/booking.constants';
 
 /** Mirrors core-api `AgencyTourOrderSummary`. */
-export interface AgencyBookingSummary {
+export interface AgencyBookingSummary extends TourOrderPayment {
   reference: string;
   status: TourOrderStatus;
   path: TourOrderPath;
@@ -25,7 +26,11 @@ export type BookingTransitionKind =
   | 'confirmed'
   | 'declined'
   | 'canceled'
-  | 'expired';
+  | 'expired'
+  | 'paid'
+  | 'final_confirmed'
+  | 'refund_requested'
+  | 'refunded';
 
 export interface AgencyBookingDetail extends AgencyBookingSummary {
   travelerName: string | null;

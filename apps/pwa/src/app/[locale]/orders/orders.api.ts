@@ -8,6 +8,7 @@ import { fetcher, postFetcher } from '@/libs/api/api.util.fetcher';
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
 import {
+  StartedPaymentAttempt,
   TravelerTourOrder,
   TravelerTourOrderListResponse,
 } from './orders.types';
@@ -38,6 +39,20 @@ export function useCancelMyOrder(reference: string) {
     useSWRMutation(
       `${ORDERS_KEY}/${encodeURIComponent(reference)}/cancel`,
       postFetcher<Record<string, never>, TravelerTourOrder>,
+    ),
+  );
+}
+
+/**
+ * Start (or, with the same key, resume) a payment for the order's payable.
+ * Only the method and an idempotency key are sent: the amount comes from the
+ * payable on the server.
+ */
+export function useStartPayment(payablePublicId: string) {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      `/payables/${payablePublicId}/payment-attempts` as string,
+      postFetcher<{ method: string; idempotencyKey: string }, StartedPaymentAttempt>,
     ),
   );
 }

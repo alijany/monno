@@ -242,9 +242,9 @@ Which partner introduced a traveler (E10-5). Code lives in `apps/core-api/src/pa
 
 ## Bookings
 
-A traveler's booking of one tour (E10-7). Code lives in `apps/core-api/src/tour-order/`, the
-PWA's `tours/[id]/book`, `orders` and `dashboard/bookings`, and the my-tours "Capacity"
-field. Payment, the agency's final decision after payment and refunds are brief 034.
+A traveler's booking of one tour (E10-7) and its payment (E10-8). Code lives in
+`apps/core-api/src/tour-order/`, the PWA's `tours/[id]/book`, `orders`,
+`dashboard/bookings` and `dashboard/refunds`, and the my-tours "Capacity" field.
 
 - **Bookable** means the tour passes `publicVisibilityWhere()` and has an `open` partner
   offer. The public tour API carries `bookable`, list cards show "Bookable on Veravoy" and
@@ -273,11 +273,44 @@ field. Payment, the agency's final decision after payment and refunds are brief 
     checkout cannot both take the last seat. The agency can also decline with
     `no_seats`, `price_changed` or `other` and an optional note shown to the traveler.
 - **States:** `requested`, `awaiting_payment`, `confirmed`, `declined`, `canceled`,
-  `expired`, `paid` (034). The traveler may cancel `requested`, `awaiting_payment` or
-  `confirmed`; a repeat answers with the canceled order. A job every minute expires unpaid
-  `awaiting_payment` and `confirmed` orders at their deadline. Cancel and expiry set
-  `heldSeats` to 0 under the order's row lock and only from a live status, so seats are
-  released exactly once. `TourOrderTransitionEntity` is the append-only history.
+  `expired`, `paid`, `refund_pending`, `refunded`. The traveler may cancel `requested`,
+  `awaiting_payment` or `confirmed` while unpaid; a repeat answers with the canceled order.
+  A job every minute expires unpaid `awaiting_payment` and `confirmed` orders at their
+  deadline. Cancel and expiry set `heldSeats` to 0 under the order's row lock and only from
+  a live status, so seats are released exactly once. `TourOrderTransitionEntity` is the
+  append-only history (`paid`, `final_confirmed`, `refund_requested` and `refunded` join the
+  033 kinds).
+- **Payment.** An order that becomes payable (the immediate checkout hold, or the agency's
+  quote confirm) creates its one `Payable` in the same transaction: purpose `tour_order`,
+  the order's amount and currency, the traveler as payer, `expiresAt = paymentDeadline`,
+  `returnPath = /orders/<reference>`. Cancel and expiry call `cancelPayable` *before*
+  ending the order. A settled payable refuses, so cancel answers `tour_order.already_paid`
+  and expiry skips the order; the payment wins. Only the `tour_order` settlement handler
+  sets `paid` (`paidAt`, `settlementId`), idempotent on `settlementId`. An order already
+  ended throws, so its effect lands in the payment core's review queue. The handler
+  cannot notify. The per-minute tick sends the paid notifications for rows whose
+  `paidNotifiedAt` is null, claiming each under its lock. Checkout offers the methods
+  in `TOUR_ORDER_PAYMENT_METHODS` that a registered provider serves (only `mock` until 035,
+  so production shows payment unavailable). The order API carries `payablePublicId`,
+  `payableStatus`, `paidAt`, `paymentMethods` and the final-decision and refund fields.
+- **Final decision.** A paid quote is final at once (`finalConfirmedAt = paidAt`). A paid
+  immediate order keeps its seats and sets `finalDecisionDeadline`, `FINAL_DECISION_HOURS`
+  = 24 after payment. That figure is an engineering default; the booking terms set the
+  live window before launch. The agency `finalize`s at the paid price or `final-decline`s
+  with 033's reasons. The tick times out a missed deadline. All three lock the order and
+  act only on `paid` without `finalConfirmedAt` before the deadline, so the first wins and a
+  late confirmation is `tour_order.not_awaiting_final`. A payout needs both verified
+  payment and `finalConfirmedAt` (manual payouts: brief 039).
+- **Manual refund (v1, founder decision 2026-11-30).** Decline or timeout after payment
+  sets `refund_pending`, returns the seats, and records `refundAmountMinor` (always the paid
+  amount), `refundReason` (`agency_declined` or `agency_timeout`) and `refundRequestedAt`.
+  It notifies the traveler and the platform admins. Admins work
+  `GET tour-orders/admin/refunds` and the page `/dashboard/refunds`. They call the traveler
+  at `contactPhone` for the destination account (no bank details are stored), transfer the
+  money outside Veravoy, and `POST tour-orders/admin/:reference/refund {transferReference}`.
+  That sets `refunded` and tells the traveler. A repeat with the same reference is a no-op;
+  another reference is `tour_order.already_refunded`. The agency sees the refund but not
+  the admin who recorded it.
 - **Snapshots** taken once at creation and never recomputed: price (`amountMinor`,
   `currencyCode`) when set, `cancellationPolicy` from the offer plus `policyAcceptedAt`
   (the form requires `acceptPolicy: true`), `contactPhone` from the account (an account
@@ -295,15 +328,27 @@ field. Payment, the agency's final decision after payment and refunds are brief 
   `POST tour-orders/me/:reference/cancel`. Agency (`tour-orders/agency`, scoped):
   list with status counts, and detail, need `AGENCY_READ`. `confirm` and `decline` need
   `BOOKING_WRITE` (owner and member), are not suspension-safe, and work from `requested`
-  only. Another traveler's or agency's reference reads as 404.
+  only; `finalize` and `final-decline` need the same and work only on a paid immediate
+  order awaiting its final decision. Admin (`tour-orders/admin`, platform `admin`): the
+  refund queue and record routes above. Another traveler's or agency's reference reads as
+  404.
 - **Disclosure.** Before submit and on every order page, the traveler sees the operating
   agency, Veravoy's role (booking, payment and support on the agency's behalf, including
   refunds), the support phone and email from `brand.contact` (with the reference once an
   order exists) and the `standard_package_v1` table. The booking form is signed-in only.
   Login returns to it through `redirect`, which accepts only a same-site relative path.
-- **Not yet.** Payment and receipts (034), partner-facing order and commission states
-  (E10-9), cancellation penalties and refunds after payment (E10-11), traveler purchase
-  terms, several departures per tour and passenger identity details.
+- **Checkout and receipt.** The order page shows checkout while the payable is open and
+  unexpired: amount, agency, Veravoy's role, the final-confirmation window and full-refund
+  promise on the immediate path, the policy, and a purchase-terms checkbox linking to
+  `/terms` before Pay. Pay sends only `{method, idempotencyKey}`, one key per mounted
+  checkout. Deadlines render in the viewer's time zone. Once paid it shows the receipt:
+  reference, amount, paid time, agency, role, and the support route for change,
+  cancellation or refund. It reads "Paid, awaiting agency confirmation", "Booking
+  confirmed", "Refund pending" or "Refunded" with the transfer reference.
+- **Not yet.** A real gateway (035), agency payouts (039), partner-facing order and
+  commission states (E10-9), cancellation penalties and refunds after final confirmation
+  (E10-11), a payment-core `Refund` record, traveler purchase terms, several departures per
+  tour and passenger identity details.
 
 ## Storefront page documents
 
