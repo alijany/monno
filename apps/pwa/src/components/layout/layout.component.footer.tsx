@@ -17,6 +17,7 @@ const siteLinks = [
   { href: '/', label: 'searchTours' },
   { href: '/about', label: 'about' },
   { href: '/for-agencies', label: 'forAgencies' },
+  { href: '/for-partners', label: 'forPartners' },
   { href: '/about#faq', label: 'faq' },
   { href: '/login', label: 'login' },
 ] as const;

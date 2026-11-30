@@ -1,5 +1,6 @@
 'use client';
 
+import ProtectedRoute from '@/components/auth/auth.component.protected-route';
 import { RoleProtectedRoute } from '@/components/auth/auth.component.role-protected-route';
 import { RouteItems } from '@/components/dashboard/dashboard.constants.route-groups';
 import { DashboardLayout } from '@/components/dashboard/dashboard.layout';
@@ -23,11 +24,13 @@ import { MyPartner } from './partner.types';
  */
 export default function PartnerPage() {
   return (
-    <RoleProtectedRoute allowedRoles={RouteItems.partner.roles}>
-      <DashboardLayout>
-        <PartnerProgram />
-      </DashboardLayout>
-    </RoleProtectedRoute>
+    <ProtectedRoute>
+      <RoleProtectedRoute allowedRoles={RouteItems.partner.roles}>
+        <DashboardLayout>
+          <PartnerProgram />
+        </DashboardLayout>
+      </RoleProtectedRoute>
+    </ProtectedRoute>
   );
 }
 

@@ -20,7 +20,7 @@ import type { MetadataRoute } from 'next';
 export const dynamic = 'force-dynamic';
 
 /** Pages that exist in both languages as genuine translations of each other. */
-const STATIC_PATHS = ['/', '/about', '/for-agencies', '/privacy', '/terms', '/data-deletion'] as const;
+const STATIC_PATHS = ['/', '/about', '/for-agencies', '/for-partners', '/privacy', '/terms', '/data-deletion'] as const;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const tours = await getPublicTourSitemap();

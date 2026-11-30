@@ -411,3 +411,22 @@ update status instead of deleting history when a hypothesis is rejected.
 - Resolution during task: Workaround only; no repository change.
 - Task outcome: `succeeded`.
 - Status: `observed`.
+
+### FR-20261130-003 — Running frontend served stale partner-page translations
+
+- Observed friction: The running Next dev server rendered the new partner page but
+  continued to serve the first version of its copy after the Persian and English
+  catalogs changed. A second Next dev process for the checkout exited because the
+  existing process held the dev lock.
+- Impact: `low` — The rendered-copy assertion failed and browser verification
+  required a separate pass against the fresh production HTML and CSS.
+- Evidence: Playwright snapshots from `:8001` showed the old review heading;
+  the generated locale HTML from `pnpm --filter pwa build` had the revised heading.
+- Related artifacts: `apps/pwa/src/messages/{fa,en}.json`, `apps/pwa/.next/dev/`.
+- Expected path: The running development frontend serves the updated catalogs.
+- Actual path: Used the running server for navigation and OTP, then rendered the
+  fresh build artifacts in Playwright at both viewport sizes.
+- Recurrence key: `next-dev-stale-message-catalog`.
+- Resolution during task: Verified current copy and layout from the fresh build.
+- Task outcome: `succeeded`.
+- Status: `observed`.

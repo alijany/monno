@@ -897,6 +897,32 @@
       }
     }
   },
+  "partnerLanding": {
+    "meta": {
+      "title": "Tour sales partner program | Veravoy",
+      "description": "Apply to promote eligible agency tours and earn a commission on completed sales you refer."
+    },
+    "heading": "Partner with Veravoy to sell tours",
+    "intro": "If you create content or run a channel, social page, or website, you can apply to share agency tours with your audience.",
+    "apply": "Apply",
+    "checkStatus": "Check application status",
+    "steps": {
+      "heading": "How the program works",
+      "application": {
+        "title": "Submit your application",
+        "body": "Provide your display name, a link to at least one channel, a description of your audience, and the name you want in your storefront address."
+      },
+      "review": {
+        "title": "Veravoy reviews your application",
+        "body": "We check your identity, your control of the listed channels, how well your audience fits the tours, and the accuracy of your past promotions. You can see the result in your dashboard."
+      },
+      "commission": {
+        "title": "Earn commission on tour sales",
+        "body": "Once approved, you can promote tours that agencies make available to partners. Each agency sets the commission for its offers, and you earn it on completed sales you refer."
+      }
+    },
+    "rollout": "Eligible tours and storefront tools become available to approved partners as the program rolls out."
+  },
   "agencyLanding": {
     "meta": {
       "title": "Tour management for travel agencies | Veravoy",
@@ -1153,6 +1179,7 @@
     "searchTours": "Search tours",
     "about": "About",
     "forAgencies": "For agencies",
+    "forPartners": "Partner with us",
     "faq": "FAQ",
     "login": "Sign in",
     "privacy": "Privacy policy",
