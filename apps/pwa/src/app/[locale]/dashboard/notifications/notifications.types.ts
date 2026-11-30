@@ -36,6 +36,9 @@ export enum NotificationEvent {
     LEAD_ASSIGNED = 'lead_assigned',
     TRAVELER_REQUEST_RECEIVED = 'traveler_request_received',
     CRAWL_SOURCE_OVERDUE = 'crawl_source_overdue',
+    TOUR_ORDER_REQUESTED = 'tour_order_requested',
+    TOUR_ORDER_CONFIRMED = 'tour_order_confirmed',
+    TOUR_ORDER_DECLINED = 'tour_order_declined',
 }
 
 export interface NotificationResponse {

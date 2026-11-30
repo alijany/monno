@@ -18,6 +18,8 @@ import { TourVariantEntity } from './tour-variant.entity';
 import { publicVisibilityWhere } from './tour.visibility';
 import { CodedNotFoundException } from 'src/libs/error/error.exception.coded';
 import { resolveLocale } from 'src/libs/i18n/i18n.constants';
+import { PartnerOfferStatus } from 'src/partner-offer/partner-offer.constants';
+import { PartnerOfferEntity } from 'src/partner-offer/partner-offer.entity';
 
 const DEFAULT_PAGE_SIZE = 12;
 
@@ -82,10 +84,17 @@ export class TourPublicService {
       },
     );
 
-    const instagramByAgency = await this.instagramHandles(items);
+    const [instagramByAgency, bookable] = await Promise.all([
+      this.instagramHandles(items),
+      this.bookableTourIds(items),
+    ]);
     return {
       items: items.map((tour) =>
-        toPublicTour(tour, instagramByAgency.get(tour.agency.id)),
+        toPublicTour(
+          tour,
+          instagramByAgency.get(tour.agency.id),
+          bookable.has(tour.id),
+        ),
       ),
       total,
     };
@@ -121,8 +130,15 @@ export class TourPublicService {
         },
       );
     }
-    const instagramByAgency = await this.instagramHandles([tour]);
-    return toPublicTour(tour, instagramByAgency.get(tour.agency.id));
+    const [instagramByAgency, bookable] = await Promise.all([
+      this.instagramHandles([tour]),
+      this.bookableTourIds([tour]),
+    ]);
+    return toPublicTour(
+      tour,
+      instagramByAgency.get(tour.agency.id),
+      bookable.has(tour.id),
+    );
   }
 
   /**
@@ -157,6 +173,24 @@ export class TourPublicService {
   }
 
   /**
+   * Which of these tours can be booked on Veravoy (E10-7): an `open` partner
+   * offer on a tour that already passed the public-listing query these reads
+   * start from (docs/engine/partner-sales.md §Bookings). Read by entity, as
+   * `TourService.partnerOffersFor` does, so this module keeps no edge to the
+   * partner-offer module.
+   */
+  private async bookableTourIds(tours: TourEntity[]): Promise<Set<number>> {
+    if (!tours.length) return new Set();
+    const offers = await this.tourRepository
+      .getEntityManager()
+      .find(PartnerOfferEntity, {
+        tour: { $in: tours.map((tour) => tour.id) },
+        status: PartnerOfferStatus.OPEN,
+      });
+    return new Set(offers.map((offer) => offer.tour.id));
+  }
+
+  /**
    * Instagram handles for the listed agencies, keyed by agency id. Agencies
    * expose their handle through an `instagram` channel; `AgencyEntity` has no
    * channel collection, so this is a second read rather than a populate.
@@ -183,9 +217,14 @@ export class TourPublicService {
  * storefront (E10-4) projects the same fields and then removes the agency's
  * direct contacts, rather than keeping a copy that drifts.
  */
-export function toPublicTour(tour: TourEntity, instagram?: string): PublicTour {
+export function toPublicTour(
+  tour: TourEntity,
+  instagram?: string,
+  bookable = false,
+): PublicTour {
   return {
     id: tour.id,
+    bookable,
     sourceUrl: tour.sourceUrl ?? undefined,
     title: tour.title,
     contentLanguage: tour.contentLanguage,

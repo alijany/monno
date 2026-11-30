@@ -41,6 +41,12 @@ export enum NotificationEvent {
   TRAVELER_REQUEST_RECEIVED = 'traveler_request_received',
   /** Platform admins: a configured source missed its expected refreshes. */
   CRAWL_SOURCE_OVERDUE = 'crawl_source_overdue',
+  /** Every accepted agency member: a traveler asked to book on the quote path. */
+  TOUR_ORDER_REQUESTED = 'tour_order_requested',
+  /** The traveler, escalated: the agency confirmed their booking at a price. */
+  TOUR_ORDER_CONFIRMED = 'tour_order_confirmed',
+  /** The traveler, escalated: the agency declined their booking request. */
+  TOUR_ORDER_DECLINED = 'tour_order_declined',
 }
 
 export enum NotificationCategory {

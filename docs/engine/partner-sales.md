@@ -1,7 +1,7 @@
 # Partner sales
 
-**Status:** §Partners (E10-1), §Agency offers (E10-2) and §Partner selection (E10-3) are
-built. This document owns the durable contracts of the sales-partner channel; requirements
+**Status:** §Partners (E10-1), §Agency offers (E10-2), §Partner selection (E10-3) and
+§Bookings (E10-7, without payment) are built. This document owns the durable contracts of the sales-partner channel; requirements
 and references stay in [Partner Tour Sales](../discovery/partner-tour-sales.md), and scope in
 `product/mvp.md` §E10. Later sections are added by the briefs that build them.
 
@@ -235,10 +235,75 @@ Which partner introduced a traveler (E10-5). Code lives in `apps/core-api/src/pa
   offer, placed before `expiresAt`, at that ordered tour's own current rate — not only the
   tour handed off on. `null` for an unknown id, an expired window, a partner no longer
   `approved`, or an ordered tour without an open offer. Checkout reads the cookie with
-  `readPartnerAttributionCookie(request)` and snapshots the result onto the order (brief
-  033); nothing recomputes it later.
+  `readPartnerAttributionCookie(request)` and snapshots the result onto the order
+  (§Bookings); nothing recomputes it later.
 - **Not built.** Partner-facing click or claim statistics, attribution on traveler
   requests, and program terms text.
+
+## Bookings
+
+A traveler's booking of one tour (E10-7). Code lives in `apps/core-api/src/tour-order/`, the
+PWA's `tours/[id]/book`, `orders` and `dashboard/bookings`, and the my-tours "Capacity"
+field. Payment, the agency's final decision after payment and refunds are brief 034.
+
+- **Bookable** means the tour passes `publicVisibilityWhere()` and has an `open` partner
+  offer. The public tour API carries `bookable`, list cards show "Bookable on Veravoy" and
+  the tour page leads with "Book on Veravoy". Any other tour keeps only the information
+  request and agency contacts. A non-bookable tour is refused as
+  `tour_order.not_bookable`, whatever the reason.
+- **Capacity.** `TourEntity.seatCapacity` is one seat count per departure, shared by every
+  hotel option and set only by the agency (`PUT tours/me/:id/seats {capacity}`,
+  `TOUR_WRITE`; null clears it). Null is unknown and zero is sold out. Remaining seats are
+  capacity less the sum of `heldSeats` across the tour's orders, floored at zero. A capacity
+  change never touches existing holds. Every write that can raise held seats, and every
+  capacity change, first takes the tour row's write lock, so a check and the hold it grants
+  are one decision. My-tours items carry `seats: {capacity, held, remaining}`.
+- **Path**, decided on the server and stored as `path`. `immediate` needs an entered
+  capacity and a final price for the party: a per-person IRT price on the chosen option
+  (or on a single-priced tour without options), the option not marked filled. Otherwise it
+  is `quote`. A tour with options requires `variantId`. When entered capacity cannot seat
+  the party, both paths are refused (`tour_order.sold_out` or
+  `tour_order.insufficient_seats`).
+  - `immediate` starts `awaiting_payment`. It holds `travelerCount` seats and snapshots
+    `amountMinor` (unit price × travelers) in `IRT`. `paymentDeadline` is the checkout
+    deadline, `CHECKOUT_HOLD_MINUTES` = 30 (an engineering default, not a founder figure).
+  - `quote` starts `requested` and holds nothing. The agency confirms with `amountMinor` and
+    `paymentDeadlineHours` 2–72 (default 24). If the departure has an entered capacity, the
+    confirm holds the seats until that deadline, under the same tour lock, so a quote and a
+    checkout cannot both take the last seat. The agency can also decline with
+    `no_seats`, `price_changed` or `other` and an optional note shown to the traveler.
+- **States:** `requested`, `awaiting_payment`, `confirmed`, `declined`, `canceled`,
+  `expired`, `paid` (034). The traveler may cancel `requested`, `awaiting_payment` or
+  `confirmed`; a repeat answers with the canceled order. A job every minute expires unpaid
+  `awaiting_payment` and `confirmed` orders at their deadline. Cancel and expiry set
+  `heldSeats` to 0 under the order's row lock and only from a live status, so seats are
+  released exactly once. `TourOrderTransitionEntity` is the append-only history.
+- **Snapshots** taken once at creation and never recomputed: price (`amountMinor`,
+  `currencyCode`) when set, `cancellationPolicy` from the offer plus `policyAcceptedAt`
+  (the form requires `acceptPolicy: true`), `contactPhone` from the account (an account
+  without a phone gets `tour_order.phone_required`), and attribution. Attribution comes from
+  `resolveForOrder` with the request's `vv_partner_attr` cookie. It stores `partner`,
+  `partnerAttribution` (the winning claim, whose `previous` chain is its history) and
+  `commissionBasisPoints`. With the ordered tour and `created_at`, these explain the
+  commission. A later rate change does not touch the order.
+- **Identity.** `reference` is `VV-` plus six characters from an alphabet without 0/O or
+  1/I/L. `requestKey` is idempotent per traveler: a replay with the same choice returns the
+  order, and other content answers `tour_order.key_conflict`. References render monospaced
+  and LTR, because Persian fonts draw 7 like V.
+- **Routes.** Traveler (JWT, any account): `GET tour-orders/preview`, `POST tour-orders`,
+  `GET tour-orders/me`, `GET tour-orders/me/:reference`,
+  `POST tour-orders/me/:reference/cancel`. Agency (`tour-orders/agency`, scoped):
+  list with status counts, and detail, need `AGENCY_READ`. `confirm` and `decline` need
+  `BOOKING_WRITE` (owner and member), are not suspension-safe, and work from `requested`
+  only. Another traveler's or agency's reference reads as 404.
+- **Disclosure.** Before submit and on every order page, the traveler sees the operating
+  agency, Veravoy's role (booking, payment and support on the agency's behalf, including
+  refunds), the support phone and email from `brand.contact` (with the reference once an
+  order exists) and the `standard_package_v1` table. The booking form is signed-in only.
+  Login returns to it through `redirect`, which accepts only a same-site relative path.
+- **Not yet.** Payment and receipts (034), partner-facing order and commission states
+  (E10-9), cancellation penalties and refunds after payment (E10-11), traveler purchase
+  terms, several departures per tour and passenger identity details.
 
 ## Storefront page documents
 

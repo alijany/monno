@@ -59,6 +59,7 @@ export type AgencyPermission =
   | 'tour:write'
   | 'post:write'
   | 'lead:write'
+  | 'booking:write'
   | 'feature-interest:write'
   | 'partner-offer:write'
   | 'member:read'

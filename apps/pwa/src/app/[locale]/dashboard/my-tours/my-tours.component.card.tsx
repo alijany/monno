@@ -22,6 +22,7 @@ import {
   IconUsersGroup,
 } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
+import { MyTourSeatsField } from './my-tours.component.seats';
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useMyTourFormat } from './my-tours.format';
@@ -316,6 +317,9 @@ export function MyTourCard({
           )}
         </div>
       </div>
+
+      {/* Capacity is a member's job on every tour, like the filled flip. */}
+      {!isSettled && <MyTourSeatsField tour={tour} onChanged={onChanged} />}
 
       {tour.partnerOffer && (
         <div className="mt-3">

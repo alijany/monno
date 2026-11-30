@@ -8,9 +8,11 @@ import {
     IconBan,
     IconBell,
     IconCircleCheck,
+    IconCircleX,
     IconClockExclamation,
     IconDownload,
     IconKey,
+    IconTicket,
     IconUserPlus,
     IconWorld,
     type IconProps,
@@ -71,6 +73,18 @@ const EVENT_PRESENTATION: Record<NotificationEvent, EventPresentation> = {
     [NotificationEvent.CRAWL_SOURCE_OVERDUE]: {
         icon: IconClockExclamation,
         labelKey: 'events.crawl_source_overdue',
+    },
+    [NotificationEvent.TOUR_ORDER_REQUESTED]: {
+        icon: IconTicket,
+        labelKey: 'events.tour_order_requested',
+    },
+    [NotificationEvent.TOUR_ORDER_CONFIRMED]: {
+        icon: IconCircleCheck,
+        labelKey: 'events.tour_order_confirmed',
+    },
+    [NotificationEvent.TOUR_ORDER_DECLINED]: {
+        icon: IconCircleX,
+        labelKey: 'events.tour_order_declined',
     },
 };
 
@@ -166,6 +180,23 @@ const EVENT_BODY_PARAMS: Record<
     [NotificationEvent.CRAWL_SOURCE_OVERDUE]: metadata => {
         const agencyName = text(metadata.agencyName);
         return agencyName ? { agencyName } : undefined;
+    },
+    // Metadata is `{reference, tourTitle, travelerCount}`; never the
+    // traveler's phone or note.
+    [NotificationEvent.TOUR_ORDER_REQUESTED]: metadata => {
+        const reference = text(metadata.reference);
+        const tourTitle = text(metadata.tourTitle);
+        return reference && tourTitle && typeof metadata.travelerCount === 'number'
+            ? { reference, tourTitle: isolate(tourTitle), count: metadata.travelerCount }
+            : undefined;
+    },
+    [NotificationEvent.TOUR_ORDER_CONFIRMED]: metadata => {
+        const reference = text(metadata.reference);
+        return reference ? { reference } : undefined;
+    },
+    [NotificationEvent.TOUR_ORDER_DECLINED]: metadata => {
+        const reference = text(metadata.reference);
+        return reference ? { reference } : undefined;
     },
 };
 

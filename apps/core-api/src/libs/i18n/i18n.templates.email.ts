@@ -1,5 +1,7 @@
 import { AppLocale, resolveLocale } from './i18n.constants';
 import {
+  formatSmsDeadline,
+  formatSmsToman,
   SmsContent,
   SmsTemplate,
   SmsTemplateParams,
@@ -240,6 +242,48 @@ const ESCALATION_TEMPLATES: EscalationCatalog = {
         'Open the publishing calendar to see why and try again.',
       ],
       action: 'Open the calendar',
+    }),
+  },
+  [SmsTemplate.TOUR_ORDER_CONFIRMED]: {
+    fa: ({ reference, amountMinor, deadline }) => ({
+      subject: `رزرو ${reference} تأیید شد`,
+      paragraphs: [
+        `آژانس رزرو ${reference} را با مبلغ ${formatSmsToman(
+          amountMinor,
+          'fa',
+        )} تومان تأیید کرد.`,
+        `مهلت پرداخت: ${formatSmsDeadline(deadline, 'fa')}`,
+      ],
+      action: 'مشاهدهٔ رزرو',
+    }),
+    en: ({ reference, amountMinor, deadline }) => ({
+      subject: `Booking ${reference} is confirmed`,
+      paragraphs: [
+        `The agency confirmed booking ${reference} for ${formatSmsToman(
+          amountMinor,
+          'en',
+        )} toman.`,
+        `Pay by ${formatSmsDeadline(deadline, 'en')} (Tehran time).`,
+      ],
+      action: 'View booking',
+    }),
+  },
+  [SmsTemplate.TOUR_ORDER_DECLINED]: {
+    fa: ({ reference }) => ({
+      subject: `رزرو ${reference} تأیید نشد`,
+      paragraphs: [
+        `آژانس نتوانست رزرو ${reference} را تأیید کند.`,
+        'دلیل و راه‌های پیگیری در صفحهٔ رزرو آمده است.',
+      ],
+      action: 'مشاهدهٔ رزرو',
+    }),
+    en: ({ reference }) => ({
+      subject: `Booking ${reference} was not confirmed`,
+      paragraphs: [
+        `The agency could not confirm booking ${reference}.`,
+        'The reason and how to follow up are on the booking page.',
+      ],
+      action: 'View booking',
     }),
   },
 };

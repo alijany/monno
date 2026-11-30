@@ -47,6 +47,13 @@ Everything else belongs on the screen that owns it, not in a bell.
 | Lead explicitly assigned to someone else (`lead_assigned`) | the newly assigned accepted member | no | Their work changed without their action. One alert per real transfer, sent after commit; self-assignment, response claims, clears, no-ops, retries and refused assignments send none. Lead erasure strips its title/actor metadata |
 | Traveler information request received (`traveler_request_received`) | every accepted agency member | no | A traveler is waiting on an agency-wide inbox. One alert per recipient on first intake only, after commit; a replayed submit sends none. Metadata is `{travelerRequestId, tourTitle}`, never contact or message; erasure reduces it to `{travelerRequestId, erased}` |
 
+| Booking request received (`tour_order_requested`) | every accepted agency member | no | A traveler waits for the agency's price on the quote path. Once on first creation, after commit; replays and immediate-checkout orders send none. Metadata is `{reference, tourTitle, travelerCount}`, never the phone or note |
+| Booking confirmed (`tour_order_confirmed`) | the traveler | yes | They must pay before a deadline they cannot see anywhere else. The escalation carries reference, toman amount, the deadline in Tehran time and the absolute order link |
+| Booking declined (`tour_order_declined`) | the traveler | yes | They must stop expecting the booking. The escalation carries reference and order link; the reason is on the order page |
+
+The traveler escalations are the tier's first non-agency events. They follow the same
+channel rule: email when the account has an address, SMS otherwise.
+
 Approved launch additions:
 
 | Event | Recipients | Escalated | Implementation owner |

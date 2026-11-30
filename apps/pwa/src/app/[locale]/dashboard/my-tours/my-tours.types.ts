@@ -97,8 +97,27 @@ export interface MyTour {
   qualityIssues: MyTourQualityIssue[];
   /** The tour's offer to sales partners, or null when it was never opened. */
   partnerOffer: MyTourPartnerOffer | null;
+  /** The agency's seat count for Veravoy bookings (E10-7). */
+  seats: MyTourSeats;
 
   updatedAt: string;
+}
+
+/**
+ * Mirrors core-api `MyTourSeats`: `capacity` null is unknown; `remaining` is
+ * capacity less the seats orders hold, floored at zero, and null with it.
+ */
+export interface MyTourSeats {
+  capacity: number | null;
+  held: number;
+  remaining: number | null;
+}
+
+/** Mirrors the API's sanity bound. */
+export const MY_TOUR_SEATS_MAX = 10_000;
+
+export interface SetSeatsPayload {
+  capacity: number | null;
 }
 
 // --- partner offers (E10-2; mirrors core-api `partner-offer`) ---

@@ -30,6 +30,8 @@ export enum AgencyPermission {
    * cancellation policy.
    */
   PARTNER_OFFER_WRITE = 'partner-offer:write',
+  /** Confirm a traveler's booking at a final price, or decline it (E10-7). */
+  BOOKING_WRITE = 'booking:write',
   MEMBER_READ = 'member:read',
   /** Invite, change a role, remove, transfer ownership. */
   MEMBER_MANAGE = 'member:manage',
@@ -56,6 +58,7 @@ export const AGENCY_ROLE_PERMISSIONS: Partial<
     AgencyPermission.POST_WRITE,
     AgencyPermission.ENGAGEMENT_WRITE,
     AgencyPermission.LEAD_WRITE,
+    AgencyPermission.BOOKING_WRITE,
     AgencyPermission.FEATURE_INTEREST_WRITE,
   ],
 };

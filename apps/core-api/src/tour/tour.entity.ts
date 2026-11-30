@@ -217,6 +217,17 @@ export class TourEntity extends BaseEntity {
   @Property({ type: 'timestamp', nullable: true })
   capacityConfirmedAt?: Date;
 
+  /**
+   * The seats the agency says this departure can sell on Veravoy (E10-7),
+   * shared by every hotel option. Null is unknown, which sends bookings to the
+   * agency-quote path; zero is sold out. Only the agency sets it — the crawl
+   * never does — and changing it never touches existing holds: remaining
+   * seats are this less the seats orders currently hold, floored at zero
+   * (docs/engine/partner-sales.md §Bookings).
+   */
+  @Property({ type: 'integer', nullable: true })
+  seatCapacity?: number | null;
+
   /** Last time the tour was seen in its source channel. */
   @Property({ type: 'timestamp' })
   sourceSeenAt: Date = new Date();

@@ -1,4 +1,109 @@
 {
+  "booking": {
+    "status": {
+      "requested": "Waiting for the agency",
+      "awaiting_payment": "Awaiting payment",
+      "confirmed": "Confirmed by the agency",
+      "paid": "Paid",
+      "declined": "Declined",
+      "canceled": "Canceled",
+      "expired": "Expired"
+    },
+    "path": {
+      "immediate": "Pay now",
+      "quote": "Agency quote"
+    },
+    "declineReasons": {
+      "no_seats": "No seats available",
+      "price_changed": "The price has changed",
+      "other": "Another reason"
+    },
+    "disclosure": {
+      "title": "Who you are booking with",
+      "agency": "<b>{agency}</b> runs this tour and is your contracting party for it.",
+      "role": "Veravoy handles your booking, payment and support on the agency’s behalf, including any refund.",
+      "support": "Questions or changes? Contact Veravoy support:",
+      "supportWithReference": "Questions, changes or cancellation? Contact Veravoy support and quote <code>{reference}</code>:"
+    },
+    "form": {
+      "metaTitle": "Book this tour",
+      "title": "Book on Veravoy",
+      "back": "Back to the tour",
+      "tourFallback": "Tour",
+      "notBookable": "This tour can’t be booked on Veravoy right now. You can still ask the agency about it from the tour page.",
+      "notBookableAction": "Back to the tour",
+      "choiceLegend": "Your booking",
+      "variant": "Hotel option",
+      "unknownHotel": "Hotel not stated",
+      "priceByAgency": "Price from the agency",
+      "variantRequired": "Choose a hotel option.",
+      "travelers": "Travelers",
+      "travelerCount": "{count, plural, one {# traveler} other {# travelers}}",
+      "fewer": "One traveler fewer",
+      "more": "One traveler more",
+      "note": "Note for the agency (optional)",
+      "notePlaceholder": "Children’s ages, room preferences, anything the agency should know",
+      "noteTooLong": "Keep the note under {max} characters.",
+      "accept": "I have read and accept the cancellation policy above.",
+      "acceptRequired": "Accept the cancellation policy to continue.",
+      "submitImmediate": "Hold my seats",
+      "submitQuote": "Send booking request",
+      "submitting": "Sending…",
+      "submitError": "We could not place this booking. Try again.",
+      "previewError": "We could not check this booking. Try again.",
+      "terms": {
+        "title": "What happens next",
+        "chooseVariant": "Choose a hotel option to see the price and availability.",
+        "loading": "Checking the price and seats…",
+        "soldOut": "This departure is sold out.",
+        "notEnough": "Only {remaining} seats are left. Choose fewer than {count} travelers.",
+        "total": "Total for your party",
+        "immediate": "Your seats are held for {minutes} minutes while you pay.",
+        "seatsLeft": "{remaining} seats left on this departure.",
+        "quote": "The agency will confirm seats and the final price. We will text you the amount and a payment deadline. Nothing is charged before then."
+      }
+    },
+    "orders": {
+      "title": "My bookings",
+      "intro": "Bookings you made on Veravoy. Open one to see its status, amount and how to reach support.",
+      "loadError": "We could not load your bookings.",
+      "empty": "You have no bookings yet.",
+      "browse": "Browse tours",
+      "showMore": "Show more ({shown} of {total})",
+      "tourUnknown": "Tour no longer listed",
+      "travelers": "{count, plural, one {# traveler} other {# travelers}}",
+      "back": "All bookings",
+      "detailLoadError": "We could not load this booking.",
+      "reference": "Reference <code>{reference}</code>",
+      "explain": {
+        "requested": "The agency is checking seats and the final price. We will text you when it answers.",
+        "awaiting_payment": "Your seats are held until the deadline below. Pay on this page before then to keep them.",
+        "confirmed": "The agency confirmed your booking at the amount below. Pay before the deadline to secure it.",
+        "declined": "The agency could not confirm this booking. Nothing was charged.",
+        "canceled": "You canceled this booking. Nothing was charged.",
+        "expired": "The payment deadline passed, so the seats were released. Nothing was charged.",
+        "paid": "Paid. The agency is finalizing your booking."
+      },
+      "amount": "Amount",
+      "deadline": "Pay by {when}",
+      "cancel": "Cancel booking",
+      "details": "Booking details",
+      "agency": "Agency",
+      "hotel": "Hotel option",
+      "party": "Travelers",
+      "departure": "Departure",
+      "placed": "Booked on",
+      "path": "Booking type",
+      "viewTour": "View the tour",
+      "canceled": "Booking canceled.",
+      "cancelError": "We could not cancel this booking. Try again.",
+      "cancelTitle": "Cancel this booking?",
+      "cancelBody": "Nothing has been paid, so there is no penalty. Any held seats are released for other travelers.",
+      "canceling": "Canceling…",
+      "confirmCancel": "Cancel booking",
+      "keep": "Keep booking"
+    }
+  },
   "meta": {
     "title": "Veravoy | Search tours from travel agencies",
     "description": "Search tours from participating travel agencies by destination and departure window, review the listed details, and contact the agency directly."
@@ -55,6 +160,19 @@
     }
   },
   "errors": {
+    "tour_order": {
+      "not_bookable": "This tour can’t be booked on Veravoy right now.",
+      "variant_required": "Choose a hotel option.",
+      "variant_invalid": "That hotel option is no longer offered for this tour.",
+      "insufficient_seats": "Only {remaining} seats are left on this departure.",
+      "sold_out": "This departure is sold out.",
+      "key_conflict": "This booking was already sent with different details. Reload the page and try again.",
+      "not_found": "This booking was not found.",
+      "not_cancelable": "This booking can no longer be canceled here. Contact support.",
+      "not_requested": "This booking is no longer waiting for the agency.",
+      "tour_unavailable": "This tour no longer exists, so the booking can’t be confirmed.",
+      "phone_required": "Sign in with your mobile number to book, so the agency and Veravoy can reach you."
+    },
     "validation": {
       "failed": "Some of the information you entered is not valid.",
       "fields": {
@@ -512,6 +630,7 @@
       "pageAria": "Page {page, number}"
     },
     "card": {
+      "bookable": "Bookable on Veravoy",
       "tour": "Tour",
       "imageAlt": "Tour in {destination}",
       "flightFrom": "Flight from {origin}",
@@ -539,6 +658,9 @@
       }
     },
     "detail": {
+      "book": {
+        "action": "Book on Veravoy"
+      },
       "storefront": {
         "action": "View and book on Veravoy",
         "disclaimer": "The organizing agency set this price and availability, and they may change. Check the latest details on Veravoy before you book.",
@@ -993,6 +1115,87 @@
     "dataDeletion": "Data deletion"
   },
   "dashboard": {
+    "bookings": {
+      "title": "Bookings",
+      "intro": "Travelers’ bookings of your tours on Veravoy. Confirm a request with the final price and a payment deadline, or decline it.",
+      "noAgency": "Register your agency first, then bookings of its tours appear here.",
+      "noAgencyAction": "Register agency",
+      "statusLabel": "Filter bookings by status",
+      "loadError": "We could not load bookings.",
+      "empty": "No bookings with the status “{status}”.",
+      "showMore": "Show more ({shown} of {total})",
+      "tourUnknown": "Tour no longer exists",
+      "received": "received {when}",
+      "back": "All bookings",
+      "detailLoadError": "We could not load this booking.",
+      "confirm": "Confirm with price",
+      "decline": "Decline",
+      "suspended": "Your agency is suspended, so bookings can be read but not answered.",
+      "explain": {
+        "requested": "The traveler is waiting for your answer. Confirm with the final toman total and a payment deadline, or decline.",
+        "awaiting_payment": "The traveler is paying at the listed price. Their seats are held until the checkout deadline.",
+        "confirmed": "You confirmed this booking. The traveler has until the deadline to pay.",
+        "declined": "You declined this booking. The traveler was told by SMS.",
+        "canceled": "The traveler canceled before paying.",
+        "expired": "The payment deadline passed without payment. Any held seats were released.",
+        "paid": "The traveler has paid."
+      },
+      "request": "Request",
+      "traveler": "Traveler",
+      "notGiven": "Not given",
+      "phone": "Phone",
+      "party": "Travelers",
+      "hotel": "Hotel option",
+      "path": "Booking type",
+      "seats": "Seats on this departure",
+      "seatsUnknown": "Capacity not entered",
+      "seatsRemaining": "{remaining} remaining",
+      "note": "Traveler’s note",
+      "noNote": "No note.",
+      "quote": "Price",
+      "deadline": "Payment deadline: {when}",
+      "held": "{count, plural, =0 {No seats held} one {# seat held} other {# seats held}}",
+      "declined": "Declined",
+      "history": "History",
+      "transitions": {
+        "requested": "Requested by {actor}",
+        "checkout_started": "Checkout started by {actor}",
+        "confirmed": "Confirmed by {actor}",
+        "declined": "Declined by {actor}: {reason}",
+        "canceled": "Canceled by {actor}",
+        "expired": "Expired at its deadline"
+      },
+      "confirmModal": {
+        "title": "Confirm booking",
+        "hint": "The traveler is texted this amount and deadline and pays on Veravoy.",
+        "amount": "Final total (toman)",
+        "prefilled": "Prefilled from the per-person price × travelers. Change it if needed.",
+        "amountRequired": "Enter the final total.",
+        "hours": "Hours to pay",
+        "hoursHint": "Between {min} and {max} hours.",
+        "hoursRange": "Choose between {min} and {max} hours.",
+        "seats": "{count, plural, one {# seat is} other {# seats are}} held for the traveler until then.",
+        "submit": "Confirm and notify",
+        "submitting": "Confirming…",
+        "cancel": "Cancel",
+        "done": "Booking confirmed. The traveler was notified.",
+        "error": "We could not confirm this booking."
+      },
+      "declineModal": {
+        "title": "Decline booking",
+        "hint": "The traveler is told by SMS and sees your reason and note.",
+        "reason": "Reason",
+        "reasonRequired": "Choose a reason.",
+        "note": "Note to the traveler (optional)",
+        "notePlaceholder": "For example, another date that has seats",
+        "noteTooLong": "Keep the note under {max} characters.",
+        "submit": "Decline and notify",
+        "submitting": "Declining…",
+        "cancel": "Cancel",
+        "done": "Booking declined. The traveler was notified.",
+        "error": "We could not decline this booking."
+      }
+    },
     "shell": {
       "openMenu": "Open menu",
       "closeMenu": "Close menu",
@@ -1041,6 +1244,8 @@
       "account": "Account"
     },
     "routes": {
+      "bookings": "Bookings",
+      "myOrders": "My bookings",
       "dashboard": "Overview",
       "agency": "My agency",
       "myTours": "My tours",
@@ -1133,6 +1338,9 @@
       "markRead": "Mark as read",
       "markUnread": "Mark as unread",
       "events": {
+        "tour_order_requested": "Booking request",
+        "tour_order_confirmed": "Booking confirmed",
+        "tour_order_declined": "Booking declined",
         "agency_invitation": "Agency invitation",
         "agency_ownership_transferred": "Agency ownership transferred",
         "scheduled_post_failed": "Scheduled post failed",
@@ -1145,6 +1353,9 @@
         "traveler_request_received": "Traveler request"
       },
       "body": {
+        "tour_order_requested": "A traveler asked to book “{tourTitle}” for {count, plural, one {# traveler} other {# travelers}} ({reference}).",
+        "tour_order_confirmed": "The agency confirmed your booking {reference}. Pay before the deadline to secure it.",
+        "tour_order_declined": "The agency could not confirm your booking {reference}.",
         "agency_invitation": "You have been invited to the “{agencyName}” agency panel. Sign in with this same phone number to join.",
         "agency_ownership_transferred": "Ownership of “{agencyName}” was transferred to you.",
         "scheduled_post_failed": "Your scheduled Instagram post could not be published. Open the publishing calendar to see why and try again.",
@@ -1920,6 +2131,19 @@
       }
     },
     "myTours": {
+      "seats": {
+        "label": "Capacity",
+        "placeholder": "Seats",
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Capacity saved.",
+        "cleared": "Capacity cleared. Bookings now come to you for a quote.",
+        "saveError": "We could not save the capacity.",
+        "tooMany": "Enter at most {max} seats.",
+        "unknown": "How many seats can this departure sell on Veravoy? Left empty, every booking comes to you for a quote.",
+        "soldOut": "Sold out on Veravoy ({held} seats held by bookings).",
+        "remaining": "{remaining} seats remaining ({held} held by bookings)."
+      },
       "title": "My tours",
       "intro": "The tours we read from your website, together with the ones you add here.",
       "add": "Add tour",

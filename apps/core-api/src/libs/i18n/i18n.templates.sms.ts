@@ -19,6 +19,8 @@ export enum SmsTemplate {
   AGENCY_ACTIVATED = 'agency_activated',
   AGENCY_SUSPENDED = 'agency_suspended',
   SCHEDULED_POST_FAILED = 'scheduled_post_failed',
+  TOUR_ORDER_CONFIRMED = 'tour_order_confirmed',
+  TOUR_ORDER_DECLINED = 'tour_order_declined',
 }
 
 /** What each template interpolates. */
@@ -29,6 +31,36 @@ export interface SmsTemplateParams {
   [SmsTemplate.AGENCY_ACTIVATED]: { agencyName: string };
   [SmsTemplate.AGENCY_SUSPENDED]: { agencyName: string; reason: string };
   [SmsTemplate.SCHEDULED_POST_FAILED]: Record<string, never>;
+  /** `deadline` is an ISO instant; `url` the absolute order page. */
+  [SmsTemplate.TOUR_ORDER_CONFIRMED]: {
+    reference: string;
+    amountMinor: number;
+    deadline: string;
+    url: string;
+  };
+  [SmsTemplate.TOUR_ORDER_DECLINED]: { reference: string; url: string };
+}
+
+/**
+ * Money and time in a traveler's SMS. Toman has no minor unit; the deadline
+ * reads in Tehran time, the zone every departure here is sold in, with the
+ * Persian calendar for `fa`.
+ */
+export function formatSmsToman(amount: number, locale: AppLocale): string {
+  return new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US').format(
+    amount,
+  );
+}
+
+export function formatSmsDeadline(iso: string, locale: AppLocale): string {
+  return new Intl.DateTimeFormat(
+    locale === 'fa' ? 'fa-IR-u-ca-persian' : 'en-GB',
+    {
+      timeZone: 'Asia/Tehran',
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    },
+  ).format(new Date(iso));
 }
 
 /**
@@ -87,6 +119,30 @@ const SMS_TEMPLATES: SmsCatalog = {
       'انتشار پست برنامه‌ریزی‌شدهٔ شما در اینستاگرام انجام نشد. برای دیدن دلیل و تلاش دوباره به تقویم انتشار مراجعه کنید.',
     en: () =>
       'Your scheduled Instagram post could not be published. Open the publishing calendar to see why and try again.',
+  },
+  [SmsTemplate.TOUR_ORDER_CONFIRMED]: {
+    fa: ({ reference, amountMinor, deadline, url }) =>
+      `رزرو ${reference} تأیید شد. مبلغ: ${formatSmsToman(
+        amountMinor,
+        'fa',
+      )} تومان. مهلت پرداخت: ${formatSmsDeadline(
+        deadline,
+        'fa',
+      )}. پیگیری: ${url}`,
+    en: ({ reference, amountMinor, deadline, url }) =>
+      `Booking ${reference} is confirmed. Amount: ${formatSmsToman(
+        amountMinor,
+        'en',
+      )} toman. Pay by ${formatSmsDeadline(
+        deadline,
+        'en',
+      )} (Tehran time). Details: ${url}`,
+  },
+  [SmsTemplate.TOUR_ORDER_DECLINED]: {
+    fa: ({ reference, url }) =>
+      `آژانس نتوانست رزرو ${reference} را تأیید کند. جزئیات: ${url}`,
+    en: ({ reference, url }) =>
+      `The agency could not confirm booking ${reference}. Details: ${url}`,
   },
 };
 

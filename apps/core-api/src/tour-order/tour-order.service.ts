@@ -1,0 +1,882 @@
+import {
+  FilterQuery,
+  LockMode,
+  UniqueConstraintViolationException,
+} from '@mikro-orm/core';
+import { EntityManager } from '@mikro-orm/postgresql';
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { createHash, randomInt } from 'node:crypto';
+import { AgencyEntity } from 'src/agency/agency.entity';
+import { AgencyNotifier } from 'src/agency/agency.notifier';
+import {
+  CodedBadRequestException,
+  CodedConflictException,
+  CodedNotFoundException,
+} from 'src/libs/error/error.exception.coded';
+import { resolveLocale } from 'src/libs/i18n/i18n.constants';
+import { SmsTemplate } from 'src/libs/i18n/i18n.templates.sms';
+import { NotificationEvent } from 'src/notification/notification.constants';
+import { PartnerAttributionEntity } from 'src/partner/partner-attribution.entity';
+import { PartnerAttributionService } from 'src/partner/partner-attribution.service';
+import { PartnerEntity } from 'src/partner/partner.entity';
+import { PartnerOfferStatus } from 'src/partner-offer/partner-offer.constants';
+import { PartnerOfferEntity } from 'src/partner-offer/partner-offer.entity';
+import {
+  TourCapacityStatus,
+  TourPriceBasis,
+  TourSourceStatus,
+} from 'src/tour/tour.constants';
+import { TourVariantEntity } from 'src/tour/tour-variant.entity';
+import { TourEntity } from 'src/tour/tour.entity';
+import { publicVisibilityWhere } from 'src/tour/tour.visibility';
+import { UserEntity } from 'src/user/user.entity';
+import {
+  AgencyTourOrderDetail,
+  AgencyTourOrderListResponse,
+  AgencyTourOrderSummary,
+  ConfirmTourOrderDto,
+  CreateTourOrderDto,
+  DeclineTourOrderDto,
+  TourOrderListQueryDto,
+  TourOrderPreview,
+  TourOrderPreviewQueryDto,
+  TourOrderTour,
+  TravelerTourOrder,
+  TravelerTourOrderListResponse,
+} from './dtos/tour-order.dto';
+import {
+  CHECKOUT_HOLD_MINUTES,
+  EXPIRING_STATUSES,
+  remainingSeats,
+  TOUR_ORDER_CURRENCY,
+  TOUR_ORDER_PAGE_SIZE,
+  TOUR_ORDER_REFERENCE_ALPHABET,
+  TOUR_ORDER_REFERENCE_LENGTH,
+  TOUR_ORDER_REFERENCE_PATTERN,
+  TOUR_ORDER_REFERENCE_PREFIX,
+  TourOrderPath,
+  TourOrderStatus,
+  TourOrderTransitionKind,
+  TRAVELER_CANCELABLE_STATUSES,
+} from './tour-order.constants';
+import {
+  TourOrderEntity,
+  TourOrderTransitionEntity,
+} from './tour-order.entity';
+import { heldSeatsForTour } from './tour-order.seats';
+
+/** Orders the expiry job ends per tick; the rest follow on the next one. */
+const EXPIRY_BATCH = 100;
+
+export function newOrderReference(): string {
+  let code = '';
+  for (let i = 0; i < TOUR_ORDER_REFERENCE_LENGTH; i++) {
+    code +=
+      TOUR_ORDER_REFERENCE_ALPHABET[
+        randomInt(TOUR_ORDER_REFERENCE_ALPHABET.length)
+      ];
+  }
+  return `${TOUR_ORDER_REFERENCE_PREFIX}${code}`;
+}
+
+/** Everything a replay must match to count as the same order. */
+export function orderFingerprint(
+  travelerId: number,
+  dto: Pick<
+    CreateTourOrderDto,
+    'tourId' | 'variantId' | 'travelerCount' | 'travelerNote'
+  >,
+): string {
+  return createHash('sha256')
+    .update(
+      JSON.stringify([
+        travelerId,
+        dto.tourId,
+        dto.variantId ?? null,
+        dto.travelerCount,
+        dto.travelerNote || null,
+      ]),
+    )
+    .digest('hex');
+}
+
+const personName = (user?: UserEntity | null) =>
+  user ? user.name || user.phone || null : null;
+
+/** What a bookable tour offers this party, decided only on the server. */
+interface BookingTerms {
+  tour: TourEntity;
+  offer: PartnerOfferEntity;
+  variant: TourVariantEntity | null;
+  path: TourOrderPath;
+  /** Immediate path only. */
+  amountMinor: number | null;
+}
+
+/**
+ * Tour bookings (E10-7, docs/engine/partner-sales.md §Bookings): checkout
+ * holds and agency quotes, the agency's confirm/decline, the traveler's
+ * cancel, and expiry.
+ *
+ * Seat accounting has one rule: every write of `heldSeats` that can raise the
+ * total, and every capacity change, first takes the tour row's write lock, so
+ * the remaining-seat check and the hold it grants are one decision. Releases
+ * only lower the total and are guarded by the order's own status under its
+ * row lock, so a seat is returned exactly once.
+ */
+@Injectable()
+export class TourOrderService {
+  private readonly logger = new Logger(TourOrderService.name);
+
+  constructor(
+    private readonly em: EntityManager,
+    private readonly attributions: PartnerAttributionService,
+    private readonly notifier: AgencyNotifier,
+    private readonly config: ConfigService,
+  ) {}
+
+  // --- traveler ---
+
+  async preview(query: TourOrderPreviewQueryDto): Promise<TourOrderPreview> {
+    const em = this.em.fork();
+    const terms = await this.terms(em, query);
+    const remaining = remainingSeats(
+      terms.tour.seatCapacity,
+      await heldSeatsForTour(em, terms.tour.id),
+    );
+    return {
+      path: terms.path,
+      amountMinor: terms.amountMinor,
+      currencyCode: terms.amountMinor == null ? null : TOUR_ORDER_CURRENCY,
+      remainingSeats: remaining,
+      seatsSufficient: remaining == null || remaining >= query.travelerCount,
+      checkoutHoldMinutes: CHECKOUT_HOLD_MINUTES,
+      cancellationPolicy: terms.offer.cancellationPolicy,
+      agencyName: terms.tour.agency.name,
+    };
+  }
+
+  /**
+   * Place an order. A replay of the same `requestKey` by the same traveler
+   * answers with that order, before eligibility, so a lost response for a
+   * tour that has since closed still finds its order.
+   */
+  async create(
+    traveler: UserEntity,
+    dto: CreateTourOrderDto,
+    attributionKey: string | undefined,
+  ): Promise<TravelerTourOrder> {
+    const em = this.em.fork();
+    const fingerprint = orderFingerprint(traveler.id, dto);
+
+    const prior = await this.byRequestKey(dto.requestKey);
+    if (prior) return this.replay(prior, traveler, fingerprint);
+
+    if (!traveler.phone) {
+      throw new CodedBadRequestException(
+        'tour_order.phone_required',
+        'Sign in with a phone number to book, so the agency and Veravoy can reach you.',
+      );
+    }
+
+    const terms = await this.terms(em, dto);
+    const now = new Date();
+    // Resolved once, here; snapshotted below and never recomputed.
+    const attribution = await this.attributions.resolveForOrder({
+      attributionId: attributionKey,
+      tourId: terms.tour.id,
+      at: now,
+    });
+
+    let order: TourOrderEntity;
+    try {
+      order = await em.transactional(async (tx) => {
+        const tour = await this.lockTour(tx, terms.tour.id);
+        const remaining = remainingSeats(
+          tour.seatCapacity,
+          await heldSeatsForTour(tx, tour.id),
+        );
+        if (remaining != null && remaining < dto.travelerCount) {
+          throw this.insufficientSeats(remaining);
+        }
+
+        const immediate = terms.path === TourOrderPath.IMMEDIATE;
+        const created = tx.create(TourOrderEntity, {
+          reference: await this.freshReference(tx),
+          requestKey: dto.requestKey,
+          fingerprint,
+          traveler: tx.getReference(UserEntity, traveler.id),
+          contactPhone: traveler.phone!,
+          tour,
+          tourTitle: tour.title ?? null,
+          variant: terms.variant
+            ? tx.getReference(TourVariantEntity, terms.variant.id)
+            : null,
+          variantLabel: terms.variant?.hotelName ?? null,
+          agency: tx.getReference(AgencyEntity, tour.agency.id),
+          offer: tx.getReference(PartnerOfferEntity, terms.offer.id),
+          path: terms.path,
+          travelerCount: dto.travelerCount,
+          travelerNote: dto.travelerNote || null,
+          status: immediate
+            ? TourOrderStatus.AWAITING_PAYMENT
+            : TourOrderStatus.REQUESTED,
+          heldSeats: immediate ? dto.travelerCount : 0,
+          amountMinor: immediate ? terms.amountMinor : null,
+          currencyCode: immediate ? TOUR_ORDER_CURRENCY : null,
+          paymentDeadline: immediate
+            ? new Date(now.getTime() + CHECKOUT_HOLD_MINUTES * 60_000)
+            : null,
+          cancellationPolicy: terms.offer.cancellationPolicy,
+          policyAcceptedAt: now,
+          partner: attribution
+            ? tx.getReference(PartnerEntity, attribution.partnerId)
+            : null,
+          partnerAttribution: attribution
+            ? await tx.findOneOrFail(PartnerAttributionEntity, {
+                key: attribution.attributionId,
+              })
+            : null,
+          commissionBasisPoints: attribution?.commissionBasisPoints ?? null,
+        });
+        this.transition(
+          tx,
+          created,
+          immediate
+            ? TourOrderTransitionKind.CHECKOUT_STARTED
+            : TourOrderTransitionKind.REQUESTED,
+          traveler,
+        );
+        await tx.flush();
+        return created;
+      });
+    } catch (error) {
+      // Two copies of one submit raced; the loser answers with the winner.
+      if (!(error instanceof UniqueConstraintViolationException)) throw error;
+      const winner = await this.byRequestKey(dto.requestKey);
+      if (!winner) throw error;
+      return this.replay(winner, traveler, fingerprint);
+    }
+
+    // After the commit and only on first creation; the notifier never throws.
+    // An immediate order needs nothing from the agency until it is paid (034).
+    if (order.path === TourOrderPath.QUOTE) {
+      await this.notifier.notifyMembers(
+        terms.tour.agency.id,
+        NotificationEvent.TOUR_ORDER_REQUESTED,
+        {
+          message: 'A traveler asked to book one of your tours.',
+          link: `/dashboard/bookings/${order.reference}`,
+          metadata: {
+            reference: order.reference,
+            tourTitle: order.tourTitle ?? null,
+            travelerCount: order.travelerCount,
+          },
+        },
+      );
+    }
+
+    return this.travelerDetail(traveler.id, order.reference);
+  }
+
+  async listMine(
+    travelerId: number,
+    query: TourOrderListQueryDto,
+  ): Promise<TravelerTourOrderListResponse> {
+    const em = this.em.fork();
+    const where: FilterQuery<TourOrderEntity> = { traveler: travelerId };
+    if (query.status) where.status = query.status;
+    const [rows, total] = await em.findAndCount(TourOrderEntity, where, {
+      populate: ['tour', 'agency'],
+      orderBy: { created_at: 'DESC', id: 'DESC' },
+      limit: query.limit ?? TOUR_ORDER_PAGE_SIZE,
+      offset: query.offset ?? 0,
+    });
+    return { items: rows.map((row) => this.toTraveler(row)), total };
+  }
+
+  async travelerDetail(
+    travelerId: number,
+    reference: string,
+  ): Promise<TravelerTourOrder> {
+    const order = await this.em
+      .fork()
+      .findOne(
+        TourOrderEntity,
+        { reference: this.validReference(reference), traveler: travelerId },
+        { populate: ['tour', 'agency'] },
+      );
+    if (!order) throw this.notFound(reference);
+    return this.toTraveler(order);
+  }
+
+  /** Unpaid only; repeating a cancel answers with the canceled order. */
+  async cancel(
+    traveler: UserEntity,
+    reference: string,
+  ): Promise<TravelerTourOrder> {
+    await this.em.transactional(async (em) => {
+      const order = await em.findOne(
+        TourOrderEntity,
+        { reference: this.validReference(reference), traveler: traveler.id },
+        { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true },
+      );
+      if (!order) throw this.notFound(reference);
+      if (order.status === TourOrderStatus.CANCELED) return;
+      if (!TRAVELER_CANCELABLE_STATUSES.includes(order.status)) {
+        throw new CodedConflictException(
+          'tour_order.not_cancelable',
+          'This booking can no longer be canceled here; contact support.',
+          { status: order.status },
+        );
+      }
+      order.status = TourOrderStatus.CANCELED;
+      order.canceledAt = new Date();
+      order.heldSeats = 0;
+      this.transition(em, order, TourOrderTransitionKind.CANCELED, traveler);
+    });
+    return this.travelerDetail(traveler.id, reference);
+  }
+
+  // --- agency ---
+
+  async listForAgency(
+    agencyId: number,
+    query: TourOrderListQueryDto,
+  ): Promise<AgencyTourOrderListResponse> {
+    const em = this.em.fork();
+    const where: FilterQuery<TourOrderEntity> = { agency: agencyId };
+    if (query.status) where.status = query.status;
+    const [[rows, total], counts] = await Promise.all([
+      em.findAndCount(TourOrderEntity, where, {
+        populate: ['tour'],
+        orderBy: { created_at: 'DESC', id: 'DESC' },
+        limit: query.limit ?? TOUR_ORDER_PAGE_SIZE,
+        offset: query.offset ?? 0,
+      }),
+      this.counts(em, agencyId),
+    ]);
+    return {
+      items: rows.map((row) => this.toAgencySummary(row)),
+      total,
+      counts,
+    };
+  }
+
+  async agencyDetail(
+    agencyId: number,
+    reference: string,
+  ): Promise<AgencyTourOrderDetail> {
+    const em = this.em.fork();
+    const order = await em.findOne(
+      TourOrderEntity,
+      { reference: this.validReference(reference), agency: agencyId },
+      { populate: ['tour', 'variant', 'traveler', 'decidedBy'] },
+    );
+    if (!order) throw this.notFound(reference);
+
+    const [transitions, held] = await Promise.all([
+      em.find(
+        TourOrderTransitionEntity,
+        { order: order.id },
+        { populate: ['actor'], orderBy: { created_at: 'ASC', id: 'ASC' } },
+      ),
+      order.tour ? heldSeatsForTour(em, order.tour.id) : Promise.resolve(0),
+    ]);
+
+    return {
+      ...this.toAgencySummary(order),
+      travelerName: order.traveler.name || null,
+      contactPhone: order.contactPhone,
+      travelerNote: order.travelerNote ?? null,
+      suggestedAmountMinor: this.suggestedAmount(order),
+      remainingSeats: order.tour
+        ? remainingSeats(order.tour.seatCapacity, held)
+        : null,
+      declineReason: order.declineReason ?? null,
+      declineNote: order.declineNote ?? null,
+      cancellationPolicy: order.cancellationPolicy,
+      decidedBy: personName(order.decidedBy),
+      transitions: transitions.map((transition) => ({
+        kind: transition.kind,
+        actor: personName(transition.actor),
+        reason: transition.reason ?? null,
+        at: transition.created_at.toISOString(),
+      })),
+    };
+  }
+
+  /**
+   * Quote the order: the final toman total and a payment deadline. When the
+   * departure has an entered capacity the seats are held until then, under
+   * the tour lock, so a quote and a checkout cannot both take the last seat.
+   */
+  async confirm(
+    agencyId: number,
+    actor: UserEntity,
+    reference: string,
+    dto: ConfirmTourOrderDto,
+  ): Promise<AgencyTourOrderDetail> {
+    const confirmed = await this.em.transactional(async (em) => {
+      const order = await this.lockAgencyOrder(em, agencyId, reference);
+      this.requireRequested(order);
+      if (!order.tour) {
+        throw new CodedConflictException(
+          'tour_order.tour_unavailable',
+          'This tour no longer exists, so the booking cannot be confirmed.',
+        );
+      }
+      const tour = await this.lockTour(em, order.tour.id);
+      const remaining = remainingSeats(
+        tour.seatCapacity,
+        await heldSeatsForTour(em, tour.id),
+      );
+      if (remaining != null && remaining < order.travelerCount) {
+        throw this.insufficientSeats(remaining);
+      }
+
+      const now = new Date();
+      order.status = TourOrderStatus.CONFIRMED;
+      order.heldSeats = remaining == null ? 0 : order.travelerCount;
+      order.amountMinor = dto.amountMinor;
+      order.currencyCode = TOUR_ORDER_CURRENCY;
+      order.paymentDeadline = new Date(
+        now.getTime() + dto.paymentDeadlineHours * 3600_000,
+      );
+      order.confirmedAt = now;
+      order.decidedBy = em.getReference(UserEntity, actor.id);
+      this.transition(em, order, TourOrderTransitionKind.CONFIRMED, actor);
+      return order;
+    });
+
+    await this.tellTraveler(confirmed, NotificationEvent.TOUR_ORDER_CONFIRMED);
+    return this.agencyDetail(agencyId, reference);
+  }
+
+  async decline(
+    agencyId: number,
+    actor: UserEntity,
+    reference: string,
+    dto: DeclineTourOrderDto,
+  ): Promise<AgencyTourOrderDetail> {
+    const declined = await this.em.transactional(async (em) => {
+      const order = await this.lockAgencyOrder(em, agencyId, reference);
+      this.requireRequested(order);
+      order.status = TourOrderStatus.DECLINED;
+      order.declineReason = dto.reason;
+      order.declineNote = dto.note || null;
+      order.declinedAt = new Date();
+      order.decidedBy = em.getReference(UserEntity, actor.id);
+      this.transition(
+        em,
+        order,
+        TourOrderTransitionKind.DECLINED,
+        actor,
+        dto.reason,
+      );
+      return order;
+    });
+
+    await this.tellTraveler(declined, NotificationEvent.TOUR_ORDER_DECLINED);
+    return this.agencyDetail(agencyId, reference);
+  }
+
+  // --- expiry ---
+
+  /**
+   * End unpaid checkouts and quotes past their deadline, releasing their
+   * seats. Each order is re-read under its row lock, so a cancel or (034) a
+   * payment that got there first wins and the release happens once.
+   */
+  async expireDue(now = new Date()): Promise<number> {
+    const due = await this.em.fork().find(
+      TourOrderEntity,
+      {
+        status: { $in: EXPIRING_STATUSES },
+        paymentDeadline: { $lte: now },
+      },
+      {
+        fields: ['id'],
+        limit: EXPIRY_BATCH,
+        orderBy: { paymentDeadline: 'ASC' },
+      },
+    );
+
+    let expired = 0;
+    for (const { id } of due) {
+      try {
+        const done = await this.em.fork().transactional(async (em) => {
+          const order = await em.findOne(
+            TourOrderEntity,
+            { id },
+            { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true },
+          );
+          if (
+            !order ||
+            !EXPIRING_STATUSES.includes(order.status) ||
+            !order.paymentDeadline ||
+            order.paymentDeadline > now
+          ) {
+            return false;
+          }
+          order.status = TourOrderStatus.EXPIRED;
+          order.expiredAt = now;
+          order.heldSeats = 0;
+          this.transition(em, order, TourOrderTransitionKind.EXPIRED, null);
+          return true;
+        });
+        if (done) expired++;
+      } catch (error) {
+        this.logger.warn(
+          `Could not expire tour order ${id}: ${(error as Error).message}`,
+        );
+      }
+    }
+    return expired;
+  }
+
+  // --- helpers ---
+
+  /**
+   * The bookable tour, the chosen option and the path. Bookable means the
+   * public-listing rule plus an `open` offer; anything else is refused as
+   * `tour_order.not_bookable` whatever the reason, so the answer does not
+   * reveal which.
+   */
+  private async terms(
+    em: EntityManager,
+    input: Pick<CreateTourOrderDto, 'tourId' | 'variantId' | 'travelerCount'>,
+  ): Promise<BookingTerms> {
+    const tour = await em.findOne(
+      TourEntity,
+      {
+        ...publicVisibilityWhere(),
+        id: input.tourId,
+      } as FilterQuery<TourEntity>,
+      { populate: ['agency', 'variants'] },
+    );
+    const offer = tour
+      ? await em.findOne(PartnerOfferEntity, {
+          tour: tour.id,
+          status: PartnerOfferStatus.OPEN,
+        })
+      : null;
+    if (!tour || !offer) {
+      throw new CodedConflictException(
+        'tour_order.not_bookable',
+        'This tour cannot be booked on Veravoy right now.',
+        { tourId: input.tourId },
+      );
+    }
+
+    const variants = tour.variants
+      .getItems()
+      .filter((variant) => variant.sourceStatus === TourSourceStatus.ACTIVE);
+    let variant: TourVariantEntity | null = null;
+    if (variants.length) {
+      if (!input.variantId) {
+        throw new CodedBadRequestException(
+          'tour_order.variant_required',
+          'Choose a hotel option to book.',
+        );
+      }
+      variant = variants.find((item) => item.id === input.variantId) ?? null;
+    }
+    if (
+      (variants.length && !variant) ||
+      (!variants.length && input.variantId)
+    ) {
+      throw new CodedBadRequestException(
+        'tour_order.variant_invalid',
+        'That hotel option is not part of this tour.',
+      );
+    }
+
+    // Immediate needs both a final price and an entered capacity; unknown
+    // capacity goes to the agency even when the price is final.
+    const unit = this.finalUnitPrice(tour, variant);
+    const immediate = tour.seatCapacity != null && unit != null;
+    return {
+      tour,
+      offer,
+      variant,
+      path: immediate ? TourOrderPath.IMMEDIATE : TourOrderPath.QUOTE,
+      amountMinor: immediate ? unit * input.travelerCount : null,
+    };
+  }
+
+  /**
+   * A per-person toman price the traveler can pay without the agency looking
+   * again, or null. A room or total price, a range across options, an unknown
+   * basis or a filled option all need the agency's quote.
+   */
+  private finalUnitPrice(
+    tour: TourEntity,
+    variant: TourVariantEntity | null,
+  ): number | null {
+    const source = variant ?? tour;
+    if (variant?.capacityStatus === TourCapacityStatus.FILLED) return null;
+    if (
+      !variant &&
+      tour.priceToAmount != null &&
+      tour.priceToAmount !== tour.priceAmount
+    ) {
+      return null;
+    }
+    if (
+      source.priceAmount == null ||
+      source.priceAmount <= 0 ||
+      source.priceCurrency !== TOUR_ORDER_CURRENCY ||
+      source.priceBasis !== TourPriceBasis.PER_PERSON
+    ) {
+      return null;
+    }
+    return source.priceAmount;
+  }
+
+  /** Confirm-form prefill: per-person price × travelers, when the basis says so. */
+  private suggestedAmount(order: TourOrderEntity): number | null {
+    const source = order.variant ?? order.tour;
+    if (
+      !source ||
+      source.priceAmount == null ||
+      source.priceCurrency !== TOUR_ORDER_CURRENCY ||
+      source.priceBasis !== TourPriceBasis.PER_PERSON
+    ) {
+      return null;
+    }
+    return source.priceAmount * order.travelerCount;
+  }
+
+  private async lockTour(em: EntityManager, tourId: number) {
+    return em.findOneOrFail(
+      TourEntity,
+      { id: tourId },
+      {
+        lockMode: LockMode.PESSIMISTIC_WRITE,
+        refresh: true,
+        populate: ['agency'],
+      },
+    );
+  }
+
+  private async lockAgencyOrder(
+    em: EntityManager,
+    agencyId: number,
+    reference: string,
+  ): Promise<TourOrderEntity> {
+    const order = await em.findOne(
+      TourOrderEntity,
+      { reference: this.validReference(reference), agency: agencyId },
+      { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true },
+    );
+    if (!order) throw this.notFound(reference);
+    return order;
+  }
+
+  private requireRequested(order: TourOrderEntity) {
+    if (order.status !== TourOrderStatus.REQUESTED) {
+      throw new CodedConflictException(
+        'tour_order.not_requested',
+        'This booking is no longer waiting for the agency.',
+        { status: order.status },
+      );
+    }
+  }
+
+  private async byRequestKey(requestKey: string) {
+    return this.em
+      .fork()
+      .findOne(
+        TourOrderEntity,
+        { requestKey },
+        { populate: ['tour', 'agency', 'traveler'] },
+      );
+  }
+
+  private replay(
+    prior: TourOrderEntity,
+    traveler: UserEntity,
+    fingerprint: string,
+  ): TravelerTourOrder {
+    if (
+      prior.traveler.id !== traveler.id ||
+      prior.fingerprint !== fingerprint
+    ) {
+      throw new CodedConflictException(
+        'tour_order.key_conflict',
+        'This request key was already used for a different booking.',
+      );
+    }
+    return this.toTraveler(prior);
+  }
+
+  /** Six of 31 characters; a collision is rare enough to just draw again. */
+  private async freshReference(em: EntityManager): Promise<string> {
+    for (;;) {
+      const reference = newOrderReference();
+      if (!(await em.count(TourOrderEntity, { reference }))) return reference;
+    }
+  }
+
+  private validReference(reference: string): string {
+    const normalized = reference.trim().toUpperCase();
+    if (!TOUR_ORDER_REFERENCE_PATTERN.test(normalized)) {
+      throw this.notFound(reference);
+    }
+    return normalized;
+  }
+
+  private transition(
+    em: EntityManager,
+    order: TourOrderEntity,
+    kind: TourOrderTransitionKind,
+    actor: UserEntity | null,
+    reason?: TourOrderTransitionEntity['reason'],
+  ) {
+    em.create(TourOrderTransitionEntity, {
+      order,
+      agency: order.agency,
+      kind,
+      actor: actor ? em.getReference(UserEntity, actor.id) : null,
+      reason: reason ?? null,
+    });
+  }
+
+  /** In-app plus the escalation (SMS, or email when the account has one). */
+  private async tellTraveler(
+    order: TourOrderEntity,
+    event:
+      | NotificationEvent.TOUR_ORDER_CONFIRMED
+      | NotificationEvent.TOUR_ORDER_DECLINED,
+  ) {
+    const traveler = await this.em
+      .fork()
+      .findOne(UserEntity, { id: order.traveler.id });
+    if (!traveler) return;
+    const path = this.orderPath(order.reference, traveler.locale);
+    const url = `${this.publicOrigin()}${path}`;
+    const confirmed = event === NotificationEvent.TOUR_ORDER_CONFIRMED;
+
+    await this.notifier.notifyUser(traveler, event, {
+      message: confirmed
+        ? `Your booking ${order.reference} was confirmed.`
+        : `Your booking ${order.reference} was declined.`,
+      link: path,
+      escalate: true,
+      sms: confirmed
+        ? {
+            template: SmsTemplate.TOUR_ORDER_CONFIRMED,
+            params: {
+              reference: order.reference,
+              amountMinor: order.amountMinor!,
+              deadline: order.paymentDeadline!.toISOString(),
+              url,
+            },
+          }
+        : {
+            template: SmsTemplate.TOUR_ORDER_DECLINED,
+            params: { reference: order.reference, url },
+          },
+      metadata: {
+        reference: order.reference,
+        tourTitle: order.tourTitle ?? null,
+      },
+    });
+  }
+
+  /** The traveler's order page, in their recorded language (`as-needed` prefix). */
+  private orderPath(reference: string, locale?: string | null) {
+    const prefix = resolveLocale(locale) === 'en' ? '/en' : '';
+    return `${prefix}/orders/${reference}`;
+  }
+
+  private publicOrigin() {
+    return this.config
+      .get<string>('APP_PUBLIC_URL', 'http://localhost:8000')
+      .replace(/\/$/, '');
+  }
+
+  private async counts(
+    em: EntityManager,
+    agencyId: number,
+  ): Promise<Record<TourOrderStatus, number>> {
+    const statuses = Object.values(TourOrderStatus);
+    const values = await Promise.all(
+      statuses.map((status) =>
+        em.count(TourOrderEntity, { agency: agencyId, status }),
+      ),
+    );
+    return Object.fromEntries(
+      statuses.map((status, index) => [status, values[index]]),
+    ) as Record<TourOrderStatus, number>;
+  }
+
+  private toTour(order: TourOrderEntity): TourOrderTour {
+    return {
+      id: order.tour?.id ?? null,
+      title: order.tour?.title ?? order.tourTitle ?? null,
+      departureDate: order.tour?.departureDate?.toISOString() ?? null,
+    };
+  }
+
+  private toTraveler(order: TourOrderEntity): TravelerTourOrder {
+    return {
+      reference: order.reference,
+      status: order.status,
+      path: order.path,
+      tour: this.toTour(order),
+      variantLabel: order.variantLabel ?? null,
+      agencyName: order.agency.name,
+      travelerCount: order.travelerCount,
+      travelerNote: order.travelerNote ?? null,
+      amountMinor: order.amountMinor ?? null,
+      currencyCode: order.currencyCode ?? null,
+      paymentDeadline: order.paymentDeadline?.toISOString() ?? null,
+      declineReason: order.declineReason ?? null,
+      declineNote: order.declineNote ?? null,
+      cancellationPolicy: order.cancellationPolicy,
+      canCancel: TRAVELER_CANCELABLE_STATUSES.includes(order.status),
+      createdAt: order.created_at.toISOString(),
+      confirmedAt: order.confirmedAt?.toISOString() ?? null,
+      declinedAt: order.declinedAt?.toISOString() ?? null,
+      canceledAt: order.canceledAt?.toISOString() ?? null,
+      expiredAt: order.expiredAt?.toISOString() ?? null,
+    };
+  }
+
+  private toAgencySummary(order: TourOrderEntity): AgencyTourOrderSummary {
+    return {
+      reference: order.reference,
+      status: order.status,
+      path: order.path,
+      tour: this.toTour(order),
+      variantLabel: order.variantLabel ?? null,
+      travelerCount: order.travelerCount,
+      heldSeats: order.heldSeats,
+      amountMinor: order.amountMinor ?? null,
+      currencyCode: order.currencyCode ?? null,
+      paymentDeadline: order.paymentDeadline?.toISOString() ?? null,
+      createdAt: order.created_at.toISOString(),
+    };
+  }
+
+  private insufficientSeats(remaining: number) {
+    return new CodedConflictException(
+      remaining === 0 ? 'tour_order.sold_out' : 'tour_order.insufficient_seats',
+      remaining === 0
+        ? 'This departure is sold out.'
+        : `Only ${remaining} seats remain on this departure.`,
+      { remaining },
+    );
+  }
+
+  private notFound(reference: string) {
+    return new CodedNotFoundException(
+      'tour_order.not_found',
+      `Booking ${reference} not found`,
+      { reference },
+    );
+  }
+}

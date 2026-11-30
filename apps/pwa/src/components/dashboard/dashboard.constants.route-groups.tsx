@@ -1,6 +1,6 @@
 'use client';
 
-import { IconAddressBook, IconAffiliate, IconBuildingCommunity, IconBuildingStore, IconBulb, IconChartBar, IconCalendarPlus, IconDashboard, IconInbox, IconMessages, IconNotification, IconPlaneDeparture, IconSparkles, IconSpider, IconUser, IconUserCheck, IconUsers } from "@tabler/icons-react";
+import { IconAddressBook, IconAffiliate, IconBuildingCommunity, IconBuildingStore, IconBulb, IconChartBar, IconCalendarPlus, IconDashboard, IconInbox, IconMessages, IconNotification, IconPlaneDeparture, IconReceipt, IconSparkles, IconSpider, IconTicket, IconUser, IconUserCheck, IconUsers } from "@tabler/icons-react";
 import { Role } from "../auth/auth.constants.roles";
 
 /**
@@ -80,6 +80,13 @@ export const RouteItems = {
     roles: false as const,
     icon: <IconAddressBook className="size-5" />
   },
+  /** Travelers' bookings of this agency's tours: confirm or decline (E10-7). */
+  bookings: {
+    href: "/dashboard/bookings",
+    labelKey: "bookings",
+    roles: false as const,
+    icon: <IconTicket className="size-5" />
+  },
   planner: {
     href: "/dashboard/planner",
     labelKey: "planner",
@@ -155,6 +162,16 @@ export const RouteItems = {
     roles: [Role.USER],
     icon: <IconAffiliate className="size-5" />
   },
+  /**
+   * A signed-in traveler's own bookings. A public-shell page, linked from here
+   * because every account can book.
+   */
+  myOrders: {
+    href: "/orders",
+    labelKey: "myOrders",
+    roles: [Role.USER],
+    icon: <IconReceipt className="size-5" />
+  },
   /** The partner review queue. */
   partners: {
     href: "/dashboard/partners",
@@ -214,6 +231,7 @@ export const routeGroups: RouteGroup[] = [
       RouteItems.dashboard,
       RouteItems.agency,
       RouteItems.leads,
+      RouteItems.bookings,
       RouteItems.myTours,
       RouteItems.planner,
       RouteItems.inbox,
@@ -236,6 +254,7 @@ export const routeGroups: RouteGroup[] = [
   {
     labelKey: "account",
     routes: [
+      RouteItems.myOrders,
       RouteItems.partner,
       RouteItems.profile,
       RouteItems.notifications,

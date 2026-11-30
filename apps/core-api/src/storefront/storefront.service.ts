@@ -200,7 +200,8 @@ export class StorefrontService {
  * every new public fact without ever gaining a contact path.
  */
 function toStorefrontTour(tour: TourEntity): StorefrontTour {
+  // Every storefront tour passes `listedOfferWhere()`, so it has an open offer.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { sourceUrl, agency, ...rest } = toPublicTour(tour);
+  const { sourceUrl, agency, ...rest } = toPublicTour(tour, undefined, true);
   return { ...rest, agency: { name: agency.name } };
 }

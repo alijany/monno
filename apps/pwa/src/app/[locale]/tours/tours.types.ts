@@ -49,6 +49,8 @@ export interface PublicTourPlace {
 
 export interface PublicTour {
   id: number;
+  /** Bookable on Veravoy now (an open partner offer); else request/contact only. */
+  bookable: boolean;
   /** This tour's page on the agency website, when one was supplied. */
   sourceUrl?: string;
   title?: string;
@@ -165,3 +167,37 @@ export interface TourRequestReceipt {
 
 /** Mirrors the API's bounds. */
 export const TOUR_REQUEST_LIMITS = { name: 100, message: 1000 } as const;
+
+// --- booking on Veravoy (E10-7; mirrors core-api `tour-order` DTOs) ---
+
+export const TOUR_ORDER_TRAVELERS_MAX = 9;
+export const TOUR_ORDER_NOTE_MAX = 1000;
+
+/** What the form asks before submit. The server decides path and money. */
+export interface TourOrderPreview {
+  path: 'immediate' | 'quote';
+  /** Immediate path only: the total for this party, in whole toman. */
+  amountMinor: number | null;
+  currencyCode: string | null;
+  /** Null when the agency has not entered a capacity. */
+  remainingSeats: number | null;
+  seatsSufficient: boolean;
+  checkoutHoldMinutes: number;
+  cancellationPolicy: 'standard_package_v1';
+  agencyName: string;
+}
+
+/** No price, agency or partner: those come from the tour, account and cookie. */
+export interface CreateTourOrderPayload {
+  tourId: number;
+  variantId?: number;
+  travelerCount: number;
+  travelerNote?: string;
+  requestKey: string;
+  acceptPolicy: true;
+}
+
+/** All the form needs back: where the order now lives. */
+export interface CreatedTourOrder {
+  reference: string;
+}

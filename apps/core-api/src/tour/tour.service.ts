@@ -1,4 +1,4 @@
-import { EntityRepository, QueryOrder, raw } from '@mikro-orm/core';
+import { EntityRepository, LockMode, QueryOrder, raw } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
 import { Injectable } from '@nestjs/common';
 import { AgencyEntity } from 'src/agency/agency.entity';
@@ -30,6 +30,7 @@ import {
   TourSourceStatus,
 } from './tour.constants';
 import { PartnerOfferEntity } from 'src/partner-offer/partner-offer.entity';
+import { heldSeatsByTour } from 'src/tour-order/tour-order.seats';
 import { TourEntity } from './tour.entity';
 import { TourVariantEntity } from './tour-variant.entity';
 import {
@@ -344,6 +345,34 @@ export class TourService extends BaseRepositoryService<TourEntity> {
   ): Promise<TourEntity> {
     await this.getOwnOrThrow(agencyId, id);
     return this.setCapacity(id, status);
+  }
+
+  /**
+   * The departure's seat count for Veravoy bookings (E10-7), or null for
+   * unknown. Taken under the tour row's write lock — the lock every seat hold
+   * takes — so a change never interleaves with a hold being granted. Existing
+   * holds are never touched: lowering the count below them only leaves zero
+   * remaining.
+   */
+  async setOwnSeatCapacity(
+    agencyId: number,
+    id: number,
+    capacity: number | null,
+  ): Promise<void> {
+    await this.getOwnOrThrow(agencyId, id);
+    await this.em.transactional(async (em) => {
+      const tour = await em.findOneOrFail(
+        TourEntity,
+        { id, agency: agencyId },
+        { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true },
+      );
+      tour.seatCapacity = capacity;
+    });
+  }
+
+  /** Seats currently held by orders, by tour id (see `tour-order.seats.ts`). */
+  heldSeatsFor(tourIds: number[]): Promise<Map<number, number>> {
+    return heldSeatsByTour(this.em, tourIds);
   }
 
   /** The same, one hotel option deep — and on both kinds for the same reason. */

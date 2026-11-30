@@ -13,6 +13,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { AgencyChannelType, AgencyStatus } from 'src/agency/agency.constants';
@@ -25,6 +26,10 @@ import { TourEntity } from '../tour.entity';
 import { TourVariantEntity } from '../tour-variant.entity';
 import { TourListingBlocker, tourListingBlocker } from '../tour.visibility';
 import { TourFreshness, tourFreshnessOf } from '../tour.freshness';
+import { remainingSeats } from 'src/tour-order/tour-order.constants';
+
+/** A sanity bound on one departure's seats, not a business rule. */
+export const MY_TOUR_SEATS_MAX = 10_000;
 
 export enum MyToursView {
   ACTIVE = 'active',
@@ -196,6 +201,16 @@ export class SetMyTourCapacityDto {
   status: TourCapacityStatus;
 }
 
+/** Seats this departure can sell on Veravoy; null clears it back to unknown. */
+export class SetMyTourSeatsDto {
+  // Null clears; an absent key is refused rather than read as a clear.
+  @ValidateIf((dto: SetMyTourSeatsDto) => dto.capacity !== null)
+  @IsInt()
+  @Min(0)
+  @Max(MY_TOUR_SEATS_MAX)
+  capacity: number | null;
+}
+
 /**
  * Which photo to drop. Identified by its URL rather than an index: the panel
  * holds the list it was served, and an index would delete the wrong photo if a
@@ -352,7 +367,20 @@ export interface MyTour {
    */
   partnerOffer: MyTourPartnerOffer | null;
 
+  /**
+   * The agency's seat count for Veravoy bookings (E10-7): `capacity` null is
+   * unknown; `remaining` is capacity less the seats orders hold, floored at
+   * zero, and null with it.
+   */
+  seats: MyTourSeats;
+
   updatedAt: string;
+}
+
+export interface MyTourSeats {
+  capacity: number | null;
+  held: number;
+  remaining: number | null;
 }
 
 /** Always 200: "no agency yet" is an ordinary setup state, not an error. */
@@ -366,6 +394,7 @@ export function toMyTour(
   tour: TourEntity,
   agencyActive: boolean,
   partnerOffer?: PartnerOfferEntity | null,
+  heldSeats = 0,
 ): MyTour {
   const blocker = tourListingBlocker(tour);
   const qualityIssues: MyTourQualityIssue[] = [];
@@ -415,6 +444,11 @@ export function toMyTour(
     listingBlocker: blocker ?? undefined,
     sourcePresence: isAgencyOwned(tour) ? undefined : toSourcePresence(tour),
     qualityIssues,
+    seats: {
+      capacity: tour.seatCapacity ?? null,
+      held: heldSeats,
+      remaining: remainingSeats(tour.seatCapacity, heldSeats),
+    },
     partnerOffer: partnerOffer
       ? {
           status: partnerOffer.status,

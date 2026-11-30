@@ -1,0 +1,547 @@
+'use client';
+
+import ProtectedRoute from '@/components/auth/auth.component.protected-route';
+import {
+  TourOrderDeclineReason,
+  tourOrderTone,
+} from '@/components/booking/booking.constants';
+import { DashboardLayout } from '@/components/dashboard/dashboard.layout';
+import { Link } from '@/i18n/i18n.navigation';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
+import { isolate } from '@/libs/format/format.bidi';
+import { useCurrencyFormatter } from '@/libs/format/format.util';
+import { cn } from '@/libs/style/style.util.helpers';
+import { Button, Input, Modal } from '@/ui/atoms';
+import { CurrencyInput } from '@/ui/atoms/ui.currency-input';
+import { DataView } from '@/ui/molecules';
+import {
+  IconArrowRight,
+  IconCheck,
+  IconPhone,
+  IconX,
+} from '@tabler/icons-react';
+import { useFormatter, useTranslations } from 'next-intl';
+import { useParams } from 'next/navigation';
+import { FormEvent, useId, useState } from 'react';
+import { toast } from 'react-toastify';
+import { useMyAgency } from '../../agency/agency.api';
+import { can } from '../../agency/agency.types';
+import {
+  useAgencyBooking,
+  useConfirmBooking,
+  useDeclineBooking,
+} from '../bookings.api';
+import {
+  AgencyBookingDetail,
+  BOOKING_AMOUNT_MAX,
+  BOOKING_DEADLINE_HOURS,
+  BOOKING_DECLINE_NOTE_MAX,
+  BOOKING_DECLINE_REASONS,
+} from '../bookings.types';
+
+/**
+ * One booking (E10-7). A quote request is confirmed with the final toman
+ * total and a payment deadline, or declined with a reason; the traveler is
+ * told either way by SMS. Reads need agency read; deciding needs
+ * `booking:write` and an active agency.
+ */
+export default function BookingPage() {
+  const t = useTranslations('dashboard.bookings');
+  const params = useParams<{ reference: string }>();
+  const reference = decodeURIComponent(params.reference);
+  const { data, error, isLoading, refresh, mutate } = useAgencyBooking(reference);
+  const { data: agency } = useMyAgency();
+  const suspended = agency?.agency?.status === 'suspended';
+  const canWrite = can(agency?.membership, 'booking:write') && !suspended;
+
+  return (
+    <ProtectedRoute>
+      <DashboardLayout>
+        <div className="flex grow flex-col gap-4 overflow-auto pb-2">
+          <Link
+            href="/dashboard/bookings"
+            className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-2 text-[13px] font-medium text-slate-600 transition-colors duration-200 ease-out hover:bg-white hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <IconArrowRight className="size-4 ltr:rotate-180" aria-hidden />
+            {t('back')}
+          </Link>
+          <DataView
+            data={data}
+            error={error}
+            isLoading={isLoading}
+            onRetry={refresh}
+            errorMessage={t('detailLoadError')}
+            className="flex flex-col gap-4"
+          >
+            {data && (
+              <BookingBody
+                booking={data}
+                canWrite={canWrite}
+                suspended={suspended}
+                onChanged={(next) => mutate(next, { revalidate: false })}
+              />
+            )}
+          </DataView>
+        </div>
+      </DashboardLayout>
+    </ProtectedRoute>
+  );
+}
+
+function BookingBody({
+  booking,
+  canWrite,
+  suspended,
+  onChanged,
+}: {
+  booking: AgencyBookingDetail;
+  canWrite: boolean;
+  suspended: boolean;
+  onChanged: (next: AgencyBookingDetail) => void;
+}) {
+  const t = useTranslations('dashboard.bookings');
+  const tBooking = useTranslations('booking');
+  const format = useFormatter();
+  const currencyName = useCurrencyFormatter();
+  const [modal, setModal] = useState<'confirm' | 'decline' | null>(null);
+  const when = (iso: string) =>
+    format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: 'short' });
+  const pending = booking.status === 'requested';
+
+  return (
+    <>
+      <header className="rounded-2xl border border-line bg-white p-4 lg:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 dir="auto" className="break-words text-xl font-bold text-slate-900 lg:text-2xl">
+                {booking.tour.title ?? t('tourUnknown')}
+              </h1>
+              <span
+                className={cn(
+                  'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1',
+                  tourOrderTone[booking.status],
+                )}
+              >
+                {tBooking(`status.${booking.status}`)}
+              </span>
+            </div>
+            <p className="mt-1 text-[12px] text-slate-500">
+              <span dir="ltr" className="font-mono">{booking.reference}</span>
+              {' · '}
+              <time dateTime={booking.createdAt}>{when(booking.createdAt)}</time>
+            </p>
+          </div>
+          {canWrite && pending && (
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => setModal('confirm')} className="gap-1.5">
+                <IconCheck className="size-4" aria-hidden />
+                {t('confirm')}
+              </Button>
+              <Button variant="outline" onClick={() => setModal('decline')} className="gap-1.5">
+                <IconX className="size-4" aria-hidden />
+                {t('decline')}
+              </Button>
+            </div>
+          )}
+        </div>
+        <p className="mt-3 text-[13px] leading-6 text-slate-600">
+          {t(`explain.${booking.status}`)}
+        </p>
+        {suspended && (
+          <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2.5 text-[13px] text-amber-800 ring-1 ring-amber-100">
+            {t('suspended')}
+          </p>
+        )}
+      </header>
+
+      <section className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="flex flex-col gap-4">
+          <div className="rounded-2xl border border-line bg-white p-4 lg:p-5">
+            <h2 className="font-semibold text-slate-900">{t('request')}</h2>
+            <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+              <Fact label={t('traveler')} value={booking.travelerName ? <bdi>{booking.travelerName}</bdi> : t('notGiven')} />
+              <Fact
+                label={t('phone')}
+                value={
+                  <a
+                    href={`tel:${booking.contactPhone}`}
+                    dir="ltr"
+                    className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary-700 underline decoration-primary-200 underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <IconPhone className="size-4" aria-hidden />
+                    {booking.contactPhone}
+                  </a>
+                }
+              />
+              <Fact label={t('party')} value={tBooking('orders.travelers', { count: booking.travelerCount })} />
+              {booking.variantLabel && <Fact label={t('hotel')} value={<bdi>{booking.variantLabel}</bdi>} />}
+              <Fact label={t('path')} value={tBooking(`path.${booking.path}`)} />
+              <Fact
+                label={t('seats')}
+                value={
+                  booking.remainingSeats == null
+                    ? t('seatsUnknown')
+                    : t('seatsRemaining', { remaining: format.number(booking.remainingSeats) })
+                }
+              />
+            </dl>
+            <h3 className="mt-4 text-[13px] font-semibold text-slate-700">{t('note')}</h3>
+            <p dir="auto" className="mt-1 whitespace-pre-wrap break-words text-start text-sm leading-7 text-slate-700">
+              {booking.travelerNote ?? t('noNote')}
+            </p>
+          </div>
+
+          {booking.amountMinor != null && (
+            <div className="rounded-2xl border border-line bg-white p-4 lg:p-5">
+              <h2 className="font-semibold text-slate-900">{t('quote')}</h2>
+              <p className="mt-2 text-2xl font-black text-slate-900">
+                {format.number(booking.amountMinor, 'integer')}{' '}
+                <span className="text-sm font-medium text-slate-500">
+                  {currencyName(booking.currencyCode ?? 'IRT')}
+                </span>
+              </p>
+              {booking.paymentDeadline && (
+                <p className="mt-1 text-[13px] text-slate-600">
+                  {t('deadline', { when: when(booking.paymentDeadline) })}
+                </p>
+              )}
+              <p className="mt-1 text-[12px] text-slate-500">
+                {t('held', { count: booking.heldSeats })}
+              </p>
+            </div>
+          )}
+
+          {booking.status === 'declined' && booking.declineReason && (
+            <div className="rounded-2xl border border-line bg-white p-4 lg:p-5">
+              <h2 className="font-semibold text-slate-900">{t('declined')}</h2>
+              <p className="mt-2 text-sm text-slate-700">{tBooking(`declineReasons.${booking.declineReason}`)}</p>
+              {booking.declineNote && (
+                <p dir="auto" className="mt-1 whitespace-pre-wrap text-start text-sm text-slate-600">
+                  {booking.declineNote}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-line bg-white p-4 lg:p-5">
+          <h2 className="font-semibold text-slate-900">{t('history')}</h2>
+          <ol className="mt-3 flex flex-col gap-2 text-[13px] text-slate-700">
+            {booking.transitions.map((transition, index) => (
+              <li key={index} className="flex flex-wrap justify-between gap-x-3">
+                <span>
+                  {t(`transitions.${transition.kind}`, {
+                    actor: transition.actor ? isolate(transition.actor) : '',
+                    reason: transition.reason ? tBooking(`declineReasons.${transition.reason}`) : '',
+                  })}
+                </span>
+                <time dateTime={transition.at} className="text-[12px] text-slate-500">
+                  {when(transition.at)}
+                </time>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {modal === 'confirm' && (
+        <ConfirmModal
+          booking={booking}
+          onClose={() => setModal(null)}
+          onDone={(next) => {
+            onChanged(next);
+            setModal(null);
+          }}
+        />
+      )}
+      {modal === 'decline' && (
+        <DeclineModal
+          booking={booking}
+          onClose={() => setModal(null)}
+          onDone={(next) => {
+            onChanged(next);
+            setModal(null);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-[11px] text-slate-500">{label}</dt>
+      <dd className="mt-0.5 text-slate-800">{value}</dd>
+    </div>
+  );
+}
+
+function ModalShell({
+  title,
+  onClose,
+  onSubmit,
+  busy,
+  children,
+  footer,
+}: {
+  title: string;
+  onClose: () => void;
+  onSubmit: (event: FormEvent) => void;
+  busy: boolean;
+  children: React.ReactNode;
+  footer: React.ReactNode;
+}) {
+  const tCommon = useTranslations('common');
+  return (
+    <Modal isOpen onClose={onClose} className="lg:min-w-[480px]">
+      <form onSubmit={onSubmit} noValidate className="flex max-h-[85vh] flex-col bg-white">
+        <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+          <h2 className="text-[15px] font-bold text-slate-900">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={tCommon('close')}
+            className="flex size-11 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-canvas hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <IconX className="size-5" aria-hidden />
+          </button>
+        </header>
+        <fieldset disabled={busy} className="flex flex-col gap-4 overflow-y-auto px-5 py-4">
+          {children}
+        </fieldset>
+        <footer className="flex flex-col gap-3 border-t border-line px-5 py-4">{footer}</footer>
+      </form>
+    </Modal>
+  );
+}
+
+/**
+ * The agency's quote: the final toman total and how long the traveler has to
+ * pay. Prefilled from the per-person price when the tour states one; the
+ * agency always decides the figure.
+ */
+function ConfirmModal({
+  booking,
+  onClose,
+  onDone,
+}: {
+  booking: AgencyBookingDetail;
+  onClose: () => void;
+  onDone: (next: AgencyBookingDetail) => void;
+}) {
+  const t = useTranslations('dashboard.bookings.confirmModal');
+  const format = useFormatter();
+  const range = {
+    min: format.number(BOOKING_DEADLINE_HOURS.min),
+    max: format.number(BOOKING_DEADLINE_HOURS.max),
+  };
+  const errorMessage = useApiErrorMessage();
+  const id = useId();
+  const { submit, isLoading } = useConfirmBooking(booking.reference);
+  const [amount, setAmount] = useState<number | null>(booking.suggestedAmountMinor);
+  const [hours, setHours] = useState<number>(BOOKING_DEADLINE_HOURS.default);
+  const [errors, setErrors] = useState<{ amount?: string; hours?: string; form?: string }>({});
+
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    const next = {
+      amount:
+        amount == null || amount < 1 || amount > BOOKING_AMOUNT_MAX
+          ? t('amountRequired')
+          : undefined,
+      hours:
+        !Number.isInteger(hours) ||
+        hours < BOOKING_DEADLINE_HOURS.min ||
+        hours > BOOKING_DEADLINE_HOURS.max
+          ? t('hoursRange', range)
+          : undefined,
+    };
+    setErrors(next);
+    if (next.amount || next.hours) return;
+
+    try {
+      const result = await submit({ amountMinor: amount!, paymentDeadlineHours: hours });
+      toast.success(t('done'));
+      onDone(result);
+    } catch (cause) {
+      setErrors({ form: errorMessage(cause, t('error')) });
+    }
+  };
+
+  return (
+    <ModalShell
+      title={t('title')}
+      onClose={onClose}
+      onSubmit={onSubmit}
+      busy={isLoading}
+      footer={
+        <>
+          {errors.form && (
+            <p role="alert" className="text-sm text-red-600">
+              {errors.form}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={isLoading}>
+              {isLoading ? t('submitting') : t('submit')}
+            </Button>
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t('cancel')}
+            </Button>
+          </div>
+        </>
+      }
+    >
+      <p className="text-[12px] leading-5 text-slate-500">{t('hint')}</p>
+      <CurrencyInput
+        label={t('amount')}
+        packageId={`${id}-amount`}
+        value={amount}
+        onValueChange={(next) => {
+          setAmount(next);
+          setErrors((current) => ({ ...current, amount: undefined }));
+        }}
+        error={errors.amount}
+        autoFocus
+      />
+      {booking.suggestedAmountMinor != null && (
+        <p className="-mt-2 text-[12px] text-slate-500">{t('prefilled')}</p>
+      )}
+      <CurrencyInput
+        label={t('hours')}
+        packageId={`${id}-hours`}
+        value={hours}
+        onValueChange={(next) => {
+          setHours(next ?? 0);
+          setErrors((current) => ({ ...current, hours: undefined }));
+        }}
+        error={errors.hours}
+      />
+      <p className="-mt-2 text-[12px] text-slate-500">
+        {t('hoursHint', range)}
+      </p>
+      {booking.remainingSeats != null && (
+        <p className="text-[12px] text-slate-600">
+          {t('seats', { count: booking.travelerCount })}
+        </p>
+      )}
+    </ModalShell>
+  );
+}
+
+function DeclineModal({
+  booking,
+  onClose,
+  onDone,
+}: {
+  booking: AgencyBookingDetail;
+  onClose: () => void;
+  onDone: (next: AgencyBookingDetail) => void;
+}) {
+  const t = useTranslations('dashboard.bookings.declineModal');
+  const tBooking = useTranslations('booking');
+  const errorMessage = useApiErrorMessage();
+  const id = useId();
+  const { submit, isLoading } = useDeclineBooking(booking.reference);
+  const [reason, setReason] = useState<TourOrderDeclineReason | null>(null);
+  const [note, setNote] = useState('');
+  const [errors, setErrors] = useState<{ reason?: string; note?: string; form?: string }>({});
+
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    const next = {
+      reason: reason ? undefined : t('reasonRequired'),
+      note:
+        note.trim().length > BOOKING_DECLINE_NOTE_MAX
+          ? t('noteTooLong', { max: BOOKING_DECLINE_NOTE_MAX })
+          : undefined,
+    };
+    setErrors(next);
+    if (next.reason || next.note) return;
+
+    try {
+      const result = await submit({ reason: reason!, note: note.trim() || undefined });
+      toast.success(t('done'));
+      onDone(result);
+    } catch (cause) {
+      setErrors({ form: errorMessage(cause, t('error')) });
+    }
+  };
+
+  return (
+    <ModalShell
+      title={t('title')}
+      onClose={onClose}
+      onSubmit={onSubmit}
+      busy={isLoading}
+      footer={
+        <>
+          {errors.form && (
+            <p role="alert" className="text-sm text-red-600">
+              {errors.form}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={isLoading}>
+              {isLoading ? t('submitting') : t('submit')}
+            </Button>
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t('cancel')}
+            </Button>
+          </div>
+        </>
+      }
+    >
+      <p className="text-[12px] leading-5 text-slate-500">{t('hint')}</p>
+      <div role="radiogroup" aria-labelledby={`${id}-reason`} aria-invalid={!!errors.reason}>
+        <p id={`${id}-reason`} className="mb-2 font-medium text-slate-700">
+          {t('reason')}
+        </p>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {BOOKING_DECLINE_REASONS.map((value) => (
+            <label
+              key={value}
+              className={cn(
+                'flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary',
+                reason === value
+                  ? 'border-primary bg-primary-50 text-primary-700'
+                  : 'border-line text-slate-700 hover:bg-canvas',
+              )}
+            >
+              <input
+                type="radio"
+                name={`${id}-reason`}
+                checked={reason === value}
+                onChange={() => {
+                  setReason(value);
+                  setErrors((current) => ({ ...current, reason: undefined }));
+                }}
+                className="accent-primary"
+                autoFocus={value === BOOKING_DECLINE_REASONS[0]}
+              />
+              {tBooking(`declineReasons.${value}`)}
+            </label>
+          ))}
+        </div>
+        {errors.reason && (
+          <p role="alert" className="mt-1 text-sm text-red-600">
+            {errors.reason}
+          </p>
+        )}
+      </div>
+      <Input
+        textarea
+        rows={3}
+        label={t('note')}
+        packageId={`${id}-note`}
+        value={note}
+        onChange={(event) => setNote(event.target.value)}
+        placeholder={t('notePlaceholder')}
+        dir="auto"
+        error={errors.note}
+      />
+    </ModalShell>
+  );
+}

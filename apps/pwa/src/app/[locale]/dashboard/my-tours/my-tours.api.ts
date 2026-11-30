@@ -23,6 +23,7 @@ import {
   PartnerOfferState,
   PutPartnerOfferPayload,
   SetCapacityPayload,
+  SetSeatsPayload,
 } from './my-tours.types';
 
 const MY_TOURS_KEY = '/tours/me';
@@ -87,6 +88,16 @@ export function useSetMyTourCapacity(tourId: number) {
     useSWRMutation(
       `${MY_TOURS_KEY}/${tourId}/capacity`,
       postFetcher<SetCapacityPayload, { tour: MyTour }>,
+    ),
+  );
+}
+
+/** The departure's seat count for Veravoy bookings; null clears it (E10-7). */
+export function useSetMyTourSeats(tourId: number) {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      `${MY_TOURS_KEY}/${tourId}/seats`,
+      putFetcher<SetSeatsPayload, { tour: MyTour }>,
     ),
   );
 }

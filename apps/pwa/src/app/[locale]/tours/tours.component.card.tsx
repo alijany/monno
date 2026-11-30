@@ -125,7 +125,7 @@ export function TourCard({
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent" />
 
-          <div className="absolute top-3 start-3 flex flex-wrap items-center gap-1.5">
+          <div className="absolute top-3 start-3 flex flex-col items-start gap-1.5">
             <span
               className={cn(
                 'rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 backdrop-blur',
@@ -134,6 +134,13 @@ export function TourCard({
             >
               {capacity ? t(`capacity.${capacity}`) : t('reconfirm')}
             </span>
+            {/* Whether this departure can be bought on Veravoy or still needs
+                the agency — never a ranking signal. */}
+            {tour.bookable && (
+              <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-primary-700 ring-1 ring-primary-200 backdrop-blur">
+                {t('bookable')}
+              </span>
+            )}
           </div>
 
           {nights && (

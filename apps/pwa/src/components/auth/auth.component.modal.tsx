@@ -646,6 +646,20 @@ function GoogleMark() {
   );
 }
 
+/**
+ * Only a same-site relative path may be a post-login destination. `//host`
+ * and `/\host` are protocol-relative to a browser, and control characters can
+ * smuggle either past a prefix check, so the value is also resolved against a
+ * throwaway origin and must stay on it.
+ */
 function safeRedirectPath(value: string | null) {
-  return value?.startsWith('/') && !value.startsWith('//') ? value : null;
+  if (!value || !value.startsWith('/') || value.startsWith('//')) return null;
+  // A backslash or any control character: never part of a path we issue.
+  if (/[\\\u0000-\u001f\u007f]/.test(value)) return null;
+  try {
+    const base = 'https://same-site.invalid';
+    return new URL(value, base).origin === base ? value : null;
+  } catch {
+    return null;
+  }
 }

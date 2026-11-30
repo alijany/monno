@@ -7,6 +7,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Put,
   Query,
   UploadedFile,
   UseFilters,
@@ -28,6 +29,7 @@ import {
   MyToursResponse,
   RemoveTourImageDto,
   SetMyTourCapacityDto,
+  SetMyTourSeatsDto,
   toMyTour,
   UpdateMyTourDto,
 } from './dtos/my-tour.dto';
@@ -82,13 +84,17 @@ export class TourMeController {
       query,
     );
     const isActive = agency.status === AgencyStatus.ACTIVE;
-    const offers = await this.tourService.partnerOffersFor(
-      items.map((tour) => tour.id),
-    );
+    const ids = items.map((tour) => tour.id);
+    const [offers, held] = await Promise.all([
+      this.tourService.partnerOffersFor(ids),
+      this.tourService.heldSeatsFor(ids),
+    ]);
 
     return {
       agencyStatus: agency.status,
-      items: items.map((tour) => toMyTour(tour, isActive, offers.get(tour.id))),
+      items: items.map((tour) =>
+        toMyTour(tour, isActive, offers.get(tour.id), held.get(tour.id)),
+      ),
       total,
     };
   }
@@ -149,6 +155,21 @@ export class TourMeController {
     );
 
     return this.present(agency, tour.id);
+  }
+
+  /**
+   * The departure's seat count for Veravoy bookings (E10-7); null clears it.
+   * A member's job like the status flip, on crawled and hand-entered tours
+   * alike: the crawl never writes it.
+   */
+  @Put(':id/seats')
+  async setSeats(
+    @CurrentAgency() agency: AgencyEntity,
+    @Param('id', ParseIntPipe) id: number,
+    @Body(...formPipes) dto: SetMyTourSeatsDto,
+  ): Promise<{ tour: MyTour }> {
+    await this.tourService.setOwnSeatCapacity(agency.id, id, dto.capacity);
+    return this.present(agency, id);
   }
 
   /**
@@ -248,13 +269,17 @@ export class TourMeController {
     tourId: number,
   ): Promise<{ tour: MyTour }> {
     const loaded = await this.tourService.getOwnOrThrow(agency.id, tourId);
-    const offers = await this.tourService.partnerOffersFor([loaded.id]);
+    const [offers, held] = await Promise.all([
+      this.tourService.partnerOffersFor([loaded.id]),
+      this.tourService.heldSeatsFor([loaded.id]),
+    ]);
 
     return {
       tour: toMyTour(
         loaded,
         agency.status === AgencyStatus.ACTIVE,
         offers.get(loaded.id),
+        held.get(loaded.id),
       ),
     };
   }

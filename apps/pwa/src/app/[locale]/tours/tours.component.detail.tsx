@@ -24,6 +24,7 @@ import {
   IconMoon,
   IconPhone,
   IconPlaneTilt,
+  IconTicket,
   IconWorld,
 } from '@tabler/icons-react';
 import { useFormatter, useLocale, useNow, useTranslations } from 'next-intl';
@@ -638,11 +639,19 @@ function ContactPanel({
         <VeravoyAction href={storefrontHref} />
       ) : (
       <div className="space-y-2">
+        {/* Booking leads when the tour can be bought here; the request form
+            and the agency's own contacts stay beside it, unchanged. */}
+        {tour.bookable && <BookAction tourId={tour.id} />}
         {phone ? (
           <a
             href={`tel:${phone}`}
             onClick={() => trackCustomEvent('tour_contact_phone_click')}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-[13px] font-semibold text-primary-ink transition-colors hover:bg-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            className={cn(
+              'flex w-full items-center justify-center gap-2 rounded-lg px-4 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+              tour.bookable
+                ? 'border border-line py-2.5 text-[12px] text-slate-700 hover:border-slate-300 hover:bg-canvas'
+                : 'bg-primary py-3 text-[13px] text-primary-ink hover:bg-primary-400',
+            )}
           >
             <IconPhone size={17} />
             <span dir="ltr">{phone}</span>
@@ -657,7 +666,7 @@ function ContactPanel({
             in front of them. */}
         <TourRequestButton
           tour={tour}
-          variant={phone ? 'outline' : 'primary'}
+          variant={phone || tour.bookable ? 'outline' : 'primary'}
           className="w-full"
         />
 
@@ -688,6 +697,37 @@ function ContactPanel({
       </div>
       )}
     </div>
+  );
+}
+
+/**
+ * "Book on Veravoy" — to the signed-in booking form, which sends a signed-out
+ * visitor through OTP login and back (E10-7).
+ */
+function BookAction({
+  tourId,
+  compact,
+}: {
+  tourId: number;
+  compact?: boolean;
+}) {
+  const t = useTranslations('tours.detail.book');
+  const { trackCustomEvent } = useClarityTracking();
+
+  return (
+    <Link
+      href={`/tours/${tourId}/book`}
+      onClick={() => trackCustomEvent('tour_book_click')}
+      className={cn(
+        'flex items-center justify-center gap-2 rounded-lg bg-primary font-semibold text-primary-ink transition-colors hover:bg-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+        compact
+          ? 'min-h-11 shrink-0 px-4 py-2.5 text-[13px]'
+          : 'w-full px-4 py-3 text-[13px]',
+      )}
+    >
+      <IconTicket size={17} aria-hidden />
+      {t('action')}
+    </Link>
   );
 }
 
@@ -802,11 +842,25 @@ function MobileActionBar({
         <div className="flex shrink-0 items-center gap-2">
           <TourRequestButton
             tour={tour}
-            variant={phone ? 'outline' : 'primary'}
+            variant={phone || tour.bookable ? 'outline' : 'primary'}
             compact
             className="flex size-11 items-center justify-center !p-0"
           />
-          {phone && (
+          {tour.bookable ? (
+            <>
+              {phone && (
+                <a
+                  href={`tel:${phone}`}
+                  aria-label={t('contactAgency')}
+                  onClick={() => trackCustomEvent('tour_contact_phone_click')}
+                  className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-line text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                >
+                  <IconPhone size={17} aria-hidden />
+                </a>
+              )}
+              <BookAction tourId={tour.id} compact />
+            </>
+          ) : phone && (
             <a
               href={`tel:${phone}`}
               onClick={() => trackCustomEvent('tour_contact_phone_click')}

@@ -18,6 +18,7 @@ import { LeadModule } from './lead/lead.module';
 import { FeatureInterestModule } from './feature-interest/feature-interest.module';
 import { LocationsModule } from './locations/locations.module';
 import { TourModule } from './tour/tour.module';
+import { TourOrderModule } from './tour-order/tour-order.module';
 import { CryptoModule } from './libs/crypto/crypto.module';
 import { postgresModuleFactory } from './libs/orm/orm.provider.base';
 import { paymentModules } from './payment/payment.modules';
@@ -85,6 +86,7 @@ import { S3StorageModule } from './storage/s3-storage.module';
     PartnerModule,
     PartnerOfferModule,
     PartnerSelectionModule,
+    TourOrderModule,
     StorefrontModule,
     ...paymentModules,
   ],
