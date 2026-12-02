@@ -1,6 +1,5 @@
 import { RootLayout } from '@/components/layout/layout.component.root';
 import type { Locale } from '@/i18n/i18n.config';
-import { redirect } from '@/i18n/i18n.navigation';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -28,11 +27,8 @@ export async function generateMetadata({
 export default async function TourBookingPage({ params }: BookingPageProps) {
   const { locale, id } = await params;
   const tour = await getPublicTour(id);
-  if (!tour) notFound();
-
-  if (tour.contentLanguage !== locale) {
-    redirect({ href: `/tours/${tour.id}/book`, locale: tour.contentLanguage });
-  }
+  // Same language rule as the detail page.
+  if (!tour || tour.contentLanguage !== locale) notFound();
 
   return (
     <RootLayout>

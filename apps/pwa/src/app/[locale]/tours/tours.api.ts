@@ -13,7 +13,10 @@ import {
  * Local mock reads (`NEXT_PUBLIC_MOCK_TOURS=true`, never in production) answer
  * the same keys, so everything downstream of the hook is unchanged.
  */
-const publicToursFetcher = MOCK_TOURS_ENABLED
+const publicToursFetcher =
+  // `NODE_ENV` is repeated here, not only in the flag: the bundler drops the
+  // dynamic import only when the dead branch is visible in this module.
+  process.env.NODE_ENV !== 'production' && MOCK_TOURS_ENABLED
   ? <T>(path: string) =>
       import('./tours.mock').then((mock) => mock.fetchMockPublicTours<T>(path))
   : fetcher;

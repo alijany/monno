@@ -2,7 +2,7 @@ import { RootLayout } from '@/components/layout/layout.component.root';
 import { FaqSection } from '@/components/marketing/marketing.component.faq';
 import {
   defaultLocale,
-  locales,
+  servedLocales,
   type LocalePageProps,
 } from '@/i18n/i18n.config';
 import { Link } from '@/i18n/i18n.navigation';
@@ -53,7 +53,7 @@ export async function generateMetadata({
     alternates: {
       canonical: locale === defaultLocale ? '/for-agencies' : `/${locale}/for-agencies`,
       languages: Object.fromEntries(
-        locales.map((current) => [
+        servedLocales.map((current) => [
           current,
           current === defaultLocale
             ? '/for-agencies'

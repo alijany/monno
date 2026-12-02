@@ -28,7 +28,8 @@ export const getPublicTour = cache(
     // address that was never a tour.
     if (!/^\d+$/.test(id)) return null;
 
-    if (MOCK_TOURS_ENABLED) {
+    // `NODE_ENV` inline so the production bundle drops the import (`tours.api.ts`).
+    if (process.env.NODE_ENV !== 'production' && MOCK_TOURS_ENABLED) {
       const { findMockTour } = await import('./tours.mock');
       return findMockTour(id);
     }

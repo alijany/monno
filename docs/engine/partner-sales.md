@@ -192,7 +192,7 @@ An approved partner's storefront (E10-4) lives at `<slug>.<STOREFRONT_PARENT_HOS
   the storefront's own address, with `/en` for English. The tour page is `TourDetail` with `storefrontHref`: no agency contacts
   or request form, one absolute "View and book on monno" link to the attribution claim on
   the main site (§Attribution), which lands on the monno tour page; that page is also its
-  canonical. A tour in the other language redirects to its own locale.
+  canonical. A tour in the other language is a `404`.
   The shell carries no main-site navigation; footer links are absolute on
   `publicSiteOrigin()`.
 - **Dashboard links.** The approved partner copies the storefront address and, per

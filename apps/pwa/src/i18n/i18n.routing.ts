@@ -3,6 +3,7 @@ import {
   LOCALE_COOKIE,
   LOCALE_COOKIE_MAX_AGE,
   defaultLocale,
+  localeDetectionEnabled,
   locales,
 } from './i18n.config';
 
@@ -16,7 +17,7 @@ import {
  * locales get a prefix (`/en/tours`), which gives each language a distinct,
  * separately cacheable URL.
  *
- * `localeDetection` stays on: next-intl resolves cookie → `accept-language` →
+ * `localeDetection` follows `localeDetectionEnabled`. When on, next-intl resolves cookie → `accept-language` →
  * default. `src/middleware.ts` layers the admin override and the confidence
  * marking on top by writing the resolved value into the *request* cookie
  * before delegating here, which takes priority over `accept-language`.
@@ -25,7 +26,7 @@ export const routing = defineRouting({
   locales,
   defaultLocale,
   localePrefix: 'as-needed',
-  localeDetection: true,
+  localeDetection: localeDetectionEnabled,
   localeCookie: {
     name: LOCALE_COOKIE,
     maxAge: LOCALE_COOKIE_MAX_AGE,
@@ -33,5 +34,6 @@ export const routing = defineRouting({
   },
   // Emits the `Link: <...>; rel="alternate"; hreflang="..."` response header so
   // crawlers discover the other language without us hand-rolling hreflang tags.
-  alternateLinks: true,
+  // Off while `/en` only redirects: there is no other language to announce.
+  alternateLinks: localeDetectionEnabled,
 });

@@ -62,7 +62,9 @@ the named jobs, not an instruction to copy their layouts or introduce their prod
 | One / two token systems | One system, app-wide | Two palettes cost more than one imperfect one and drift permanently | Never — replace the system instead of forking it |
 | Airy / dense | Airy public shell, dense dashboard | Public browsing needs calm; operating a queue needs facts per screen | Research shows a different working need |
 | Expressive / quiet chrome | Quiet chrome everywhere | Content and data supply meaning; UI supplies trust | A new brand direction is approved |
-| Borders / shadows | Borders by default | Produces crisp grouping without floating-card noise | A surface must visually float |
+| Borders / shadows | Borders by default; public traveler pages group with `surface-soft` tiles instead | Crisp grouping without floating-card noise; on white, untinted borderless cards ran together | A surface must visually float |
+| Public / dashboard style | Airbnb structure in Rappi's visual style on public traveler pages; quiet bordered style in the dashboard | Browsing needs warmth, operating a queue needs density | A new brand direction is approved |
+| White / dark on coral | White, always | Owner decision; the contrast cost is recorded under Color | The fill moves to `primary-600` |
 | Marketing / directory homepage | Directory | The primary public job is finding tours | Product scope changes |
 | Brand / neutral selection | The brand accent marks selection and intent | Selection is an action state, not decoration | A new brand direction is approved |
 
@@ -125,9 +127,11 @@ These rules apply to every surface in the app.
 
 Use the full `primary-50`–`primary-950` ramp only through `tailwind.config.ts`.
 `#FF3853` is the brand color, not a readable body-text color on white. Content on a
-primary fill is always white (`primary-ink`), never dark: white on `#FF3853` is about
-3.5:1, which passes for large or bold labels (≥ 14px bold, ≥ 18px regular) and icons, so
-keep labels on primary fills bold. The hover fill `primary-600` reaches about 4.6:1. For
+primary fill is always white (`primary-ink`), never dark. This is an owner decision with a
+known cost: white on `#FF3853` is 3.53:1, which passes WCAG AA only for icons and large
+text (≥ 24px, or ≥ 18.66px bold — 14 *points*, not 14px). Our 13–14px button labels do
+**not** pass. Keep them bold, and do not describe them as AA-compliant. `primary-600`
+(hover) reaches 4.59:1 and would pass as the resting fill if that is ever wanted. For
 brand-colored text on white use `primary-600` or `primary-700`; plain `primary` is
 allowed only for the wordmark and display text ≥ 24px. Because the brand color is close to
 the destructive red family, always distinguish action and status with text, icons, and
@@ -188,6 +192,8 @@ Rules:
 | Role | Classes | Use when | Never use for |
 | --- | --- | --- | --- |
 | Page display | `text-[2rem] sm:text-[2.5rem] font-black leading-[1.2] tracking-[-0.035em]` | One public-page title | Card titles, repeated headings, or dashboard pages |
+| Directory title (homepage) | `text-[1.5rem] sm:text-[1.875rem] font-black tracking-[-0.03em]`, centred | The homepage `h1` above search | Other pages |
+| Tour detail title | `text-2xl sm:text-[2rem] font-black tracking-[-0.025em]` | The `h1` of `/tours/[id]` | Card titles |
 | Section heading | `text-xl sm:text-[1.75rem] font-black tracking-[-0.02em]` | Major public page sections | Small component groups |
 | Page title (dashboard) | `text-xl font-bold lg:text-2xl` | The one `h1` on a dashboard page | Panel or card titles |
 | Component heading | `text-[15px] font-bold` | Card and panel titles | Body copy |
@@ -238,8 +244,9 @@ Avoid adding a new type size when an existing role fits.
 | `ring-1 ring-<tone>-100` | 1px | Status chip edges | Structural borders | new |
 | `shadow-lift` | `0 16px 36px -28px rgb(32 28 29 / 0.38)` | Menus, dropdowns, modals, raised search, interactive cards, temporary elevation | Every static panel or nested shadow stacks | revised |
 
-`rounded-2xl` is the single panel radius. `rounded-3xl` is drift — it appears on list
-shells that sit beside `rounded-2xl` panels doing the same job.
+In the dashboard `rounded-2xl` is the single panel radius, and `rounded-3xl` is drift. On
+public traveler pages the panel radius is `rounded-3xl` and actions are `rounded-full`;
+see [Public visual style](#public-visual-style-new).
 
 Panels are flat: `rounded-2xl border border-line bg-white`. Add elevation only when the
 surface genuinely floats above the page. `shadow-lift` is the only elevation recipe; do
@@ -313,8 +320,75 @@ design references"). The dashboard keeps the quiet, bordered operating style.
 - **Destination row:** round-cornered photo tiles derived from the listing — never
   curated or invented — that filter the results; selected gets a `primary` ring.
 - **Buttons and pagination:** public calls to action and page numbers are `rounded-full`.
+  One filled `primary` per decision area; the rest are `slate-100` pills, at least 48px
+  tall on the tour page.
+- **Tour detail** (`tours/tours.component.detail.tsx`, shared with partner storefronts):
+  - Title, agency's title and status chips come first, then a two-column body.
+  - The photo stays beside the sticky price card, not full-bleed like Airbnb: reaching the
+    agency is the page's conversion, so its action stays above the fold. Without a photo
+    the placeholder is a short band, not an empty 16:9 picture.
+  - Facts share one `surface-soft` panel; hotel options are one bordered list with `line`
+    dividers; services are a plain checked list. No box per item.
+  - Amber is only for tours that need reconfirming. The general disclaimer is neutral.
+  - Something that is not an action ("no phone recorded") must not look like a button.
+  - On phones the bottom bar holds price, request, call and book, and must fit 360px.
 - Do not bring this style into the dashboard; it would break the borders-by-default rule
   that dashboard density depends on.
+
+- **Login** (`components/auth/auth.component.modal.tsx`): one centred `max-w-[28rem]` card
+  on the `surface-soft`→`white` band, with no decorative half.
+  - Order: phone or email, the coral submit, "or", then Google.
+  - The channel tabs are neutral (`white` on `slate-100`), so submit is the only coral fill.
+  - Fields use 16px text; smaller text makes iOS zoom the page on focus.
+  - Wording follows the visitor. A `redirect` to `/tours`, `/orders` or `/payments` is a
+    traveler and must not be greeted as an agency.
+
+## Lessons from the monno redesign (2026-12-02)
+
+Owner feedback and what it settled. Read before the next public-page session.
+
+| Owner feedback | What it settled |
+| --- | --- |
+| Dark content on coral is wrong | White on `primary`; dark text there is always a bug |
+| Rappi is not a travel app | Take its look only. Airbnb decides structure and flow |
+| Tour cards cannot be told apart | `surface-soft` tile per card; borderless on white was not enough |
+| Search section too tall, results not noticed | Short centred band with an edge; results get a counted heading, restated filters, and start above the fold |
+| The active departure option was unclear | Dropdown segment showing its value on desktop, chips on mobile |
+| The menu opened from the wrong side | A drawer opens from its trigger's edge (`start`), mirrored in RTL |
+| Rings and borders were clipped | `overflow-x-auto` clips vertically too: pad the scroller and pull it back with a negative margin |
+| The clear button was weak | Filled round control that returns focus to the input |
+| The headline was vague | Say concretely what the page offers. Do not promise "compare": that feature is parked |
+| Agency login competed with search | Dark pill; coral stays with the traveler's task |
+
+Working knowledge:
+
+- **Phone checks need device emulation.** Resizing the Chrome window stops at about 500px
+  and hid four defects that showed at 360px. Verify at 360px.
+- **A stale dev server can look like a design bug.** Changes to `tailwind.config.ts` and,
+  at times, message catalogs need a `pnpm dev:front` restart. Check the computed style
+  before changing code.
+- **Tailwind generates only classes it scans.** `src/libs/` was missing from `content`, so a
+  `ring-*` color used only there fell back to default blue. It is scanned now; check the
+  list when adding a source folder. (Boilerplate-owned file: carry the line upstream.)
+- **Mixed-language values:** use `<bdi>`, not `dir="auto"` on a block. `dir="auto"` moves
+  Latin names to the opposite edge of a Persian page.
+- **Measure contrast, do not estimate it.** On `surface-soft`, `slate-500` is 4.28:1
+  (fails), `slate-600` 6.81:1, `primary-600` 4.13:1 (fails as small text), `primary-700`
+  6.11:1. `slate-400` on white is 2.56:1: icons only.
+- **Mock tours:** `NEXT_PUBLIC_MOCK_TOURS=true` in `apps/pwa/.env.local`, then restart. They
+  cover bookable, sold-out, stale, no-price and no-photo tours in both languages. Every
+  import of `tours.mock.ts` needs an inline `NODE_ENV` check to stay out of production.
+- **English checks:** every visitor gets Persian, so run the frontend with
+  `LOCALE_OVERRIDE=en` to see English. It saves a `NEXT_LOCALE` cookie shared by every
+  localhost port.
+
+Settled afterwards:
+
+- The destination row is titled "مقصدها" / "Destinations". It ranks by number of listed
+  tours, which is not evidence of popularity.
+- The tour disclaimer follows the tour: bookable tours say they can be booked on monno.
+- A tour is shown only in its own language; in the other locale it is a 404
+  (`docs/engine/localization.md` §"Crawled content").
 
 ## Storefront theme presets
 
@@ -530,6 +604,9 @@ files first when you need an example of a rule in practice. Domain pages under
 | Dashboard pages (~24 uses) | `shadow-sm` / `shadow-lg` / arbitrary `shadow-[...]` | Flat panels, `shadow-lift` for real elevation |
 | Dashboard pages (~42 uses) | `rose` used for failure states alongside `red` | `red` family |
 | Dashboard pages (~15 uses) | Stray `gray-*` and `blue-*` utilities | `slate` for ink, the semantic tone set for status |
+| Homepage search, chips, destination tiles; navbar pills | `shadow-sm` and arbitrary `shadow-[...]` | One named soft-shadow token, or `shadow-lift` |
+| Tour card | `text-[11px]` badges, agency name and freshness | `text-xs`, as on the tour detail page |
+| `/about`, `/for-agencies`, `/for-partners`, booking, tour error and not-found pages | Still `canvas`, `rounded-lg` buttons and `rounded-2xl` bordered panels | Public visual style |
 | `tours/`, `planner/` (3 uses) | Residual `orange-*` gradient stops | Primary ramp or a neutral surface |
 
 # Do / don't review gallery
@@ -542,13 +619,15 @@ files first when you need an example of a rule in practice. Domain pages under
 5. Do use the five semantic tones for status; don't invent a per-domain color.
 6. Do keep the status tone map in the domain's `*.types.ts`; don't inline tone strings at
    each call site.
-7. Do keep panels flat with `border-line`; don't add a shadow to every card.
+7. Do keep panels flat (`border-line`, or a `surface-soft` tile on public pages); don't add
+   a shadow to every card.
 8. Do use `shadow-lift` for real elevation; don't stack custom shadow recipes.
 9. Do keep one radius per component family; don't mix `rounded-lg`, `xl`, `2xl`, and
    `3xl` within the same role.
 10. Do use the dense tier on dashboard rows and chips; don't use it on public pages or
     below `text-[11px]`.
-11. Do reserve pills for compact status and metadata; don't make every button a pill.
+11. Do use pill buttons on public traveler pages only; in the dashboard reserve pills for
+    compact status and metadata.
 12. Do let tour photography provide public emotion; don't add decorative gradients or
     generic SaaS illustration, and don't decorate the dashboard.
 13. Do expose one dominant action per page and per row; don't give every link
@@ -557,8 +636,8 @@ files first when you need an example of a rule in practice. Domain pages under
     families as UI chrome.
 15. Do use logical layout utilities; don't hard-code left/right or rely on
     `space-x-reverse` for new UI.
-16. Do wrap phone numbers and Latin strings in `dir="ltr"`; don't let them reorder inside
-    Persian text.
+16. Do wrap phone numbers in `dir="ltr"` and source text of unknown language in `<bdi>`;
+    don't let them reorder or realign inside Persian text.
 17. Do render async state through `DataView` in the result panel; don't replace the page
     with unrelated loading, empty, or error layouts.
 18. Do write distinct copy for "no data yet" and "no results for these filters"; don't
@@ -579,7 +658,7 @@ files first when you need an example of a rule in practice. Domain pages under
 # Provenance and review
 
 - **Existing product constraint:** homepage as directory, separate agency pitch,
-  automatic locales, light theme, role-filtered dashboard navigation, and current
+  Persian as the default language for every visitor, light theme, role-filtered dashboard navigation, and current
   tour-card behavior.
 - **Implemented design-system decision:** token values, font loading, `shadow-lift`,
   Tailwind spacing/radius scales, Tabler icons, `DataView` async contract, the

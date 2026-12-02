@@ -44,6 +44,25 @@ update status instead of deleting history when a hypothesis is rejected.
 
 ## Entries
 
+### FR-20261202-002 — Public redesign checked against a stale dev server
+
+- Observed friction: After `tailwind.config.ts` changed the on-primary color, the running
+  Next dev server kept serving the old value. New message keys also rendered as raw key
+  names until a restart.
+- Impact: `medium` — The owner reported the unchanged color as a defect, and several
+  browser checks needed injected CSS.
+- Evidence: Computed color `rgb(42, 10, 17)` in the browser, while the Tailwind CLI compiled
+  the same config to white. `IntlError: MISSING_MESSAGE` for keys present in `fa.json`.
+- Suspected cause: The dev process caches the Tailwind config and message catalogs.
+- Confidence: `medium`.
+- Related artifacts: `apps/pwa/tailwind.config.ts`, `apps/pwa/src/messages/{fa,en}.json`.
+- Expected path: The running server serves edited tokens and copy.
+- Actual path: CLI probe, injected styles, then an owner restart.
+- Recurrence key: `next-dev-stale-message-catalog`.
+- Resolution during task: The owner restarted `pnpm dev:front`.
+- Task outcome: `succeeded`.
+- Status: `observed`.
+
 ### FR-20261202-001 — Brand refresh runtime validation on an occupied API port
 
 - Observed friction: The isolated development API failed to start because port 4000

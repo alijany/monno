@@ -4,6 +4,23 @@
 owns the localization contract. “E8” remains the stable backlog ID for the parked B2C
 index in `docs/product/mvp.md`.
 
+## Current behavior: Persian for everyone
+
+**Founder decision 2026-12-02.** The site has a default language, Persian. Every visitor gets
+it whatever their browser, saved cookie or timezone says, and `/en/...` redirects to the
+Persian page. Changing language will be a manual choice by the visitor; that control is not
+built yet and needs its own brief.
+
+- The switch is `localeDetectionEnabled` in `i18n.config.ts`, currently `false`. It makes
+  `resolveLocaleOverride()` fall back to `defaultLocale`, so the existing override path pins
+  every request on the main site and on partner storefronts.
+- While it is off, only Persian URLs are announced: `servedLocales` drives the hreflang
+  metadata and the sitemap, and the `Link` alternates header is off.
+- English catalogs, formats and routes stay maintained. To check English locally, set
+  `LOCALE_OVERRIDE=en` and restart the frontend; it outranks the default.
+- The automatic design described below is kept but dormant. It replaces no part of the
+  current behavior until the switch is turned on.
+
 ## The constraint that shaped everything
 
 Three requirements pull against each other:
@@ -45,7 +62,8 @@ header implies English, `Asia/Tehran` implies Persian, and Persian is the better
 ## Precedence
 
 ```
-1. global admin override   env var, or the cached remote setting
+1. global override         env var, remote setting, or the default locale while
+                           detection is off (steps 2–5 are then dormant)
 2. /en/... URL prefix      explicit link, crawler, hreflang alternate
 3. NEXT_LOCALE cookie      an earlier negotiation, or the timezone probe
 4. accept-language         the common first-visit path
@@ -354,13 +372,17 @@ the earlier label-and-suppress rule). Nothing is labelled, because nothing unrea
   caller naming no language gets `fa` rather than a mixed listing. The PWA sends the active
   locale from `usePublicTours` rather than accepting it in `PublicTourFilters` — it is not a
   browse option, and no caller can forget it.
-- **`GET /public/tours/:id` is deliberately not filtered.** A shared or indexed link must keep
-  working, so the detail endpoint answers in either language and the PWA redirects the visitor
-  onto that locale's copy — on the server, before rendering, since the page is a Server
-  Component (`docs/engine/e7-public-site.md` §2). The URL prefix is a cache key, so this is a
-  redirect between two renders of one tour, not a choice offered to anyone.
+- **A tour is not available in the other locale (founder decision 2026-12-02).** The tour page,
+  its booking page and the storefront tour page answer a real `404` when `contentLanguage` is
+  not the active locale. This replaces a redirect to the tour's own locale, which looped
+  forever for English visitors: the proxy sent `/tours/12` to `/en/tours/12` and the page sent
+  it back. `GET /public/tours/:id` itself stays unfiltered; the PWA applies the rule.
+- **While every visitor gets Persian** (§"Current behavior"), only Persian tours are reachable.
+  An English tour is a `404` and is left out of the sitemap.
+- **If detection is ever turned on again**, note that `en-US` counts as a `strong` signal, so
+  the timezone probe does not correct a visitor in Iran with an English-language device.
 - **A tour therefore has exactly one canonical URL and no language alternate.** `/en/tours/12`
-  is a redirect to `/tours/12`, not an English version of it, so announcing the pair as
+  is a `404` for a Persian tour, not an English version of it, so announcing the pair as
   `hreflang` alternates would promise a translation that will never exist. `alternateLinks` in
   `i18n.routing.ts` stays on — it is right for the pages this product writes in both
   languages — and `proxy.ts` strips the `Link` header for tour paths only. The sitemap follows

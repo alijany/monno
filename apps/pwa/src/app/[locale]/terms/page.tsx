@@ -1,5 +1,5 @@
 import { brand } from '@/config/brand.config';
-import { defaultLocale, locales } from '@/i18n/i18n.config';
+import { defaultLocale, servedLocales } from '@/i18n/i18n.config';
 import type { Metadata } from 'next';
 import { getLocale } from 'next-intl/server';
 import { TermsContentEn } from './terms.content.en';
@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const localeAlternates = {
     canonical: locale === defaultLocale ? '/terms' : `/${locale}/terms`,
     languages: Object.fromEntries(
-      locales.map((current) => [
+      servedLocales.map((current) => [
         current,
         current === defaultLocale ? '/terms' : `/${current}/terms`,
       ]),

@@ -5,6 +5,7 @@ import {
   localeDirection,
   locales,
   ROOT_CLIENT_NAMESPACES,
+  servedLocales,
   type Locale,
 } from "@/i18n/i18n.config";
 import { routing } from "@/i18n/i18n.routing";
@@ -108,7 +109,7 @@ export async function generateMetadata({
     alternates: {
       canonical: locale === routing.defaultLocale ? '/' : `/${locale}`,
       languages: Object.fromEntries(
-        locales.map((cur) => [cur, cur === routing.defaultLocale ? '/' : `/${cur}`])
+        servedLocales.map((cur) => [cur, cur === routing.defaultLocale ? '/' : `/${cur}`])
       ),
     },
   };

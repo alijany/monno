@@ -675,7 +675,7 @@
       "pageAria": "Page {page, number}",
       "whereLabel": "Where to?",
       "searchSubmit": "Show tours",
-      "destinationsHeading": "Popular destinations",
+      "destinationsHeading": "Destinations",
       "destinationTours": "{count, plural, one {# tour} other {# tours}}",
       "resultsHeading": "{count, plural, one {# tour for you} other {# tours for you}}",
       "resultsHeadingLoading": "Tours for you",
@@ -723,8 +723,8 @@
         "filledDescription": "This tour is full. See the other tours on this storefront.",
         "priceNotAnnouncedDescription": "The agency hasn't set a price for this tour yet."
       },
-      "unavailableTitle": "This tour is no longer available",
-      "unavailableDescription": "Its departure date may have passed, or the agency may have removed it. Explore other active tours.",
+      "unavailableTitle": "This tour isn't available",
+      "unavailableDescription": "Its departure date may have passed, the agency may have removed it, or it isn't published in English. Explore other active tours.",
       "viewActiveTours": "View active tours",
       "loadErrorTitle": "The tour could not be loaded",
       "loadErrorMessage": "We couldn't connect to the server. Please try again.",
@@ -742,7 +742,8 @@
       "flightFrom": "Flight from {origin}",
       "imageAria": "Image {number, number}",
       "servicesTitle": "Tour services",
-      "disclaimer": "Prices and availability are provided by the organizing agency and may change. contact that agency directly to confirm the details or make a booking.",
+      "disclaimer": "Prices and availability are provided by the organizing agency and may change. Contact that agency directly to confirm the details or make a booking.",
+      "disclaimerBookable": "Prices and availability are provided by the organizing agency and may change. You can book this tour on monno and will see the final amount before you pay.",
       "factsTitle": "Tour details",
       "destination": "Destination",
       "departureDate": "Departure date",
@@ -1102,6 +1103,11 @@
         "eyebrow": "Agency panel",
         "title": "Sign in to {brand}",
         "intro": "Enter the mobile number or email address you previously used to create the account. We’ll send a one-time code to it."
+      },
+      "traveler": {
+        "eyebrow": "Traveler account",
+        "title": "Sign in to {brand}",
+        "intro": "Enter your mobile number or email to book a tour or see your bookings. If you're new, your account is created here."
       }
     },
     "channel": {
@@ -1172,7 +1178,7 @@
       "toSignupPrompt": "New to monno?",
       "toSignupAction": "Set up an agency account"
     },
-    "termsPrefix": "Use of the panel is subject to the ",
+    "termsPrefix": "Use of monno is subject to the ",
     "termsLink": "terms of use",
     "termsSuffix": ".",
     "imageAlt": "A mountain road in the morning light"
@@ -4654,7 +4660,7 @@
     },
     "notFound": {
       "title": "This storefront isn't available",
-      "description": "The address may be wrong, or the page is no longer active.",
+      "description": "The address may be wrong, the page may no longer be active, or this tour isn't published in English.",
       "cta": "Browse tours on monno"
     },
     "profile": {

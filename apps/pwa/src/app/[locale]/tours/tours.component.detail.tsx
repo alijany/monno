@@ -39,6 +39,12 @@ import {
   tourDestinationToneKey,
 } from './tours.types';
 
+/** Public pill actions; one filled `primary` per decision area. */
+const ACTION =
+  'flex min-h-12 items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2';
+const ACTION_PRIMARY = 'bg-primary text-primary-ink hover:bg-primary-600';
+const ACTION_SECONDARY = 'bg-slate-100 text-slate-800 hover:bg-slate-200';
+
 /**
  * Tour detail — the decision page.
  *
@@ -49,7 +55,7 @@ import {
  *
  * The agency's free text is rendered as published: the page only ever renders
  * a tour written in its own language, because the listing filters by content
- * language and a mismatched link is redirected to the tour's locale before
+ * language and a mismatched link is a 404 before
  * this component sees it (docs/engine/localization.md §"Crawled content").
  *
  * On a partner storefront (`storefrontHref` set) the page is the same facts
@@ -67,7 +73,7 @@ export function TourDetail({
   storefrontHref?: string;
 }) {
   const t = useTranslations('tours.detail');
-  const copy = useDetailCopy(storefrontHref);
+  const copy = useDetailCopy(storefrontHref, tour.bookable);
   const format = useFormatter();
   const now = useNow({ updateInterval: 60_000 });
   const locale = useLocale();
@@ -115,54 +121,51 @@ export function TourDetail({
     : copy.reconfirmShort;
 
   return (
-    <div className="container mx-auto max-w-6xl px-4 pb-32 pt-6 sm:px-6 md:px-8 lg:pb-16 lg:pt-8">
+    <div className="container mx-auto max-w-6xl px-4 pb-32 pt-5 sm:px-6 md:px-8 lg:pb-20 lg:pt-7">
       <Breadcrumb destination={destination} />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8">
-        <main className="min-w-0 space-y-6">
-          <Gallery tour={tour} />
-
-          <section>
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={cn(
-                  'rounded-full px-3 py-1 text-[11px] font-medium ring-1',
-                  capacity ? capacityTones[capacity] : reconfirmTone,
-                )}
-              >
-                {capacityLabel}
-              </span>
-              {confirmedAt &&
-                (reconfirm ? (
-                  // A recorded declaration, not a current one: no live dot.
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] text-slate-600 ring-1 ring-slate-500/15">
-                    {t('confirmed', { relative: confirmedAt })}
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-[11px] text-emerald-700 ring-1 ring-emerald-600/15">
-                    <span className="size-1.5 rounded-full bg-emerald-500" />
-                    {t('confirmed', { relative: confirmedAt })}
-                  </span>
-                ))}
-            </div>
-
-            <h1
-              dir="auto"
-              className="mt-3 text-xl font-black leading-snug tracking-[-0.025em] text-brand-ink sm:text-[2rem]"
-            >
-              {destination
-                ? t('tourWithDestination', { destination })
-                : tour.title ?? t('tour')}
-            </h1>
-            {tour.title && destination && (
-              <p
-                dir="auto"
-                className="mt-2 text-[13px] leading-relaxed text-slate-600 sm:text-[15px]"
-              >
-                {tour.title}
-              </p>
+      {/* Title before photo (Airbnb): the page says what it is even when the
+          agency supplied no picture. */}
+      <header className="mb-5 lg:mb-6">
+        <h1 className="text-2xl font-black leading-snug tracking-[-0.025em] text-brand-ink sm:text-[2rem]">
+          {destination
+            ? t('tourWithDestination', { destination })
+            : (tour.title ?? t('tour'))}
+        </h1>
+        {tour.title && destination && (
+          <p className="mt-1 text-sm leading-6 text-slate-600 sm:text-[15px]">
+            <bdi>{tour.title}</bdi>
+          </p>
+        )}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span
+            className={cn(
+              'rounded-full px-3 py-1 text-xs font-semibold ring-1',
+              capacity ? capacityTones[capacity] : reconfirmTone,
             )}
-          </section>
+          >
+            {capacityLabel}
+          </span>
+          {confirmedAt &&
+            (reconfirm ? (
+              // A recorded declaration, not a current one: no live dot.
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600 ring-1 ring-slate-500/15">
+                {t('confirmed', { relative: confirmedAt })}
+              </span>
+            ) : (
+              <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs text-emerald-700 ring-1 ring-emerald-600/15">
+                <span className="size-1.5 rounded-full bg-emerald-500" />
+                {t('confirmed', { relative: confirmedAt })}
+              </span>
+            ))}
+        </div>
+      </header>
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10">
+        <main className="min-w-0 space-y-8">
+          {/* Beside the price card rather than full-bleed: reaching the agency
+              is this page's conversion, so its action stays above the fold. */}
+          <Gallery tour={tour} />
 
           <QuickFacts tour={tour} departure={departure} returning={returning} />
 
@@ -172,22 +175,29 @@ export function TourDetail({
 
           {tour.services && tour.services.length > 0 && (
             <Section title={t('servicesTitle')}>
-              <ul className="flex flex-wrap gap-2">
+              <ul className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
                 {tour.services.map((service) => (
                   <li
                     key={service}
-                    className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-[12px] text-slate-700"
+                    className="flex items-start gap-2.5 text-sm leading-6 text-slate-700"
                   >
-                    <IconCheck size={14} className="text-emerald-500" />
-                    <span dir="auto">{service}</span>
+                    <IconCheck
+                      size={18}
+                      stroke={2.2}
+                      aria-hidden
+                      className="mt-0.5 shrink-0 text-emerald-700"
+                    />
+                    <bdi>{service}</bdi>
                   </li>
                 ))}
               </ul>
             </Section>
           )}
 
-          <p className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-[11px] leading-relaxed text-amber-800">
-            <IconAlertCircle size={16} className="mt-0.5 shrink-0" />
+          {/* Neutral on purpose: it is on every tour, and amber is kept for the
+              tours that really need reconfirming. */}
+          <p className="flex items-start gap-2 border-t border-line pt-6 text-[13px] leading-6 text-slate-600">
+            <IconAlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden />
             <span>{copy.disclaimer}</span>
           </p>
         </main>
@@ -219,17 +229,18 @@ function Breadcrumb({ destination }: { destination?: string }) {
   return (
     <nav
       aria-label={t('breadcrumbAria')}
-      className="mb-4 flex items-center gap-1 text-[11px] text-slate-400"
+      className="mb-3 flex items-center gap-1 text-[13px] text-slate-600"
     >
-      <Link href="/" className="transition-colors hover:text-primary-700">
+      <Link
+        href="/"
+        className="rounded transition-colors hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+      >
         {t('browseTours')}
       </Link>
       {destination && (
         <>
-          <IconChevronLeft size={13} className="ltr:rotate-180" />
-          <span dir="auto" className="text-slate-600">
-            {destination}
-          </span>
+          <IconChevronLeft size={14} className="ltr:rotate-180" aria-hidden />
+          <bdi className="font-medium text-brand-ink">{destination}</bdi>
         </>
       )}
     </nav>
@@ -247,7 +258,14 @@ function Gallery({ tour }: { tour: PublicTour }) {
 
   return (
     <div className="space-y-2">
-      <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-line bg-slate-100 sm:aspect-[16/9]">
+      <div
+        className={cn(
+          'relative overflow-hidden rounded-3xl bg-slate-100',
+          // Without a photo the placeholder is a short band, not a large empty
+          // picture pushing the facts down.
+          images.length > 0 ? 'aspect-[16/10] sm:aspect-[16/9]' : 'h-40 sm:h-52',
+        )}
+      >
         <TourImage
           src={images[active]}
           destination={destination}
@@ -257,23 +275,25 @@ function Gallery({ tour }: { tour: PublicTour }) {
           iconClassName="size-16"
         />
         {tour.origin && (
-          <span className="absolute bottom-3 start-3 flex items-center gap-1.5 rounded-lg border border-white/15 bg-slate-950/55 px-3 py-1.5 text-[11px] text-white backdrop-blur-sm">
-            <IconPlaneTilt size={14} />
+          <span className="absolute bottom-3 start-3 flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-800">
+            <IconPlaneTilt size={15} aria-hidden />
             {t('flightFrom', { origin: tour.origin })}
           </span>
         )}
       </div>
 
       {images.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        // Padded so the selected ring is not clipped by the scroller.
+        <div className="-mx-1 flex gap-3 overflow-x-auto p-1">
           {images.map((image, index) => (
             <button
               key={image}
               type="button"
               onClick={() => setActive(index)}
               aria-label={t('imageAria', { number: index + 1 })}
+              aria-pressed={active === index}
               className={cn(
-                'size-16 shrink-0 overflow-hidden rounded-lg ring-2 transition-colors',
+                'size-16 shrink-0 overflow-hidden rounded-2xl bg-slate-100 ring-2 transition-shadow duration-200 focus-visible:outline-none focus-visible:ring-brand-ink sm:size-20',
                 active === index
                   ? 'ring-primary'
                   : 'ring-transparent hover:ring-slate-300',
@@ -348,25 +368,23 @@ function QuickFacts({
 
   return (
     <Section title={t('factsTitle')}>
-      <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-5 rounded-3xl bg-surface-soft p-5 sm:grid-cols-3 sm:p-6">
         {facts.map((fact) => (
-          <div
-            key={fact.label}
-            className="rounded-xl border border-line bg-white p-3"
-          >
-            <dt className="flex items-center gap-1.5 text-[11px] text-slate-400">
-              <span className="text-primary-700">{fact.icon}</span>
+          <div key={fact.label} className="min-w-0">
+            <dt className="flex items-center gap-1.5 text-xs text-slate-600">
+              <span aria-hidden>{fact.icon}</span>
               {fact.label}
             </dt>
             {/* An absent fact is labelled, not hidden and not invented. */}
             <dd
-              dir="auto"
               className={cn(
-                'mt-1 text-[13px] font-medium',
-                fact.value ? 'text-slate-800' : 'text-slate-400',
+                'mt-1 break-words text-sm',
+                fact.value
+                  ? 'font-bold text-brand-ink'
+                  : 'font-medium text-slate-600',
               )}
             >
-              {fact.value ?? t('unknown')}
+              <bdi>{fact.value ?? t('unknown')}</bdi>
             </dd>
           </div>
         ))}
@@ -393,7 +411,7 @@ function HotelOptions({
       title={t('hotelOptionsTitle')}
       hint={t('optionCount', { count: tour.variants.length })}
     >
-      <ul className="space-y-2">
+      <ul className="divide-y divide-line rounded-3xl border border-line bg-white px-5">
         {tour.variants.map((variant) => (
           <VariantRow
             key={variant.id}
@@ -435,37 +453,33 @@ function VariantRow({
     : reconfirmLabel;
 
   return (
-    <li
-      className={cn(
-        'flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 transition-colors duration-200',
-        isFilled
-          ? 'border-line bg-canvas'
-          : 'border-line bg-white hover:border-primary-300',
-      )}
-    >
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span
-            dir="auto"
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-4">
+      {/* On a phone the name takes its own line rather than being cut short. */}
+      <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
+        <div className="flex flex-wrap items-center gap-x-2">
+          <bdi
             className={cn(
-              'truncate text-[13px] font-semibold',
-              isFilled ? 'text-slate-400' : 'text-slate-800',
+              'break-words text-sm font-bold',
+              isFilled ? 'text-slate-500' : 'text-brand-ink',
             )}
           >
             {variant.hotelName ?? t('unknownHotel')}
-          </span>
+          </bdi>
           {stars && <span className="text-[12px] text-amber-500">{stars}</span>}
         </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-slate-400">
-          {variant.roomBasis && <span dir="auto">{variant.roomBasis}</span>}
-          {variant.flightType && <span dir="auto">· {variant.flightType}</span>}
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-600">
+          {variant.roomBasis && <bdi>{variant.roomBasis}</bdi>}
+          {variant.roomBasis && variant.flightType && (
+            <span aria-hidden>·</span>
+          )}
+          {variant.flightType && <bdi>{variant.flightType}</bdi>}
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex w-full items-center justify-between gap-3 sm:w-auto">
         <span
           className={cn(
-            'rounded-full px-2 py-0.5 text-[10px] ring-1',
+            'rounded-full px-2.5 py-0.5 text-xs ring-1',
             capacity ? capacityTones[capacity] : reconfirmTone,
           )}
         >
@@ -476,18 +490,18 @@ function VariantRow({
             <>
               <span
                 className={cn(
-                  'text-[15px] font-bold',
-                  isFilled ? 'text-slate-400' : 'text-slate-900',
+                  'text-base font-extrabold',
+                  isFilled ? 'text-slate-500' : 'text-brand-ink',
                 )}
               >
                 {format.number(variant.priceAmount, 'integer')}
               </span>
-              <span className="ms-1 text-[10px] text-slate-400">
+              <span className="ms-1 text-xs text-slate-600">
                 {currencyName(variant.priceCurrency)}
               </span>
             </>
           ) : (
-            <span className="text-[12px] text-slate-400">
+            <span className="text-[13px] text-slate-600">
               {t('unknownPrice')}
             </span>
           )}
@@ -497,7 +511,6 @@ function VariantRow({
   );
 }
 
-/** Price, availability, and the way to reach the agency. */
 /**
  * How current the facts beside it are. Crawled facts carry their own last
  * observation; when that is overdue or undated the traveler is told to
@@ -521,7 +534,7 @@ function FreshnessNote({
 
   if (freshness.basis === 'agency') {
     return (
-      <p className="text-[11px] leading-relaxed text-slate-500">
+      <p className="text-xs leading-5 text-slate-600">
         {t('agencyEntered', { relative: relative(freshness.updatedAt) })}
       </p>
     );
@@ -530,7 +543,7 @@ function FreshnessNote({
   const seen = relative(freshness.lastObservedAt);
   if (!needsReconfirmation(freshness)) {
     return (
-      <p className="text-[11px] leading-relaxed text-slate-500">
+      <p className="text-xs leading-5 text-slate-600">
         {t('lastSeen', { relative: seen })}
       </p>
     );
@@ -539,14 +552,14 @@ function FreshnessNote({
   return (
     <div
       role="note"
-      className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-amber-900"
+      className="flex items-start gap-2 rounded-2xl bg-amber-50 p-3.5 text-amber-900 ring-1 ring-amber-200"
     >
       <IconAlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden />
-      <div className="space-y-1 text-[12px] leading-relaxed">
+      <div className="space-y-1 text-[13px] leading-6">
         <p className="font-semibold">{reconfirmTitle}</p>
         <p>{t('reconfirmBody', { relative: seen })}</p>
         {tour.capacityStatus === 'available' && (
-          <p className="text-amber-800/80">
+          <p className="text-amber-800">
             {t('recordedCapacity', { capacity: t('capacity.available') })}
           </p>
         )}
@@ -555,6 +568,7 @@ function FreshnessNote({
   );
 }
 
+/** Price, availability, and the way to reach the agency. */
 function ContactPanel({
   tour,
   price,
@@ -574,28 +588,28 @@ function ContactPanel({
   const { phone, instagram, name } = tour.agency;
 
   return (
-    <div className="space-y-3 rounded-2xl border border-line bg-white p-5 shadow-lift">
+    <div className="space-y-4 rounded-3xl border border-line bg-white p-5 shadow-lift sm:p-6">
       <div>
         {price.known ? (
           <>
-            <span className="text-[11px] text-slate-400">
+            <span className="text-[13px] text-slate-600">
               {price.upperAmount ? t('priceFrom') : t('price')}
             </span>
             <div className="mt-0.5 flex items-baseline gap-1.5">
               <span
                 className={cn(
-                  'text-2xl font-black tracking-tight',
-                  isFilled ? 'text-slate-400' : 'text-slate-900',
+                  'text-[1.75rem] font-black leading-tight tracking-tight',
+                  isFilled ? 'text-slate-500' : 'text-brand-ink',
                 )}
               >
                 {price.amount}
               </span>
-              <span className="text-[12px] text-slate-500">
+              <span className="text-sm text-slate-600">
                 {price.currency}
               </span>
             </div>
             {price.upperAmount && (
-              <span className="mt-0.5 block text-[11px] text-slate-400">
+              <span className="mt-1 block text-[13px] text-slate-600">
                 {t('priceRange', {
                   upper: price.upperAmount!,
                   currency: price.currency,
@@ -603,17 +617,17 @@ function ContactPanel({
               </span>
             )}
             {basis && (
-              <span className="mt-0.5 block text-[11px] text-slate-400">
+              <span className="mt-1 block text-[13px] text-slate-600">
                 {basis}
               </span>
             )}
           </>
         ) : (
           <>
-            <span className="text-[15px] font-bold text-slate-700">
+            <span className="text-lg font-bold text-brand-ink">
               {t('priceNotAnnounced')}
             </span>
-            <span className="mt-1 block text-[11px] leading-relaxed text-slate-400">
+            <span className="mt-1 block text-[13px] leading-6 text-slate-600">
               {copy.priceNotAnnouncedDescription}
             </span>
           </>
@@ -623,15 +637,15 @@ function ContactPanel({
       <FreshnessNote tour={tour} reconfirmTitle={copy.reconfirmTitle} />
 
       {isFilled && (
-        <p className="rounded-xl bg-rose-50 px-3 py-2 text-[11px] leading-relaxed text-rose-700 ring-1 ring-rose-200/60">
+        <p className="rounded-2xl bg-red-50 px-3.5 py-3 text-[13px] leading-6 text-red-700 ring-1 ring-red-100">
           {copy.filledDescription}
         </p>
       )}
 
-      <div className="border-t border-line pt-3">
-        <span className="text-[11px] text-slate-400">{t('organizer')}</span>
-        <p dir="auto" className="mt-0.5 text-[13px] font-semibold text-slate-800">
-          {name}
+      <div className="border-t border-line pt-4">
+        <span className="text-xs text-slate-600">{t('organizer')}</span>
+        <p className="mt-0.5 text-[15px] font-bold text-brand-ink">
+          <bdi>{name}</bdi>
         </p>
       </div>
 
@@ -647,17 +661,17 @@ function ContactPanel({
             href={`tel:${phone}`}
             onClick={() => trackCustomEvent('tour_contact_phone_click')}
             className={cn(
-              'flex w-full items-center justify-center gap-2 rounded-lg px-4 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
-              tour.bookable
-                ? 'border border-line py-2.5 text-[12px] text-slate-700 hover:border-slate-300 hover:bg-canvas'
-                : 'bg-primary py-3 text-[13px] text-primary-ink hover:bg-primary-600',
+              ACTION,
+              'w-full',
+              tour.bookable ? ACTION_SECONDARY : ACTION_PRIMARY,
             )}
           >
             <IconPhone size={17} />
             <span dir="ltr">{phone}</span>
           </a>
         ) : (
-          <p className="rounded-lg border border-line bg-canvas px-3 py-2.5 text-center text-[11px] text-slate-400">
+          // A statement, not a control: it must not look pressable.
+          <p className="py-1 text-center text-[13px] text-slate-600">
             {t('missingPhone')}
           </p>
         )}
@@ -666,8 +680,12 @@ function ContactPanel({
             in front of them. */}
         <TourRequestButton
           tour={tour}
-          variant={phone || tour.bookable ? 'outline' : 'primary'}
-          className="w-full"
+          variant={phone || tour.bookable ? 'secondary' : 'primary'}
+          className={cn(
+            ACTION,
+            'w-full lg:px-4',
+            phone || tour.bookable ? ACTION_SECONDARY : ACTION_PRIMARY,
+          )}
         />
 
         {tour.sourceUrl && (
@@ -676,9 +694,9 @@ function ContactPanel({
             target="_blank"
             rel="noreferrer noopener"
             onClick={() => trackCustomEvent('tour_contact_site_click')}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-line px-4 py-2.5 text-[12px] font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            className={cn(ACTION, ACTION_SECONDARY, 'w-full')}
           >
-            <IconWorld size={17} className="text-sky-600" />
+            <IconWorld size={18} aria-hidden />
             {t('tourWebsite')}
           </a>
         )}
@@ -688,9 +706,9 @@ function ContactPanel({
             href={`https://instagram.com/${instagram.replace(/^@/, '')}`}
             target="_blank"
             rel="noreferrer noopener"
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-line px-4 py-2.5 text-[12px] font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            className={cn(ACTION, ACTION_SECONDARY, 'w-full')}
           >
-            <IconBrandInstagram size={17} className="text-rose-500" />
+            <IconBrandInstagram size={18} aria-hidden />
             {t('instagramMessage')}
           </a>
         )}
@@ -719,13 +737,17 @@ function BookAction({
       href={`/tours/${tourId}/book`}
       onClick={() => trackCustomEvent('tour_book_click')}
       className={cn(
-        'flex items-center justify-center gap-2 rounded-lg bg-primary font-semibold text-primary-ink transition-colors hover:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
-        compact
-          ? 'min-h-11 shrink-0 px-4 py-2.5 text-[13px]'
-          : 'w-full px-4 py-3 text-[13px]',
+        ACTION,
+        ACTION_PRIMARY,
+        compact ? 'shrink-0' : 'w-full',
       )}
     >
-      <IconTicket size={17} aria-hidden />
+      <IconTicket
+        size={18}
+        aria-hidden
+        // The narrow mobile bar needs the room for the price.
+        className={cn(compact && 'hidden sm:block')}
+      />
       {t('action')}
     </Link>
   );
@@ -749,10 +771,9 @@ function VeravoyAction({
     <a
       href={href}
       className={cn(
-        'flex items-center justify-center gap-2 rounded-lg bg-primary font-semibold text-primary-ink transition-colors hover:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
-        compact
-          ? 'min-h-11 shrink-0 px-4 py-2.5 text-[13px]'
-          : 'w-full px-4 py-3 text-[13px]',
+        ACTION,
+        ACTION_PRIMARY,
+        compact ? 'shrink-0' : 'w-full',
       )}
     >
       {t('action')}
@@ -766,13 +787,17 @@ function VeravoyAction({
  * the agency; on a storefront it is Veravoy, so the page never sends the
  * reader to a contact it does not show.
  */
-function useDetailCopy(storefrontHref?: string) {
+function useDetailCopy(storefrontHref?: string, bookable?: boolean) {
   const t = useTranslations('tours.detail');
   const s = useTranslations('tours.detail.storefront');
   const storefront = !!storefrontHref;
 
   return {
-    disclaimer: storefront ? s('disclaimer') : t('disclaimer'),
+    disclaimer: storefront
+      ? s('disclaimer')
+      : bookable
+        ? t('disclaimerBookable')
+        : t('disclaimer'),
     reconfirmShort: storefront ? s('reconfirmShort') : t('reconfirmShort'),
     reconfirmTitle: storefront ? s('reconfirmTitle') : t('reconfirmTitle'),
     filledDescription: storefront
@@ -808,29 +833,31 @@ function MobileActionBar({
           {price.known ? (
             <>
               {price.upperAmount && (
-                <span className="block text-[10px] text-slate-400">
+                <span className="block text-xs text-slate-600">
                   {t('startsFrom')}
                 </span>
               )}
               <span
                 className={cn(
-                  'flex items-baseline gap-1',
-                  isFilled ? 'text-slate-400' : 'text-slate-900',
+                  'flex flex-wrap items-baseline gap-x-1',
+                  isFilled ? 'text-slate-500' : 'text-brand-ink',
                 )}
               >
-                <span className="text-[17px] font-black">{price.amount}</span>
-                <span className="text-[10px] text-slate-500">
+                <span className="text-[15px] font-black sm:text-[17px]">
+                  {price.amount}
+                </span>
+                <span className="text-xs text-slate-600">
                   {price.currency}
                 </span>
               </span>
             </>
           ) : (
-            <span className="text-[12px] font-semibold text-slate-500">
+            <span className="text-[13px] font-semibold text-slate-600">
               {t('unknownPrice')}
             </span>
           )}
           {needsReconfirmation(tour.freshness) && (
-            <span className="block text-[10px] font-medium text-amber-700">
+            <span className="block text-xs font-medium text-amber-700">
               {copy.reconfirmShort}
             </span>
           )}
@@ -842,9 +869,9 @@ function MobileActionBar({
         <div className="flex shrink-0 items-center gap-2">
           <TourRequestButton
             tour={tour}
-            variant={phone || tour.bookable ? 'outline' : 'primary'}
+            variant={phone || tour.bookable ? 'secondary' : 'primary'}
             compact
-            className="flex size-11 items-center justify-center !p-0"
+            className="size-12 rounded-full !p-0"
           />
           {tour.bookable ? (
             <>
@@ -853,7 +880,7 @@ function MobileActionBar({
                   href={`tel:${phone}`}
                   aria-label={t('contactAgency')}
                   onClick={() => trackCustomEvent('tour_contact_phone_click')}
-                  className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-line text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  className="flex size-12 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-800 transition-colors duration-200 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 >
                   <IconPhone size={17} aria-hidden />
                 </a>
@@ -864,7 +891,7 @@ function MobileActionBar({
             <a
               href={`tel:${phone}`}
               onClick={() => trackCustomEvent('tour_contact_phone_click')}
-              className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-[13px] font-semibold text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className={cn(ACTION, ACTION_PRIMARY, 'shrink-0')}
             >
               <IconPhone size={16} />
               {t('contactAgency')}
@@ -888,9 +915,11 @@ function Section({
 }) {
   return (
     <section>
-      <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-[15px] font-bold text-brand-ink">{title}</h2>
-        {hint && <span className="text-[11px] text-slate-400">{hint}</span>}
+      <div className="mb-4 flex items-baseline justify-between gap-3">
+        <h2 className="text-xl font-extrabold tracking-[-0.02em] text-brand-ink">
+          {title}
+        </h2>
+        {hint && <span className="text-[13px] text-slate-600">{hint}</span>}
       </div>
       {children}
     </section>

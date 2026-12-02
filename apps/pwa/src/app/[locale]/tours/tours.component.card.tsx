@@ -244,13 +244,13 @@ export function TourCard({
               </span>
               {reconfirm ? (
                 lastSeen && (
-                  <span className="block text-[10px] text-slate-500">
+                  <span className="block text-[11px] text-slate-500">
                     {t('lastSeen', { relative: lastSeen })}
                   </span>
                 )
               ) : (
                 confirmedAt && (
-                  <span className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-emerald-700">
+                  <span className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-emerald-700">
                     <span className="size-1.5 rounded-full bg-emerald-500" />
                     {t('confirmed', { relative: confirmedAt })}
                   </span>

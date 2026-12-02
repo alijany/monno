@@ -1,5 +1,5 @@
 import { RootLayout } from '@/components/layout/layout.component.root';
-import { locales, type LocalePageProps } from '@/i18n/i18n.config';
+import { servedLocales, type LocalePageProps } from '@/i18n/i18n.config';
 import { getPathname, Link } from '@/i18n/i18n.navigation';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
@@ -20,7 +20,7 @@ export async function generateMetadata({
     alternates: {
       canonical: getPathname({ href: publicPath, locale }),
       languages: Object.fromEntries(
-        locales.map((locale) => [
+        servedLocales.map((locale) => [
           locale,
           getPathname({ href: publicPath, locale }),
         ]),

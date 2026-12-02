@@ -1,5 +1,10 @@
 import { API_URL } from '../../constants';
-import { isLocale, type Locale } from './i18n.config';
+import {
+  defaultLocale,
+  isLocale,
+  localeDetectionEnabled,
+  type Locale,
+} from './i18n.config';
 
 /**
  * The global language override — the admin escape hatch.
@@ -14,12 +19,13 @@ import { isLocale, type Locale } from './i18n.config';
  *     admin console without a redeploy. Cached, so it is not a per-request
  *     fetch (see `REMOTE_TTL_MS`).
  *
- * When neither is set, normal negotiation applies.
+ * When neither is set, every visitor gets `defaultLocale` while
+ * `localeDetectionEnabled` is off; otherwise normal negotiation applies.
  */
 
 const REMOTE_TTL_MS = 60_000;
 
-/** Set to a locale (e.g. `fa`) to pin every visitor. Empty = negotiate. */
+/** Set to a locale (e.g. `en`) to pin every visitor to it. */
 function envOverride(): Locale | null {
   const value = process.env.LOCALE_OVERRIDE?.trim();
   return isLocale(value) ? value : null;
@@ -99,7 +105,11 @@ async function remoteOverride(origin: string): Promise<Locale | null> {
 export async function resolveLocaleOverride(
   origin: string
 ): Promise<Locale | null> {
-  return envOverride() ?? (await remoteOverride(origin));
+  return (
+    envOverride() ??
+    (await remoteOverride(origin)) ??
+    (localeDetectionEnabled ? null : defaultLocale)
+  );
 }
 
 /** Synchronous view of the override, for callers that cannot await. */

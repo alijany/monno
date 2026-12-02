@@ -3,19 +3,36 @@
 // `locales`, add its direction below, and add `src/messages/<locale>.json`.
 // Nothing else in the app hardcodes a language.
 //
-// Design note — the user never picks a language. There is deliberately no
-// switcher component anywhere in the UI. The locale is negotiated once at the
-// edge (see `src/middleware.ts`) and pinned to a cookie. The `/<locale>` URL
-// prefix exists as a *cache key*, not as a user-facing choice: it is what lets
-// every page stay statically rendered per locale instead of collapsing to
-// per-request SSR. See `docs/i18n.md`.
+// Design note — every visitor currently gets `defaultLocale`, whatever their
+// browser says (`localeDetectionEnabled` below). A manual switch is planned but
+// not built. The `/<locale>` URL prefix is a *cache key*: it lets every page
+// stay statically rendered per locale instead of collapsing to per-request SSR.
+// See `docs/engine/localization.md`.
 
 export const locales = ['fa', 'en'] as const;
 
 export type Locale = (typeof locales)[number];
 
-/** Served when negotiation finds nothing better. Keeps its URLs unprefixed. */
+/** The site's language. Keeps its URLs unprefixed. */
 export const defaultLocale: Locale = 'fa';
+
+/**
+ * Whether a visitor's browser or timezone may choose the language.
+ *
+ * Off (founder decision 2026-12-02): every visitor gets `defaultLocale` and
+ * `/en/...` redirects to it, until a manual switch exists. `LOCALE_OVERRIDE`
+ * still outranks this, which is how English is checked locally.
+ */
+export const localeDetectionEnabled: boolean = false;
+
+/**
+ * The locales visitors can actually reach, for anything that announces URLs to
+ * search engines (hreflang alternates, the sitemap). Static generation and the
+ * catalogs keep using `locales`.
+ */
+export const servedLocales: readonly Locale[] = localeDetectionEnabled
+  ? locales
+  : [defaultLocale];
 
 /** Writing direction per locale — drives `<html dir>` and the bidi utilities. */
 export const localeDirection: Readonly<Record<Locale, 'rtl' | 'ltr'>> = {

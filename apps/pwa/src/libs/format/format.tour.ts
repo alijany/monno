@@ -52,7 +52,7 @@ export function presentableCapacity(
 }
 
 /** The reconfirmation notice's tone, distinct from every capacity tone. */
-export const reconfirmTone = 'bg-amber-50 text-amber-800 ring-amber-600/20';
+export const reconfirmTone = 'bg-amber-50 text-amber-700 ring-amber-100';
 
 export interface TourPriceFields {
   priceAmount?: number | null;
@@ -101,9 +101,10 @@ export function formatTourPrice(
 }
 
 export const capacityTones: Record<TourCapacity, string> = {
-  available: 'bg-emerald-50 text-emerald-700 ring-emerald-600/15',
-  filled: 'bg-rose-50 text-rose-700 ring-rose-600/15',
-  unknown: 'bg-slate-100 text-slate-600 ring-slate-500/15',
+  // The shared status tones (`DESIGN_LANGUAGE.md`).
+  available: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
+  filled: 'bg-red-50 text-red-700 ring-red-100',
+  unknown: 'bg-slate-50 text-slate-600 ring-slate-200',
 };
 
 /** Hotel rating as stars, capped at five and never invented. */

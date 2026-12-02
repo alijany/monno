@@ -1,6 +1,5 @@
 import { RootLayout } from '@/components/layout/layout.component.root';
 import type { Locale } from '@/i18n/i18n.config';
-import { redirect } from '@/i18n/i18n.navigation';
 import type { Metadata } from 'next';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -45,14 +44,14 @@ function firstAbsoluteImage(tour: PublicTour): string | undefined {
 export async function generateMetadata({
   params,
 }: TourPageProps): Promise<Metadata> {
-  const { id } = await params;
+  const { locale: pageLocale, id } = await params;
   const tour = await getPublicTour(id);
 
   // Resolved here as well as in the page body so the 404 is decided before
   // anything renders. Returning metadata for a tour that does not exist would
   // be dead code either way: on a 404 response Next.js discards the page's
   // metadata and emits its own `noindex`.
-  if (!tour) notFound();
+  if (!tour || tour.contentLanguage !== pageLocale) notFound();
 
   // Metadata always describes the tour's *own* language copy, because that is
   // the only copy that exists. Crawled text is never translated, so there is
@@ -111,17 +110,18 @@ export default async function PublicTourDetailPage({ params }: TourPageProps) {
   // "this tour is gone" must never produce the same answer to a crawler.
   if (!tour) notFound();
 
-  // One tour, one URL. The listing is filtered by language, but a shared or
-  // indexed link is not, so a visitor arriving on the wrong locale's copy is
-  // moved to the language the tour is actually written in — on the server,
-  // before anything renders (docs/engine/localization.md §"Crawled content").
-  if (tour.contentLanguage !== locale) {
-    redirect({ href: `/tours/${tour.id}`, locale: tour.contentLanguage });
-  }
+  // A tour exists only in the language it was published in: to a visitor of
+  // the other locale it is not available, like the listing that never showed it
+  // (docs/engine/localization.md §"Crawled content"). Never redirect to the
+  // tour's own locale here: the proxy sends an English visitor straight back
+  // to `/en`, and the two loop forever.
+  if (tour.contentLanguage !== locale) notFound();
 
   return (
     <RootLayout>
-      <TourDetail tour={tour} />
+      <div className="bg-white">
+        <TourDetail tour={tour} />
+      </div>
     </RootLayout>
   );
 }

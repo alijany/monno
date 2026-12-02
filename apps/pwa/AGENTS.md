@@ -5,7 +5,7 @@ Next.js 16 progressive web application with domain-driven architecture, SSR/RSC 
 ## Architecture Overview
 
 - **Domain-based organization**: Each business domain is self-contained under `src/app/[locale]/<domain>/`
-- **Localized**: language is auto-negotiated at the edge; every route is statically rendered per locale
+- **Localized**: every visitor gets Persian for now; every route is still statically rendered per locale
 - **Type-safe API layer**: All HTTP via `src/libs/api/api.util.fetcher.ts` + SWR helpers
 - **Role-based auth**: JWT + OTP with multi-role support and route protection
 
@@ -246,9 +246,10 @@ export enum Role {
 
 ## Localization
 
-The language is detected automatically and **users cannot choose it** — there is
-no switcher and none should be added. See `docs/engine/localization.md` for
-the full design.
+Every visitor gets the default language, Persian; browser language is ignored.
+A manual switch is planned but not built, so do not add one without a brief. To
+check English, set `LOCALE_OVERRIDE=en` and restart. See
+`docs/engine/localization.md` for the full design.
 
 Four rules matter when writing components:
 

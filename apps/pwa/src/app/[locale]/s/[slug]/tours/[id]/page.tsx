@@ -1,6 +1,5 @@
 import { absoluteSiteUrl } from '@/config/site.config';
 import type { Locale } from '@/i18n/i18n.config';
-import { redirect } from '@/i18n/i18n.navigation';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -48,7 +47,7 @@ export async function generateMetadata({
     getStorefront(slug, pageLocale),
     getStorefrontTour(slug, id),
   ]);
-  if (!storefront || !tour) notFound();
+  if (!storefront || !tour || tour.contentLanguage !== pageLocale) notFound();
 
   const locale = tour.contentLanguage;
   const t = await getTranslations({ locale, namespace: 'tours.detail' });
@@ -76,12 +75,8 @@ export default async function StorefrontTourPage({
   ]);
   if (!storefront || !tour) notFound();
 
-  // One tour, one language: move the reader to the locale it is written in.
-  // The target is the storefront host's own path — never `/s/<slug>/...`,
-  // which the proxy would nest a second time.
-  if (tour.contentLanguage !== locale) {
-    redirect({ href: `/tours/${tour.id}`, locale: tour.contentLanguage });
-  }
+  // One tour, one language, as on the main site's tour page.
+  if (tour.contentLanguage !== locale) notFound();
 
   return (
     <StorefrontShell storefront={storefront}>

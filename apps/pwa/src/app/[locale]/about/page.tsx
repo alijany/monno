@@ -3,7 +3,7 @@ import { FaqSection } from '@/components/marketing/marketing.component.faq';
 import { Link } from '@/i18n/i18n.navigation';
 import {
   defaultLocale,
-  locales,
+  servedLocales,
   type LocalePageProps,
 } from '@/i18n/i18n.config';
 import {
@@ -48,7 +48,7 @@ export async function generateMetadata({
     alternates: {
       canonical: locale === defaultLocale ? '/about' : `/${locale}/about`,
       languages: Object.fromEntries(
-        locales.map((current) => [
+        servedLocales.map((current) => [
           current,
           current === defaultLocale ? '/about' : `/${current}/about`,
         ]),

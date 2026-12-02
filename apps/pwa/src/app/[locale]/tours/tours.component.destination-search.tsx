@@ -92,7 +92,7 @@ export function DestinationSearch({
           // Frameless: it sits inside the homepage search pill, which owns
           // the border, focus ring and search icon.
           ref={inputRef}
-          className="w-full bg-transparent py-0.5 pe-10 text-[14px] font-medium text-brand-ink outline-none placeholder:font-normal placeholder:text-slate-400"
+          className="w-full text-ellipsis bg-transparent py-0.5 pe-10 text-[14px] font-medium text-brand-ink outline-none placeholder:font-normal placeholder:text-slate-400"
         />
 
         <div className="absolute inset-y-0 end-0 my-auto flex items-center gap-1.5">

@@ -12,8 +12,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   IconAlertCircle,
   IconCheck,
-  IconLock,
-  IconShieldCheck,
 } from '@tabler/icons-react';
 import { useLocale, useTranslations } from 'next-intl';
 import Image from 'next/image';
@@ -26,7 +24,7 @@ type PhoneFormData = { phoneNumber: string };
 type EmailFormData = { email: string };
 type OtpFormData = { otp: string };
 type PendingAction = 'send' | 'verify' | 'resend' | 'google' | null;
-type LoginIntent = 'shared' | 'signup' | 'login';
+type LoginIntent = 'shared' | 'signup' | 'login' | 'traveler';
 /** Which identity the visitor is signing in with. Phone is the default. */
 type Channel = 'phone' | 'email';
 /**
@@ -51,6 +49,17 @@ function googleErrorKey(code: string | null) {
     default:
       return 'google.errors.failed' as const;
   }
+}
+
+/** Full-width pill actions; the submit button is the card's only coral fill. */
+const ACTION = 'min-h-12 w-full rounded-full text-base font-bold lg:px-6';
+
+/**
+ * Booking and order pages send a signed-out traveler here. They are not opening
+ * an agency account, so the page must not greet them as one.
+ */
+function isTravelerPath(path: string | null) {
+  return !!path && /^\/(tours|orders|payments)(\/|\?|$)/.test(path);
 }
 
 function normalizeDigits(value: string) {
@@ -94,7 +103,9 @@ export default function LoginPanel() {
   const intent: LoginIntent =
     requestedIntent === 'signup' || requestedIntent === 'login'
       ? requestedIntent
-      : 'shared';
+      : isTravelerPath(safeRedirectPath(searchParams.get('redirect')))
+        ? 'traveler'
+        : 'shared';
   const modeCopy =
     intent === 'signup'
       ? {
@@ -108,11 +119,17 @@ export default function LoginPanel() {
             title: t('modes.login.title', { brand: localizedBrandName }),
             intro: t('modes.login.intro'),
           }
-        : {
-            eyebrow: t('modes.shared.eyebrow'),
-            title: t('modes.shared.title', { brand: localizedBrandName }),
-            intro: t('modes.shared.intro'),
-          };
+        : intent === 'traveler'
+          ? {
+              eyebrow: t('modes.traveler.eyebrow'),
+              title: t('modes.traveler.title', { brand: localizedBrandName }),
+              intro: t('modes.traveler.intro'),
+            }
+          : {
+              eyebrow: t('modes.shared.eyebrow'),
+              title: t('modes.shared.title', { brand: localizedBrandName }),
+              intro: t('modes.shared.intro'),
+            };
 
   const phoneSchema = useMemo(
     () =>
@@ -328,288 +345,276 @@ export default function LoginPanel() {
   const isBusy = pendingAction !== null;
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-lift">
-      <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(300px,0.9fr)]">
-        <div className="flex min-h-[34rem] min-w-0 flex-col justify-center px-5 py-8 sm:px-8 md:px-10 lg:px-12">
-          <div className="w-full min-w-0 max-w-md">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-primary-700">
-              <IconShieldCheck className="size-4" stroke={1.8} />
-              {modeCopy.eyebrow}
-            </div>
+    <div className="mx-auto w-full max-w-[28rem] rounded-3xl border border-line bg-white px-5 py-7 shadow-lift sm:px-8 sm:py-9">
+      <div className="flex flex-col items-center text-center">
+        <Image src="/icon.svg" alt="" width={48} height={48} />
+        <p className="mt-4 text-[13px] font-semibold text-slate-600">
+          {modeCopy.eyebrow}
+        </p>
+        <h1 className="mt-1 text-2xl font-black leading-snug tracking-[-0.025em] text-brand-ink">
+          {step === 'identifier'
+            ? modeCopy.title
+            : channel === 'email'
+              ? t('otp.titleEmail')
+              : t('otp.title')}
+        </h1>
+        <p className="mt-2 text-sm leading-6 text-slate-600">
+          {step === 'identifier'
+            ? modeCopy.intro
+            : channel === 'email'
+              ? t.rich('otp.descriptionEmail', {
+                  email: identifier,
+                  // An address is Latin text inside a Persian sentence: without
+                  // its own direction the surrounding RTL run reorders it.
+                  address: (chunks) => (
+                    <bdi dir="ltr" className="font-bold text-brand-ink">
+                      {chunks}
+                    </bdi>
+                  ),
+                })
+              : t.rich('otp.description', {
+                  phoneNumber: identifier,
+                  phone: (chunks) => (
+                    <bdi dir="ltr" className="font-bold text-brand-ink">
+                      {chunks}
+                    </bdi>
+                  ),
+                })}
+        </p>
+      </div>
 
-            <h1 className="mt-3 text-2xl font-black tracking-[-0.025em] text-brand-ink sm:text-[2rem]">
-              {step === 'identifier'
-                ? modeCopy.title
-                : channel === 'email'
-                  ? t('otp.titleEmail')
-                  : t('otp.title')}
-            </h1>
-            <p className="mt-3 text-[13px] leading-7 text-slate-500 sm:text-sm">
-              {step === 'identifier'
-                ? modeCopy.intro
-                : channel === 'email'
-                  ? t.rich('otp.descriptionEmail', {
-                      email: identifier,
-                      // An address is Latin text inside a Persian sentence: without
-                      // its own direction the surrounding RTL run reorders it.
-                      address: (chunks) => (
-                        <bdi dir="ltr" className="font-medium text-slate-600">
-                          {chunks}
-                        </bdi>
-                      ),
-                    })
-                  : t.rich('otp.description', {
-                      phoneNumber: identifier,
-                      phone: (chunks) => (
-                        <bdi dir="ltr" className="font-medium text-slate-600">
-                          {chunks}
-                        </bdi>
-                      ),
-                    })}
-            </p>
-
-            {(requestError ?? googleErrorMessage) && (
-              <div
-                className="mt-5 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-[12px] leading-5 text-rose-700"
-                role="alert"
-              >
-                <IconAlertCircle className="mt-0.5 size-4 shrink-0" />
-                <span>{requestError ?? googleErrorMessage}</span>
-              </div>
-            )}
-            {notice && (
-              <div
-                className="mt-5 flex items-start gap-2 rounded-xl border border-primary-200 bg-primary-50 px-3.5 py-3 text-[12px] leading-5 text-primary-800"
-                role="status"
-              >
-                <IconCheck className="mt-0.5 size-4 shrink-0" />
-                <span>{notice}</span>
-              </div>
-            )}
-
-            {step === 'identifier' && (
-              <div className="mt-6">
-                <Button
-                  variant="white"
-                  type="button"
-                  size="lg"
-                  className="w-full gap-2.5"
-                  onClick={handleGoogleSignIn}
-                  disabled={isBusy}
-                >
-                  <GoogleMark />
-                  {pendingAction === 'google' ? t('google.submitting') : t('google.submit')}
-                </Button>
-                <div className="mt-5 flex items-center gap-3">
-                  <span className="h-px flex-1 bg-line" />
-                  <span className="text-[11px] font-semibold text-slate-400">
-                    {t('google.divider')}
-                  </span>
-                  <span className="h-px flex-1 bg-line" />
-                </div>
-              </div>
-            )}
-
-            {step === 'identifier' && CHANNELS.length > 1 && (
-              <fieldset className="mt-6">
-                <legend className="sr-only">{t('channel.groupLabel')}</legend>
-                <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-canvas p-1">
-                  {CHANNELS.map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      aria-pressed={channel === option}
-                      onClick={() => handleChannelChange(option)}
-                      disabled={isBusy}
-                      className={cn(
-                        'rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
-                        channel === option
-                          ? 'bg-primary text-primary-ink shadow-sm'
-                          : 'text-slate-600 hover:text-brand-ink',
-                      )}
-                    >
-                      {t(`channel.${option}`)}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-            )}
-
-            {step === 'identifier' && channel === 'email' ? (
-              <form
-                key="email-step"
-                className="mt-4"
-                onSubmit={handleEmailSubmit(onEmailSubmit)}
-                noValidate
-              >
-                <Input
-                  packageId="login-email"
-                  label={t('email.label')}
-                  placeholder={t('email.placeholder')}
-                  className="text-start"
-                  dir="ltr"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  aria-describedby="login-email-hint"
-                  {...registerEmail('email')}
-                  error={emailErrors.email?.message}
-                  disabled={isBusy}
-                />
-                <p id="login-email-hint" className="mt-2 text-[11px] text-slate-400">
-                  {t('email.hint')}
-                </p>
-                <Button
-                  variant="primary"
-                  type="submit"
-                  size="lg"
-                  className="mt-5 w-full"
-                  disabled={isBusy}
-                >
-                  {pendingAction === 'send' ? t('email.submitting') : t('email.submit')}
-                </Button>
-              </form>
-            ) : step === 'identifier' ? (
-              <form
-                key="phone-step"
-                className="mt-4"
-                onSubmit={handlePhoneSubmit(onPhoneSubmit)}
-                noValidate
-              >
-                <Controller
-                  name="phoneNumber"
-                  control={phoneControl}
-                  defaultValue=""
-                  render={({ field }) => (
-                    <PhoneInput
-                      id="login-phone"
-                      label={t('phone.label')}
-                      aria-describedby="login-phone-hint"
-                      value={field.value}
-                      onChange={field.onChange}
-                      onBlur={field.onBlur}
-                      error={phoneErrors.phoneNumber?.message}
-                      disabled={isBusy}
-                    />
-                  )}
-                />
-                <p id="login-phone-hint" className="mt-2 text-[11px] text-slate-400">
-                  {t('phone.hint')}
-                </p>
-                <Button
-                  variant="primary"
-                  type="submit"
-                  size="lg"
-                  className="mt-5 w-full"
-                  disabled={isBusy}
-                >
-                  {pendingAction === 'send' ? t('phone.submitting') : t('phone.submit')}
-                </Button>
-              </form>
-            ) : (
-              <form
-                key="otp-step"
-                className="mt-6"
-                onSubmit={handleOtpSubmit(onOtpSubmit)}
-                noValidate
-              >
-                <Input
-                  packageId="login-otp"
-                  label={t('otp.label')}
-                  placeholder={
-                    channel === 'email' ? t('otp.placeholderEmail') : t('otp.placeholder')
-                  }
-                  className="text-start tabular-nums tracking-[0.2em]"
-                  dir="ltr"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  autoFocus
-                  {...registerOtp('otp', { setValueAs: normalizeDigits })}
-                  error={otpErrors.otp?.message}
-                  disabled={isBusy}
-                />
-                <Button
-                  variant="primary"
-                  type="submit"
-                  size="lg"
-                  className="mt-5 w-full"
-                  disabled={isBusy}
-                >
-                  {pendingAction === 'verify' ? t('otp.submitting') : t('otp.submit')}
-                </Button>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    className="rounded-md px-1 py-1 text-[12px] font-semibold text-slate-600 transition-colors hover:text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                    onClick={handleBackToIdentifier}
-                    disabled={isBusy}
-                  >
-                    {channel === 'email' ? t('otp.changeEmail') : t('otp.changePhone')}
-                  </button>
-                  <button
-                    type="button"
-                    className="rounded-md px-1 py-1 text-[12px] font-semibold text-primary-700 transition-colors hover:text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                    onClick={handleResendOtp}
-                    disabled={isBusy}
-                  >
-                    {pendingAction === 'resend' ? t('otp.resending') : t('otp.resend')}
-                  </button>
-                </div>
-              </form>
-            )}
-
-            {/* Someone invited to this workspace may have been told to expect a
-                phone sign-in that is not on offer here. Collapsed, because it
-                answers a question only they are asking. */}
-            {step === 'identifier' && !smsEnabled && (
-              <details className="mt-5 rounded-xl border border-line bg-canvas px-3.5 py-3">
-                <summary className="cursor-pointer text-[12px] font-semibold text-slate-600 transition-colors hover:text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-                  {t('phoneUnavailable.summary')}
-                </summary>
-                <p className="mt-2 text-[12px] leading-5 text-slate-500">
-                  {t('phoneUnavailable.body')}
-                </p>
-              </details>
-            )}
-
-            {step === 'identifier' && intent !== 'shared' && (
-              <p className="mt-5 text-[12px] text-slate-500">
-                {intent === 'signup'
-                  ? t('switch.toLoginPrompt')
-                  : t('switch.toSignupPrompt')}{' '}
-                <Link
-                  href={intent === 'signup' ? '/login?intent=login' : '/login?intent=signup'}
-                  className="font-semibold text-primary-700 underline decoration-primary-200 underline-offset-4 transition-colors hover:text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                >
-                  {intent === 'signup'
-                    ? t('switch.toLoginAction')
-                    : t('switch.toSignupAction')}
-                </Link>
-              </p>
-            )}
-
-            <div className="mt-7 flex items-start gap-2 border-t border-line pt-5 text-[11px] leading-5 text-slate-500">
-              <IconLock className="mt-0.5 size-3.5 shrink-0 text-primary-700" stroke={1.8} />
-              <p>
-                {t('termsPrefix')}
-                <Link
-                  href="/terms"
-                  className="font-semibold text-slate-700 underline decoration-line underline-offset-4 transition-colors hover:text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                >
-                  {t('termsLink')}
-                </Link>
-                {t('termsSuffix')}
-              </p>
-            </div>
-          </div>
+      {(requestError ?? googleErrorMessage) && (
+        <div
+          className="mt-5 flex items-start gap-2 rounded-2xl bg-red-50 px-4 py-3 text-[13px] leading-6 text-red-700 ring-1 ring-red-100"
+          role="alert"
+        >
+          <IconAlertCircle className="mt-1 size-4 shrink-0" aria-hidden />
+          <span>{requestError ?? googleErrorMessage}</span>
         </div>
+      )}
+      {notice && (
+        <div
+          className="mt-5 flex items-start gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-[13px] leading-6 text-emerald-700 ring-1 ring-emerald-100"
+          role="status"
+        >
+          <IconCheck className="mt-1 size-4 shrink-0" aria-hidden />
+          <span>{notice}</span>
+        </div>
+      )}
 
-        <figure aria-hidden="true" className="hidden min-h-[34rem] items-center justify-center border-s border-line bg-primary-50 md:flex">
-          <div className="flex flex-col items-center gap-5">
-            <Image src="/images/logo.svg" alt="" width={126} height={95} />
-            <span dir="ltr" className="text-3xl font-extrabold tracking-tight text-brand-ink">{brand.name}</span>
+      {step === 'identifier' && CHANNELS.length > 1 && (
+        <fieldset className="mt-6">
+          <legend className="sr-only">{t('channel.groupLabel')}</legend>
+          <div className="grid grid-cols-2 gap-1 rounded-full bg-slate-100 p-1">
+            {CHANNELS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={channel === option}
+                onClick={() => handleChannelChange(option)}
+                disabled={isBusy}
+                className={cn(
+                  'min-h-11 rounded-full px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+                  channel === option
+                    ? 'bg-white text-brand-ink ring-1 ring-line'
+                    : 'text-slate-600 hover:text-brand-ink',
+                )}
+              >
+                {t(`channel.${option}`)}
+              </button>
+            ))}
           </div>
-        </figure>
+        </fieldset>
+      )}
+
+      {step === 'identifier' && channel === 'email' ? (
+        <form
+          key="email-step"
+          className="mt-5"
+          onSubmit={handleEmailSubmit(onEmailSubmit)}
+          noValidate
+        >
+          <Input
+            packageId="login-email"
+            label={t('email.label')}
+            placeholder={t('email.placeholder')}
+            containerClassName="text-[13px]"
+            className="py-3 text-start text-base"
+            dir="ltr"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            aria-describedby="login-email-hint"
+            {...registerEmail('email')}
+            error={emailErrors.email?.message}
+            disabled={isBusy}
+          />
+          <p id="login-email-hint" className="mt-2 text-xs leading-5 text-slate-600">
+            {t('email.hint')}
+          </p>
+          <Button
+            variant="primary"
+            type="submit"
+            className={cn(ACTION, 'mt-5')}
+            disabled={isBusy}
+          >
+            {pendingAction === 'send' ? t('email.submitting') : t('email.submit')}
+          </Button>
+        </form>
+      ) : step === 'identifier' ? (
+        <form
+          key="phone-step"
+          className="mt-5"
+          onSubmit={handlePhoneSubmit(onPhoneSubmit)}
+          noValidate
+        >
+          <Controller
+            name="phoneNumber"
+            control={phoneControl}
+            defaultValue=""
+            render={({ field }) => (
+              <PhoneInput
+                id="login-phone"
+                className="min-h-12 [&_.PhoneInputInput]:text-base"
+                label={t('phone.label')}
+                aria-describedby="login-phone-hint"
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                error={phoneErrors.phoneNumber?.message}
+                disabled={isBusy}
+              />
+            )}
+          />
+          <p id="login-phone-hint" className="mt-2 text-xs leading-5 text-slate-600">
+            {t('phone.hint')}
+          </p>
+          <Button
+            variant="primary"
+            type="submit"
+            className={cn(ACTION, 'mt-5')}
+            disabled={isBusy}
+          >
+            {pendingAction === 'send' ? t('phone.submitting') : t('phone.submit')}
+          </Button>
+        </form>
+      ) : (
+        <form
+          key="otp-step"
+          className="mt-6"
+          onSubmit={handleOtpSubmit(onOtpSubmit)}
+          noValidate
+        >
+          <Input
+            packageId="login-otp"
+            label={t('otp.label')}
+            placeholder={
+              channel === 'email' ? t('otp.placeholderEmail') : t('otp.placeholder')
+            }
+            containerClassName="text-[13px]"
+            className="py-3 text-center text-xl font-bold tabular-nums tracking-[0.3em] placeholder:text-base placeholder:font-normal placeholder:tracking-normal"
+            dir="ltr"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            autoFocus
+            {...registerOtp('otp', { setValueAs: normalizeDigits })}
+            error={otpErrors.otp?.message}
+            disabled={isBusy}
+          />
+          <Button
+            variant="primary"
+            type="submit"
+            className={cn(ACTION, 'mt-5')}
+            disabled={isBusy}
+          >
+            {pendingAction === 'verify' ? t('otp.submitting') : t('otp.submit')}
+          </Button>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2">
+            <button
+              type="button"
+              className="min-h-11 rounded-full px-2 text-[13px] font-semibold text-slate-600 transition-colors hover:text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              onClick={handleBackToIdentifier}
+              disabled={isBusy}
+            >
+              {channel === 'email' ? t('otp.changeEmail') : t('otp.changePhone')}
+            </button>
+            <button
+              type="button"
+              className="min-h-11 rounded-full px-2 text-[13px] font-semibold text-primary-700 transition-colors hover:text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              onClick={handleResendOtp}
+              disabled={isBusy}
+            >
+              {pendingAction === 'resend' ? t('otp.resending') : t('otp.resend')}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* After the form (Airbnb's order): the phone is the default way in,
+          and one filled button keeps the next step obvious. */}
+      {step === 'identifier' && (
+        <div className="mt-6">
+          <div className="flex items-center gap-3">
+            <span className="h-px flex-1 bg-line" />
+            <span className="text-[13px] text-slate-600">
+              {t('google.divider')}
+            </span>
+            <span className="h-px flex-1 bg-line" />
+          </div>
+          <Button
+            variant="white"
+            type="button"
+            className={cn(ACTION, 'mt-5 gap-2.5')}
+            onClick={handleGoogleSignIn}
+            disabled={isBusy}
+          >
+            <GoogleMark />
+            {pendingAction === 'google' ? t('google.submitting') : t('google.submit')}
+          </Button>
+        </div>
+      )}
+
+      {/* Someone invited to this workspace may have been told to expect a
+          phone sign-in that is not on offer here. Collapsed, because it
+          answers a question only they are asking. */}
+      {step === 'identifier' && !smsEnabled && (
+        <details className="mt-5 rounded-2xl bg-surface-soft px-4 py-3">
+          <summary className="cursor-pointer text-[13px] font-semibold text-slate-600 transition-colors hover:text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+            {t('phoneUnavailable.summary')}
+          </summary>
+          <p className="mt-2 text-[13px] leading-6 text-slate-600">
+            {t('phoneUnavailable.body')}
+          </p>
+        </details>
+      )}
+
+      {step === 'identifier' && (intent === 'signup' || intent === 'login') && (
+        <p className="mt-6 text-center text-[13px] text-slate-600">
+          {intent === 'signup'
+            ? t('switch.toLoginPrompt')
+            : t('switch.toSignupPrompt')}{' '}
+          <Link
+            href={intent === 'signup' ? '/login?intent=login' : '/login?intent=signup'}
+            className="font-semibold text-primary-700 underline decoration-primary-200 underline-offset-4 transition-colors hover:text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          >
+            {intent === 'signup'
+              ? t('switch.toLoginAction')
+              : t('switch.toSignupAction')}
+          </Link>
+        </p>
+      )}
+
+      <div className="mt-6 text-center text-xs leading-5 text-slate-600">
+        <p>
+          {t('termsPrefix')}
+          <Link
+            href="/terms"
+            className="font-semibold text-slate-700 underline decoration-line underline-offset-4 transition-colors hover:text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          >
+            {t('termsLink')}
+          </Link>
+          {t('termsSuffix')}
+        </p>
       </div>
     </div>
   );

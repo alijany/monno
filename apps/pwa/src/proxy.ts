@@ -28,7 +28,9 @@ import {
  * that has to inspect headers. Nothing downstream reads `accept-language`.
  *
  * Precedence:
- *   1. global admin override  (env var, or the cached remote setting)
+ *   1. global override        (env var, the cached remote setting, or — while
+ *                              `localeDetectionEnabled` is off — the default
+ *                              locale, so 2–5 are currently dormant)
  *   2. `/en/...` URL prefix   (explicit link, crawler, hreflang alternate)
  *   3. `NEXT_LOCALE` cookie   (an earlier negotiation, or the timezone probe)
  *   4. `accept-language`      (the common first-visit path)
@@ -79,7 +81,7 @@ function isTourDetailPath(pathname: string): boolean {
  * `alternateLinks` is right for the pages this product writes and translates,
  * and the header saves hand-rolling hreflang tags on all of them. It is wrong
  * for a tour: crawled agency text is never translated, so `/en/tours/12` is a
- * redirect to `/tours/12`, not an English version of it. Announcing the pair
+ * 404 for a Persian tour, not an English version of it. Announcing the pair
  * as alternates tells a crawler a translation exists that never will
  * (docs/engine/localization.md §"Crawled content").
  *

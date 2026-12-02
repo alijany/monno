@@ -39,12 +39,12 @@ type FieldErrors = Partial<Record<'name' | 'phone' | 'message' | 'consent', stri
  */
 export function TourRequestButton({
   tour,
-  variant = 'outline',
+  variant = 'secondary',
   className,
   compact = false,
 }: {
   tour: PublicTour;
-  variant?: 'primary' | 'outline';
+  variant?: 'primary' | 'secondary';
   className?: string;
   /** Icon-only, for the crowded mobile action bar; keeps its accessible name. */
   compact?: boolean;

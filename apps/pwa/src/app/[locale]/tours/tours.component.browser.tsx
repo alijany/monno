@@ -103,7 +103,10 @@ function ToursBrowser() {
             <header className="text-center">
               <h1 className="text-[1.5rem] font-black leading-tight tracking-[-0.03em] text-brand-ink sm:text-[1.875rem]">
                 {t('heading')}{' '}
-                <span className="text-primary-600">{t('headingAccent')}</span>
+                {/* Kept whole, so a narrow screen breaks before it, not inside. */}
+                <span className="inline-block text-primary-600">
+                  {t('headingAccent')}
+                </span>
               </h1>
               <p className="mx-auto mt-1 hidden max-w-2xl text-[14px] leading-6 text-slate-600 sm:block">
                 {t('body')}
@@ -122,7 +125,7 @@ function ToursBrowser() {
           </div>
         </section>
 
-        <PopularDestinations
+        <DestinationRow
           selected={destination}
           onSelect={changeDestination}
         />
@@ -291,7 +294,7 @@ interface DestinationTile {
  * not been resolved yet still count, grouped by the agency's own wording and
  * filtering by text search — the same match the search box makes.
  */
-function PopularDestinations({
+function DestinationRow({
   selected,
   onSelect,
 }: {
@@ -303,7 +306,7 @@ function PopularDestinations({
   const { data } = usePublicTours({ limit: 48 });
 
   const tiles = useMemo(
-    () => (data ? popularDestinations(data.items, locale) : []),
+    () => (data ? destinationTiles(data.items, locale) : []),
     [data, locale],
   );
 
@@ -311,11 +314,11 @@ function PopularDestinations({
 
   return (
     <section
-      aria-labelledby="popular-destinations-heading"
+      aria-labelledby="destinations-heading"
       className="container mx-auto max-w-6xl px-4 pt-6 sm:px-6 md:px-8"
     >
       <h2
-        id="popular-destinations-heading"
+        id="destinations-heading"
         className="text-[1.125rem] font-extrabold tracking-[-0.02em] text-brand-ink"
       >
         {t('destinationsHeading')}
@@ -375,7 +378,7 @@ function PopularDestinations({
   );
 }
 
-function popularDestinations(
+function destinationTiles(
   tours: PublicTour[],
   locale: string,
 ): DestinationTile[] {

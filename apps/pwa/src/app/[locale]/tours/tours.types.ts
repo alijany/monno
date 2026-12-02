@@ -59,9 +59,8 @@ export interface PublicTour {
    * `destination`, `origin`, `hotelName`, `flightType` and `services`. Content
    * is never translated; the listing is filtered to the active locale instead,
    * so this always matches it there (docs/engine/localization.md §"Crawled
-   * content"). The detail endpoint is not filtered — a shared link must keep
-   * working — so that page reads this to send the visitor to the tour's own
-   * locale.
+   * content"). The detail endpoint is not filtered, so that page compares this
+   * with the active locale and answers 404 when they differ.
    */
   contentLanguage: PublicTourLanguage;
   /** The source's own wording — the fallback when `place` is absent. */

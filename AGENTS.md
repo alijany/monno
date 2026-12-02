@@ -98,8 +98,9 @@ auth bypass or weaken roles for validation.
 - Frontend domains are self-contained under `apps/pwa/src/app/[locale]/`.
 - Frontend requests use the shared fetchers and SWR helpers. Render async state
   with `DataView`; see `apps/pwa/AGENTS.md` for the complete pattern.
-- The product supports `fa` and `en`; localization is automatic. Do not add a
-  language switcher. Use next-intl
+- The product is written in `fa` and `en`, but every visitor currently gets `fa`; nothing is
+  detected automatically (`docs/engine/localization.md`). A manual language switch is future
+  work: do not add one without a brief. Keep both catalogs complete. Use next-intl
   formatters and `@/i18n/i18n.navigation`, not `toLocaleString('fa-IR')` or
   direct `next/link` imports in new localized UI.
 - Add translation keys to `fa.json` first (the type source), then `en.json`.

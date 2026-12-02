@@ -1,6 +1,6 @@
 import { getPublicTourSitemap } from '@/app/[locale]/tours/tours.api.server';
 import { absoluteSiteUrl } from '@/config/site.config';
-import { defaultLocale, locales } from '@/i18n/i18n.config';
+import { defaultLocale, servedLocales } from '@/i18n/i18n.config';
 import { getPathname } from '@/i18n/i18n.navigation';
 import type { MetadataRoute } from 'next';
 
@@ -23,7 +23,10 @@ export const dynamic = 'force-dynamic';
 const STATIC_PATHS = ['/', '/about', '/for-agencies', '/for-partners', '/privacy', '/terms', '/data-deletion'] as const;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const tours = await getPublicTourSitemap();
+  // A tour in a language no visitor can reach would be a redirect to a 404.
+  const tours = (await getPublicTourSitemap()).filter((tour) =>
+    servedLocales.includes(tour.contentLanguage),
+  );
 
   const staticEntries: MetadataRoute.Sitemap = STATIC_PATHS.map((path) => ({
     url: absoluteSiteUrl(getPathname({ href: path, locale: defaultLocale })),
@@ -31,7 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // counterpart in the other language and may claim one.
     alternates: {
       languages: Object.fromEntries(
-        locales.map((locale) => [
+        servedLocales.map((locale) => [
           locale,
           absoluteSiteUrl(getPathname({ href: path, locale })),
         ]),
@@ -42,7 +45,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const tourEntries: MetadataRoute.Sitemap = tours.map((tour) => ({
     // One entry per tour, at the single URL its language actually exists at.
     // No `alternates`: crawled tour text is never translated, so the other
-    // locale's URL is a redirect to this one, not an equivalent page
+    // locale's URL is a 404, not an equivalent page
     // (docs/engine/localization.md §"Crawled content").
     url: absoluteSiteUrl(
       getPathname({ href: `/tours/${tour.id}`, locale: tour.contentLanguage }),

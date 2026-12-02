@@ -85,10 +85,10 @@ full comparison index remains E8 and stays parked.
   (`cache: 'no-store'`) because a cached `200` for removed inventory is the bug this
   design exists to prevent. An API 500 or timeout is *not* a removal — it throws to the
   route's error boundary, so an outage can never tell a crawler that live tours are gone.
-- **One tour, one URL, in the language it was published in.** The detail page redirects a
-  non-content-locale request to the tour's own locale on the server, canonicalizes to
-  that single URL, and publishes **no** `hreflang` alternate — crawled text is never
-  translated, so the other locale is a redirect, not a translation. next-intl's global
+- **One tour, one URL, in the language it was published in.** The detail page
+  answers `404` to a request in the other locale (founder, 2026-12-02; see
+  `localization.md` §"Crawled content"), canonicalizes to that single URL, and publishes
+  **no** `hreflang` alternate — crawled text is never translated. next-intl's global
   `alternateLinks` header is therefore stripped for tour paths in `proxy.ts`; it stays on
   for the pages this product actually writes in both languages.
 - **Search-surface membership reads the same rule as the page.** `GET
@@ -288,6 +288,9 @@ retains stable detail URLs. Async states render through `DataView`.
 - **Currency display is shared and locale-aware.** IRT uses the global Toman label
   because it is not an ISO 4217 code; standard codes such as IRR, USD, EUR and AED use
   `Intl.DisplayNames`, while an unknown code remains visible rather than being guessed.
+- **Visual rules live elsewhere.** The homepage and tour detail layouts, with the reasons
+  behind them, are in `apps/pwa/DESIGN_LANGUAGE.md` §"Public visual style" and §"Lessons
+  from the monno redesign".
 - **Images fail often** (hotlinked from agency sites), so the fallback is a designed
   gradient keyed to the destination, never a broken-image icon.
 
