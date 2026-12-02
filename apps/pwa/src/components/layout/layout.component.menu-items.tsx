@@ -10,7 +10,7 @@ interface MenuItemsProps {
 
 /**
  * Public navigation — the traveler task, its explanation, and the separate
- * B2B pitch (docs/engine/e7-public-site.md §1).
+ * agency and partner pitches (docs/engine/e7-public-site.md §1).
  *
  * `label` is a message key rather than text: the route table is structure, the
  * wording is content, and they now live in different files.
@@ -19,6 +19,7 @@ const items = [
   { href: '/', label: 'searchTours' },
   { href: '/about', label: 'about' },
   { href: '/for-agencies', label: 'forAgencies' },
+  { href: '/for-partners', label: 'forPartners' },
 ] as const;
 
 const navItem =

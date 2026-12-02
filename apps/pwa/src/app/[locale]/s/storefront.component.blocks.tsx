@@ -1,3 +1,11 @@
+import {
+  IconBrandInstagram,
+  IconBrandTelegram,
+  IconBrandYoutube,
+  IconLink,
+  IconPlus,
+  IconWorld,
+} from '@tabler/icons-react';
 import type { ReactNode } from 'react';
 import { StorefrontRichText } from './storefront.component.rich-text';
 import type { RichTextNode, StorefrontBlockProps } from './storefront.types';
@@ -14,6 +22,63 @@ import type { RichTextNode, StorefrontBlockProps } from './storefront.types';
 
 export type HeadingLevel = 'h1' | 'h2';
 
+const SECTION_HEADING =
+  'text-[1.375rem] font-extrabold tracking-[-0.02em] text-storefront-ink sm:text-2xl';
+
+/** The partner's initial on their theme color; there is no photo in the data. */
+export function PartnerAvatar({
+  displayName,
+  large,
+}: {
+  displayName: string;
+  large?: boolean;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={`flex shrink-0 items-center justify-center rounded-full bg-storefront-accent font-black text-white ${
+        large ? 'size-16 text-2xl' : 'size-11 text-lg'
+      }`}
+    >
+      {[...displayName.trim()][0] ?? ''}
+    </span>
+  );
+}
+
+/** Who the storefront belongs to, in the header of every page of it. */
+export function PartnerIdentity({
+  displayName,
+  logoUrl,
+  byline,
+}: {
+  displayName: string;
+  logoUrl: string | null | undefined;
+  byline: string;
+}) {
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      {!logoUrl && <PartnerAvatar displayName={displayName} />}
+      <span className="min-w-0">
+        {logoUrl ? (
+          // A partner upload on monno's own asset host, like tour photos
+          // (`tours.component.image.tsx`).
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={logoUrl}
+            alt={displayName}
+            className="block h-9 w-auto max-w-[10rem] object-contain ltr:object-left rtl:object-right"
+          />
+        ) : (
+          <span className="block truncate text-base font-extrabold text-storefront-ink">
+            <bdi>{displayName}</bdi>
+          </span>
+        )}
+        <span className="block text-xs text-slate-600">{byline}</span>
+      </span>
+    </span>
+  );
+}
+
 export function HeroBlock({
   title,
   subtitle,
@@ -21,13 +86,14 @@ export function HeroBlock({
 }: StorefrontBlockProps['Hero'] & { heading: HeadingLevel }) {
   const Heading = heading;
   return (
-    <section className="rounded-2xl bg-storefront-hero px-5 py-8 sm:px-10 sm:py-12">
+    // Short on purpose: the tours below it are what the visitor came for.
+    <section className="rounded-3xl bg-storefront-hero px-5 py-8 text-center sm:px-10 sm:py-11">
       {/* `bdi`: a Latin title keeps its own order inside an RTL page. */}
-      <Heading className="max-w-3xl text-[2rem] font-black leading-[1.2] tracking-[-0.035em] text-storefront-hero-ink sm:text-[2.5rem]">
+      <Heading className="mx-auto max-w-3xl text-[1.75rem] font-black leading-tight tracking-[-0.03em] text-storefront-hero-ink sm:text-[2.25rem]">
         <bdi>{title}</bdi>
       </Heading>
       {subtitle && (
-        <p className="mt-3 max-w-2xl whitespace-pre-line text-sm leading-6 text-storefront-hero-muted sm:text-base sm:leading-7">
+        <p className="mx-auto mt-2 max-w-2xl whitespace-pre-line text-sm leading-6 text-storefront-hero-muted sm:text-base sm:leading-7">
           <bdi>{subtitle}</bdi>
         </p>
       )}
@@ -42,6 +108,46 @@ export function channelKey(type: string): ChannelKey {
   return (CHANNEL_KEYS as readonly string[]).includes(type)
     ? (type as ChannelKey)
     : 'other';
+}
+
+const CHANNEL_ICONS: Record<ChannelKey, typeof IconLink> = {
+  website: IconWorld,
+  instagram: IconBrandInstagram,
+  telegram: IconBrandTelegram,
+  youtube: IconBrandYoutube,
+  other: IconLink,
+};
+
+export function ChannelLinks({
+  channels,
+  aria,
+  label,
+}: {
+  channels: { type: string; url: string }[];
+  aria: string;
+  label: (key: ChannelKey) => string;
+}) {
+  if (!channels.length) return null;
+  return (
+    <ul aria-label={aria} className="flex flex-wrap gap-2">
+      {channels.map((channel) => {
+        const key = channelKey(channel.type);
+        const Icon = CHANNEL_ICONS[key];
+        return (
+          <li key={channel.url}>
+            <a
+              href={channel.url}
+              rel="nofollow noopener noreferrer"
+              className="flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-bold text-storefront-accent ring-1 ring-line transition-shadow duration-200 hover:ring-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            >
+              <Icon size={18} stroke={1.8} aria-hidden />
+              {label(key)}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 export function ProfileBlock({
@@ -61,30 +167,23 @@ export function ProfileBlock({
 }) {
   const Heading = heading;
   return (
-    <section className="rounded-2xl bg-storefront-tint p-5 sm:p-8">
-      <Heading className="text-[2rem] font-black leading-[1.2] tracking-[-0.035em] text-storefront-ink sm:text-[2.5rem]">
-        <bdi>{displayName}</bdi>
-      </Heading>
-      {bio && (
-        <p className="mt-2 max-w-3xl whitespace-pre-line text-sm leading-6 text-slate-700">
-          <bdi>{bio}</bdi>
-        </p>
-      )}
-      {channels.length > 0 && (
-        <ul aria-label={channelsAria} className="mt-4 flex flex-wrap gap-2">
-          {channels.map((channel) => (
-            <li key={channel.url}>
-              <a
-                href={channel.url}
-                rel="nofollow noopener noreferrer"
-                className="flex min-h-11 items-center rounded-lg border border-line bg-white px-3 text-[13px] font-semibold text-storefront-accent transition-colors duration-200 hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              >
-                {channelLabel(channelKey(channel.type))}
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
+    <section className="flex flex-col gap-4 rounded-3xl bg-storefront-tint p-6 sm:flex-row sm:gap-6 sm:p-8">
+      <PartnerAvatar displayName={displayName} large />
+      <div className="min-w-0">
+        <Heading className="text-[1.75rem] font-black leading-tight tracking-[-0.03em] text-storefront-ink sm:text-[2.25rem]">
+          <bdi>{displayName}</bdi>
+        </Heading>
+        {bio && (
+          <p className="mb-4 mt-2 max-w-3xl whitespace-pre-line text-sm leading-6 text-slate-700 sm:text-base sm:leading-7">
+            <bdi>{bio}</bdi>
+          </p>
+        )}
+        <ChannelLinks
+          channels={channels}
+          aria={channelsAria}
+          label={channelLabel}
+        />
+      </div>
     </section>
   );
 }
@@ -108,7 +207,7 @@ export function TourGridBlock({
       {heading && (
         <h2
           id={headingId}
-          className="text-xl font-black tracking-[-0.02em] text-storefront-ink sm:text-[1.75rem]"
+          className={SECTION_HEADING}
         >
           <bdi>{heading}</bdi>
         </h2>
@@ -136,23 +235,23 @@ export function FaqBlock({
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
       <h2
         id={headingId}
-        className="text-xl font-black tracking-[-0.02em] text-storefront-ink sm:text-[1.75rem]"
+        className={SECTION_HEADING}
       >
         {title}
       </h2>
-      <div className="divide-y divide-line rounded-2xl border border-line bg-white">
+      <div className="divide-y divide-line rounded-3xl border border-line bg-white px-5 sm:px-6">
         {items.map((item, index) => (
           <details key={index} className="group">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:px-5 [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-xl py-3 text-[15px] font-bold text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [&::-webkit-details-marker]:hidden">
               <bdi>{item.question}</bdi>
               <span
                 aria-hidden
-                className="shrink-0 text-lg leading-none text-storefront-accent transition-transform duration-200 group-open:rotate-45"
+                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-storefront-tint text-storefront-accent transition-transform duration-200 group-open:rotate-45"
               >
-                +
+                <IconPlus size={16} stroke={2.4} />
               </span>
             </summary>
-            <p className="whitespace-pre-line px-4 pb-4 text-sm leading-6 text-slate-700 sm:px-5">
+            <p className="max-w-3xl whitespace-pre-line pb-5 text-sm leading-6 text-slate-700">
               <bdi>{item.answer}</bdi>
             </p>
           </details>

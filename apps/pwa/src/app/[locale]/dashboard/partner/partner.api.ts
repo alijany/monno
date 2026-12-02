@@ -42,8 +42,18 @@ async function myPartnerFetcher(url: string): Promise<MyPartnerState> {
   }
 }
 
-export function useMyPartner() {
-  return useSwrHelper(useSWR<MyPartnerState>(MY_PARTNER_KEY, myPartnerFetcher));
+export function useMyPartner(enabled = true) {
+  return useSwrHelper(
+    useSWR<MyPartnerState>(enabled ? MY_PARTNER_KEY : null, myPartnerFetcher),
+  );
+}
+
+/**
+ * One uncached read, for choosing where a sign-in lands: the SWR cache can
+ * still hold the previous account's answer in the same tab.
+ */
+export function fetchMyPartner() {
+  return myPartnerFetcher(MY_PARTNER_KEY);
 }
 
 export function useApplyPartner() {

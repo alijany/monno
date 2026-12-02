@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter } from '@/i18n/i18n.navigation';
+import { usePathname, useRouter } from '@/i18n/i18n.navigation';
 import { ReactNode, useEffect } from 'react';
 import { useAuth } from './auth.context.provider';
 import { Role } from './auth.constants.roles';
@@ -18,12 +18,15 @@ export function RoleProtectedRoute({
 }: RoleProtectedRouteProps) {
   const { isAuthenticated, isLoading, hasAnyRole } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!isLoading) {
-      // If not authenticated, redirect to login
+      // If not authenticated, redirect to login and come back here afterwards,
+      // as `ProtectedRoute` does.
       if (!isAuthenticated) {
-        router.push('/login');
+        const currentUrl = `${pathname}${window.location.search}`;
+        router.push(`/login?redirect=${encodeURIComponent(currentUrl)}`);
         return;
       }
 
@@ -32,7 +35,7 @@ export function RoleProtectedRoute({
         router.push(redirectPath);
       }
     }
-  }, [isAuthenticated, isLoading, allowedRoles, redirectPath, router, hasAnyRole]);
+  }, [isAuthenticated, isLoading, allowedRoles, redirectPath, router, pathname, hasAnyRole]);
 
   if (isLoading) {
     return <div className="flex justify-center items-center min-h-screen">

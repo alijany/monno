@@ -1,7 +1,9 @@
 'use client';
 
 import { requestGoogleAuthorizeUrl } from '@/components/auth/auth.api.client';
+import { isActivePlatformRole, Role } from '@/components/auth/auth.constants.roles';
 import { useAuth } from '@/components/auth/auth.context.provider';
+import { fetchMyPartner } from '@/app/[locale]/dashboard/partner/partner.api';
 import { brand } from '@/config/brand.config';
 import { smsEnabled } from '@/config/features.config';
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
@@ -24,7 +26,7 @@ type PhoneFormData = { phoneNumber: string };
 type EmailFormData = { email: string };
 type OtpFormData = { otp: string };
 type PendingAction = 'send' | 'verify' | 'resend' | 'google' | null;
-type LoginIntent = 'shared' | 'signup' | 'login' | 'traveler';
+type LoginIntent = 'shared' | 'signup' | 'login' | 'agency' | 'partner' | 'traveler';
 /** Which identity the visitor is signing in with. Phone is the default. */
 type Channel = 'phone' | 'email';
 /**
@@ -55,11 +57,29 @@ function googleErrorKey(code: string | null) {
 const ACTION = 'min-h-12 w-full rounded-full text-base font-bold lg:px-6';
 
 /**
- * Booking and order pages send a signed-out traveler here. They are not opening
- * an agency account, so the page must not greet them as one.
+ * Who a signed-out visitor is, read from the page that sent them here, so a
+ * traveler or a sales partner is not greeted as an agency. Profile and
+ * notifications belong to every account.
  */
-function isTravelerPath(path: string | null) {
-  return !!path && /^\/(tours|orders|payments)(\/|\?|$)/.test(path);
+function intentForRedirect(path: string | null): LoginIntent {
+  if (!path) return 'shared';
+  if (/^\/(tours|orders|payments)(\/|\?|$)/.test(path)) return 'traveler';
+  if (/^\/dashboard\/partner(\/|\?|$)/.test(path)) return 'partner';
+  if (/^\/dashboard\/(profile|notifications)(\/|\?|$)/.test(path)) return 'shared';
+  return /^\/dashboard(\/|\?|$)/.test(path) ? 'agency' : 'shared';
+}
+
+/** Where an account lands when nothing it clicked says otherwise. */
+async function landingPath(isAdmin: boolean, hasAgency: boolean) {
+  if (isAdmin) return '/dashboard/agencies';
+  if (hasAgency) return '/dashboard';
+  try {
+    const { partner } = await fetchMyPartner();
+    if (partner?.status === 'approved') return '/dashboard/partner';
+  } catch {
+    // Unknown is not a reason to strand a signed-in visitor on this page.
+  }
+  return '/orders';
 }
 
 function normalizeDigits(value: string) {
@@ -83,6 +103,9 @@ export default function LoginPanel() {
     verifyEmailOtpAndLogin,
     completeGoogleSignIn,
     isAuthenticated,
+    user,
+    agencyMemberships,
+    setSelectedRole,
   } = useAuth();
   const [step, setStep] = useState<'identifier' | 'otp'>('identifier');
   const [channel, setChannel] = useState<Channel>(CHANNELS[0]);
@@ -93,43 +116,23 @@ export default function LoginPanel() {
   const [notice, setNotice] = useState<string | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
-  const [postLoginDestination, setPostLoginDestination] = useState<string | null>(null);
+  const [isNewUser, setIsNewUser] = useState(false);
   // The handoff code is spent on first read, so a second run of the effect —
   // React's development double-invoke, or a re-render while it is in flight —
   // would report an expired session over a sign-in that actually succeeded.
   const googleSessionClaimed = useRef(false);
 
   const requestedIntent = searchParams.get('intent');
+  const redirect = safeRedirectPath(searchParams.get('redirect'));
   const intent: LoginIntent =
     requestedIntent === 'signup' || requestedIntent === 'login'
       ? requestedIntent
-      : isTravelerPath(safeRedirectPath(searchParams.get('redirect')))
-        ? 'traveler'
-        : 'shared';
-  const modeCopy =
-    intent === 'signup'
-      ? {
-          eyebrow: t('modes.signup.eyebrow'),
-          title: t('modes.signup.title', { brand: localizedBrandName }),
-          intro: t('modes.signup.intro'),
-        }
-      : intent === 'login'
-        ? {
-            eyebrow: t('modes.login.eyebrow'),
-            title: t('modes.login.title', { brand: localizedBrandName }),
-            intro: t('modes.login.intro'),
-          }
-        : intent === 'traveler'
-          ? {
-              eyebrow: t('modes.traveler.eyebrow'),
-              title: t('modes.traveler.title', { brand: localizedBrandName }),
-              intro: t('modes.traveler.intro'),
-            }
-          : {
-              eyebrow: t('modes.shared.eyebrow'),
-              title: t('modes.shared.title', { brand: localizedBrandName }),
-              intro: t('modes.shared.intro'),
-            };
+      : intentForRedirect(redirect);
+  const modeCopy = {
+    eyebrow: t(`modes.${intent}.eyebrow`),
+    title: t(`modes.${intent}.title`, { brand: localizedBrandName }),
+    intro: t(`modes.${intent}.intro`),
+  };
 
   const phoneSchema = useMemo(
     () =>
@@ -189,10 +192,30 @@ export default function LoginPanel() {
   useEffect(() => {
     if (!isAuthenticated) return;
 
-    router.replace(
-      postLoginDestination ?? safeRedirectPath(searchParams.get('redirect')) ?? '/dashboard',
+    if (redirect) {
+      router.replace(redirect);
+      return;
+    }
+    if (intent === 'signup' || intent === 'login') {
+      router.replace(isNewUser ? '/dashboard/agency' : '/dashboard');
+      return;
+    }
+
+    const adminRole = user?.roles?.find(
+      (role) => isActivePlatformRole(role) && role.role === Role.ADMIN,
     );
-  }, [isAuthenticated, postLoginDestination, router, searchParams]);
+    // The sidebar follows the selected role, so an account that also holds
+    // `user` must not open the admin queue with a menu that hides it.
+    if (adminRole) setSelectedRole(adminRole);
+
+    let cancelled = false;
+    landingPath(!!adminRole, agencyMemberships.length > 0).then((path) => {
+      if (!cancelled) router.replace(path);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, redirect, intent, isNewUser, user, agencyMemberships, setSelectedRole, router]);
 
   // The last step of the Google round trip: the API callback already minted the
   // session and sent the browser back here holding a single-use code for it.
@@ -208,15 +231,10 @@ export default function LoginPanel() {
     setRequestError(null);
 
     completeGoogleSignIn(googleSession)
-      .then((result) => {
-        setPostLoginDestination(
-          safeRedirectPath(searchParams.get('redirect')) ??
-            (result.isNewUser ? '/dashboard/agency' : '/dashboard'),
-        );
-      })
+      .then((result) => setIsNewUser(result.isNewUser))
       .catch(() => setRequestError(t('google.errors.expired')))
       .finally(() => setPendingAction(null));
-  }, [googleSession, completeGoogleSignIn, searchParams, t]);
+  }, [googleSession, completeGoogleSignIn, t]);
 
   const handleGoogleSignIn = async () => {
     setPendingAction('google');
@@ -226,7 +244,15 @@ export default function LoginPanel() {
     try {
       const { url } = await requestGoogleAuthorizeUrl({
         locale,
-        redirect: safeRedirectPath(searchParams.get('redirect')) ?? undefined,
+        // Only `redirect` survives the round trip to Google, so an agency's
+        // intent has to travel as a destination.
+        redirect:
+          redirect ??
+          (intent === 'signup'
+            ? '/dashboard/agency'
+            : intent === 'login'
+              ? '/dashboard'
+              : undefined),
       });
 
       // A full-page navigation, never a fetch or a popup: the consent screen is
@@ -306,10 +332,7 @@ export default function LoginPanel() {
         channel === 'email'
           ? await verifyEmailOtpAndLogin(identifier, otp)
           : await verifyOtpAndLogin(identifier, otp);
-      setPostLoginDestination(
-        safeRedirectPath(searchParams.get('redirect')) ??
-          (result.isNewUser ? '/dashboard/agency' : '/dashboard'),
-      );
+      setIsNewUser(result.isNewUser);
     } catch {
       setRequestError(t('otp.verifyError'));
     } finally {
@@ -600,6 +623,18 @@ export default function LoginPanel() {
             {intent === 'signup'
               ? t('switch.toLoginAction')
               : t('switch.toSignupAction')}
+          </Link>
+        </p>
+      )}
+
+      {step === 'identifier' && intent === 'shared' && (
+        <p className="mt-6 text-center text-[13px] text-slate-600">
+          {t('switch.agencyPrompt')}{' '}
+          <Link
+            href="/login?intent=signup"
+            className="font-semibold text-primary-700 underline decoration-primary-200 underline-offset-4 transition-colors hover:text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          >
+            {t('switch.toSignupAction')}
           </Link>
         </p>
       )}

@@ -4,9 +4,13 @@ import { useSwrHelper } from '@/libs/api/api.hook.use-swr-helper';
 import { fetcher } from '@/libs/api/api.util.fetcher';
 import { cn } from '@/libs/style/style.util.helpers';
 import { DataView } from '@/ui/molecules';
-import { IconMapSearch } from '@tabler/icons-react';
+import {
+  IconAdjustmentsHorizontal,
+  IconChevronDown,
+  IconMapSearch,
+} from '@tabler/icons-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import useSWR from 'swr';
 import { TourCard, TourCardSkeleton } from '../tours/tours.component.card';
 import {
@@ -24,8 +28,15 @@ import {
   storefrontToursPath,
 } from './storefront.util';
 
-const fieldClass =
-  'min-h-11 w-full rounded-xl border border-line bg-white px-3 text-sm text-slate-800 transition-colors duration-200 focus:outline-none focus:ring-1 focus:ring-primary';
+/**
+ * One filter: a boxed field on a phone, a segment of the pill bar from `md`.
+ * Inputs are 16px on phones, or iOS zooms the page on focus.
+ */
+const SEGMENT =
+  'relative flex min-w-0 flex-col justify-center rounded-2xl border border-line px-4 py-2 transition-colors duration-200 focus-within:ring-2 focus-within:ring-primary md:rounded-full md:border-0 md:px-6 md:py-1.5 md:hover:bg-canvas';
+const SEGMENT_LABEL = 'text-xs font-bold leading-5 text-brand-ink';
+const FIELD =
+  'w-full min-w-0 appearance-none bg-transparent py-0.5 text-base text-slate-700 placeholder:text-slate-500 focus:outline-none md:text-sm';
 
 /**
  * A storefront's selected tours with the four filters (E10-4), as a page's
@@ -64,6 +75,8 @@ export function StorefrontToursBrowser({
   const [priceMaxText, setPriceMaxText] = useState('');
   const [prices, setPrices] = useState<{ min?: number; max?: number }>({});
   const [page, setPage] = useState(1);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersId = useId();
   const top = useRef<HTMLDivElement>(null);
 
   // Typed prices wait for a pause, so each keystroke is not a request.
@@ -86,6 +99,9 @@ export function StorefrontToursBrowser({
     [departureTo, origin, prices, page],
   );
   const filtered = hasActiveFilters(filters);
+  const activeCount = [departureTo, origin, prices.min, prices.max].filter(
+    (value) => value !== undefined,
+  ).length;
   const initialKey = storefrontToursPath(
     slug,
     locale,
@@ -116,18 +132,37 @@ export function StorefrontToursBrowser({
   };
 
   return (
-    <div ref={top} className="flex scroll-mt-4 flex-col gap-4">
+    <div ref={top} className="flex scroll-mt-24 flex-col gap-4">
       {showFilters && (initial.total > 0 || filtered) && (
-        <div
-          role="group"
-          aria-label={t('filters.aria')}
-          className="rounded-2xl border border-line bg-white p-3 shadow-lift sm:p-4"
-        >
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[13px] font-medium text-slate-700">
-                {t('filters.when')}
+        <div>
+          {/* Collapsed on a phone, so the tours are not a screen below. */}
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((open) => !open)}
+            aria-expanded={filtersOpen}
+            aria-controls={filtersId}
+            className="flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-brand-ink ring-1 ring-line transition-colors duration-200 hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:hidden"
+          >
+            <IconAdjustmentsHorizontal size={18} aria-hidden />
+            {t('filters.toggle')}
+            {activeCount > 0 && (
+              <span className="flex size-5 items-center justify-center rounded-full bg-storefront-accent text-xs text-white">
+                {format.number(activeCount, 'integer')}
               </span>
+            )}
+          </button>
+
+          <div
+            id={filtersId}
+            role="group"
+            aria-label={t('filters.aria')}
+            className={cn(
+              'mt-3 gap-2.5 md:mt-0 md:grid md:grid-cols-[1fr_1fr_1.3fr] md:gap-1 md:rounded-full md:border md:border-line md:bg-white md:p-1.5 md:shadow-lift',
+              filtersOpen ? 'grid' : 'hidden',
+            )}
+          >
+            <label className={SEGMENT}>
+              <span className={SEGMENT_LABEL}>{t('filters.when')}</span>
               <select
                 value={when}
                 onChange={(event) => {
@@ -136,7 +171,7 @@ export function StorefrontToursBrowser({
                   setDepartureTo(departureToFor(next));
                   setPage(1);
                 }}
-                className={fieldClass}
+                className={cn(FIELD, 'cursor-pointer pe-6')}
               >
                 {STOREFRONT_WINDOWS.map((window) => (
                   <option key={window} value={window}>
@@ -144,12 +179,11 @@ export function StorefrontToursBrowser({
                   </option>
                 ))}
               </select>
+              <SelectChevron />
             </label>
 
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[13px] font-medium text-slate-700">
-                {t('filters.origin')}
-              </span>
+            <label className={SEGMENT}>
+              <span className={SEGMENT_LABEL}>{t('filters.origin')}</span>
               <select
                 value={origin ? String(origin) : ''}
                 onChange={(event) => {
@@ -158,7 +192,7 @@ export function StorefrontToursBrowser({
                   );
                   setPage(1);
                 }}
-                className={fieldClass}
+                className={cn(FIELD, 'cursor-pointer pe-6')}
               >
                 <option value="">{t('filters.originAny')}</option>
                 {origins.map((city) => (
@@ -167,50 +201,52 @@ export function StorefrontToursBrowser({
                   </option>
                 ))}
               </select>
+              <SelectChevron />
             </label>
 
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[13px] font-medium text-slate-700">
-                {t('filters.priceMin')}
+            <div className={SEGMENT}>
+              <span aria-hidden className={SEGMENT_LABEL}>
+                {t('filters.price')}
               </span>
-              <input
-                value={priceMinText}
-                onChange={(event) => setPriceMinText(event.target.value)}
-                inputMode="numeric"
-                autoComplete="off"
-                dir="ltr"
-                className={fieldClass}
-              />
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[13px] font-medium text-slate-700">
-                {t('filters.priceMax')}
-              </span>
-              <input
-                value={priceMaxText}
-                onChange={(event) => setPriceMaxText(event.target.value)}
-                inputMode="numeric"
-                autoComplete="off"
-                dir="ltr"
-                className={fieldClass}
-              />
-            </label>
+              <div className="flex items-center gap-2">
+                <input
+                  value={priceMinText}
+                  onChange={(event) => setPriceMinText(event.target.value)}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder={t('filters.from')}
+                  aria-label={t('filters.priceMin')}
+                  className={FIELD}
+                />
+                <span aria-hidden className="text-slate-400">
+                  –
+                </span>
+                <input
+                  value={priceMaxText}
+                  onChange={(event) => setPriceMaxText(event.target.value)}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder={t('filters.to')}
+                  aria-label={t('filters.priceMax')}
+                  className={FIELD}
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs">
-            <p className="font-medium text-slate-500" aria-live="polite">
+          <div className="mt-3 flex min-h-11 flex-wrap items-center justify-between gap-2 text-sm">
+            <p className="font-medium text-slate-600" aria-live="polite">
               {data
                 ? data.total > 0
                   ? tb('resultCount', { count: data.total })
                   : tb('noResults')
-                : ' '}
+                : ' '}
             </p>
             {filtered && (
               <button
                 type="button"
                 onClick={reset}
-                className="min-h-11 rounded-lg px-2 font-semibold text-primary-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                className="min-h-11 rounded-full px-3 font-bold text-storefront-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {t('filters.reset')}
               </button>
@@ -220,7 +256,7 @@ export function StorefrontToursBrowser({
       )}
 
       {isLoading && !data ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
           {Array.from({ length: 3 }).map((_, index) => (
             <TourCardSkeleton key={index} />
           ))}
@@ -241,7 +277,7 @@ export function StorefrontToursBrowser({
           }
           emptyIcon={<IconMapSearch className="size-8 text-slate-300" aria-hidden />}
         >
-          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
             {data?.items.map((tour) => (
               <li key={tour.id}>
                 <TourCard tour={tour} storefront />
@@ -269,10 +305,10 @@ export function StorefrontToursBrowser({
               aria-current={page === index + 1 ? 'page' : undefined}
               aria-label={tb('pageAria', { page: index + 1 })}
               className={cn(
-                'size-11 rounded-lg border text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+                'size-11 rounded-full text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
                 page === index + 1
-                  ? 'border-primary bg-primary text-primary-ink'
-                  : 'border-line bg-white text-slate-600 hover:border-slate-300 hover:text-brand-ink',
+                  ? 'bg-storefront-accent text-white'
+                  : 'bg-white text-slate-600 ring-1 ring-line hover:bg-canvas hover:text-brand-ink',
               )}
             >
               {format.number(index + 1, 'integer')}
@@ -281,5 +317,16 @@ export function StorefrontToursBrowser({
         </nav>
       )}
     </div>
+  );
+}
+
+function SelectChevron() {
+  return (
+    <IconChevronDown
+      size={16}
+      stroke={2}
+      aria-hidden
+      className="pointer-events-none absolute bottom-3 end-4 text-slate-500 md:end-6"
+    />
   );
 }

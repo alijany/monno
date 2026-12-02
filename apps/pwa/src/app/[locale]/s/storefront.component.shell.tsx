@@ -1,9 +1,16 @@
 import { brand } from '@/config/brand.config';
 import { absoluteSiteUrl } from '@/config/site.config';
 import { getPathname, Link } from '@/i18n/i18n.navigation';
+import { cn } from '@/libs/style/style.util.helpers';
+import { IconMapRoute, IconShieldCheck, IconUserHeart } from '@tabler/icons-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import Image from 'next/image';
 import { storefrontThemeStyle } from '@/libs/storefront/storefront.theme';
+import {
+  ChannelLinks,
+  PartnerAvatar,
+  PartnerIdentity,
+} from './storefront.component.blocks';
 import type { PublicStorefront } from './storefront.types';
 
 /**
@@ -33,30 +40,20 @@ export async function StorefrontShell({
 
   return (
     <div
-      className="flex min-h-screen flex-col bg-canvas"
+      className="flex min-h-screen flex-col bg-white"
       style={storefrontThemeStyle(storefront.page.root.props.theme)}
     >
-      <header className="border-b border-t-4 border-b-line border-t-storefront-accent bg-white">
+      <header className="sticky top-0 z-30 border-b border-line bg-white/90 backdrop-blur-xl">
         <div className="container mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 md:px-8">
           <Link
             href="/"
             className="min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
-            {storefront.logoUrl ? (
-              // A partner upload on Veravoy's own asset host, like tour
-              // photos (`tours.component.image.tsx`).
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={storefront.logoUrl}
-                alt={storefront.displayName}
-                className="block h-9 w-auto max-w-[10rem] object-contain ltr:object-left rtl:object-right"
-              />
-            ) : (
-              <span className="block truncate text-[15px] font-bold text-storefront-ink">
-                <bdi>{storefront.displayName}</bdi>
-              </span>
-            )}
-            <span className="block text-xs text-slate-500">{t('byline')}</span>
+            <PartnerIdentity
+              displayName={storefront.displayName}
+              logoUrl={storefront.logoUrl}
+              byline={t('byline')}
+            />
           </Link>
           <Image
             src="/images/logo.svg"
@@ -73,7 +70,7 @@ export async function StorefrontShell({
       <footer className="border-t border-line bg-white">
         <nav
           aria-label={t('footer.aria')}
-          className="container mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-6 text-xs sm:px-6 md:px-8"
+          className="container mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-6 text-[13px] sm:px-6 md:px-8"
         >
           <a
             href={siteUrl('/terms')}
@@ -93,7 +90,7 @@ export async function StorefrontShell({
           >
             {t('footer.support')}
           </a>
-          <span className="ms-auto text-slate-400" dir="ltr">
+          <span className="ms-auto font-bold text-slate-600">
             {brand.name}
           </span>
         </nav>
@@ -104,32 +101,83 @@ export async function StorefrontShell({
 
 /**
  * Who runs the tour, who handles the booking, and who the storefront's owner
- * is — stated on every storefront page, before the traveler acts.
+ * is — stated on every storefront page, before the traveler acts. Beside it,
+ * the partner's own card (Airbnb's "Meet your host"), so a page without a
+ * PartnerProfile block still says whose recommendations these are.
  */
 export async function StorefrontDisclosure({
-  displayName,
+  storefront,
+  showProfile = true,
 }: {
-  displayName: string;
+  storefront: PublicStorefront;
+  /** Off when the page already has a PartnerProfile block. */
+  showProfile?: boolean;
 }) {
-  const t = await getTranslations('storefront.disclosure');
+  const t = await getTranslations('storefront');
+  const { displayName, bio, channels } = storefront;
+  // Isolated: a Latin name inside a Persian sentence must not reorder it.
+  const name = `\u2068${displayName}\u2069`;
+  const facts = [
+    { icon: IconMapRoute, text: t('disclosure.agency') },
+    { icon: IconShieldCheck, text: t('disclosure.veravoy') },
+    { icon: IconUserHeart, text: t('disclosure.partner', { name }) },
+  ];
 
   return (
-    <section
-      aria-labelledby="storefront-disclosure"
-      className="rounded-2xl border border-line bg-white p-4 sm:p-5"
+    <div
+      className={cn(
+        'grid gap-8 border-t border-line pt-10',
+        showProfile && 'lg:grid-cols-2 lg:gap-12',
+      )}
     >
-      <h2
-        id="storefront-disclosure"
-        className="text-[15px] font-bold text-brand-ink"
-      >
-        {t('title')}
-      </h2>
-      <ul className="mt-2 flex flex-col gap-1.5 text-sm leading-6 text-slate-700">
-        <li>{t('agency')}</li>
-        <li>{t('veravoy')}</li>
-        {/* Isolated: a Latin name inside a Persian sentence must not reorder it. */}
-        <li>{t('partner', { name: `\u2068${displayName}\u2069` })}</li>
-      </ul>
-    </section>
+      {showProfile && (
+        <section
+          aria-labelledby="storefront-partner"
+          className="flex flex-col gap-4 rounded-3xl bg-storefront-tint p-6 sm:flex-row sm:gap-5"
+        >
+          <PartnerAvatar displayName={displayName} large />
+          <div className="min-w-0">
+            <h2
+              id="storefront-partner"
+              className="text-xl font-extrabold tracking-[-0.02em] text-storefront-ink"
+            >
+              {t('disclosure.about', { name })}
+            </h2>
+            {bio && (
+              <p className="mb-4 mt-1.5 whitespace-pre-line text-sm leading-6 text-slate-700">
+                <bdi>{bio}</bdi>
+              </p>
+            )}
+            <ChannelLinks
+              channels={channels}
+              aria={t('profile.channelsAria')}
+              label={(key) => t(`profile.channels.${key}`)}
+            />
+          </div>
+        </section>
+      )}
+
+      <section aria-labelledby="storefront-disclosure">
+        <h2
+          id="storefront-disclosure"
+          className="text-xl font-extrabold tracking-[-0.02em] text-storefront-ink"
+        >
+          {t('disclosure.title')}
+        </h2>
+        <ul className="mt-4 flex flex-col gap-3.5 text-sm leading-6 text-slate-700">
+          {facts.map(({ icon: Icon, text }) => (
+            <li key={text} className="flex items-start gap-3">
+              <Icon
+                size={20}
+                stroke={1.8}
+                aria-hidden
+                className="mt-0.5 shrink-0 text-storefront-accent"
+              />
+              <span>{text}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   );
 }

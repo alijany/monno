@@ -304,8 +304,9 @@ design references"). The dashboard keeps the quiet, bordered operating style.
   border. "When" is a dropdown segment showing the current choice (`primary-700` bold
   once it filters); its menu marks the selection with a `primary` icon and a check.
   Below `md`, "when" moves to chips under the pill.
-- **Navbar:** the agency login is a dark (`brand-ink`, white text) pill, not coral —
-  coral stays with the traveler's search.
+- **Navbar:** sign-in is a dark (`brand-ink`, white text) pill, not coral — coral stays
+  with the traveler's search. Signed in, it becomes a white account pill whose menu lists
+  bookings and profile first, then only the panels that account has.
 - **Results header:** the count as a section heading, with the active filters restated
   beside it as removable `primary-50` chips plus "clear all", so the list reads as the
   answer to the search.
@@ -402,12 +403,27 @@ color, font or CSS. Values live in `src/libs/storefront/storefront.theme.ts`.
   as `storefront-*` colors (`tailwind.config.ts`).
 - The `storefront-*` colors are legal only inside the storefront shell, where the
   variables are defined. Elsewhere they resolve to nothing.
-- Each preset only recolors headings, accents, the hero band and quiet panels. Body text,
+- Each preset only recolors headings, accents, the hero band, quiet panels, the partner's
+  avatar, and the filter count and current page number (white on `accent`). Body text,
   borders, cards, focus rings and status tones keep the shared tokens, so a preset cannot
-  change state meaning.
-- Every text pairing passes 4.5:1: `ink` and `accent` on white, canvas and `tint`;
+  change state meaning. Coral appears only on the action that leaves for monno.
+- Every text pairing passes 4.5:1: `ink` and `accent` on white, canvas and `tint`; white on
+  `accent`;
   `hero-ink` and `hero-muted` on `hero`; slate-700 body text on `tint`. Re-measure all of
   them when adding or changing a value.
+
+Storefront layout (redesigned 2026-12-02), in the public visual style:
+
+- **The partner comes first.** The header carries the partner's logo, or their initial on
+  the theme color. A partner card (bio and channels) sits beside "who does what" at the end
+  of every page, after Airbnb's "Meet your host"; the home page drops it when the partner
+  added a PartnerProfile block.
+- **The hero is short and centred.** Tours must start on the first phone screen.
+- **Filters** are one pill bar from `md` and collapse behind a "Filters" button with an
+  active count on phones. Phone inputs are 16px, or iOS zooms on focus.
+- **Tour cards** drop the "bookable on monno" badge: every storefront tour is bookable.
+- **The editor draws the same markup.** Change blocks in `storefront.component.blocks.tsx`,
+  and keep the editor's `PreviewRoot` in step with `StorefrontShell`.
 
 ---
 

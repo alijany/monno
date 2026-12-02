@@ -293,7 +293,8 @@ export class AuthController {
     if (handoff) url.searchParams.set('google_session', handoff);
     if (error) url.searchParams.set('google_error', error);
     // Read by the panel's existing post-login redirect, and re-validated there.
-    if (handoff && state?.redirect) {
+    // Kept on a failure too, so a retry still knows where the visitor was going.
+    if (state?.redirect) {
       url.searchParams.set('redirect', state.redirect);
     }
 

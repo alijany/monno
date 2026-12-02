@@ -122,7 +122,7 @@ export function TourDetail({
 
   return (
     <div className="container mx-auto max-w-6xl px-4 pb-32 pt-5 sm:px-6 md:px-8 lg:pb-20 lg:pt-7">
-      <Breadcrumb destination={destination} />
+      <Breadcrumb destination={destination} rootLabel={copy.browseTours} />
 
       {/* Title before photo (Airbnb): the page says what it is even when the
           agency supplied no picture. */}
@@ -223,7 +223,14 @@ export function TourDetail({
   );
 }
 
-function Breadcrumb({ destination }: { destination?: string }) {
+function Breadcrumb({
+  destination,
+  rootLabel,
+}: {
+  destination?: string;
+  /** `/` is the directory, or the storefront's own home on its host. */
+  rootLabel: string;
+}) {
   const t = useTranslations('tours.detail');
 
   return (
@@ -235,7 +242,7 @@ function Breadcrumb({ destination }: { destination?: string }) {
         href="/"
         className="rounded transition-colors hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
       >
-        {t('browseTours')}
+        {rootLabel}
       </Link>
       {destination && (
         <>
@@ -793,6 +800,7 @@ function useDetailCopy(storefrontHref?: string, bookable?: boolean) {
   const storefront = !!storefrontHref;
 
   return {
+    browseTours: storefront ? s('browseTours') : t('browseTours'),
     disclaimer: storefront
       ? s('disclaimer')
       : bookable

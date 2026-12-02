@@ -89,12 +89,12 @@ activated, and on what evidence.
 Authentication is one passwordless OTP mechanism for both first-time and returning
 agencies, but it no longer presents both states as “sign in with your registered number.”
 `/for-agencies` sends setup and returning intents to the same `/login` route, which changes
-only the orientation copy; the default navbar entry opens neutral copy that explains both
-outcomes. OTP verification
-remains the source of truth: an unknown phone creates a user and returns `isNewUser`, and
-the client sends that user directly to `/dashboard/agency`. Saving the first agency profile
-returns them to the dashboard checklist. Existing users and protected-route redirects keep
-their requested destination. This avoids separate credentials or a duplicate signup form
+the orientation copy and the landing page. The navbar's "Sign in" is for every audience, and
+its landing rules are in `e7-public-site.md` §Sign-in and landing. OTP verification remains
+the source of truth: an unknown phone or email creates a user and returns `isNewUser`. Only
+someone who came through an agency entry then goes to `/dashboard/agency`. Saving the first
+agency profile returns them to the dashboard checklist. Existing users and protected-route
+redirects keep their requested destination. This avoids separate credentials or a duplicate signup form
 while making the first commitment and next step predictable.
 
 Home screen is an activation checklist (Stripe/Shopify pattern). Exactly one step is

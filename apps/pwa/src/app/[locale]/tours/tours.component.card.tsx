@@ -104,7 +104,7 @@ export function TourCard({
   return (
     <Link
       href={`/tours/${tour.id}`}
-      className="group block rounded-3xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4"
+      className="group block h-full rounded-3xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4"
     >
       {/* A light tile, not a frame: on a white page it is what separates one
           tour from the next in a dense grid. It turns white and lifts on hover. */}
@@ -125,8 +125,9 @@ export function TourCard({
 
           <div className="absolute top-3 start-3 end-3 flex flex-wrap items-start gap-1.5">
             {/* Whether this departure can be bought on monno or still needs
-                the agency — never a ranking signal. */}
-            {tour.bookable && !isFilled && (
+                the agency — never a ranking signal. Every storefront tour can
+                be, so there it would say nothing. */}
+            {tour.bookable && !isFilled && !storefront && (
               <span className="rounded-full bg-primary px-2.5 py-1 text-[11px] font-bold text-primary-ink shadow-sm">
                 {t('bookable')}
               </span>

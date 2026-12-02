@@ -125,7 +125,7 @@ type StorefrontComponents = {
 export const storefrontRenderConfig: Config<StorefrontComponents> = {
   root: {
     render: ({ children }) => (
-      <div className="flex flex-col gap-10 sm:gap-12">{children}</div>
+      <div className="flex flex-col gap-10 sm:gap-14">{children}</div>
     ),
   },
   components: {

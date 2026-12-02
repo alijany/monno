@@ -79,8 +79,8 @@ that user exists with the `admin` role, so use it for admin-only routes such as
 make validation easier.
 
 In the browser, navigate to `/en/login`, fill "Mobile number", submit, read the
-code from the log, fill "One-time code", and submit. The app lands on
-`/dashboard`.
+code from the log, fill "One-time code", and submit. The admin lands on
+`/dashboard/agencies`; other accounts follow `docs/engine/e7-public-site.md` §Sign-in and landing.
 
 For later runs, the tokens returned by the real endpoints can be reused: call
 `POST /api/v1/auth/otp/send`, then `/verify` with the logged code, and use

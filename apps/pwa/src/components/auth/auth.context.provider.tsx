@@ -345,6 +345,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setError(null);
         logoutUtil();
         reset();
+        // Keys are bare URLs, so anything left here would be shown to the next
+        // account that signs in on this tab. After the tokens are gone, and
+        // revalidated so a public page's own list refetches instead of going
+        // blank. The profile is `reset` above, without a request.
+        mutateCache((key) => key !== '/auth/profile', undefined, { revalidate: true });
     }
 
     const contextValue = useMemo(() => ({

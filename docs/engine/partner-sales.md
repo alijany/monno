@@ -220,9 +220,12 @@ Which partner introduced a traveler (E10-5). Code lives in `apps/core-api/src/pa
   sets `vv_partner_attr=<key>` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` in
   production, `Max-Age` of the window). Attribution is never created from an unsigned
   value, a `Referer` or the storefront host.
+- **Local development.** Without nginx the main host does not serve `/api/v1`, so
+  `next.config.ts` rewrites `/api/v1/public/partner-attribution/*` to `NEXT_PUBLIC_API_URL`
+  outside production.
 - **Never blocks the traveler.** The answer is always a relative 302 built on the server:
   to the tour's path in its own language (`/tours/<id>`, `/en/tours/<id>`) when the token
-  is ours and names an existing offer, otherwise `/tours`, with no cookie on any failure.
+  is ours and names an existing offer, otherwise the homepage (the tour directory), with no cookie on any failure.
   No query parameter can change the target. It is `no-store`, and not rate limited until
   the API trusts the proxy's client address (founder decision 2026-11-29, as for the public
   reads).

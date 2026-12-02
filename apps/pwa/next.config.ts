@@ -19,6 +19,22 @@ const nextConfig: NextConfig = {
   // `*.localhost` is the local partner-storefront host class
   // (`<slug>.localhost:8000` with STOREFRONT_PARENT_HOST=localhost:8000).
   allowedDevOrigins: ['127.0.0.1', '*.localhost'],
+  // A storefront's "View and book" opens the attribution claim on the main
+  // site's own host, which sets a cookie and answers a relative redirect. nginx
+  // serves that path in production and the devcontainer; host development has
+  // no proxy, so without this the link is a 404 there.
+  async rewrites() {
+    const api = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '');
+    if (process.env.NODE_ENV === 'production' || !api?.startsWith('http')) {
+      return [];
+    }
+    return [
+      {
+        source: '/api/v1/public/partner-attribution/:path*',
+        destination: `${api}/public/partner-attribution/:path*`,
+      },
+    ];
+  },
 };
 
 export default withNextIntl(nextConfig);

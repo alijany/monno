@@ -717,6 +717,7 @@
       },
       "storefront": {
         "action": "View and book on monno",
+        "browseTours": "Tours on this storefront",
         "disclaimer": "The organizing agency set this price and availability, and they may change. Check the latest details on monno before you book.",
         "reconfirmShort": "Check on monno",
         "reconfirmTitle": "Check on monno before you book",
@@ -915,7 +916,7 @@
     "heading": "Partner with monno to sell tours",
     "intro": "If you create content or run a channel, social page, or website, you can apply to share agency tours with your audience.",
     "apply": "Apply",
-    "checkStatus": "Check application status",
+    "checkStatus": "Partner sign-in and application status",
     "steps": {
       "heading": "How the program works",
       "application": {
@@ -1080,16 +1081,33 @@
     "searchTours": "Search tours",
     "about": "About",
     "forAgencies": "For agencies",
-    "agencyLogin": "Agency login",
-    "dashboard": "Dashboard"
+    "forPartners": "For partners",
+    "signIn": "Sign in",
+    "account": "Account",
+    "myBookings": "My bookings",
+    "profile": "Profile",
+    "agencyPanel": "Agency panel",
+    "partnerPanel": "Partner panel",
+    "adminPanel": "monno admin",
+    "signOut": "Sign out"
   },
   "login": {
     "meta": {
-      "title": "Agency sign in or setup | monno",
-      "description": "Securely sign in or start setting up an agency account in monno with a one-time code."
+      "title": "Sign in or create an account | monno",
+      "description": "Securely sign in to monno or create a traveler, partner or agency account."
     },
     "modes": {
       "shared": {
+        "eyebrow": "monno account",
+        "title": "Sign in or create an account in {brand}",
+        "intro": "Enter your mobile number or email address. If you're new, your account is created here."
+      },
+      "partner": {
+        "eyebrow": "Tour sales partners",
+        "title": "Partner sign-in to {brand}",
+        "intro": "Enter your mobile number or email to apply, check your application or manage your storefront. If you're new, your account is created here."
+      },
+      "agency": {
         "eyebrow": "Agency panel",
         "title": "Sign in or create an account in {brand}",
         "intro": "Enter your mobile number or email address. If no account exists for it, you can add your agency profile after verifying the code."
@@ -1176,7 +1194,8 @@
       "toLoginPrompt": "Already have an account?",
       "toLoginAction": "Sign in",
       "toSignupPrompt": "New to monno?",
-      "toSignupAction": "Set up an agency account"
+      "toSignupAction": "Set up an agency account",
+      "agencyPrompt": "Run a travel agency?"
     },
     "termsPrefix": "Use of monno is subject to the ",
     "termsLink": "terms of use",
@@ -4637,6 +4656,10 @@
     "byline": "monno sales partner",
     "filters": {
       "aria": "Filter tours",
+      "toggle": "Filters",
+      "price": "Price (Toman)",
+      "from": "From",
+      "to": "To",
       "when": "Departure",
       "origin": "Departing from",
       "originAny": "Any city",
@@ -4648,6 +4671,7 @@
     "emptyFiltered": "No tours match these filters. Change or clear them.",
     "disclosure": {
       "title": "Who does what",
+      "about": "About {name}",
       "agency": "Each tour is run by the agency named on it.",
       "veravoy": "Booking, payment and support are handled by monno.",
       "partner": "{name} is an independent sales partner who recommends these tours."

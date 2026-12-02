@@ -8,6 +8,7 @@ import { Link } from '@/i18n/i18n.navigation';
 import { useTranslations } from 'next-intl';
 import { Fragment, useState } from 'react';
 import { useAuth } from '../auth/auth.context.provider';
+import { AccountMenu } from './layout.component.account-menu';
 import { MenuItems } from "./layout.component.menu-items";
 
 export function Navbar({ transparent }: { transparent?: boolean }) {
@@ -50,29 +51,19 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
                     variant="primary"
                     size="sm"
                     // Dark, not coral: coral is kept for the traveler's search,
-                    // and this is a secondary audience's door.
+                    // and signing in is never the page's main task.
                     className="flex min-h-10 gap-2 rounded-full bg-brand-ink px-4 text-white shadow-sm hover:bg-slate-800 lg:px-5"
-                    aria-label={t('agencyLogin')}
+                    aria-label={t('signIn')}
                   >
-                    {/* Guests here are agencies — travelers never need an account. */}
-                    <div className='hidden text-[13px] lg:block'>{t('agencyLogin')}</div>
+                    {/* One door for everyone; `/login` sends each account to
+                        its own place. */}
+                    <div className='hidden text-[13px] lg:block'>{t('signIn')}</div>
                     <IconUser size={17} stroke={1.8} aria-hidden />
                   </Button>
                 </Link>
               </>
             )}
-            {isAuthenticated && (
-              <Link className="block" href="/dashboard">
-                <Button
-                  variant="white"
-                  className="flex min-h-10 gap-3 rounded-full shadow-sm"
-                  aria-label={t('dashboard')}
-                >
-                  <div className='text-sm hidden lg:block'>{t('dashboard')}</div>
-                  <IconUser size={20} aria-hidden />
-                </Button>
-              </Link>
-            )}
+            {isAuthenticated && <AccountMenu />}
           </div>
         </nav>
       </header>

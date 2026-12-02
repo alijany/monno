@@ -72,7 +72,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
 
   return (
     <StorefrontShell storefront={storefront}>
-      <div className="container mx-auto flex max-w-6xl flex-col gap-10 px-4 pb-14 pt-7 sm:gap-12 sm:px-6 sm:pt-10 md:px-8">
+      <div className="container mx-auto flex max-w-6xl flex-col gap-10 px-4 pb-16 pt-5 sm:gap-14 sm:px-6 sm:pt-7 md:px-8">
         {!headingBlock && (
           <h1 className="sr-only">
             <bdi>{storefront.displayName}</bdi>
@@ -83,7 +83,10 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
           data={page}
           metadata={metadata as unknown as Record<string, unknown>}
         />
-        <StorefrontDisclosure displayName={storefront.displayName} />
+        <StorefrontDisclosure
+          storefront={storefront}
+          showProfile={!page.content.some((b) => b.type === 'PartnerProfile')}
+        />
       </div>
     </StorefrontShell>
   );

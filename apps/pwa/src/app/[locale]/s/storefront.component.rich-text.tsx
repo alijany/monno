@@ -15,7 +15,7 @@ import type { RichTextMark, RichTextNode } from './storefront.types';
  */
 export function StorefrontRichText({ doc }: { doc: RichTextNode }) {
   return (
-    <div className="flex flex-col gap-3 text-sm leading-6 text-slate-700">
+    <div className="flex flex-col gap-3 text-[15px] leading-7 text-slate-700">
       {renderChildren(doc.content)}
     </div>
   );

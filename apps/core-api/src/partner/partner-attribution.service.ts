@@ -46,7 +46,8 @@ export function tourPath(
   return `${prefix}/tours/${tour.id}`;
 }
 
-const TOURS_PATH = '/tours';
+/** The tour directory is the homepage; the site has no `/tours` listing. */
+const DIRECTORY_PATH = '/';
 
 /**
  * Partner attribution (E10-5, docs/engine/partner-sales.md §Attribution):
@@ -92,7 +93,7 @@ export class PartnerAttributionService {
 
   /**
    * Turn a storefront hand-off into a claim. Never throws on a bad token: the
-   * traveler always lands on the tour, or on `/tours` when the token names
+   * traveler always lands on the tour, or on the homepage when the token names
    * nothing we can trust, and only a fully valid one records attribution.
    */
   async claim(
@@ -105,7 +106,7 @@ export class PartnerAttributionService {
       token,
       Math.floor(now.getTime() / 1000),
     );
-    if (verification.status === 'invalid') return { path: TOURS_PATH };
+    if (verification.status === 'invalid') return { path: DIRECTORY_PATH };
 
     const { p: partnerId, o: offerId } = verification.payload;
     const em = this.em.fork();
@@ -114,7 +115,7 @@ export class PartnerAttributionService {
       { id: offerId },
       { populate: ['tour'] },
     );
-    if (!offer) return { path: TOURS_PATH };
+    if (!offer) return { path: DIRECTORY_PATH };
     const path = tourPath(offer.tour);
     if (verification.status === 'expired') return { path };
 

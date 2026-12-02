@@ -244,10 +244,10 @@ describe('PartnerAttributionService.claim', () => {
       path: '/en/tours/11',
     });
     expect(await service.claim(`${old}x`, undefined, now)).toEqual({
-      path: '/tours',
+      path: '/',
     });
     expect(await service.claim('nonsense', undefined, now)).toEqual({
-      path: '/tours',
+      path: '/',
     });
     expect(created).toHaveLength(0);
   });

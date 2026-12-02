@@ -34,6 +34,31 @@ reach its own surface without mixing the two pitches in page content.
 or payments. Destination and departure-window search are part of the directory; the
 full comparison index remains E8 and stays parked.
 
+### Sign-in and landing
+
+Decided 2026-12-02: one account and one `/login` for travelers, sales partners, agencies and
+admins, because one person can be several of these. Only the entry, the copy and the landing
+differ. The header offers one neutral "Sign in"; agencies and partners sign in from
+`/for-agencies` and `/for-partners`, both in the header menu.
+
+After sign-in the first match wins:
+
+1. a safe `redirect`;
+2. an agency entry (`intent=signup|login`): `/dashboard/agency` for a new user, otherwise
+   `/dashboard`;
+3. platform admin: `/dashboard/agencies`, with the admin role selected;
+4. accepted agency membership: `/dashboard`;
+5. approved sales partner: `/dashboard/partner`;
+6. everyone else, including new users: `/orders`.
+
+Login copy follows the `redirect` path (traveler, partner, agency or neutral). Google sign-in
+carries only `redirect`, so an agency intent travels as `/dashboard/agency` (signup) or
+`/dashboard` (login), and the API keeps `redirect` when Google sign-in fails.
+
+Signed in, the header shows an account menu: My bookings, Profile, the panels this account
+has, and sign out. Any partner application lists the partner panel, so an applicant can read
+its status. The menu is navigation only; the API enforces access.
+
 ## 2. Decisions of record (founder, 2026-08-04)
 
 - **Sold-out tours stay visible, marked `تکمیل`, sorted last. Departed tours are
@@ -150,7 +175,7 @@ full comparison index remains E8 and stays parked.
 | `/tours/[id]` | The decision page | Full tour data, hotel-option (variant) table with stars / room basis / per-option price and availability, services, freshness stamp, agency card + phone-first contact actions, followed by the tour's own agency-site page and Instagram when recorded. |
 | `/about` | Traveler explanation | How the directory works, evidence-bounded trust principles, limits before payment, traveler FAQ, and a return to search. |
 | `/for-agencies` | Agency landing (B2B) | Open, compact hero + self-service setup as the primary CTA, state-labelled current capabilities (tour listing; selling through approved partners, labelled as rolling out until partner selection and checkout land), onboarding steps, focused agency FAQ, persisted demo/contact form, and returning-agency login. The unavailable Instagram bundle carries one feature-interest link to `/dashboard/features/instagram`: an existing member lands there, and anyone else goes through the normal login/agency-setup path and returns. There is no anonymous waitlist (E4-13). Server component with localized metadata and a route-scoped client catalog for the form. |
-| `/for-partners` | Public entry to the tour sales partner program | Localized, shareable page linked from the public footer and listed in the sitemap. Explains who can apply, application review, and agency-set commission on completed sales. Both actions open `/dashboard/partner` in the same locale, with the destination preserved through OTP sign-in and the existing applicant role guard applied. |
+| `/for-partners` | Public entry to the tour sales partner program | Localized, shareable page linked from the public header and footer and listed in the sitemap. Explains who can apply, application review, and agency-set commission on completed sales. Both actions open `/dashboard/partner` in the same locale, with the destination preserved through OTP sign-in and the existing applicant role guard applied. |
 | `/dashboard/inquiries` | Admin follow-up inbox | Filter by new/contacted/closed/all, call the submitted number, read the request, keep one internal note, and move the request through reversible follow-up states. Carries public demo/contact requests and panel-raised `support` requests in one oldest-first list, separated by the kind badge's tone rather than by a filter axis. |
 | `/privacy`, `/terms`, `/data-deletion` | Compliance | Stable URLs registered in the Meta app settings; shared shell in `src/components/legal/`. |
 

@@ -81,8 +81,9 @@ export default async function StorefrontTourPage({
   return (
     <StorefrontShell storefront={storefront}>
       <TourDetail tour={tour} storefrontHref={handoffUrl(tour.handoffToken)} />
-      <div className="container mx-auto max-w-6xl px-4 pb-32 sm:px-6 md:px-8 lg:pb-16">
-        <StorefrontDisclosure displayName={storefront.displayName} />
+      {/* `TourDetail` already leaves room below itself for its mobile bar. */}
+      <div className="container mx-auto -mt-20 max-w-6xl px-4 pb-32 sm:px-6 md:px-8 lg:-mt-8 lg:pb-16">
+        <StorefrontDisclosure storefront={storefront} />
       </div>
     </StorefrontShell>
   );

@@ -22,6 +22,7 @@ import useSWR from 'swr';
 import {
   FaqBlock,
   HeroBlock,
+  PartnerIdentity,
   ProfileBlock,
   RichTextBlock,
   TourGridBlock,
@@ -282,25 +283,14 @@ function PreviewRoot({
   const logoUrl = logoUrlFor(logoAssetKey);
 
   return (
-    <div className="min-h-full bg-canvas" style={storefrontThemeStyle(theme)}>
-      <header className="border-b border-t-4 border-b-line border-t-storefront-accent bg-white">
+    <div className="min-h-full bg-white" style={storefrontThemeStyle(theme)}>
+      <header className="border-b border-line bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 md:px-8">
-          <div className="min-w-0">
-            {logoUrl ? (
-              // A partner upload on Veravoy's own asset host.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={logoUrl}
-                alt={partner.displayName}
-                className="block h-9 w-auto max-w-[10rem] object-contain ltr:object-left rtl:object-right"
-              />
-            ) : (
-              <span className="block truncate text-[15px] font-bold text-storefront-ink">
-                <bdi>{partner.displayName}</bdi>
-              </span>
-            )}
-            <span className="block text-xs text-slate-500">{t('byline')}</span>
-          </div>
+          <PartnerIdentity
+            displayName={partner.displayName}
+            logoUrl={logoUrl}
+            byline={t('byline')}
+          />
           <Image
             src="/images/logo.svg"
             alt={brand.name}
@@ -310,7 +300,7 @@ function PreviewRoot({
           />
         </div>
       </header>
-      <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 pb-14 pt-7 sm:gap-12 sm:px-6 sm:pt-10 md:px-8">
+      <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 pb-16 pt-5 sm:gap-14 sm:px-6 sm:pt-7 md:px-8">
         {children}
       </div>
     </div>
