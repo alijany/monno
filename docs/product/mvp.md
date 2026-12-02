@@ -24,12 +24,12 @@ This brings discovery and referral forward; it does not approve cross-agency pri
 matching, ranking, a full CRM or automatic qualification. Existing neutral/free indexing
 and service-based revenue principles in `overview.md` still apply.
 
-**Partner tour sales revision (founder, 2026-11-27).** Booking, payment in Veravoy and
+**Partner tour sales revision (founder, 2026-11-27).** Booking, payment in monno and
 agency-set partner commission are approved for the partner sales channel only (E10). The
 design is in `../discovery/partner-tour-sales.md`, and the revised commission rule is in
 `overview.md` invariant 6. Agencies open specific tours to approved sales partners.
-Partners promote them through `{slug}.veravoy.com` storefronts. Travelers book and pay in
-Veravoy, and the agency runs the tour. Under the 2026-11-29 revision, travelers can pay
+Partners promote them through `{slug}.monno.ir` storefronts. Travelers book and pay in
+monno, and the agency runs the tour. Under the 2026-11-29 revision, travelers can pay
 before final agency confirmation when the price is final and entered capacity covers the
 party. Other bookable orders use the agency quote path. Organic ranking stays
 independent of commission.
@@ -190,7 +190,7 @@ Implementation detail and deferrals belong in `engine/e4-agency-shell.md` §2.7.
 
 Architecture and decisions of record: `docs/engine/e7-public-site.md`.
 
-veravoy.com has two separate faces: `/` is the B2C searchable tour directory
+monno.ir has two separate faces: `/` is the B2C searchable tour directory
 and `/for-agencies` is the B2B pitch plus panel login. `/about` explains the directory to
 travelers without delaying search. Destination/departure filtering is in scope; missing
 tour facts stay explicit, while comparison and ranking remain in the parked E8 index.
@@ -226,11 +226,11 @@ numbers below are hand-off references, not priorities.
 | E10-1 | Discover the partner program from the public site or a shared link, apply with channels, audience and storefront slug, and get admin approval | P0 | 024, 036 |
 | E10-2 | Agency opens an IRT-priced listed tour to partners with a commission and the standard cancellation policy | P0 | 025 |
 | E10-3 | Approved partner browses open offers with potential earnings and curates a selection | P0 | 026 |
-| E10-4 | Partner storefront at `{slug}.veravoy.com`: selected tours, filters, Veravoy disclosures, canonical to Veravoy tour pages, Veravoy action only | P0 | 028 (built; reachable once the `*` DNS record exists — `SETUP.md` §Tenant subdomains) |
-| E10-5 | Signed hand-off from storefront to Veravoy with first-party partner attribution | P0 | 029 |
+| E10-4 | Partner storefront at `{slug}.monno.ir`: selected tours, filters, monno disclosures, canonical to monno tour pages, monno action only | P0 | 028 (built; reachable once the `*` DNS record exists — `SETUP.md` §Tenant subdomains) |
+| E10-5 | Signed hand-off from storefront to monno with first-party partner attribution | P0 | 029 |
 | E10-6 | Storefront templates, theme presets and visual editor over a closed block set | P1 | 030, 031 |
 | E10-7 | Booking request, agency quote or final booking confirmation, traveler orders page, bookable marking in discovery | P0 | 033 |
-| E10-8 | Payment in Veravoy: payment core, checkout disclosures, receipt, first real gateway | P0 | 032 (boilerplate), 034, 035 |
+| E10-8 | Payment in monno: payment core, checkout disclosures, receipt, first real gateway | P0 | 032 (boilerplate), 034, 035 |
 | E10-9 | Partner commission states (pending, payable, paid, adjusted) and attributed-order view | P0 before paid launch | none yet |
 | E10-10 | Agency proceeds, refund reserve and payouts per §Money flow | P0 before paid launch | [Manual payout recording built](../engine/partner-sales.md#bookings); computed proceeds, refund reserve and payout schedule remain |
 | E10-11 | Cancellations, penalties and refunds under the standard policy | P0 before paid launch | none yet |
@@ -244,7 +244,7 @@ numbers below are hand-off references, not priorities.
 | **Launch preparation — now** | E1-14/15/16, manual leads/follow-up/reference, E7-9 intake, E4-12 availability and basic reporting | Every launch source has consent and verified coverage; repeated/restarted runs recover; stale data is honest; a real test request reaches only its agency and can be accepted/followed up without Instagram; disabled Instagram cannot send or block setup |
 | **Limited production pilot** | Initial target: 3–5 agencies, 1–2 destinations, 2–4 weeks; current channels bring initial traffic | Review actual request quality, agency usage/handling and source maintenance effort with examples; choose the next increment from recorded evidence |
 | **Instagram activation — later** | Feature-specific demand evidence, explicit founder decision, applicable Meta approval and authorized live proof | The entire bundle exposed by the single flag has been reviewed/approved before deliberate enabling with safe schedule handling; no traffic/lead-count proxy or implied selective rollout |
-| **Partner sales (E10) — approved 2026-11-27** | E10-1…E10-12 build in parallel with the launch track. Real paid bookings need E10-9…11 and the gates opposite. | Partner program terms, traveler purchase terms and agency terms (commission, Veravoy fee, payout window, refund funding) are agreed. A real gateway and merchant account are verified (035). Refunds and payouts are operable. No real paid booking before all of these. |
+| **Partner sales (E10) — approved 2026-11-27** | E10-1…E10-12 build in parallel with the launch track. Real paid bookings need E10-9…11 and the gates opposite. | Partner program terms, traveler purchase terms and agency terms (commission, monno fee, payout window, refund funding) are agreed. A real gateway and merchant account are verified (035). Refunds and payouts are operable. No real paid booking before all of these. |
 | **Expansion — later** | More sources/destinations, service pricing, or a separately approved comparison/AI increment | Demonstrated pilot need and sustainable operating effort; no automatic promotion of parked scope |
 
 Pilot size/duration is a starting experiment, not a statistical guarantee. No launch date,
@@ -308,7 +308,7 @@ is not itself the parked E8 comparison engine.
 | Whether actual sources justify AI recipe tooling/browser expansion | Operations, from pilot setup/failure evidence | No; use working compatible HTTP sources first |
 | First payment gateway, merchant account and callback domain (E10-8) | Founder | Blocks brief 035 and real paid bookings; not the mock-backed build |
 | Attribution window, which orders a claim covers, multi-partner rule (E10-5) | Founder | Blocks brief 029 and therefore 033–034 |
-| Partner program terms, traveler purchase terms, agency terms (Veravoy fee, payout window, refund funding) | Founder/legal | Blocks approving real partners and real paid bookings, not the build |
+| Partner program terms, traveler purchase terms, agency terms (monno fee, payout window, refund funding) | Founder/legal | Blocks approving real partners and real paid bookings, not the build |
 
 ## 9. Data entities and boundaries
 

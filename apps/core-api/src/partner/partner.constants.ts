@@ -74,10 +74,10 @@ export const PARTNER_SLUG_MAX = 30;
 export const PARTNER_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
- * Labels a partner may never hold under `veravoy.com`: platform hosts, and
- * names that would pass a storefront off as a Veravoy function
+ * Labels a partner may never hold under the storefront parent host: platform
+ * hosts, and names that would pass a storefront off as a monno function
  * (docs/discovery/partner-tour-sales.md §Decisions of record, item 2). Every
- * existing `veravoy.com` DNS label belongs here too: a specific record wins
+ * existing parent-domain DNS label belongs here too: a specific record wins
  * over the `*` wildcard, so that storefront would open the other service.
  */
 export const RESERVED_PARTNER_SLUGS = [
@@ -93,6 +93,7 @@ export const RESERVED_PARTNER_SLUGS = [
   'status',
   'static',
   'cdn',
+  'monno',
   'veravoy',
   'drone',
   'portainer',

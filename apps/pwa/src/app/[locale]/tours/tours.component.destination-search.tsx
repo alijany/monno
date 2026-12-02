@@ -3,7 +3,6 @@
 import { useCitySearch } from '@/libs/locations/locations.api';
 import { LocationCity } from '@/libs/locations/locations.types';
 import { locationDisplayName } from '@/libs/locations/locations.util';
-import { cn } from '@/libs/style/style.util.helpers';
 import { Spinner } from '@/ui/atoms/ui.atoms.spinner';
 import {
   Combobox,
@@ -11,9 +10,9 @@ import {
   ComboboxOption,
   ComboboxOptions,
 } from '@headlessui/react';
-import { IconSearch, IconX } from '@tabler/icons-react';
+import { IconX } from '@tabler/icons-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /**
  * What the destination box currently means. `cityId` is set only when the
@@ -50,6 +49,7 @@ export function DestinationSearch({
   const locale = useLocale();
   const t = useTranslations('tours.browse');
   const [suggestQuery, setSuggestQuery] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Suggestions get their own debounce; the caller debounces the text filter.
   useEffect(() => {
@@ -80,11 +80,6 @@ export function DestinationSearch({
   return (
     <Combobox value={null} onChange={pick}>
       <div className="relative w-full">
-        <IconSearch
-          size={17}
-          stroke={1.75}
-          className="pointer-events-none absolute inset-y-0 start-3 my-auto text-primary-700"
-        />
         <ComboboxInput
           // Fully controlled by `value.text`, which already holds whatever
           // should be shown — typed or filled in from a pick. `displayValue`
@@ -94,35 +89,37 @@ export function DestinationSearch({
           onChange={(event) => type(event.target.value)}
           placeholder={t('destinationPlaceholder')}
           aria-label={t('destinationAria')}
-          className={cn(
-            'w-full rounded-xl border bg-white py-2.5 ps-9 pe-9 text-[13px] font-medium text-slate-800 outline-none transition-colors placeholder:font-normal placeholder:text-slate-400 focus:ring-2',
-            value.cityId
-              ? 'border-primary focus:border-primary-600 focus:ring-primary/20'
-              : 'border-line focus:border-primary-600 focus:ring-primary/20',
-          )}
+          // Frameless: it sits inside the homepage search pill, which owns
+          // the border, focus ring and search icon.
+          ref={inputRef}
+          className="w-full bg-transparent py-0.5 pe-10 text-[14px] font-medium text-brand-ink outline-none placeholder:font-normal placeholder:text-slate-400"
         />
 
-        <div className="absolute inset-y-0 end-2 my-auto flex items-center gap-1">
+        <div className="absolute inset-y-0 end-0 my-auto flex items-center gap-1.5">
           {isLoading && showSuggestions && <Spinner size="sm" />}
           {value.text && (
             <button
               type="button"
-              onClick={() => onChange(EMPTY_DESTINATION)}
+              onClick={() => {
+                onChange(EMPTY_DESTINATION);
+                // Clearing is usually followed by typing something else.
+                inputRef.current?.focus();
+              }}
               aria-label={t('clearDestination')}
-              className="flex size-6 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-canvas hover:text-brand-ink"
+              className="flex size-7 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-colors duration-200 hover:bg-slate-200 hover:text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-95"
             >
-              <IconX size={14} />
+              <IconX size={15} stroke={2.4} aria-hidden />
             </button>
           )}
         </div>
 
         {showSuggestions && (
-          <ComboboxOptions className="absolute z-20 mt-2 max-h-64 w-full overflow-auto rounded-xl border border-line bg-white p-1 shadow-lift focus:outline-none empty:hidden">
+          <ComboboxOptions className="absolute -start-6 top-full z-20 mt-5 max-h-72 w-[calc(100%+3rem)] min-w-72 overflow-auto rounded-3xl border border-line bg-white p-2 shadow-lift focus:outline-none empty:hidden">
             {cities?.map((city) => (
               <ComboboxOption
                 key={city.id}
                 value={city}
-                className="cursor-pointer rounded-lg px-3 py-2 text-[13px] text-slate-700 data-[focus]:bg-primary-50 data-[focus]:text-brand-ink"
+                className="cursor-pointer rounded-2xl px-3 py-2.5 text-[13px] text-slate-700 data-[focus]:bg-primary-50 data-[focus]:text-brand-ink"
               >
                 {displayName(city)}
               </ComboboxOption>

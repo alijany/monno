@@ -40,7 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
         alternates: localeAlternates,
       }
     : {
-        title: `شرایط استفاده | ${brand.name}`,
+        title: `شرایط استفاده | ${brand.nameFa}`,
         description:
           'شرایط استفاده از سرویس نمایش تورها و ابزارهای اینستاگرام آژانس‌ها.',
         alternates: localeAlternates,

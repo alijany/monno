@@ -19,7 +19,7 @@ export function Button({
       className={cn(
         "inline-flex items-center justify-center rounded-lg font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
         {
-          "bg-primary text-primary-ink hover:bg-primary-400": variant === "primary",
+          "bg-primary text-primary-ink hover:bg-primary-600": variant === "primary",
           "bg-slate-100 text-slate-800 hover:bg-slate-200": variant === "secondary",
           "border border-line bg-transparent text-slate-700 hover:bg-canvas": variant === "outline",
           "bg-transparent text-slate-700 hover:bg-canvas": variant === "ghost",

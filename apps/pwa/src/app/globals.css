@@ -4,22 +4,22 @@
 
 @layer base {
   :root {
-    --brand-primary: #84c82b;
-    --brand-primary-ink: #17320b;
-    --brand-ink: #00382f;
-    --canvas: #f7f8f4;
+    --brand-primary: #ff3853;
+    --brand-primary-ink: #ffffff;
+    --brand-ink: #201c1d;
+    --canvas: #faf9f9;
     --surface: #ffffff;
-    --line: #e2e7de;
+    --line: #e9e4e5;
   }
 
   body {
     min-height: 100vh;
     background: var(--canvas);
-    color: #17201b;
+    color: #201c1d;
   }
 
   ::selection {
-    background: #d7edaa;
+    background: #ffc5cd;
     color: var(--brand-ink);
   }
 
@@ -42,7 +42,7 @@
   }
 
   .phone-input-control:hover:not(.PhoneInput--disabled) {
-    border-color: #cbd3c7;
+    border-color: #d6cccf;
   }
 
   .phone-input-control:focus-within {
@@ -79,7 +79,7 @@
   }
 
   .phone-country-select:hover {
-    background: #f0f3ed;
+    background: #f5f2f3;
   }
 
   .phone-country-select-native {
@@ -162,12 +162,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd3c7;
+  background: #d6cccf;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #aeb8aa;
+  background: #b9aeb1;
 }
 
 @media (prefers-reduced-motion: reduce) {

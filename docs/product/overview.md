@@ -1,4 +1,4 @@
-# Product Overview — Veravoy
+# Product Overview — monno
 
 Canonical strategy document (English rewrite 2026-07-31; the annotated Persian originals
 live in `docs/archive/`). Scope and backlog live in `docs/product/mvp.md`; this file is
@@ -6,7 +6,7 @@ the *why* that should survive every scope change.
 
 **Company context:** the legal entity and operation are in **Canada**; the market served
 is the **Iranian tour market** (Persian content, Iranian agencies, mostly-Toman prices).
-Domain: `veravoy.com`. Assets in hand: our own Instagram travel pages (200k+ followers —
+Domain: `monno.ir`. Assets in hand: our own Instagram travel pages (200k+ followers —
 testbed and traffic channel), a network of agencies we've sold ads/leads to before, and a
 previously validated manual ads-and-leads operation.
 
@@ -33,7 +33,7 @@ Third pivot of a two-year path. What the previous rounds proved:
 - **Commission models leak.** Untrackable offline transactions → permanent disputes and
   bypasses. Revenue must come from services and qualified leads, never sales commission.
   Partner tour sales (2026-11-27) is the exception, because payment and attribution stay
-  in Veravoy; see invariant 6.
+  in monno; see invariant 6.
 - **Big scope burns the team.** Every prior failure traces to it. Ship behind small
   validation gates; minimal P0.
 - **The recurring free signal: unanswered comments/DMs.** Three separate times, unmanaged
@@ -93,13 +93,13 @@ and the deferred qualified-lead meter are owned by `mvp.md`.
    Direct Instagram is a later gated capability; future AI sends remain operator-approved.
    (The old "full automation first on Telegram" clause is superseded — Telegram is out of
    the MVP entirely, 2026-07-17.)
-6. **The index is free and neutral; Veravoy provides sales infrastructure, not tours.**
+6. **The index is free and neutral; monno provides sales infrastructure, not tours.**
    Being indexed is never paid, and there is no pay-per-click. Organic ranking never
    depends on payment, sales fees or partner commission. Paying customers win by having
-   fresher, more complete data, not by placement. Veravoy does not sell tours of its own.
+   fresher, more complete data, not by placement. monno does not sell tours of its own.
    In [partner tour sales](../discovery/partner-tour-sales.md), the agency is the
    traveler's contracting party, approved partners earn the commission the agency sets,
-   and Veravoy may charge a sales fee on eligible bookings paid through Veravoy.
+   and monno may charge a sales fee on eligible bookings paid through monno.
    (Revised 2026-11-27. The earlier "no commission" rule addressed sales that closed
    offline, where nobody could attribute them.)
 7. **The traditional user path stays open.** Direct phone contact is never blocked; we

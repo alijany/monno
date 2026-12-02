@@ -9,17 +9,18 @@
 
 export const brand = {
   // ── Identity ──────────────────────────────────────────────────────────────
-  name: 'Veravoy',
-  nameEn: 'Veravoy',
+  name: 'monno',
+  nameEn: 'monno',
+  nameFa: 'مونو',
   // ── Contact ───────────────────────────────────────────────────────────────
   // Placeholders — replace with the real operating values before launch.
   contact: {
-    email: 'support@veravoy.com',
-    privacyEmail: 'privacy@veravoy.com',
+    email: 'support@monno.ir',
+    privacyEmail: 'privacy@monno.ir',
     /** Dialable form, for `tel:` links. */
     supportPhone: '+989104007068',
     /** Grouped for reading; always rendered `dir="ltr"`. */
     supportPhoneDisplay: '0910 400 7068',
-    entity: 'Veravoy',
+    entity: 'monno',
   },
 } as const;

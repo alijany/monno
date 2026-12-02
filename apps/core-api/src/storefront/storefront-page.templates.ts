@@ -39,16 +39,16 @@ const COPY: Record<AppLocale, TemplateCopy> = {
       },
       {
         question: 'رزرو و پرداخت کجا انجام می‌شود؟',
-        answer: 'رزرو، پرداخت و پشتیبانی با ورَوی است.',
+        answer: 'رزرو، پرداخت و پشتیبانی با مونو است.',
       },
       {
         question: 'قیمت و تاریخ تورها به‌روز است؟',
         answer:
-          'بله. قیمت و تاریخ هر تور هنگام باز شدن صفحه از ورَوی خوانده می‌شود.',
+          'بله. قیمت و تاریخ هر تور هنگام باز شدن صفحه از مونو خوانده می‌شود.',
       },
     ],
     personalIntro:
-      'این صفحه را برای معرفی تورهایی ساخته‌ام که خودم پیشنهاد می‌کنم. هر تور را آژانس برگزارکننده اجرا می‌کند و رزرو آن در ورَوی انجام می‌شود.',
+      'این صفحه را برای معرفی تورهایی ساخته‌ام که خودم پیشنهاد می‌کنم. هر تور را آژانس برگزارکننده اجرا می‌کند و رزرو آن در مونو انجام می‌شود.',
     personalHeading: 'تورهای پیشنهادی من',
   },
   en: {
@@ -61,16 +61,16 @@ const COPY: Record<AppLocale, TemplateCopy> = {
       },
       {
         question: 'Where do I book and pay?',
-        answer: 'Booking, payment and support are handled by Veravoy.',
+        answer: 'Booking, payment and support are handled by monno.',
       },
       {
         question: 'Are prices and dates up to date?',
         answer:
-          'Yes. Each tour’s price and dates are read from Veravoy when the page opens.',
+          'Yes. Each tour’s price and dates are read from monno when the page opens.',
       },
     ],
     personalIntro:
-      'I made this page to share tours I recommend. Each tour is run by its agency, and booking happens on Veravoy.',
+      'I made this page to share tours I recommend. Each tour is run by its agency, and booking happens on monno.',
     personalHeading: 'Tours I recommend',
   },
 };

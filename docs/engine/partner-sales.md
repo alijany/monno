@@ -7,7 +7,7 @@ and references stay in [Partner Tour Sales](../discovery/partner-tour-sales.md),
 
 ## Partners
 
-A partner is a person Veravoy has approved to promote agency tours. Code lives in
+A partner is a person monno has approved to promote agency tours. Code lives in
 `apps/core-api/src/partner/` and the PWA pages `dashboard/partner` (applicant) and
 `dashboard/partners` (admin queue).
 
@@ -33,15 +33,16 @@ application answers `partner.already_applied`.
 
 ### Storefront slug
 
-The slug becomes the DNS label of `{slug}.veravoy.com`
-([decision 2](../discovery/partner-tour-sales.md#decisions-of-record-2026-11-27)).
+The slug becomes the DNS label of `{slug}.monno.ir`; the parent host is configured per
+deployment. This replaces the old brand domain in
+[decision 2](../discovery/partner-tour-sales.md#decisions-of-record-2026-11-27).
 
 - **Format:** 3–30 characters of `a–z`, `0–9` and `-`, with no leading, trailing or
   doubled hyphen. Input is trimmed and lower-cased before any check.
 - **Reserved:** `RESERVED_PARTNER_SLUGS` in `partner.constants.ts` is the single list
   (`www`, `api`, `admin`, `app`, `pay`, `support`, `mail`, `staging`, `help`, `status`,
-  `static`, `cdn`, `veravoy`, `drone`, `portainer`, `s3`, `s3-dev`, `webmail`,
-  `iroonimarket`). Every existing `veravoy.com` DNS label belongs in it: a specific
+  `static`, `cdn`, `monno`, `veravoy`, `drone`, `portainer`, `s3`, `s3-dev`, `webmail`,
+  `iroonimarket`). Every existing parent-domain DNS label belongs in it: a specific
   record wins over the `*` wildcard, so a storefront on that name would open the other
   service. Add a name when its record is created. The PWA does not copy the list; it
   learns a name is reserved from the availability check.
@@ -157,7 +158,7 @@ approved partners only.
 An approved partner's storefront (E10-4) lives at `<slug>.<STOREFRONT_PARENT_HOST>`.
 
 - **Delivery.** In production the boilerplate module `main-tenant-subdomains` routes every
-  one-label subdomain of `veravoy.com` to the PWA with a DNS-01 wildcard certificate
+  one-label subdomain of the configured parent domain to the PWA with a DNS-01 wildcard certificate
   (`SETUP.md` §Tenant subdomains). The `*` DNS record is the switch that exposes it.
 - **Host class.** The parent host is `DOMAIN`: Compose passes it to the PWA as the runtime
   variable `STOREFRONT_PARENT_HOST` (a bare `host[:port]`, never derived from the request)
@@ -183,14 +184,14 @@ An approved partner's storefront (E10-4) lives at `<slug>.<STOREFRONT_PARENT_HOS
     handle and website. No commission, earnings or owner data is on any storefront route.
 - **Pages.** Both are server-fetched so a missing storefront or tour is a real 404. The home
   renders the partner's page document (§Storefront page documents); the shell around it
-  keeps the header, the disclosure (agency runs the tour; Veravoy handles booking, payment
+  keeps the header, the disclosure (agency runs the tour; monno handles booking, payment
   and support; the partner is an independent sales partner) and the footer. A `TourGrid`
   block server-renders the first unfiltered page; filters then read the API from the browser
   through the shared fetcher, so storefronts need an absolute `NEXT_PUBLIC_API_URL` —
   relative to a storefront host, `/api/v1` reaches the PWA, not the API. Its canonical is
   the storefront's own address, with `/en` for English. The tour page is `TourDetail` with `storefrontHref`: no agency contacts
-  or request form, one absolute "View and book on Veravoy" link to the attribution claim on
-  the main site (§Attribution), which lands on the Veravoy tour page; that page is also its
+  or request form, one absolute "View and book on monno" link to the attribution claim on
+  the main site (§Attribution), which lands on the monno tour page; that page is also its
   canonical. A tour in the other language redirects to its own locale.
   The shell carries no main-site navigation; footer links are absolute on
   `publicSiteOrigin()`.
@@ -204,13 +205,13 @@ An approved partner's storefront (E10-4) lives at `<slug>.<STOREFRONT_PARENT_HOS
 Which partner introduced a traveler (E10-5). Code lives in `apps/core-api/src/partner/`
 (`partner-attribution.*`).
 
-- **Hand-off token.** Cookies on `{slug}.veravoy.com` do not reach the main host, so the
-  storefront's Veravoy action carries a signed token instead:
+- **Hand-off token.** Cookies on `{slug}.monno.ir` do not reach the main host, so the
+  storefront's monno action carries a signed token instead:
   `base64url(payload).base64url(HMAC-SHA256(secret, payload))` over `{p: partnerId,
   o: offerId, iat}`, keyed by `PARTNER_ATTRIBUTION_SECRET` (32+ characters; core-api
   refuses to start without it in production, and uses a per-process secret elsewhere).
   `GET /public/storefronts/:slug/tours/:tourId` mints it per read as `handoffToken`. It
-  lives 24 hours: it covers only the hop to Veravoy, not the attribution window.
+  lives 24 hours: it covers only the hop to monno, not the attribution window.
 - **Claim.** The action links to
   `<publicSiteOrigin()>/api/v1/public/partner-attribution/claim?t=<token>`, so it is served
   on the main host. A token that verifies (constant-time), is under 24 hours old, names an
@@ -248,8 +249,8 @@ payout (E10-10). Code lives in
 `dashboard/bookings`, `dashboard/refunds` and `dashboard/payouts`, and the my-tours "Capacity" field.
 
 - **Bookable** means the tour passes `publicVisibilityWhere()` and has an `open` partner
-  offer. The public tour API carries `bookable`, list cards show "Bookable on Veravoy" and
-  the tour page leads with "Book on Veravoy". Any other tour keeps only the information
+  offer. The public tour API carries `bookable`, list cards show "Bookable on monno" and
+  the tour page leads with "Book on monno". Any other tour keeps only the information
   request and agency contacts. A non-bookable tour is refused as
   `tour_order.not_bookable`, whatever the reason.
 - **Capacity.** `TourEntity.seatCapacity` is one seat count per departure, shared by every
@@ -307,7 +308,7 @@ payout (E10-10). Code lives in
   It notifies the traveler and the platform admins. Admins work
   `GET tour-orders/admin/refunds` and the page `/dashboard/refunds`. They call the traveler
   at `contactPhone` for the destination account (no bank details are stored), transfer the
-  money outside Veravoy, and `POST tour-orders/admin/:reference/refund {transferReference}`.
+  money outside monno, and `POST tour-orders/admin/:reference/refund {transferReference}`.
   That sets `refunded` and tells the traveler. A repeat with the same reference is a no-op;
   another reference is `tour_order.already_refunded`. The agency sees the refund but not
   the admin who recorded it.
@@ -316,7 +317,7 @@ payout (E10-10). Code lives in
   `/dashboard/payouts` reads `GET tour-orders/admin/payouts?status=due|paid_out`.
   Due shows the oldest confirmation first and includes the paid amount and partner
   commission snapshot. After making the transfer to the destination agreed
-  outside Veravoy, the admin records one payout per order with
+  outside monno, the admin records one payout per order with
   `POST tour-orders/admin/:reference/payout {amountMinor, transferReference}`. The actual
   transferred amount is a positive whole-toman amount capped at the traveler's payment.
   The order lock protects the payout record and the `paid_out` history entry. An identical
@@ -347,12 +348,12 @@ payout (E10-10). Code lives in
   refund queue and record routes above. Another traveler's or agency's reference reads as
   404.
 - **Disclosure.** Before submit and on every order page, the traveler sees the operating
-  agency, Veravoy's role (booking, payment and support on the agency's behalf, including
+  agency, monno's role (booking, payment and support on the agency's behalf, including
   refunds), the support phone and email from `brand.contact` (with the reference once an
   order exists) and the `standard_package_v1` table. The booking form is signed-in only.
   Login returns to it through `redirect`, which accepts only a same-site relative path.
 - **Checkout and receipt.** The order page shows checkout while the payable is open and
-  unexpired: amount, agency, Veravoy's role, the final-confirmation window and full-refund
+  unexpired: amount, agency, monno's role, the final-confirmation window and full-refund
   promise on the immediate path, the policy, and a purchase-terms checkbox linking to
   `/terms` before Pay. Pay sends only `{method, idempotencyKey}`, one key per mounted
   checkout. Deadlines render in the viewer's time zone. Once paid it shows the receipt:

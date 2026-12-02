@@ -33,7 +33,7 @@ interface ThemeValues {
 }
 
 export const STOREFRONT_THEMES: Record<StorefrontTheme, ThemeValues> = {
-  // Veravoy's own tokens: brand-ink, primary-700, primary-50.
+  // Keep the partner's chosen green preset independent of monno's brand palette.
   meadow: {
     ink: '#00382F',
     accent: '#4D7F1C',

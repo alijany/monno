@@ -11,7 +11,6 @@ import {
 import { useCurrencyFormatter } from '@/libs/format/format.util';
 import { cn } from '@/libs/style/style.util.helpers';
 import {
-  IconArrowLeft,
   IconBuildingSkyscraper,
   IconCalendarEvent,
   IconMoon,
@@ -32,6 +31,10 @@ import {
  * what → how much → who. Price is the loudest element because in this market
  * it is the first filter; the agency is present but quiet, because the tour is
  * what's being browsed and the agency is who fulfils it.
+ *
+ * The shape follows Airbnb's listing grid — photo first, facts underneath —
+ * set on a light tile so cards stay distinct in a dense grid on a white page.
+ * The whole card is the link.
  *
  * Sold-out tours are not hidden (founder decision, 2026-08-04) — they are
  * drained of colour and drop to the end of the grid, so the listing still
@@ -101,96 +104,93 @@ export function TourCard({
   return (
     <Link
       href={`/tours/${tour.id}`}
-      className="group block rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+      className="group block rounded-3xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4"
     >
-      <article
-        className={cn(
-          'flex h-full flex-col overflow-hidden rounded-2xl border bg-white transition-[border-color,box-shadow] duration-200',
-          isFilled
-            ? 'border-line'
-            : 'border-line hover:border-primary-300 hover:shadow-lift',
-        )}
-      >
-        {/* ── Media: destination lives here, it's the strongest visual anchor ── */}
-        <div className="relative aspect-[16/11] overflow-hidden bg-slate-100">
+      {/* A light tile, not a frame: on a white page it is what separates one
+          tour from the next in a dense grid. It turns white and lifts on hover. */}
+      <article className="flex h-full flex-col rounded-3xl bg-surface-soft p-2 transition-[background-color,box-shadow] duration-200 group-hover:bg-white group-hover:shadow-lift">
+        {/* ── Media: the photo sells the place; badges sit on it as pills ── */}
+        <div className="relative aspect-[20/17] overflow-hidden rounded-[1.25rem] bg-slate-200">
           <TourImage
             src={tour.images?.[0]}
             destination={destination}
             toneKey={tourDestinationToneKey(tour)}
             alt={t('imageAlt', { destination: destination ?? t('tour') })}
             className={cn(
-              'transition-transform duration-500 group-hover:scale-[1.025]',
+              'transition-transform duration-500 ease-out group-hover:scale-[1.04]',
               isFilled && 'opacity-60 grayscale',
             )}
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-slate-950/25 to-transparent" />
 
-          <div className="absolute top-3 start-3 flex flex-col items-start gap-1.5">
+          <div className="absolute top-3 start-3 end-3 flex flex-wrap items-start gap-1.5">
+            {/* Whether this departure can be bought on monno or still needs
+                the agency — never a ranking signal. */}
+            {tour.bookable && !isFilled && (
+              <span className="rounded-full bg-primary px-2.5 py-1 text-[11px] font-bold text-primary-ink shadow-sm">
+                {t('bookable')}
+              </span>
+            )}
             <span
               className={cn(
-                'rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 backdrop-blur',
+                'rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-sm ring-1 backdrop-blur',
                 capacity ? capacityTones[capacity] : reconfirmTone,
               )}
             >
               {capacity ? t(`capacity.${capacity}`) : t('reconfirm')}
             </span>
-            {/* Whether this departure can be bought on Veravoy or still needs
-                the agency — never a ranking signal. */}
-            {tour.bookable && (
-              <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-primary-700 ring-1 ring-primary-200 backdrop-blur">
-                {t('bookable')}
+          </div>
+
+          {nights && (
+            <span className="absolute bottom-3 end-3 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-slate-800 shadow-sm">
+              <IconMoon size={13} stroke={2} />
+              {nights}
+            </span>
+          )}
+        </div>
+
+        {/* ── Body: where, then the facts that decide a click ── */}
+        <div className="flex flex-1 flex-col px-2 pb-2 pt-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="truncate text-[15px] font-bold text-brand-ink">
+              {destination ?? tour.title ?? t('tour')}
+            </h3>
+            {tour.origin && (
+              <span className="shrink-0 text-[12px] text-slate-600">
+                {t('flightFrom', { origin: tour.origin })}
               </span>
             )}
           </div>
 
-          {nights && (
-            <span className="absolute top-3 end-3 flex items-center gap-1 rounded-lg border border-white/15 bg-slate-950/50 px-2.5 py-1 text-[11px] text-white backdrop-blur-sm">
-              <IconMoon size={13} stroke={1.75} />
-              {nights}
-            </span>
-          )}
-
-          <div className="absolute bottom-0 start-0 end-0 p-4">
-            <h3 className="text-[17px] font-extrabold leading-tight text-white">
-              {destination ?? tour.title ?? t('tour')}
-            </h3>
-            {tour.origin && (
-              <p className="mt-0.5 text-[11px] text-white/75">
-                {t('flightFrom', { origin: tour.origin })}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* ── Body: the facts that decide a click ── */}
-        <div className="flex flex-1 flex-col gap-2.5 p-4">
           {tour.title && destination && (
-            <p className="line-clamp-2 text-[13px] font-medium leading-relaxed text-slate-700">
+            <p className="mt-0.5 line-clamp-1 text-[13px] text-slate-600">
               {tour.title}
             </p>
           )}
 
-          <dl className="space-y-1.5 text-[12px] text-slate-500">
-            <div className="flex items-center gap-1.5">
-              <IconCalendarEvent size={15} stroke={1.6} className="shrink-0" />
+          <dl className="mb-3 mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-slate-700">
+            <div className="flex items-center gap-1">
+              <IconCalendarEvent
+                size={14}
+                stroke={1.8}
+                className="shrink-0 text-slate-400"
+              />
               <dd>
-                {dates ? (
-                  <span className="text-slate-700">{dates}</span>
-                ) : (
+                {dates ?? (
                   // Explicit unknown — a date is never inferred.
-                  <span className="text-slate-400">{t('unknownDate')}</span>
+                  <span className="text-slate-500">{t('unknownDate')}</span>
                 )}
               </dd>
             </div>
 
             {(hotelName || optionCount > 0) && (
-              <div className="flex items-center gap-1.5">
+              <div className="flex min-w-0 items-center gap-1">
                 <IconBuildingSkyscraper
-                  size={15}
-                  stroke={1.6}
-                  className="shrink-0"
+                  size={14}
+                  stroke={1.8}
+                  className="shrink-0 text-slate-400"
                 />
-                <dd className="truncate text-slate-700">
+                <dd className="truncate">
                   {hotelName ? (
                     <>
                       {hotelName}
@@ -208,62 +208,49 @@ export function TourCard({
           <div className="mt-auto flex items-end justify-between gap-3 border-t border-line pt-3">
             <div className="min-w-0">
               {price.known ? (
-                <>
+                <p
+                  className={cn(
+                    'flex flex-wrap items-baseline gap-x-1',
+                    isFilled ? 'text-slate-400' : 'text-brand-ink',
+                  )}
+                >
                   {price.upperAmount && (
-                    <span className="block text-[10px] text-slate-400">
+                    <span className="text-[12px] text-slate-600">
                       {t('startsFrom')}
                     </span>
                   )}
-                  <span
-                    className={cn(
-                      'flex items-baseline gap-1 font-extrabold',
-                      isFilled ? 'text-slate-400' : 'text-slate-900',
-                    )}
-                  >
-                    <span className="text-[17px] tracking-tight">
-                      {price.amount}
-                    </span>
-                    <span className="text-[11px] font-medium text-slate-500">
-                      {price.currency}
-                    </span>
+                  <span className="text-[16px] font-extrabold tracking-tight">
+                    {price.amount}
                   </span>
-                  {priceBasis && (
-                    <span className="block text-[10px] text-slate-400">
-                      {priceBasis}
-                    </span>
-                  )}
-                </>
+                  <span className="text-[12px] font-medium text-slate-600">
+                    {price.currency}
+                    {priceBasis && ` · ${priceBasis}`}
+                  </span>
+                </p>
               ) : (
                 // A missing price is stated, never filled in with a number.
-                <>
-                  <span className="block text-[13px] font-semibold text-slate-500">
-                    {t('unknownPrice')}
-                  </span>
-                  <span className="block text-[10px] text-slate-400">
+                <p className="text-[13px] font-semibold text-slate-600">
+                  {t('unknownPrice')}
+                  <span className="block text-[11px] font-normal text-slate-500">
                     {t('contactForPrice')}
                   </span>
-                </>
+                </p>
               )}
             </div>
 
-            <div className="shrink-0 text-end">
-              <span className="block max-w-[9rem] truncate text-[11px] font-medium text-slate-600">
+            <div className="min-w-0 shrink-0 text-end">
+              <span className="block max-w-[9rem] truncate text-[11px] font-semibold text-slate-700">
                 {tour.agency.name}
               </span>
               {reconfirm ? (
-                <>
-                  <span className="mt-0.5 block text-[10px] font-medium text-amber-700">
-                    {t('reconfirm')}
+                lastSeen && (
+                  <span className="block text-[10px] text-slate-500">
+                    {t('lastSeen', { relative: lastSeen })}
                   </span>
-                  {lastSeen && (
-                    <span className="block text-[10px] text-slate-400">
-                      {t('lastSeen', { relative: lastSeen })}
-                    </span>
-                  )}
-                </>
+                )
               ) : (
                 confirmedAt && (
-                  <span className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-emerald-600">
+                  <span className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-emerald-700">
                     <span className="size-1.5 rounded-full bg-emerald-500" />
                     {t('confirmed', { relative: confirmedAt })}
                   </span>
@@ -271,25 +258,11 @@ export function TourCard({
               )}
             </div>
           </div>
-        </div>
 
-        {/* Affordance remains explicit, but stays quiet until the card is engaged. */}
-        <div
-          className={cn(
-            'flex items-center justify-between border-t border-line px-4 py-2.5 text-[11px] font-semibold transition-colors duration-200',
-            isFilled
-              ? 'bg-canvas text-slate-400'
-              : 'bg-canvas text-slate-500 group-hover:bg-primary-50 group-hover:text-primary-800',
-          )}
-        >
-          <span>
+          {/* The whole card is the link; say where it leads for assistive tech. */}
+          <span className="sr-only">
             {isFilled || storefront ? t('viewDetails') : t('viewAndContact')}
           </span>
-          <IconArrowLeft
-            size={15}
-            stroke={2}
-            className="transition-transform group-hover:-translate-x-0.5 ltr:rotate-180 ltr:group-hover:translate-x-0.5"
-          />
         </div>
       </article>
     </Link>
@@ -319,12 +292,12 @@ function formatConfirmedAt(
 /** Grid-shaped skeleton — keeps the page from jumping while SWR loads. */
 export function TourCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-2xl border border-line bg-white">
-      <div className="aspect-[4/3] animate-pulse bg-slate-200/70" />
-      <div className="space-y-3 p-4">
-        <div className="h-3 w-3/4 animate-pulse rounded bg-slate-200/70" />
-        <div className="h-3 w-1/2 animate-pulse rounded bg-slate-200/70" />
-        <div className="h-6 w-2/5 animate-pulse rounded bg-slate-200/70" />
+    <div className="rounded-3xl bg-surface-soft p-2">
+      <div className="aspect-[20/17] animate-pulse rounded-[1.25rem] bg-slate-200/80" />
+      <div className="space-y-2.5 px-2 pb-2 pt-3">
+        <div className="h-3.5 w-1/2 animate-pulse rounded-full bg-slate-200/80" />
+        <div className="h-3 w-3/4 animate-pulse rounded-full bg-slate-200/80" />
+        <div className="h-4 w-2/5 animate-pulse rounded-full bg-slate-200/80" />
       </div>
     </div>
   );

@@ -44,7 +44,7 @@ export async function generateMetadata(): Promise<Metadata> {
         alternates: localeAlternates,
       }
     : {
-        title: `سیاست حریم خصوصی | ${brand.name}`,
+        title: `سیاست حریم خصوصی | ${brand.nameFa}`,
         description:
           'چه اطلاعاتی جمع‌آوری می‌کنیم، چرا، با چه کسانی به اشتراک می‌گذاریم و چطور آن را حذف می‌کنید.',
         alternates: localeAlternates,

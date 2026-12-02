@@ -23,16 +23,16 @@
     "disclosure": {
       "title": "Who you are booking with",
       "agency": "<b>{agency}</b> runs this tour and is your contracting party for it.",
-      "role": "Veravoy handles your booking, payment and support on the agency’s behalf, including any refund.",
-      "support": "Questions or changes? Contact Veravoy support:",
-      "supportWithReference": "Questions, changes or cancellation? Contact Veravoy support and quote <code>{reference}</code>:"
+      "role": "monno handles your booking, payment and support on the agency’s behalf, including any refund.",
+      "support": "Questions or changes? Contact monno support:",
+      "supportWithReference": "Questions, changes or cancellation? Contact monno support and quote <code>{reference}</code>:"
     },
     "form": {
       "metaTitle": "Book this tour",
-      "title": "Book on Veravoy",
+      "title": "Book on monno",
       "back": "Back to the tour",
       "tourFallback": "Tour",
-      "notBookable": "This tour can’t be booked on Veravoy right now. You can still ask the agency about it from the tour page.",
+      "notBookable": "This tour can’t be booked on monno right now. You can still ask the agency about it from the tour page.",
       "notBookableAction": "Back to the tour",
       "choiceLegend": "Your booking",
       "variant": "Hotel option",
@@ -67,7 +67,7 @@
     },
     "orders": {
       "title": "My bookings",
-      "intro": "Bookings you made on Veravoy. Open one to see its status, amount and how to reach support.",
+      "intro": "Bookings you made on monno. Open one to see its status, amount and how to reach support.",
       "loadError": "We could not load your bookings.",
       "empty": "You have no bookings yet.",
       "browse": "Browse tours",
@@ -112,7 +112,7 @@
     "checkout": {
       "title": "Payment",
       "total": "Final amount: <b>{amount} {currency}</b>",
-      "agency": "<b>{agency}</b> runs this tour and is your contracting party. Veravoy handles payment, support and any refund on the agency’s behalf.",
+      "agency": "<b>{agency}</b> runs this tour and is your contracting party. monno handles payment, support and any refund on the agency’s behalf.",
       "finalWindow": "After you pay, the agency has {hours, plural, one {# hour} other {# hours}} to confirm the booking at this price. If it declines or does not answer in time, you get a full refund.",
       "quoteFinal": "The agency confirmed this price; paying makes your booking final.",
       "policy": "Cancelling after payment follows the cancellation policy at the bottom of this page.",
@@ -131,7 +131,7 @@
       "awaitingBody": "The agency has until {when} to confirm. If it does not, you get your full payment back.",
       "reasonDeclined": "The agency declined the booking.",
       "reasonTimeout": "The agency did not answer in time.",
-      "pendingBody": "Your full payment ({amount}) will be refunded. Veravoy support will call your mobile number for the account to send it to.",
+      "pendingBody": "Your full payment ({amount}) will be refunded. monno support will call your mobile number for the account to send it to.",
       "refundAmount": "Refund amount",
       "refundedAt": "Transferred",
       "transferReference": "Transfer reference",
@@ -139,12 +139,12 @@
       "amountPaid": "Amount paid",
       "paidAt": "Paid",
       "agency": "Agency",
-      "role": "The agency runs the tour and is your contracting party. Veravoy handles booking, payment, support and refunds on its behalf.",
-      "routes": "This page always shows your booking’s status. To request a change, cancellation or refund, contact <support>Veravoy support</support> with your booking reference."
+      "role": "The agency runs the tour and is your contracting party. monno handles booking, payment, support and refunds on its behalf.",
+      "routes": "This page always shows your booking’s status. To request a change, cancellation or refund, contact <support>monno support</support> with your booking reference."
     }
   },
   "meta": {
-    "title": "Veravoy | Search tours from travel agencies",
+    "title": "monno | Search tours from travel agencies",
     "description": "Search tours from participating travel agencies by destination and departure window, review the listed details, and contact the agency directly."
   },
   "common": {
@@ -200,7 +200,7 @@
   },
   "errors": {
     "tour_order": {
-      "not_bookable": "This tour can’t be booked on Veravoy right now.",
+      "not_bookable": "This tour can’t be booked on monno right now.",
       "variant_required": "Choose a hotel option.",
       "variant_invalid": "That hotel option is no longer offered for this tour.",
       "insufficient_seats": "Only {remaining} seats are left on this departure.",
@@ -210,7 +210,7 @@
       "not_cancelable": "This booking can no longer be canceled here. Contact support.",
       "not_requested": "This booking is no longer waiting for the agency.",
       "tour_unavailable": "This tour no longer exists, so the booking can’t be confirmed.",
-      "phone_required": "Sign in with your mobile number to book, so the agency and Veravoy can reach you.",
+      "phone_required": "Sign in with your mobile number to book, so the agency and monno can reach you.",
       "already_paid": "This booking is paid, so it can’t be canceled here. Contact support.",
       "not_awaiting_final": "This booking is no longer waiting for your final confirmation.",
       "already_refunded": "This refund was already recorded with another transfer reference.",
@@ -654,9 +654,9 @@
   "tours": {
     "browse": {
       "eyebrow": "Tour search",
-      "heading": "Find a tour",
-      "headingAccent": "that fits",
-      "body": "Choose a destination, review the tour details, and contact the organizing agency directly.",
+      "heading": "Travel agency tours,",
+      "headingAccent": "all in one place",
+      "body": "See tours from different agencies side by side, and contact the organizer directly.",
       "destinationPlaceholder": "Search a destination — for example, Istanbul",
       "destinationAria": "Search destinations",
       "clearDestination": "Clear destination",
@@ -672,10 +672,19 @@
       "errorMessage": "We couldn't connect to the server. Try again.",
       "emptyMessage": "No tours match these filters. Try another destination or departure window.",
       "paginationAria": "Tour result pages",
-      "pageAria": "Page {page, number}"
+      "pageAria": "Page {page, number}",
+      "whereLabel": "Where to?",
+      "searchSubmit": "Show tours",
+      "destinationsHeading": "Popular destinations",
+      "destinationTours": "{count, plural, one {# tour} other {# tours}}",
+      "resultsHeading": "{count, plural, one {# tour for you} other {# tours for you}}",
+      "resultsHeadingLoading": "Tours for you",
+      "activeFiltersAria": "Active filters",
+      "removeFilter": "Remove filter {label}",
+      "clearFilters": "Clear all"
     },
     "card": {
-      "bookable": "Bookable on Veravoy",
+      "bookable": "Bookable on monno",
       "tour": "Tour",
       "imageAlt": "Tour in {destination}",
       "flightFrom": "Flight from {origin}",
@@ -704,13 +713,13 @@
     },
     "detail": {
       "book": {
-        "action": "Book on Veravoy"
+        "action": "Book on monno"
       },
       "storefront": {
-        "action": "View and book on Veravoy",
-        "disclaimer": "The organizing agency set this price and availability, and they may change. Check the latest details on Veravoy before you book.",
-        "reconfirmShort": "Check on Veravoy",
-        "reconfirmTitle": "Check on Veravoy before you book",
+        "action": "View and book on monno",
+        "disclaimer": "The organizing agency set this price and availability, and they may change. Check the latest details on monno before you book.",
+        "reconfirmShort": "Check on monno",
+        "reconfirmTitle": "Check on monno before you book",
         "filledDescription": "This tour is full. See the other tours on this storefront.",
         "priceNotAnnouncedDescription": "The agency hasn't set a price for this tour yet."
       },
@@ -824,13 +833,13 @@
   },
   "about": {
     "meta": {
-      "title": "About Veravoy | How the tour directory works",
-      "description": "Learn Veravoy's role in tour search, where listing information comes from, how direct agency contact works, and the directory's limits."
+      "title": "About monno | How the tour directory works",
+      "description": "Learn monno's role in tour search, where listing information comes from, how direct agency contact works, and the directory's limits."
     },
     "hero": {
-      "eyebrow": "About Veravoy",
+      "eyebrow": "About monno",
       "heading": "Find tours without a booking intermediary",
-      "body": "Veravoy brings tours from participating agencies into one searchable directory so you can find and review offers more easily. Booking, payment, and tour delivery take place directly between you and the organizing agency.",
+      "body": "monno brings tours from participating agencies into one searchable directory so you can find and review offers more easily. Booking, payment, and tour delivery take place directly between you and the organizing agency.",
       "cta": "Search tours"
     },
     "howItWorks": {
@@ -853,7 +862,7 @@
       }
     },
     "principles": {
-      "heading": "Why use Veravoy?",
+      "heading": "Why use monno?",
       "body": "Three rules define what we show and what remains the agency's responsibility.",
       "items": {
         "freshness": {
@@ -866,12 +875,12 @@
         },
         "direct": {
           "title": "You book directly with the agency",
-          "body": "Veravoy does not charge travelers a fee or commission and is not a party to the tour purchase."
+          "body": "monno does not charge travelers a fee or commission and is not a party to the tour purchase."
         }
       }
     },
     "directoryRole": {
-      "heading": "Veravoy is a tour directory only",
+      "heading": "monno is a tour directory only",
       "body": "We do not sell tours or take part in booking or payment. Each listing is provided by the organizing agency and can change; contact that agency directly to confirm the details or make a booking."
     },
     "faq": {
@@ -879,12 +888,12 @@
       "body": "Common questions about searching tours and contacting agencies.",
       "items": {
         "reservation": {
-          "question": "Do I book through Veravoy?",
-          "answer": "No. Veravoy shows tour listings and contact options. Booking and any payment take place directly with the organizing agency."
+          "question": "Do I book through monno?",
+          "answer": "No. monno shows tour listings and contact options. Booking and any payment take place directly with the organizing agency."
         },
         "cost": {
-          "question": "Does Veravoy cost travelers anything?",
-          "answer": "No. Searching and viewing tour information is free for travelers, and Veravoy does not charge you a commission."
+          "question": "Does monno cost travelers anything?",
+          "answer": "No. Searching and viewing tour information is free for travelers, and monno does not charge you a commission."
         },
         "freshness": {
           "question": "How do I know whether a tour's information is current?",
@@ -899,10 +908,10 @@
   },
   "partnerLanding": {
     "meta": {
-      "title": "Tour sales partner program | Veravoy",
+      "title": "Tour sales partner program | monno",
       "description": "Apply to promote eligible agency tours and earn a commission on completed sales you refer."
     },
-    "heading": "Partner with Veravoy to sell tours",
+    "heading": "Partner with monno to sell tours",
     "intro": "If you create content or run a channel, social page, or website, you can apply to share agency tours with your audience.",
     "apply": "Apply",
     "checkStatus": "Check application status",
@@ -913,7 +922,7 @@
         "body": "Provide your display name, a link to at least one channel, a description of your audience, and the name you want in your storefront address."
       },
       "review": {
-        "title": "Veravoy reviews your application",
+        "title": "monno reviews your application",
         "body": "We check your identity, your control of the listed channels, how well your audience fits the tours, and the accuracy of your past promotions. You can see the result in your dashboard."
       },
       "commission": {
@@ -925,8 +934,8 @@
   },
   "agencyLanding": {
     "meta": {
-      "title": "Tour management for travel agencies | Veravoy",
-      "description": "Manage agency tours, consent to website imports and reach travelers through Veravoy’s public directory. No Instagram connection required."
+      "title": "Tour management for travel agencies | monno",
+      "description": "Manage agency tours, consent to website imports and reach travelers through monno’s public directory. No Instagram connection required."
     },
     "hero": {
       "eyebrow": "For travel agencies",
@@ -944,7 +953,7 @@
       }
     },
     "features": {
-      "heading": "What can you do with Veravoy today?",
+      "heading": "What can you do with monno today?",
       "body": "Tour management, consented website imports, public listings, traveler requests and lead follow-up are available today, and selling through approved partners is rolling out. Direct Instagram tools are a later capability.",
       "items": {
         "listing": {
@@ -960,7 +969,7 @@
         "partnerSales": {
           "status": "Rolling out",
           "title": "Sell through partners",
-          "body": "Open any publicly listed tour to Veravoy's approved sales partners and set the commission they earn on completed sales. Partners promote tours on their own channels; partner tour selection, storefronts and online payment arrive in stages.",
+          "body": "Open any publicly listed tour to monno's approved sales partners and set the commission they earn on completed sales. Partners promote tours on their own channels; partner tour selection, storefronts and online payment arrive in stages.",
           "points": {
             "first": "Set the commission for each tour and change it at any time",
             "second": "See partner earnings per traveler and the standard cancellation policy before opening a tour",
@@ -1012,7 +1021,7 @@
         },
         "listingCost": {
           "question": "Does it cost anything to list tours?",
-          "answer": "No. Public directory placement is free and cannot be bought. Selling through partners is optional: you set the partner commission, and Veravoy may charge a sales fee on bookings paid through Veravoy."
+          "answer": "No. Public directory placement is free and cannot be bought. Selling through partners is optional: you set the partner commission, and monno may charge a sales fee on bookings paid through monno."
         },
         "workflow": {
           "question": "Do I need to change how I add tours?",
@@ -1021,7 +1030,7 @@
       }
     },
     "inquiry": {
-      "eyebrow": "Talk with the Veravoy team",
+      "eyebrow": "Talk with the monno team",
       "heading": "Want a demo or have a question?",
       "body": "Send the short form. Our team will review the request and contact you at the mobile number provided.",
       "kindLabel": "What do you need?",
@@ -1075,8 +1084,8 @@
   },
   "login": {
     "meta": {
-      "title": "Agency sign in or setup | Veravoy",
-      "description": "Securely sign in or start setting up an agency account in Veravoy with a one-time code."
+      "title": "Agency sign in or setup | monno",
+      "description": "Securely sign in or start setting up an agency account in monno with a one-time code."
     },
     "modes": {
       "shared": {
@@ -1160,7 +1169,7 @@
     "switch": {
       "toLoginPrompt": "Already have an account?",
       "toLoginAction": "Sign in",
-      "toSignupPrompt": "New to Veravoy?",
+      "toSignupPrompt": "New to monno?",
       "toSignupAction": "Set up an agency account"
     },
     "termsPrefix": "Use of the panel is subject to the ",
@@ -1170,8 +1179,8 @@
   },
   "footer": {
     "tagline": "Search agency tours",
-    "brandDescription": "Veravoy lists tours from participating travel agencies in a searchable directory and gives travelers a direct path to the organizer.",
-    "copyright": "© Veravoy — All rights reserved.",
+    "brandDescription": "monno lists tours from participating travel agencies in a searchable directory and gives travelers a direct path to the organizer.",
+    "copyright": "© monno — All rights reserved.",
     "sitemapHeading": "Site map",
     "sitemapAria": "Site map",
     "legalHeading": "Legal",
@@ -1189,7 +1198,7 @@
   "dashboard": {
     "bookings": {
       "title": "Bookings",
-      "intro": "Travelers’ bookings of your tours on Veravoy. Confirm a request with the final price and a payment deadline, or decline it.",
+      "intro": "Travelers’ bookings of your tours on monno. Confirm a request with the final price and a payment deadline, or decline it.",
       "noAgency": "Register your agency first, then bookings of its tours appear here.",
       "noAgencyAction": "Register agency",
       "statusLabel": "Filter bookings by status",
@@ -1215,8 +1224,8 @@
         "paid": "The traveler has paid.",
         "paid_awaiting": "The traveler paid the listed price and the seats are held. Confirm the booking at this price, or decline it.",
         "paid_final": "Paid. The booking is final.",
-        "refund_pending": "This booking was not confirmed after payment. The seats were released and Veravoy is refunding the traveler in full.",
-        "refunded": "Veravoy refunded the traveler in full."
+        "refund_pending": "This booking was not confirmed after payment. The seats were released and monno is refunding the traveler in full.",
+        "refunded": "monno refunded the traveler in full."
       },
       "request": "Request",
       "traveler": "Traveler",
@@ -1247,11 +1256,11 @@
         "refund_requested": "Declined after payment by {actor}: {reason}; full refund queued",
         "refund_timeout": "Final confirmation deadline passed; full refund queued",
         "paid_out": "Agency payout recorded",
-        "refunded": "Refunded to the traveler by Veravoy"
+        "refunded": "Refunded to the traveler by monno"
       },
       "confirmModal": {
         "title": "Confirm booking",
-        "hint": "The traveler is texted this amount and deadline and pays on Veravoy.",
+        "hint": "The traveler is texted this amount and deadline and pays on monno.",
         "amount": "Final total (toman)",
         "prefilled": "Prefilled from the per-person price × travelers. Change it if needed.",
         "amountRequired": "Enter the final total.",
@@ -1268,7 +1277,7 @@
       "declineModal": {
         "title": "Decline booking",
         "hint": "The traveler is told by SMS and sees your reason and note.",
-        "finalHint": "The traveler has paid. Declining releases the seats and Veravoy refunds the traveler in full. They see your reason and note.",
+        "finalHint": "The traveler has paid. Declining releases the seats and monno refunds the traveler in full. They see your reason and note.",
         "reason": "Reason",
         "reasonRequired": "Choose a reason.",
         "note": "Note to the traveler (optional)",
@@ -1400,7 +1409,7 @@
     "shell": {
       "openMenu": "Open menu",
       "closeMenu": "Close menu",
-      "logoAlt": "Veravoy logo",
+      "logoAlt": "monno logo",
       "support": "Support",
       "close": "Close",
       "logout": "Sign out",
@@ -1570,7 +1579,7 @@
         "tour_order_refund_pending": "Booking {reference} was not confirmed; your full payment will be refunded.",
         "tour_order_refund_requested": "Booking {reference} needs a manual refund.",
         "tour_order_refunded": "Your payment for booking {reference} was refunded.",
-        "tour_order_paid_out": "Veravoy transferred {amount, number} toman to the agency for booking {reference}.",
+        "tour_order_paid_out": "monno transferred {amount, number} toman to the agency for booking {reference}.",
         "agency_invitation": "You have been invited to the “{agencyName}” agency panel. Sign in with this same phone number to join.",
         "agency_ownership_transferred": "Ownership of “{agencyName}” was transferred to you.",
         "scheduled_post_failed": "Your scheduled Instagram post could not be published. Open the publishing calendar to see why and try again.",
@@ -1604,7 +1613,7 @@
       },
       "active": {
         "label": "Approved",
-        "hint": "Your tours can appear in Veravoy’s public directory."
+        "hint": "Your tours can appear in monno’s public directory."
       },
       "suspended": {
         "label": "Suspended",
@@ -1633,7 +1642,7 @@
       },
       "linked": {
         "label": "Connected",
-        "body": "Your website is connected to the Veravoy tour engine."
+        "body": "Your website is connected to the monno tour engine."
       },
       "paused": {
         "label": "Paused",
@@ -1665,7 +1674,7 @@
       "tours": {
         "title": "Your tour visibility",
         "loadError": "We couldn’t load your tour status.",
-        "listed": "{count, plural, one {{amount} of your tours is shown on Veravoy} other {{amount} of your tours are shown on Veravoy}}",
+        "listed": "{count, plural, one {{amount} of your tours is shown on monno} other {{amount} of your tours are shown on monno}}",
         "none": "None of your tours are visible yet",
         "noneHint": "Add tours by hand, or add your website so we can read them from there.",
         "pending": "{count, plural, one {You have {amount} tour ready; it appears once your agency is approved} other {You have {amount} tours ready; they appear once your agency is approved}}",
@@ -1734,7 +1743,7 @@
       "loadError": "We couldn’t load the agency profile.",
       "title": "Agency profile",
       "createIntro": "This is the first setup step and the information travelers will see.",
-      "editIntro": "This information identifies your agency in Veravoy.",
+      "editIntro": "This information identifies your agency in monno.",
       "saving": "Saving…",
       "createAction": "Add agency",
       "saveAction": "Save",
@@ -1988,7 +1997,7 @@
         "view": "View"
       },
       "modal": {
-        "activationHint": "Activation allows this agency’s tours to appear in Veravoy’s public directory.",
+        "activationHint": "Activation allows this agency’s tours to appear in monno’s public directory.",
         "sections": {
           "details": "Details",
           "website": "Website",
@@ -2178,9 +2187,9 @@
       },
       "safety": {
         "title": "Your account security",
-        "password": "Connecting happens through Instagram's official login; your password is never given to Veravoy.",
+        "password": "Connecting happens through Instagram's official login; your password is never given to monno.",
         "approval": "Nothing is published without your approval, and no message is sent without review.",
-        "revoke": "Disconnecting stops Veravoy's access immediately. You can also revoke access from your Instagram settings."
+        "revoke": "Disconnecting stops monno's access immediately. You can also revoke access from your Instagram settings."
       },
       "card": {
         "connectTitle": "Connect your agency's Instagram account",
@@ -2251,14 +2260,14 @@
     },
     "website": {
       "title": "Agency website",
-      "intro": "If your tours are published on your website, we can read them automatically and show them on the public Veravoy pages.",
+      "intro": "If your tours are published on your website, we can read them automatically and show them on the public monno pages.",
       "loadError": "Could not load the website information.",
       "howItWorks": {
         "title": "How this information is used",
         "publicOnly": "Only the public pages of your site are read—the same thing any visitor sees. No login or admin access is needed.",
         "notImmediate": "Automatic tour reading does not start immediately; our team first reviews the structure of the site and coordinates the setup with you.",
         "stoppable": "Turning the permission off stops this immediately.",
-        "activationRequired": "Your tours appear on the public Veravoy pages only after your agency is approved."
+        "activationRequired": "Your tours appear on the public monno pages only after your agency is approved."
       },
       "card": {
         "formTitle": "Add your agency website",
@@ -2355,8 +2364,8 @@
         "cleared": "Capacity cleared. Bookings now come to you for a quote.",
         "saveError": "We could not save the capacity.",
         "tooMany": "Enter at most {max} seats.",
-        "unknown": "How many seats can this departure sell on Veravoy? Left empty, every booking comes to you for a quote.",
-        "soldOut": "Sold out on Veravoy ({held} seats held by bookings).",
+        "unknown": "How many seats can this departure sell on monno? Left empty, every booking comes to you for a quote.",
+        "soldOut": "Sold out on monno ({held} seats held by bookings).",
         "remaining": "{remaining} seats remaining ({held} held by bookings)."
       },
       "title": "My tours",
@@ -2382,8 +2391,8 @@
         "newest": "Newest added",
         "updated": "Recently updated"
       },
-      "agencyPending": "Your agency has not been approved yet, so your tours are not shown in the public Veravoy listing. You can add tours now — they appear once the agency is approved.",
-      "agencySuspended": "Your agency account is currently inactive, so your tours are not shown in the public Veravoy listing. Adding and editing tours works as before.",
+      "agencyPending": "Your agency has not been approved yet, so your tours are not shown in the public monno listing. You can add tours now — they appear once the agency is approved.",
+      "agencySuspended": "Your agency account is currently inactive, so your tours are not shown in the public monno listing. Adding and editing tours works as before.",
       "filters": {
         "active": "Active tours",
         "attention": "Needs attention",
@@ -2457,7 +2466,7 @@
         "lastSeenOnSite": "Last seen on your website {when}.",
         "travelersReconfirm": "Your website has not been read again on schedule, so travelers are asked to confirm price and availability with you.",
         "crawlKeepsCapacity": "From now on the automatic crawl will not change this tour's capacity.",
-        "listed": "Visible in the public Veravoy listing",
+        "listed": "Visible in the public monno listing",
         "notListed": "Not in the public listing — {reason}.",
         "departedNote": "This tour has departed; its capacity no longer matters to travellers.",
         "sourceLink": "This tour's page on your site",
@@ -2560,8 +2569,8 @@
           "deleteFailed": "The photo could not be removed",
           "pendingFailed": "Photo “{name}” was not saved: {reason}"
         },
-        "publishNote": "Leave any field you are unsure about empty — it shows as “not stated”, and no number is ever guessed. Once your agency is approved, the tours you add are shown to travellers in the public Veravoy listing.",
-        "publishNowNote": "Choosing “Add and publish” makes this tour visible in the public Veravoy listing. Review the information above before publishing.",
+        "publishNote": "Leave any field you are unsure about empty — it shows as “not stated”, and no number is ever guessed. Once your agency is approved, the tours you add are shown to travellers in the public monno listing.",
+        "publishNowNote": "Choosing “Add and publish” makes this tour visible in the public monno listing. Review the information above before publishing.",
         "created": "Tour added",
         "updated": "Tour updated",
         "errors": {
@@ -4069,7 +4078,7 @@
     },
     "applicant": {
       "title": "Sell tours as a partner",
-      "intro": "Promote agency tours on your own channels and earn a commission on completed sales. Veravoy reviews every application before approving it."
+      "intro": "Promote agency tours on your own channels and earn a commission on completed sales. monno reviews every application before approving it."
     },
     "statuses": {
       "pending": "Under review",
@@ -4094,7 +4103,7 @@
         "body": "Update your application based on this note and send it again. We review the updated application."
       },
       "approved": {
-        "title": "You're a Veravoy sales partner",
+        "title": "You're a monno sales partner",
         "body": "Your storefront address is reserved and won't change. Choose the tours you want to promote under Offers; storefront tools are coming next."
       },
       "suspended": {
@@ -4538,7 +4547,7 @@
     "policy": {
       "standard_package_v1": {
         "title": "Standard cancellation policy",
-        "intro": "If a traveler cancels, the penalty is a share of the package price that depends on when Veravoy receives the request. The rest of what they paid is refunded.",
+        "intro": "If a traveler cancels, the penalty is a share of the package price that depends on when monno receives the request. The rest of what they paid is refunded.",
         "columns": {
           "when": "When the cancellation request arrives",
           "penalty": "Penalty",
@@ -4581,7 +4590,7 @@
     },
     "modal": {
       "title": "Sell through partners",
-      "intro": "Veravoy's approved sales partners can promote this tour and earn a commission on each traveler they bring.",
+      "intro": "monno's approved sales partners can promote this tour and earn a commission on each traveler they bring.",
       "closeLabel": "Close",
       "statusOpen": "Open to partners at {rate} commission.",
       "statusClosed": "Closed to partners.",
@@ -4617,9 +4626,9 @@
   "storefront": {
     "meta": {
       "title": "{name} | Selected tours",
-      "description": "Tours selected by {name}. Each tour is run by the agency named on it; booking and support are handled by Veravoy."
+      "description": "Tours selected by {name}. Each tour is run by the agency named on it; booking and support are handled by monno."
     },
-    "byline": "Veravoy sales partner",
+    "byline": "monno sales partner",
     "filters": {
       "aria": "Filter tours",
       "when": "Departure",
@@ -4634,19 +4643,19 @@
     "disclosure": {
       "title": "Who does what",
       "agency": "Each tour is run by the agency named on it.",
-      "veravoy": "Booking, payment and support are handled by Veravoy.",
+      "veravoy": "Booking, payment and support are handled by monno.",
       "partner": "{name} is an independent sales partner who recommends these tours."
     },
     "footer": {
-      "aria": "Veravoy links",
+      "aria": "monno links",
       "terms": "Terms of use",
       "privacy": "Privacy policy",
-      "support": "Veravoy support"
+      "support": "monno support"
     },
     "notFound": {
       "title": "This storefront isn't available",
       "description": "The address may be wrong, or the page is no longer active.",
-      "cta": "Browse tours on Veravoy"
+      "cta": "Browse tours on monno"
     },
     "profile": {
       "channelsAria": "The sales partner's channels",

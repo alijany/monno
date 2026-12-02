@@ -57,11 +57,11 @@ type EmailCatalog = {
 const EMAIL_TEMPLATES: EmailCatalog = {
   [EmailTemplate.OTP]: {
     fa: ({ otp }) => ({
-      subject: 'کد ورود به Veravoy',
+      subject: 'کد ورود به مونو',
       text: `کد ورود شما: ${otp}\n\nاین کد تا ۵ دقیقه معتبر است. اگر شما درخواست ورود نداده‌اید، این ایمیل را نادیده بگیرید.`,
       html: renderTransactionalEmailHtml({
         locale: 'fa',
-        subject: 'کد ورود به Veravoy',
+        subject: 'کد ورود به مونو',
         preheader: 'کد ورود شما تا ۵ دقیقه معتبر است.',
         paragraphs: [
           'برای ورود به حساب، کد زیر را در صفحهٔ ورود وارد کنید.',
@@ -71,11 +71,11 @@ const EMAIL_TEMPLATES: EmailCatalog = {
       }),
     }),
     en: ({ otp }) => ({
-      subject: 'Your Veravoy sign-in code',
+      subject: 'Your monno sign-in code',
       text: `Your sign-in code: ${otp}\n\nThis code is valid for 5 minutes. If you did not request a sign-in, ignore this email.`,
       html: renderTransactionalEmailHtml({
         locale: 'en',
-        subject: 'Your Veravoy sign-in code',
+        subject: 'Your monno sign-in code',
         preheader: 'Your sign-in code is valid for 5 minutes.',
         paragraphs: [
           'Enter the code below on the sign-in screen.',

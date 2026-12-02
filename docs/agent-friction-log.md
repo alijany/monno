@@ -44,6 +44,23 @@ update status instead of deleting history when a hypothesis is rejected.
 
 ## Entries
 
+### FR-20261202-001 — Brand refresh runtime validation on an occupied API port
+
+- Observed friction: The isolated development API failed to start because port 4000
+  was occupied, even when `PORT=14000` was supplied. `main.ts` listens on 4000 directly.
+- Impact: `low` — Runtime validation required restarting the API with a temporary
+  process-only listen-port remap and starting a separate frontend on port 18000.
+- Evidence: `listen EADDRINUSE :::4000`; `apps/core-api/src/main.ts` calls
+  `app.listen(4000)`.
+- Confidence: `high`.
+- Related artifacts: `apps/core-api/src/main.ts`, `apps/core-api/.env.example`.
+- Expected path: Start the isolated API on the configured free port.
+- Actual path: Used an isolated database and a temporary listen-port remap for QA.
+- Recurrence key: `windows-reserved-port-4000-hardcoded-listen`.
+- Resolution during task: Process-only workaround; application source was not changed.
+- Task outcome: `succeeded`.
+- Status: `observed`.
+
 ### FR-20261001-002 — Planner tour-picker review browser capture
 
 - Observed friction: The registered Playwright MCP failed to list tabs because it looked

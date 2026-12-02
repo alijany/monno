@@ -112,8 +112,8 @@ export const RangeInput: React.FC<RangeInputProps> = ({
                                 background: getTrackBackground({
                                     values,
                                     // line → primary → line: the selected span is a
-                                    // selection state, and green is what marks those.
-                                    colors: ["#E2E7DE", "#84C82B", "#E2E7DE"],
+                                    // selection state, marked with the brand color.
+                                    colors: ["var(--line)", "var(--brand-primary)", "var(--line)"],
                                     min: minValue,
                                     max: maxValue,
                                     rtl: true

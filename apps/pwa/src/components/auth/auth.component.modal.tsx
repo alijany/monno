@@ -64,6 +64,7 @@ export default function LoginPanel() {
   const t = useTranslations('login');
   const errorMessage = useApiErrorMessage();
   const locale = useLocale();
+  const localizedBrandName = locale === 'fa' ? brand.nameFa : brand.nameEn;
   const router = useRouter();
   const searchParams = useSearchParams();
   const {
@@ -98,18 +99,18 @@ export default function LoginPanel() {
     intent === 'signup'
       ? {
           eyebrow: t('modes.signup.eyebrow'),
-          title: t('modes.signup.title', { brand: brand.name }),
+          title: t('modes.signup.title', { brand: localizedBrandName }),
           intro: t('modes.signup.intro'),
         }
       : intent === 'login'
         ? {
             eyebrow: t('modes.login.eyebrow'),
-            title: t('modes.login.title', { brand: brand.name }),
+            title: t('modes.login.title', { brand: localizedBrandName }),
             intro: t('modes.login.intro'),
           }
         : {
             eyebrow: t('modes.shared.eyebrow'),
-            title: t('modes.shared.title', { brand: brand.name }),
+            title: t('modes.shared.title', { brand: localizedBrandName }),
             intro: t('modes.shared.intro'),
           };
 
@@ -603,15 +604,11 @@ export default function LoginPanel() {
           </div>
         </div>
 
-        <figure className="relative hidden min-h-[34rem] border-s border-line md:block">
-          <Image
-            src="/images/veravoy.png"
-            alt={t('imageAlt')}
-            fill
-            priority
-            sizes="(min-width: 1024px) 420px, 38vw"
-            className="object-cover"
-          />
+        <figure aria-hidden="true" className="hidden min-h-[34rem] items-center justify-center border-s border-line bg-primary-50 md:flex">
+          <div className="flex flex-col items-center gap-5">
+            <Image src="/images/logo.svg" alt="" width={126} height={95} />
+            <span dir="ltr" className="text-3xl font-extrabold tracking-tight text-brand-ink">{brand.name}</span>
+          </div>
         </figure>
       </div>
     </div>

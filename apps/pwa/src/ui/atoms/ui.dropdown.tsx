@@ -67,7 +67,7 @@ export function Dropdown<T>({
                             className={cn(
                                 "inline-flex w-full text-slate-700 items-center justify-between rounded-xl font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
                                 {
-                                    "bg-primary text-primary-ink hover:bg-primary-400": variant === "primary",
+                                    "bg-primary text-primary-ink hover:bg-primary-600": variant === "primary",
                                     "bg-slate-100 text-slate-800 hover:bg-slate-200": variant === "secondary",
                                     "border border-line bg-transparent hover:bg-canvas": variant === "outline",
                                     "border border-red-300 bg-red-50": error,

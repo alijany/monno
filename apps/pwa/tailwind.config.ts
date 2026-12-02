@@ -11,25 +11,29 @@ export default {
     extend: {
       colors: {
         primary: {
-          50: '#F5FBEA',
-          100: '#EAF6D3',
-          200: '#D7EDAA',
-          300: '#BBDF75',
-          400: '#9BD045',
-          500: '#84C82B',
-          600: '#68A620',
-          700: '#4D7F1C',
-          800: '#3F651E',
-          900: '#36551E',
-          950: '#1A2F0C',
-          DEFAULT: '#84C82B',
-          ink: '#17320B',
+          50: '#FFF1F3',
+          100: '#FFE2E6',
+          200: '#FFC5CD',
+          300: '#FF96A5',
+          400: '#FF6378',
+          500: '#FF3853',
+          600: '#E51D3B',
+          700: '#B5122D',
+          800: '#94152B',
+          900: '#79182A',
+          950: '#450815',
+          DEFAULT: '#FF3853',
+          ink: '#FFFFFF',
         },
         brand: {
-          ink: '#00382F',
+          ink: '#201C1D',
         },
-        canvas: '#F7F8F4',
-        line: '#E2E7DE',
+        canvas: '#FAF9F9',
+        // Light tile for repeated items on white public pages (tour cards).
+        surface: {
+          soft: '#F5F2F2',
+        },
+        line: '#E9E4E5',
         // Partner storefront theme presets (E10-6). Set per storefront by
         // `storefront.theme.ts`; legal only inside the storefront shell.
         storefront: {
@@ -42,7 +46,7 @@ export default {
         },
       },
       boxShadow: {
-        lift: '0 16px 36px -28px rgb(0 56 47 / 0.38)',
+        lift: '0 16px 36px -28px rgb(32 28 29 / 0.38)',
       },
       keyframes: {
         // Tab panels referenced `animate-fadeIn` without it ever being defined,

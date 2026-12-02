@@ -58,7 +58,7 @@ export function StorefrontAddressPanel({ slug }: { slug: string }) {
       <div className="flex shrink-0 flex-wrap gap-2">
         <Link
           href="/dashboard/partner/storefront"
-          className="flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-semibold text-primary-ink transition-colors duration-200 hover:bg-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          className="flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-4 text-[13px] font-semibold text-primary-ink transition-colors duration-200 hover:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         >
           <IconPalette className="size-4" aria-hidden />
           {t('design')}

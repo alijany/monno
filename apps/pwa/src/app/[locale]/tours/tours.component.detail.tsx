@@ -650,7 +650,7 @@ function ContactPanel({
               'flex w-full items-center justify-center gap-2 rounded-lg px-4 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
               tour.bookable
                 ? 'border border-line py-2.5 text-[12px] text-slate-700 hover:border-slate-300 hover:bg-canvas'
-                : 'bg-primary py-3 text-[13px] text-primary-ink hover:bg-primary-400',
+                : 'bg-primary py-3 text-[13px] text-primary-ink hover:bg-primary-600',
             )}
           >
             <IconPhone size={17} />
@@ -719,7 +719,7 @@ function BookAction({
       href={`/tours/${tourId}/book`}
       onClick={() => trackCustomEvent('tour_book_click')}
       className={cn(
-        'flex items-center justify-center gap-2 rounded-lg bg-primary font-semibold text-primary-ink transition-colors hover:bg-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+        'flex items-center justify-center gap-2 rounded-lg bg-primary font-semibold text-primary-ink transition-colors hover:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
         compact
           ? 'min-h-11 shrink-0 px-4 py-2.5 text-[13px]'
           : 'w-full px-4 py-3 text-[13px]',
@@ -749,7 +749,7 @@ function VeravoyAction({
     <a
       href={href}
       className={cn(
-        'flex items-center justify-center gap-2 rounded-lg bg-primary font-semibold text-primary-ink transition-colors hover:bg-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
+        'flex items-center justify-center gap-2 rounded-lg bg-primary font-semibold text-primary-ink transition-colors hover:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
         compact
           ? 'min-h-11 shrink-0 px-4 py-2.5 text-[13px]'
           : 'w-full px-4 py-3 text-[13px]',

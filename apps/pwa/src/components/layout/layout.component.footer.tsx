@@ -39,11 +39,11 @@ export const Footer: React.FC = () => {
             <Image
               src="/images/logo.svg"
               alt=""
-              width={27}
+              width={32}
               height={24}
               className="h-6 w-auto"
             />
-            <span className="text-[17px] font-extrabold tracking-[-0.025em] text-brand-ink">
+            <span className="text-[19px] font-black tracking-[-0.03em] text-primary">
               {brand.name}
             </span>
             <span className="border-s border-line ps-2.5 text-[11px] text-slate-400">

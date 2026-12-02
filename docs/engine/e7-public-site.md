@@ -7,7 +7,7 @@ and production availability boundary are built; traveler intake is not yet imple
 
 ## 1. Product shape: one site, two faces — **on separate entry surfaces**
 
-veravoy.com serves three audiences. **Founder decision 2026-08-04: the two faces get
+monno.ir serves three audiences. **Founder decision 2026-08-04: the two faces get
 their own pages, not two halves of one page.** A traveler doesn't care about post
 scheduling and an agency evaluating the suite shouldn't scroll past tour cards to reach
 the pitch — one page doing both weakened each. Shared navigation lets either audience
@@ -248,11 +248,11 @@ retains stable detail URLs. Async states render through `DataView`.
 
 ### Before this goes in front of a Meta reviewer
 
-- **Contact addresses in `brand.config.ts` are placeholders** (`support@`, `privacy@` on
-  veravoy.com). They are referenced from the legal pages and a reviewer will test them —
-  they must resolve to a real mailbox.
+- **Contact addresses in `brand.config.ts`** use `support@monno.ir` and
+  `privacy@monno.ir`. They are referenced from the legal pages and a reviewer will test
+  them — confirm that both resolve to working mailboxes.
 - **The public brand system is defined.** The approved light, compact visual language,
-  primary `#84C82B`, contrast roles, and reusable composition rules live in
+  primary `#FF3853`, contrast roles, and reusable composition rules live in
   `apps/pwa/DESIGN_LANGUAGE.md`.
 - **Data deletion uses the existing instructions URL and internal verified-request
   handling.** Do not claim a callback exists. Conversation removal evidence lives in

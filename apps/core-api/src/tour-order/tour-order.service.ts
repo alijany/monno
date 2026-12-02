@@ -221,7 +221,7 @@ export class TourOrderService implements OnModuleInit {
     if (!traveler.phone) {
       throw new CodedBadRequestException(
         'tour_order.phone_required',
-        'Sign in with a phone number to book, so the agency and Veravoy can reach you.',
+        'Sign in with a phone number to book, so the agency and monno can reach you.',
       );
     }
 
@@ -820,7 +820,7 @@ export class TourOrderService implements OnModuleInit {
         done.agency.id,
         NotificationEvent.TOUR_ORDER_PAID_OUT,
         {
-          message: `Veravoy transferred ${dto.amountMinor} toman for booking ${done.reference}.`,
+          message: `monno transferred ${dto.amountMinor} toman for booking ${done.reference}.`,
           link: `/dashboard/bookings/${done.reference}`,
           metadata: {
             reference: done.reference,
@@ -1125,7 +1125,7 @@ export class TourOrderService implements OnModuleInit {
     if (!tour || !offer) {
       throw new CodedConflictException(
         'tour_order.not_bookable',
-        'This tour cannot be booked on Veravoy right now.',
+        'This tour cannot be booked on monno right now.',
         { tourId: input.tourId },
       );
     }

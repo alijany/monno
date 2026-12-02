@@ -1,5 +1,6 @@
 import { fetchPublicJson } from '@/libs/api/api.util.server';
 import { cache } from 'react';
+import { MOCK_TOURS_ENABLED } from './tours.config.mock';
 import { PublicTour, PublicTourLanguage } from './tours.types';
 
 /**
@@ -26,6 +27,11 @@ export const getPublicTour = cache(
     // "missing" — screen it here so a junk URL is a plain 404 like any other
     // address that was never a tour.
     if (!/^\d+$/.test(id)) return null;
+
+    if (MOCK_TOURS_ENABLED) {
+      const { findMockTour } = await import('./tours.mock');
+      return findMockTour(id);
+    }
 
     return fetchPublicJson<PublicTour>(`/public/tours/${id}`);
   },

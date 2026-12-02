@@ -2,11 +2,21 @@ import { useSwrHelper } from '@/libs/api/api.hook.use-swr-helper';
 import { fetcher } from '@/libs/api/api.util.fetcher';
 import { useLocale } from 'next-intl';
 import useSWR from 'swr';
+import { MOCK_TOURS_ENABLED } from './tours.config.mock';
 import {
   PublicTour,
   PublicTourFilters,
   PublicToursResponse,
 } from './tours.types';
+
+/**
+ * Local mock reads (`NEXT_PUBLIC_MOCK_TOURS=true`, never in production) answer
+ * the same keys, so everything downstream of the hook is unchanged.
+ */
+const publicToursFetcher = MOCK_TOURS_ENABLED
+  ? <T>(path: string) =>
+      import('./tours.mock').then((mock) => mock.fetchMockPublicTours<T>(path))
+  : fetcher;
 
 /** Tours per page in the public listing. */
 export const TOURS_PAGE_SIZE = 12;
@@ -40,7 +50,7 @@ export function usePublicTours(filters: PublicTourFilters = {}) {
   const locale = useLocale();
   const swr = useSWR<PublicToursResponse>(
     `/public/tours${toQuery(filters, locale)}`,
-    fetcher,
+    publicToursFetcher<PublicToursResponse>,
   );
   return useSwrHelper(swr);
 }
@@ -49,7 +59,7 @@ export function usePublicTours(filters: PublicTourFilters = {}) {
 export function usePublicTour(id: string | number | undefined) {
   const swr = useSWR<PublicTour>(
     id ? `/public/tours/${id}` : null,
-    fetcher,
+    publicToursFetcher<PublicTour>,
   );
   return useSwrHelper(swr);
 }

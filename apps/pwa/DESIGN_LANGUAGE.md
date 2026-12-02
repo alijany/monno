@@ -7,7 +7,7 @@ The document is organized as one shared foundation plus per-surface rules. Read
 "Shared foundations" for any visual work, then the section for the surface you are
 touching. There is one token system for the whole app; do not create a parallel one.
 
-Veravoy is a light-first, information-led travel product. The public experience borrows
+monno (مونو) is a light-first, information-led travel product. The public experience borrows
 the precision of premium SaaS interfaces without turning the traveler homepage into a
 SaaS marketing page: the homepage remains the tour directory and `/for-agencies` remains
 the separate agency pitch. The dashboard is an operating surface for agencies and
@@ -37,6 +37,23 @@ Each rule below is tagged with its status:
 - **revised** — implemented inconsistently; this document states which form wins.
 - **new** — documented here first; adopt it in new work.
 
+## Brand and design references
+
+The product's brand is **monno** (مونو), its public domain is `monno.ir`, and the
+primary color is `#FF3853`. The supplied mark in `public/images/logo.svg` is the current
+logo. The support and privacy addresses use the same domain; mailbox delivery and
+deployment configuration still need to be verified separately.
+
+For future UX work, the owner chose the following references. They are inspiration for
+the named jobs, not an instruction to copy their layouts or introduce their product flows:
+
+- [Airbnb — travel search](https://mobbin.com/screens/4d66f8d0-7d45-4b19-b855-34828a46239e) for the traveler **UX**: search bar, destination row, photo-first listing grid.
+- [Rappi — home](https://mobbin.com/screens/6d8531f7-e2da-432c-97ef-42e4f0475c96) for the public **visual style only** (it is a delivery app, not a travel one):
+  pill search and chips, soft shadows instead of borders, large radii, solid brand fills
+  with white content. Take none of its flows, promo banners or category tiles.
+- [folk — lead workspace](https://mobbin.com/screens/f5c38460-c130-4deb-b7e0-e955ee0298e2) for the agency dashboard's practical workflow.
+- [Stripe — customer list](https://mobbin.com/screens/ab9ed449-1e64-4dbe-8be4-b98b53831762) for usable, scannable operational lists.
+
 ## Settled visual decisions
 
 | Tension | Decision | Why | Revisit when |
@@ -47,7 +64,7 @@ Each rule below is tagged with its status:
 | Expressive / quiet chrome | Quiet chrome everywhere | Content and data supply meaning; UI supplies trust | A new brand direction is approved |
 | Borders / shadows | Borders by default | Produces crisp grouping without floating-card noise | A surface must visually float |
 | Marketing / directory homepage | Directory | The primary public job is finding tours | Product scope changes |
-| Green / neutral selection | Green marks selection and intent | Selection is an action state, not decoration | A second brand accent is approved |
+| Brand / neutral selection | The brand accent marks selection and intent | Selection is an action state, not decoration | A new brand direction is approved |
 
 Do not average these decisions with a contradictory reference product. Record and approve
 a new decision when the product context changes.
@@ -66,9 +83,9 @@ a new decision when the product context changes.
 4. **Compact, not crowded** — keep decision-relevant facts visible in a tight rhythm →
    forbid low-information oversized cards and dense walls without grouping. Review: can
    the reader compare items without losing meaningful whitespace?
-5. **Green signals intent** — reserve primary green for actions, selection, focus, and
-   meaningful highlights → forbid green-washed pages and white labels on primary green.
-   Review: does every green element communicate a state or action?
+5. **Brand color signals intent** — reserve primary coral for actions, selection, focus,
+   and meaningful highlights → forbid color-washed pages and dark labels on primary.
+   Review: does every brand-colored element communicate a state or action?
 6. **Status is a system, not a decision** — express state through the shared semantic
    tone set → forbid per-domain color inventions and color as the only signal. Review:
    would this status read the same on another page?
@@ -95,19 +112,26 @@ These rules apply to every surface in the app.
 
 | Role | Tailwind token | Value | Use when | Never use for | Status |
 | --- | --- | --- | --- | --- | --- |
-| Brand/action | `primary` | `#84C82B` | Filled actions, selected controls, focus, small intent highlights | Body text, large backgrounds, or decoration | existing |
-| On-primary ink | `primary-ink` | `#17320B` | Text and icons on `primary` | Text on neutral or dark surfaces | existing |
-| Brand ink | `brand-ink` | `#00382F` | Brand name and highest-emphasis display text | Every heading or paragraph | existing |
-| Canvas | `canvas` | `#F7F8F4` | App background behind panels, and subtle hover fill | Raised controls that need surface contrast | existing |
-| Surface | `white` | `#FFFFFF` | Panels, cards, rows, menus, and modal surfaces | Page-wide background or white-on-primary text | existing |
-| Divider | `line` | `#E2E7DE` | Default borders and separators, both surfaces | Text or prominent interactive boundaries | revised |
-| Text accent | `primary-700` | `#4D7F1C` | Green text/icons on light surfaces | Filled-control backgrounds | existing |
-| Primary hover | `primary-400` | `#9BD045` | Hover for primary filled controls | A second accent color | existing |
-| Primary soft | `primary-50` / `primary-200` | `#F5FBEA` / `#D7EDAA` | Selected rows, active navigation, quiet callouts, primary-tinted borders | Large decorative panels | revised |
+| Brand/action | `primary` | `#FF3853` | Filled actions, selected controls, focus, small intent highlights | Body text or page-wide decoration | revised |
+| On-primary ink | `primary-ink` | `#FFFFFF` | Text and icons on `primary` (always white) | Text on neutral or dark surfaces | revised |
+| Brand ink | `brand-ink` | `#201C1D` | Brand name and highest-emphasis display text | Every heading or paragraph | revised |
+| Canvas | `canvas` | `#FAF9F9` | App background behind panels, and subtle hover fill | Raised controls that need surface contrast | revised |
+| Surface | `white` | `#FFFFFF` | Panels, cards, rows, menus, and modal surfaces; the page background of public traveler pages | Dashboard page-wide background | revised |
+| Soft surface | `surface-soft` | `#F5F2F2` | Tiles for repeated items on white public pages (tour cards), turning `white` on hover | Dashboard panels or page backgrounds; text lighter than `slate-600` on it (slate-500 drops to 4.3:1) | new |
+| Divider | `line` | `#E9E4E5` | Default borders and separators, both surfaces | Text or prominent interactive boundaries | revised |
+| Text accent | `primary-700` | `#B5122D` | Accent text/icons on light surfaces | Filled-control backgrounds | revised |
+| Primary hover | `primary-600` | `#E51D3B` | Hover for primary filled controls — darker, so white content gains contrast | A second accent color | revised |
+| Primary soft | `primary-50` / `primary-200` | `#FFF1F3` / `#FFC5CD` | Selected rows, active navigation, quiet callouts, primary-tinted borders | Large decorative panels | revised |
 
 Use the full `primary-50`–`primary-950` ramp only through `tailwind.config.ts`.
-`#84C82B` is the brand color, not a readable text color on white. White does not provide
-sufficient contrast as ordinary text on primary green; use `primary-ink` instead.
+`#FF3853` is the brand color, not a readable body-text color on white. Content on a
+primary fill is always white (`primary-ink`), never dark: white on `#FF3853` is about
+3.5:1, which passes for large or bold labels (≥ 14px bold, ≥ 18px regular) and icons, so
+keep labels on primary fills bold. The hover fill `primary-600` reaches about 4.6:1. For
+brand-colored text on white use `primary-600` or `primary-700`; plain `primary` is
+allowed only for the wordmark and display text ≥ 24px. Because the brand color is close to
+the destructive red family, always distinguish action and status with text, icons, and
+placement rather than color alone.
 
 ### Neutrals: which scale for which job
 
@@ -153,7 +177,7 @@ Rules:
 - Keep the tone map in the domain's `*.types.ts` as a single exported record (the
   established pattern in `planner.types.ts` and `agencies.types.ts`), not inline per call
   site. Reuse it for every rendering of that status.
-- Reserve `primary` green for actions and selection, not for status. A "success" status
+- Reserve `primary` for actions and selection, not for status. A "success" status
   is emerald; a *selected row* is `primary-50`.
 - Do not extend the set with a sixth family without an approved decision here.
 
@@ -210,9 +234,9 @@ Avoid adding a new type size when an existing role fits.
 | `rounded-xl` | 12px | Inputs, selects, menus, medium controls, nav items | Mixing radii within one control family | existing |
 | `rounded-2xl` | 16px | Panels, cards, grouped filters, list shells, modals | Every nested container | revised |
 | `rounded-full` | 9999px | Avatars, status dots, chips, true tags | Default buttons or containers | existing |
-| `border-line` | 1px `#E2E7DE` | Normal surface separation | Emphasizing a destructive or selected state | revised |
+| `border-line` | 1px `#E9E4E5` | Normal surface separation | Emphasizing a destructive or selected state | revised |
 | `ring-1 ring-<tone>-100` | 1px | Status chip edges | Structural borders | new |
-| `shadow-lift` | `0 16px 36px -28px rgb(0 56 47 / 0.38)` | Menus, dropdowns, modals, raised search, interactive cards, temporary elevation | Every static panel or nested shadow stacks | existing |
+| `shadow-lift` | `0 16px 36px -28px rgb(32 28 29 / 0.38)` | Menus, dropdowns, modals, raised search, interactive cards, temporary elevation | Every static panel or nested shadow stacks | revised |
 
 `rounded-2xl` is the single panel radius. `rounded-3xl` is drift — it appears on list
 shells that sit beside `rounded-2xl` panels doing the same job.
@@ -256,10 +280,46 @@ Traveler pages, `/for-agencies`, the shared public navbar and footer, and auth s
 - **Tour card:** keep the entire card as the link, photography dominant, metadata
   scannable, and the action label an affordance rather than a nested competing action.
 
+## Public visual style (new)
+
+Public traveler pages follow Airbnb's structure in Rappi's visual style (see "Brand and
+design references"). The dashboard keeps the quiet, bordered operating style.
+`tours/tours.component.browser.tsx` and its children are the reference implementation.
+
+- **Canvas:** public pages sit on `white` with a white, translucent sticky navbar; the
+  logo mark and `monno` wordmark are `primary`.
+- **Search band:** short and centred, like Airbnb's: a compact `h1` (24–30px) with a
+  one-line lede (hidden on mobile), then the search pill, on a `surface-soft`→`white`
+  band closed by a `border-line` edge that marks where browsing starts. On a 900px-tall
+  desktop the results heading must start above the fold with the first card row visible.
+- **Search:** one `rounded-full` pill — labelled "where" and "when" segments and a round
+  `primary` button with a white icon — floating on a soft shadow rather than a heavy
+  border. "When" is a dropdown segment showing the current choice (`primary-700` bold
+  once it filters); its menu marks the selection with a `primary` icon and a check.
+  Below `md`, "when" moves to chips under the pill.
+- **Navbar:** the agency login is a dark (`brand-ink`, white text) pill, not coral —
+  coral stays with the traveler's search.
+- **Results header:** the count as a section heading, with the active filters restated
+  beside it as removable `primary-50` chips plus "clear all", so the list reads as the
+  answer to the search.
+- **Chips:** filters are `rounded-full` chips with an icon; selected is a `primary` fill
+  with white content, unselected is white with `ring-line`.
+- **Tour card:** a `rounded-3xl` `surface-soft` tile with no border — on a white page
+  the tint is what tells one card from the next. The photo is inset (`p-2`,
+  `rounded-[1.25rem]`) and carries pill badges (white for facts, `primary` for "bookable
+  on monno"); destination, title, dates and hotel sit under it, then a `line` divider
+  before price and agency. Hover turns the tile `white` with `shadow-lift`. Body text on
+  the tile is `slate-600` or darker.
+- **Destination row:** round-cornered photo tiles derived from the listing — never
+  curated or invented — that filter the results; selected gets a `primary` ring.
+- **Buttons and pagination:** public calls to action and page numbers are `rounded-full`.
+- Do not bring this style into the dashboard; it would break the borders-by-default rule
+  that dashboard density depends on.
+
 ## Storefront theme presets
 
 Partner storefronts (`app/[locale]/s/`) carry the partner's brand through one of three
-closed presets: `meadow` (Veravoy's own green), `harbor` (deep blue, dark hero band) and
+closed presets: `meadow` (green), `harbor` (deep blue, dark hero band) and
 `clay` (terracotta). Partners choose a preset and may upload a logo; they never supply a
 color, font or CSS. Values live in `src/libs/storefront/storefront.theme.ts`.
 
@@ -474,8 +534,8 @@ files first when you need an example of a rule in practice. Domain pages under
 
 # Do / don't review gallery
 
-1. Do use `primary-ink` on a primary button; don't use white text on primary green.
-2. Do reserve green for intent, action, and selection; don't wash pages in brand green
+1. Do use `primary-ink` (white) on a primary button; don't put dark text on primary.
+2. Do reserve the brand accent for intent, action, and selection; don't wash pages in it
    and don't use it for status.
 3. Do use `border-line` for every structural border; don't reach for `border-slate-200`.
 4. Do use `slate` for text ink; don't use it for borders or panel surfaces.

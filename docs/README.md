@@ -1,8 +1,14 @@
 # Project documentation
 
-Agent-facing entry point for Veravoy, tour discovery and agency follow-up backed by
+Agent-facing entry point for monno (مونو, formerly Veravoy), tour discovery and agency follow-up backed by
 structured agency data. Use this file to choose the smallest useful
 working set; it is not a project history.
+
+The public domain is `monno.ir`. The brand identity, current mark and selected UX
+references live in [`apps/pwa/DESIGN_LANGUAGE.md`](../apps/pwa/DESIGN_LANGUAGE.md).
+The current contact addresses are `support@monno.ir` and `privacy@monno.ir`; confirm
+their operation before launch. Older privacy-review evidence names the address used at
+the time and does not establish that the new mailbox is ready.
 
 ## Current position
 

@@ -10,7 +10,7 @@ describe('email templates', () => {
   it('renders the Persian OTP in the shared shell without exposing it in the subject', () => {
     const message = renderEmail(EmailTemplate.OTP, 'fa', { otp: '۱۲۳۴۵۶' });
 
-    expect(message.subject).toBe('کد ورود به Veravoy');
+    expect(message.subject).toBe('کد ورود به مونو');
     expect(message.subject).not.toContain('۱۲۳۴۵۶');
     expect(message.text).toContain('۱۲۳۴۵۶');
     expect(message.html).toContain('<!doctype html>');
@@ -67,7 +67,7 @@ describe('email templates', () => {
     const message = renderFallbackEmail('Something needs your attention.');
 
     expect(message.text).toBe('Something needs your attention.');
-    expect(message.html).toContain('Veravoy');
+    expect(message.html).toContain('monno');
     expect(message.html).toContain('Something needs your attention');
     expect(message.html).not.toContain('If the button does not work');
   });

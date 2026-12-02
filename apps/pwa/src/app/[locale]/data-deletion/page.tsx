@@ -45,9 +45,9 @@ export async function generateMetadata(): Promise<Metadata> {
         alternates: localeAlternates,
       }
     : {
-        title: `حذف اطلاعات | ${brand.name}`,
+        title: `حذف اطلاعات | ${brand.nameFa}`,
         description:
-          'چطور حذف اطلاعات خود را از Veravoy درخواست کنید و دسترسی اینستاگرام را قطع کنید.',
+          'چطور حذف اطلاعات خود را از مونو درخواست کنید و دسترسی اینستاگرام را قطع کنید.',
         alternates: localeAlternates,
       };
 }

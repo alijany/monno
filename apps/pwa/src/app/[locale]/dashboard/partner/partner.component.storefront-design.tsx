@@ -221,7 +221,7 @@ function EditorSection({ hasDraft }: { hasDraft: boolean }) {
       </div>
       <Link
         href="/dashboard/partner/storefront/edit"
-        className="flex min-h-11 shrink-0 items-center gap-1.5 self-start rounded-lg bg-primary px-4 text-[13px] font-semibold text-primary-ink transition-colors duration-200 hover:bg-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:self-auto"
+        className="flex min-h-11 shrink-0 items-center gap-1.5 self-start rounded-lg bg-primary px-4 text-[13px] font-semibold text-primary-ink transition-colors duration-200 hover:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:self-auto"
       >
         <IconLayoutDashboard className="size-4" aria-hidden />
         {t('edit')}

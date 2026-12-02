@@ -61,7 +61,7 @@ export async function StorefrontShell({
           <Image
             src="/images/logo.svg"
             alt={brand.name}
-            width={27}
+            width={32}
             height={24}
             className="h-6 w-auto shrink-0"
           />

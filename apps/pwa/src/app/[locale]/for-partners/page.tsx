@@ -46,7 +46,7 @@ export default async function ForPartnersPage({ params }: LocalePageProps) {
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
             <Link
               href={applicationPath}
-              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-ink transition-colors duration-200 hover:bg-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-ink transition-colors duration-200 hover:bg-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               {t('apply')}
             </Link>

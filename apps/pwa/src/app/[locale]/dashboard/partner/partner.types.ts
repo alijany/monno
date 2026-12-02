@@ -1,4 +1,5 @@
 import type { StorefrontPageData } from '../../s/storefront.types';
+import { clientStorefrontParentHost } from '@/config/storefront.config';
 
 /** Mirrors `PartnerStatus` on the API (`core-api/src/partner/partner.constants.ts`). */
 export type PartnerStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
@@ -75,7 +76,7 @@ export const normalizeSlug = (value: string) => value.trim().toLowerCase();
  * The host every approved storefront is served under
  * (docs/discovery/partner-tour-sales.md §Decisions of record, item 2).
  */
-export const PARTNER_STOREFRONT_DOMAIN = 'veravoy.com';
+export const PARTNER_STOREFRONT_DOMAIN = clientStorefrontParentHost ?? 'monno.ir';
 
 export const storefrontAddress = (slug: string) =>
   `${slug}.${PARTNER_STOREFRONT_DOMAIN}`;
