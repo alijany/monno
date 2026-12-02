@@ -44,6 +44,26 @@ update status instead of deleting history when a hypothesis is rejected.
 
 ## Entries
 
+### FR-20261202-003 — Media unreadable after importing a snapshot into a fresh stack
+
+- Observed friction: After `pnpm db:import` into newly created containers and an API
+  restart, every object in the bucket returned 403 AccessDenied to anonymous readers.
+- Impact: `low` — Image verification failed and the bucket policy was set by hand.
+- Evidence: `scripts/db-backup-media.mjs` creates a missing bucket and comments that
+  core-api applies the public-read policy on startup; `S3StorageService` applies it only
+  in `createBucket()`, and the startup log reported that the bucket already existed.
+- Suspected cause: The import creates the bucket first, so the API skips the policy step.
+- Confidence: `high`.
+- Related artifacts: `scripts/db-backup-media.mjs`,
+  `apps/core-api/src/storage/s3-storage.service.ts`.
+- Expected path: Import, restart the API, and load the imported images.
+- Actual path: Applied the API's own public-read policy with a one-off script.
+- Recurrence key: `db-import-fresh-bucket-no-public-policy`.
+- Resolution during task: Policy set on the local bucket; the import script now sets
+  the same policy on a bucket it creates.
+- Task outcome: `succeeded`.
+- Status: `resolved`.
+
 ### FR-20261202-002 — Public redesign checked against a stale dev server
 
 - Observed friction: After `tailwind.config.ts` changed the on-primary color, the running

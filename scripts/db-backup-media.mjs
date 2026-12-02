@@ -23,6 +23,7 @@ const {
   S3Client,
   HeadBucketCommand,
   CreateBucketCommand,
+  PutBucketPolicyCommand,
   ListObjectsV2Command,
   GetObjectCommand,
   PutObjectCommand,
@@ -98,8 +99,26 @@ async function upload() {
     }
     console.log(`Removed ${existing.length} existing object(s) from bucket '${bucket}'.`);
   } else {
-    // core-api applies the bucket's public-read policy itself on startup.
+    // core-api sets the public-read policy only on a bucket it creates itself, so
+    // a bucket created here needs the same one (S3StorageService.createBucket).
     await s3.send(new CreateBucketCommand({ Bucket: bucket }));
+    await s3.send(
+      new PutBucketPolicyCommand({
+        Bucket: bucket,
+        Policy: JSON.stringify({
+          Version: '2012-10-17',
+          Statement: [
+            {
+              Sid: 'PublicReadGetObject',
+              Effect: 'Allow',
+              Principal: '*',
+              Action: ['s3:GetObject'],
+              Resource: [`arn:aws:s3:::${bucket}/*`],
+            },
+          ],
+        }),
+      }),
+    );
   }
 
   for (const { key, contentType } of manifest) {
