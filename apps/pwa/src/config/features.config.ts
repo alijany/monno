@@ -23,3 +23,20 @@
  * `NEXT_PUBLIC_*` at build time by substituting the expression as written.
  */
 export const smsEnabled = process.env.NEXT_PUBLIC_SMS_ENABLED !== 'false';
+
+const clarityValue = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID?.trim() ?? '';
+const isClarityId = /^[a-z0-9]+$/i.test(clarityValue);
+
+/**
+ * This deployment's Microsoft Clarity project, or `null` when analytics is off.
+ *
+ * Empty or absent means off, the default everywhere. Only production builds
+ * report. A Clarity id is letters and digits, so a leftover placeholder such as
+ * `clarity_project_id` is treated as off too; `next.config.ts` warns about it
+ * during the build. Everything in `components/clarity/` reads this one value.
+ */
+export const clarityProjectId =
+  process.env.NODE_ENV === 'production' && isClarityId ? clarityValue : null;
+
+/** A value was supplied that cannot be a Clarity id: a misconfiguration, not an opt-out. */
+export const clarityMisconfigured = clarityValue !== '' && !isClarityId;

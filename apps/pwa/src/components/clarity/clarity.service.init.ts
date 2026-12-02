@@ -1,9 +1,13 @@
 
+import { clarityProjectId } from '@/config/features.config';
 import clarity from '@microsoft/clarity';
 
+/**
+ * Never a phone number, email or name: the privacy policy describes Clarity as
+ * usage statistics, and the internal id is enough to follow a session.
+ */
 export interface UserIdentification {
   userId?: string;
-  phoneNumber?: string;
   roles?: string[];
   selectedRole?: string;
   invitationStatus?: string;
@@ -18,17 +22,23 @@ export interface CustomTags {
   [key: string]: string | boolean | number | undefined;
 }
 
-export function initClarity(clarityProjectId: string) {
-  clarity.init(clarityProjectId);
+/**
+ * Every call below is a no-op unless this deployment has a project and the code
+ * runs in a browser, so callers never check the configuration themselves.
+ */
+const canTrack = () => clarityProjectId !== null && typeof window !== 'undefined';
+
+export function initClarity() {
+  if (clarityProjectId && canTrack()) clarity.init(clarityProjectId);
 }
 
 export function identifyUser(userInfo: UserIdentification) {
-  if (typeof window === 'undefined') return;
+  if (!canTrack()) return;
   
   try {
     // Set user ID for session tracking
     if (userInfo.userId) {
-      clarity.identify(userInfo.userId, undefined, undefined, userInfo.phoneNumber);
+      clarity.identify(userInfo.userId);
       
       // Set additional user properties using setTag
       if (userInfo.roles?.length) {
@@ -47,7 +57,7 @@ export function identifyUser(userInfo: UserIdentification) {
 }
 
 export function setCustomTags(tags: CustomTags) {
-  if (typeof window === 'undefined') return;
+  if (!canTrack()) return;
   
   try {
     // Use setTag method for each tag
@@ -62,7 +72,7 @@ export function setCustomTags(tags: CustomTags) {
 }
 
 export function trackEvent(eventName: string, customProperties?: Record<string, string | number | boolean | undefined>) {
-  if (typeof window === 'undefined') return;
+  if (!canTrack()) return;
   
   try {
     clarity.event(eventName);

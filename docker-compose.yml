@@ -84,7 +84,7 @@ services:
       args:
         PROJECT_NAME: ${PROJECT_NAME}
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
-        NEXT_PUBLIC_CLARITY_PROJECT_ID: ${NEXT_PUBLIC_CLARITY_PROJECT_ID}
+        NEXT_PUBLIC_CLARITY_PROJECT_ID: ${NEXT_PUBLIC_CLARITY_PROJECT_ID:-}
         # The API reads SMS_ENABLED at runtime; the PWA can only read it at
         # build time, so both halves of the phone channel come from one line.
         NEXT_PUBLIC_SMS_ENABLED: ${SMS_ENABLED:-true}

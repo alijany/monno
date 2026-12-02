@@ -7,30 +7,18 @@ import { useEffect } from 'react';
 export function ClarityAnalytics() {
   const { user, selectedRole, isAuthenticated } = useAuth();
 
-  // Determine whether we are running in a dev/local environment
-  const isDev = process.env.NODE_ENV === 'development';
-
-  // Determine whether its SSR or CSR
-  const isSSR = typeof window === 'undefined';
-
-  // Read Clarity project id from public environment variable (recommended)
-  const CLARITY_PROJECT_ID = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID;
-
-  // Initialize Clarity (only in non-dev envs and when we have a project id)
+  // Whether this deployment reports at all is decided inside the service, from
+  // `clarityProjectId` in `config/features.config.ts`.
   useEffect(() => {
-    if (!isDev && !isSSR && CLARITY_PROJECT_ID) {
-      initClarity(CLARITY_PROJECT_ID);
-    }
-  }, [isDev, isSSR, CLARITY_PROJECT_ID]);
+    initClarity();
+  }, []);
 
   // Update user identification and custom tags when auth state changes
   useEffect(() => {
-    // Only call identify/setCustomTags in non-dev environments when Clarity is initialized
-    if (!isDev && !isSSR && CLARITY_PROJECT_ID && user && isAuthenticated && selectedRole) {
+    if (user && isAuthenticated && selectedRole) {
       // Identify user for session tracking
       identifyUser({
         userId: user.id?.toString(),
-        phoneNumber: user.phone,
         roles: user.roles?.map(role => role.role) || [],
         selectedRole: selectedRole.role,
         invitationStatus: selectedRole.invitationStatus
@@ -46,7 +34,7 @@ export function ClarityAnalytics() {
         totalRoles: user.roles?.length || 0,
         hasProfile: user.firstName && user.lastName ? 'yes' : 'no'
       });
-    } else if (!isDev && CLARITY_PROJECT_ID && !isAuthenticated) {
+    } else if (!isAuthenticated) {
       // Set guest user tags
       setCustomTags({
         userRole: 'guest',
@@ -58,7 +46,7 @@ export function ClarityAnalytics() {
         hasProfile: 'no'
       });
     }
-  }, [user, selectedRole, isAuthenticated, isDev, isSSR, CLARITY_PROJECT_ID]);
+  }, [user, selectedRole, isAuthenticated]);
 
-  return <div className='hidden'>Clarity Analytics Initialized</div>;
+  return null;
 }

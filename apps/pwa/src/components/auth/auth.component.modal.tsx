@@ -1,9 +1,8 @@
 'use client';
 
 import { requestGoogleAuthorizeUrl } from '@/components/auth/auth.api.client';
-import { isActivePlatformRole, Role } from '@/components/auth/auth.constants.roles';
 import { useAuth } from '@/components/auth/auth.context.provider';
-import { fetchMyPartner } from '@/app/[locale]/dashboard/partner/partner.api';
+import { useLandingPath } from '@/components/auth/auth.hook.use-landing-path';
 import { brand } from '@/config/brand.config';
 import { smsEnabled } from '@/config/features.config';
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
@@ -58,28 +57,16 @@ const ACTION = 'min-h-12 w-full rounded-full text-base font-bold lg:px-6';
 
 /**
  * Who a signed-out visitor is, read from the page that sent them here, so a
- * traveler or a sales partner is not greeted as an agency. Profile and
- * notifications belong to every account.
+ * traveler, a sales partner or an admin is not greeted as an agency. Only the
+ * agency's own pages are listed; anything else gets the neutral copy.
  */
 function intentForRedirect(path: string | null): LoginIntent {
   if (!path) return 'shared';
   if (/^\/(tours|orders|payments)(\/|\?|$)/.test(path)) return 'traveler';
   if (/^\/dashboard\/partner(\/|\?|$)/.test(path)) return 'partner';
-  if (/^\/dashboard\/(profile|notifications)(\/|\?|$)/.test(path)) return 'shared';
-  return /^\/dashboard(\/|\?|$)/.test(path) ? 'agency' : 'shared';
-}
-
-/** Where an account lands when nothing it clicked says otherwise. */
-async function landingPath(isAdmin: boolean, hasAgency: boolean) {
-  if (isAdmin) return '/dashboard/agencies';
-  if (hasAgency) return '/dashboard';
-  try {
-    const { partner } = await fetchMyPartner();
-    if (partner?.status === 'approved') return '/dashboard/partner';
-  } catch {
-    // Unknown is not a reason to strand a signed-in visitor on this page.
-  }
-  return '/orders';
+  return /^\/dashboard(\/(agency|my-tours|leads|bookings|planner|inbox|features|instagram|website)(\/|\?|$)|\?|$)/.test(path)
+    ? 'agency'
+    : 'shared';
 }
 
 function normalizeDigits(value: string) {
@@ -103,10 +90,8 @@ export default function LoginPanel() {
     verifyEmailOtpAndLogin,
     completeGoogleSignIn,
     isAuthenticated,
-    user,
-    agencyMemberships,
-    setSelectedRole,
   } = useAuth();
+  const landingPath = useLandingPath();
   const [step, setStep] = useState<'identifier' | 'otp'>('identifier');
   const [channel, setChannel] = useState<Channel>(CHANNELS[0]);
   // The identifier the code was actually sent to — a normalised phone number or
@@ -201,21 +186,14 @@ export default function LoginPanel() {
       return;
     }
 
-    const adminRole = user?.roles?.find(
-      (role) => isActivePlatformRole(role) && role.role === Role.ADMIN,
-    );
-    // The sidebar follows the selected role, so an account that also holds
-    // `user` must not open the admin queue with a menu that hides it.
-    if (adminRole) setSelectedRole(adminRole);
-
     let cancelled = false;
-    landingPath(!!adminRole, agencyMemberships.length > 0).then((path) => {
+    landingPath().then((path) => {
       if (!cancelled) router.replace(path);
     });
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, redirect, intent, isNewUser, user, agencyMemberships, setSelectedRole, router]);
+  }, [isAuthenticated, redirect, intent, isNewUser, landingPath, router]);
 
   // The last step of the Google round trip: the API callback already minted the
   // session and sent the browser back here holding a single-use code for it.

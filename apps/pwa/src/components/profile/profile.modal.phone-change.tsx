@@ -20,7 +20,7 @@ export function PhoneChangeModal({
   onSubmit,
   onSendOtp
 }: PhoneChangeModalProps) {
-  const t = useTranslations('dashboard.profile.phoneModal');
+  const t = useTranslations('profile.phoneModal');
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [otp, setOtp] = useState('');

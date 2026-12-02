@@ -1220,6 +1220,59 @@
     "terms": "شرایط استفاده",
     "dataDeletion": "حذف اطلاعات"
   },
+  "profile": {
+    "title": "پروفایل کاربری",
+    "description": "اطلاعات شخصی و روش ورود خود را مدیریت کنید",
+    "save": "ذخیره",
+    "saving": "در حال ذخیره…",
+    "cancel": "لغو",
+    "saveSuccess": "تغییرات ذخیره شد",
+    "saveError": "خطا در ذخیرهٔ تغییرات",
+    "uploading": "در حال بارگذاری…",
+    "pictureAlt": "تصویر پروفایل",
+    "changePicture": "تغییر تصویر پروفایل",
+    "pictureUpdated": "تصویر پروفایل به‌روزرسانی شد",
+    "pictureError": "بارگذاری تصویر پروفایل انجام نشد",
+    "phoneChanged": "شمارهٔ ورود شما تغییر کرد",
+    "validation": {
+      "firstNameRequired": "نام را وارد کنید"
+    },
+    "personal": {
+      "title": "اطلاعات شخصی",
+      "firstName": {
+        "label": "نام",
+        "placeholder": "نام خود را وارد کنید"
+      },
+      "lastName": {
+        "label": "نام خانوادگی",
+        "placeholder": "نام خانوادگی خود را وارد کنید"
+      },
+      "phone": {
+        "label": "شمارهٔ تلفن",
+        "placeholder": "شمارهٔ تلفن",
+        "change": "تغییر"
+      }
+    },
+    "phoneModal": {
+      "title": "تغییر شمارهٔ تلفن",
+      "phoneStepDescription": "شمارهٔ تلفن جدید خود را وارد کنید",
+      "otpStepDescription": "کد تأیید ارسال‌شده را وارد کنید",
+      "currentPhone": "شمارهٔ تلفن فعلی",
+      "newPhone": "شمارهٔ تلفن جدید",
+      "otp": "کد تأیید",
+      "sendOtp": "ارسال کد تأیید",
+      "sending": "در حال ارسال…",
+      "verify": "تأیید",
+      "verifying": "در حال تأیید…",
+      "back": "بازگشت",
+      "close": "بستن",
+      "phonePlaceholder": "شمارهٔ موبایل",
+      "phoneFormat": "یک شمارهٔ معتبر برای کشور انتخاب‌شده وارد کنید.",
+      "otpPlaceholder": "کد ۴ رقمی",
+      "sendError": "خطا در ارسال کد تأیید",
+      "verifyError": "کد تأیید نادرست است"
+    }
+  },
   "dashboard": {
     "bookings": {
       "title": "رزروها",
@@ -1501,59 +1554,6 @@
       "partners": "بررسی همکاران فروش",
       "refunds": "بازپرداخت‌ها",
       "payouts": "تسویه با آژانس‌ها"
-    },
-    "profile": {
-      "title": "پروفایل کاربری",
-      "description": "اطلاعات شخصی و روش ورود خود را مدیریت کنید",
-      "save": "ذخیره",
-      "saving": "در حال ذخیره…",
-      "cancel": "لغو",
-      "saveSuccess": "تغییرات ذخیره شد",
-      "saveError": "خطا در ذخیرهٔ تغییرات",
-      "uploading": "در حال بارگذاری…",
-      "pictureAlt": "تصویر پروفایل",
-      "changePicture": "تغییر تصویر پروفایل",
-      "pictureUpdated": "تصویر پروفایل به‌روزرسانی شد",
-      "pictureError": "بارگذاری تصویر پروفایل انجام نشد",
-      "phoneChanged": "شمارهٔ ورود شما تغییر کرد",
-      "validation": {
-        "firstNameRequired": "نام را وارد کنید"
-      },
-      "personal": {
-        "title": "اطلاعات شخصی",
-        "firstName": {
-          "label": "نام",
-          "placeholder": "نام خود را وارد کنید"
-        },
-        "lastName": {
-          "label": "نام خانوادگی",
-          "placeholder": "نام خانوادگی خود را وارد کنید"
-        },
-        "phone": {
-          "label": "شمارهٔ تلفن",
-          "placeholder": "شمارهٔ تلفن",
-          "change": "تغییر"
-        }
-      },
-      "phoneModal": {
-        "title": "تغییر شمارهٔ تلفن",
-        "phoneStepDescription": "شمارهٔ تلفن جدید خود را وارد کنید",
-        "otpStepDescription": "کد تأیید ارسال‌شده را وارد کنید",
-        "currentPhone": "شمارهٔ تلفن فعلی",
-        "newPhone": "شمارهٔ تلفن جدید",
-        "otp": "کد تأیید",
-        "sendOtp": "ارسال کد تأیید",
-        "sending": "در حال ارسال…",
-        "verify": "تأیید",
-        "verifying": "در حال تأیید…",
-        "back": "بازگشت",
-        "close": "بستن",
-        "phonePlaceholder": "شمارهٔ موبایل",
-        "phoneFormat": "یک شمارهٔ معتبر برای کشور انتخاب‌شده وارد کنید.",
-        "otpPlaceholder": "کد ۴ رقمی",
-        "sendError": "خطا در ارسال کد تأیید",
-        "verifyError": "کد تأیید نادرست است"
-      }
     },
     "notifications": {
       "title": "مرکز اعلان‌ها",

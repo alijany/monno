@@ -62,7 +62,7 @@ export default async function DashboardSegmentLayout({
 
   return (
     <NextIntlClientProvider
-      messages={pick(messages, [...ROOT_CLIENT_NAMESPACES, 'dashboard', 'errors', 'partner', 'partnerOffer', 'booking'])}
+      messages={pick(messages, [...ROOT_CLIENT_NAMESPACES, 'dashboard', 'errors', 'partner', 'partnerOffer', 'booking', 'profile'])}
     >
       {children}
     </NextIntlClientProvider>

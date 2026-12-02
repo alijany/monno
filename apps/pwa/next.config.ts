@@ -1,9 +1,18 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { clarityMisconfigured } from "./src/config/features.config";
 
 // Points the plugin at this project's file naming convention rather than the
 // library default (`./src/i18n/request.ts`).
 const withNextIntl = createNextIntlPlugin("./src/i18n/i18n.request.ts");
+
+// Analytics is optional, so a bad id must not fail the build, but it must not
+// switch analytics off silently either.
+if (clarityMisconfigured) {
+  console.warn(
+    "NEXT_PUBLIC_CLARITY_PROJECT_ID is not a Clarity project id; analytics is off. Set the real id, or leave it empty.",
+  );
+}
 
 const nextConfig: NextConfig = {
   images: {

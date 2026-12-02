@@ -6,7 +6,6 @@ This implementation provides comprehensive user tracking and custom tagging for 
 
 ### 1. User Identification & Session Tracking
 - **Automatic user identification** when users log in
-- **Phone number tracking** for better user correlation
 - **Role-based identification** to understand user types
 - **Session continuity** across page navigation
 
@@ -19,7 +18,14 @@ This implementation provides comprehensive user tracking and custom tagging for 
 ## Usage
 
 ### Basic Setup
-The analytics are automatically initialized in your app layout. No additional setup required.
+Set `NEXT_PUBLIC_CLARITY_PROJECT_ID` to the id from https://clarity.microsoft.com/ before
+building the PWA. It is inlined at build time, so changing it needs a rebuild. Empty means
+analytics is off. A value that cannot be an id, such as a leftover placeholder, also counts
+as off and prints a build warning.
+
+`clarityProjectId` in `src/config/features.config.ts` is the only place that reads the
+variable. The functions in `clarity.service.init.ts` do nothing when it is `null`, so callers
+need no check.
 
 ### Custom Event Tracking
 ```tsx
@@ -52,7 +58,6 @@ setCustomTags({
 // Identify user (usually done automatically)
 identifyUser({
   userId: 'user123',
-  phoneNumber: '+1234567890',
   roles: ['manager'],
   selectedRole: 'manager'
 });
@@ -62,7 +67,6 @@ identifyUser({
 
 ### User Properties
 - `userId`: Unique user identifier
-- `phoneNumber`: User's phone number
 - `roles`: All user roles (comma-separated)
 - `selectedRole`: Currently active role
 - `invitationStatus`: Role invitation status
@@ -91,10 +95,9 @@ identifyUser({
 ## Privacy & Performance
 
 - Only tracks in production environment
-- All tracking is anonymous until user authentication
+- Anonymous until sign-in; after that, only the internal user id and roles
 - Minimal performance impact with lazy loading
-- GDPR compliant (no personal data in tags)
-- Phone numbers only used for session correlation, not storage
+- Never send a phone number, email or name, in `identifyUser`, tags or events
 
 ## Debugging
 

@@ -1220,6 +1220,59 @@
     "terms": "Terms of use",
     "dataDeletion": "Data deletion"
   },
+  "profile": {
+    "title": "Profile",
+    "description": "Manage your personal details and how you sign in",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "saveSuccess": "Changes saved",
+    "saveError": "Could not save changes",
+    "uploading": "Uploading…",
+    "pictureAlt": "Profile picture",
+    "changePicture": "Change profile picture",
+    "pictureUpdated": "Profile picture updated",
+    "pictureError": "We couldn’t upload the profile picture",
+    "phoneChanged": "Your sign-in number has changed",
+    "validation": {
+      "firstNameRequired": "Enter your first name"
+    },
+    "personal": {
+      "title": "Personal information",
+      "firstName": {
+        "label": "First name",
+        "placeholder": "Enter your first name"
+      },
+      "lastName": {
+        "label": "Last name",
+        "placeholder": "Enter your last name"
+      },
+      "phone": {
+        "label": "Phone number",
+        "placeholder": "Phone number",
+        "change": "Change"
+      }
+    },
+    "phoneModal": {
+      "title": "Change phone number",
+      "phoneStepDescription": "Enter your new phone number",
+      "otpStepDescription": "Enter the verification code we sent",
+      "currentPhone": "Current phone number",
+      "newPhone": "New phone number",
+      "otp": "Verification code",
+      "sendOtp": "Send verification code",
+      "sending": "Sending…",
+      "verify": "Verify",
+      "verifying": "Verifying…",
+      "back": "Back",
+      "close": "Close",
+      "phonePlaceholder": "Mobile number",
+      "phoneFormat": "Enter a valid number for the selected country.",
+      "otpPlaceholder": "4-digit code",
+      "sendError": "Could not send the verification code",
+      "verifyError": "The verification code is incorrect"
+    }
+  },
   "dashboard": {
     "bookings": {
       "title": "Bookings",
@@ -1501,59 +1554,6 @@
       "partners": "Partner review",
       "refunds": "Refunds",
       "payouts": "Payouts"
-    },
-    "profile": {
-      "title": "Profile",
-      "description": "Manage your personal details and how you sign in",
-      "save": "Save",
-      "saving": "Saving…",
-      "cancel": "Cancel",
-      "saveSuccess": "Changes saved",
-      "saveError": "Could not save changes",
-      "uploading": "Uploading…",
-      "pictureAlt": "Profile picture",
-      "changePicture": "Change profile picture",
-      "pictureUpdated": "Profile picture updated",
-      "pictureError": "We couldn’t upload the profile picture",
-      "phoneChanged": "Your sign-in number has changed",
-      "validation": {
-        "firstNameRequired": "Enter your first name"
-      },
-      "personal": {
-        "title": "Personal information",
-        "firstName": {
-          "label": "First name",
-          "placeholder": "Enter your first name"
-        },
-        "lastName": {
-          "label": "Last name",
-          "placeholder": "Enter your last name"
-        },
-        "phone": {
-          "label": "Phone number",
-          "placeholder": "Phone number",
-          "change": "Change"
-        }
-      },
-      "phoneModal": {
-        "title": "Change phone number",
-        "phoneStepDescription": "Enter your new phone number",
-        "otpStepDescription": "Enter the verification code we sent",
-        "currentPhone": "Current phone number",
-        "newPhone": "New phone number",
-        "otp": "Verification code",
-        "sendOtp": "Send verification code",
-        "sending": "Sending…",
-        "verify": "Verify",
-        "verifying": "Verifying…",
-        "back": "Back",
-        "close": "Close",
-        "phonePlaceholder": "Mobile number",
-        "phoneFormat": "Enter a valid number for the selected country.",
-        "otpPlaceholder": "4-digit code",
-        "sendError": "Could not send the verification code",
-        "verifyError": "The verification code is incorrect"
-      }
     },
     "notifications": {
       "title": "Notification center",

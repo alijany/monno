@@ -46,7 +46,7 @@ export function AccountMenu() {
         <MenuItem as={Link} href="/orders" className={itemClass}>
           {t('myBookings')}
         </MenuItem>
-        <MenuItem as={Link} href="/dashboard/profile" className={itemClass}>
+        <MenuItem as={Link} href="/profile" className={itemClass}>
           {t('profile')}
         </MenuItem>
 

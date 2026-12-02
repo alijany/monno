@@ -102,7 +102,7 @@ account holds it. It no longer filters the menus.
 
 | Deferred | Why it stays out |
 |---|---|
-| Traveler profile outside the panel | Brief 041 |
+| The public `/profile` page | Already built; only the panel keeps `/dashboard/profile` |
 | New platform roles for partner or traveler | Partnership is an application and agency access a membership |
 | Separate subdomains, apps or logins | Rejected 2026-12-02 |
 | Changing which screens each agency or admin set contains | Not part of this outcome |

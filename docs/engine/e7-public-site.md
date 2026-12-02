@@ -51,7 +51,10 @@ After sign-in the first match wins:
 5. approved sales partner: `/dashboard/partner`;
 6. everyone else, including new users: `/orders`.
 
-Login copy follows the `redirect` path (traveler, partner, agency or neutral). Google sign-in
+A page that refuses a signed-in account sends it to the same home, by rules 3–6.
+
+Login copy follows the `redirect` path (traveler, partner, agency or neutral; admin pages are
+neutral). Google sign-in
 carries only `redirect`, so an agency intent travels as `/dashboard/agency` (signup) or
 `/dashboard` (login), and the API keeps `redirect` when Google sign-in fails.
 
@@ -176,6 +179,7 @@ its status. The menu is navigation only; the API enforces access.
 | `/about` | Traveler explanation | How the directory works, evidence-bounded trust principles, limits before payment, traveler FAQ, and a return to search. |
 | `/for-agencies` | Agency landing (B2B) | Open, compact hero + self-service setup as the primary CTA, state-labelled current capabilities (tour listing; selling through approved partners, labelled as rolling out until partner selection and checkout land), onboarding steps, focused agency FAQ, persisted demo/contact form, and returning-agency login. The unavailable Instagram bundle carries one feature-interest link to `/dashboard/features/instagram`: an existing member lands there, and anyone else goes through the normal login/agency-setup path and returns. There is no anonymous waitlist (E4-13). Server component with localized metadata and a route-scoped client catalog for the form. |
 | `/for-partners` | Public entry to the tour sales partner program | Localized, shareable page linked from the public header and footer and listed in the sitemap. Explains who can apply, application review, and agency-set commission on completed sales. Both actions open `/dashboard/partner` in the same locale, with the destination preserved through OTP sign-in and the existing applicant role guard applied. |
+| `/profile` | A signed-in person's own profile | Name, picture and sign-in phone in the public shell, `noindex`. The account menu links here for everyone, so a traveler never enters the panel. The panel's `/dashboard/profile` renders the same form (`src/components/profile/`). |
 | `/dashboard/inquiries` | Admin follow-up inbox | Filter by new/contacted/closed/all, call the submitted number, read the request, keep one internal note, and move the request through reversible follow-up states. Carries public demo/contact requests and panel-raised `support` requests in one oldest-first list, separated by the kind badge's tone rather than by a filter axis. |
 | `/privacy`, `/terms`, `/data-deletion` | Compliance | Stable URLs registered in the Meta app settings; shared shell in `src/components/legal/`. |
 
