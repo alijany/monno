@@ -118,7 +118,7 @@ export class StorefrontService {
    * filtered by language, like the public detail view: a shared link keeps
    * working and the page moves the reader to the tour's own locale.
    *
-   * Carries the signed hand-off for the "View and book on Veravoy" action
+   * Carries the signed hand-off for the "View and book on Monno" action
    * (E10-5), minted per request so a link is never older than the page.
    */
   async tour(slug: string, tourId: number): Promise<StorefrontTourDetail> {

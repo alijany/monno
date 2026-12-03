@@ -41,7 +41,7 @@ export class StorefrontQueryDto {
 
 /**
  * A selected tour on a storefront: the public tour projection without the
- * agency's direct contacts. A storefront sends the traveler on to Veravoy, so
+ * agency's direct contacts. A storefront sends the traveler on to Monno, so
  * the agency's phone, Instagram handle and website (`sourceUrl`) are removed
  * here rather than hidden by the page — the JSON is public too.
  */
@@ -50,7 +50,7 @@ export type StorefrontTour = Omit<PublicTour, 'sourceUrl' | 'agency'> & {
 };
 
 /**
- * One storefront tour, with the signed token its Veravoy action carries to
+ * One storefront tour, with the signed token its Monno action carries to
  * `GET /public/partner-attribution/claim` (E10-5).
  */
 export type StorefrontTourDetail = StorefrontTour & { handoffToken: string };

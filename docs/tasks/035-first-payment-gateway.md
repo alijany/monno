@@ -45,7 +45,7 @@ apps/core-api/src/payment/ (after 032)   provider port, DI registration, mock ad
 
 ## 1. Outcome
 
-Veravoy can collect real toman payments through its chosen gateway. Travelers are sent to
+Monno can collect real toman payments through its chosen gateway. Travelers are sent to
 the gateway, return to the attempt page, and their payment is verified on the server and
 settled through the same core path the mock uses. Stuck attempts are resolved by inquiring
 with the gateway.
@@ -83,9 +83,9 @@ knowledge. They must be re-checked against current provider contracts before reu
 ## 5. Decisions and blockers
 
 1. **Which gateway, under which merchant account?** Recommendation: whichever gateway
-   Veravoy's merchant account is approved with first. Zibal and Jibit both have prototype
+   Monno's merchant account is approved with first. Zibal and Jibit both have prototype
    knowledge to reuse. The merchant account must be registered to the domain that receives
-   callbacks (`veravoy.com`). Record the gateway, the merchant account holder and the
+   callbacks (currently `monno.ir`). Record the gateway, the merchant account holder and the
    callback domain here before changing the status to `ready`.
 
 ## 6. Verification bar

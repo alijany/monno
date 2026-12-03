@@ -28,13 +28,13 @@ import {
 } from './tours.types';
 
 /**
- * Booking a tour on Veravoy (E10-7). Signed-in only: `ProtectedRoute` sends a
+ * Booking a tour on Monno (E10-7). Signed-in only: `ProtectedRoute` sends a
  * visitor through OTP login and back to this address.
  *
  * The form states the party and option; the server decides everything that
  * costs money — whether the departure can be paid now (final per-person price
  * and entered seats) or the agency must quote first, and the total. Before
- * submit it shows the agency, Veravoy's role, the support route and the
+ * submit it shows the agency, Monno's role, the support route and the
  * cancellation policy, which the traveler accepts explicitly.
  */
 export function TourBookingForm({ tour }: { tour: PublicTour }) {

@@ -1,12 +1,12 @@
 import { createHmac, timingSafeEqual } from 'crypto';
 
 /**
- * The signed hand-off from a partner storefront to Veravoy (E10-5,
+ * The signed hand-off from a partner storefront to Monno (E10-5,
  * docs/engine/partner-sales.md §Attribution).
  *
  * `base64url(payload).base64url(HMAC-SHA256(secret, payload))`, where the MAC
  * is over the encoded payload segment exactly as it travels. It only has to
- * survive the hop from `{slug}.veravoy.com` to the main host, so its lifetime
+ * survive the hop from `{slug}.monno.ir` to the main host, so its lifetime
  * is short and unrelated to the attribution window the claim then starts.
  */
 

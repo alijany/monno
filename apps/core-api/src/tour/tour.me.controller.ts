@@ -158,7 +158,7 @@ export class TourMeController {
   }
 
   /**
-   * The departure's seat count for Veravoy bookings (E10-7); null clears it.
+   * The departure's seat count for Monno bookings (E10-7); null clears it.
    * A member's job like the status flip, on crawled and hand-entered tours
    * alike: the crawl never writes it.
    */

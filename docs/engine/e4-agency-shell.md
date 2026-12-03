@@ -326,10 +326,10 @@ sink's, at either level. Two consequences that are now structural rather than in
 - The projection carries **`canEditContent`** (was `editable`) and deliberately has **no**
   companion flag for capacity — a second flag would only invite a caller to check the wrong
   one. If it is your tour, its capacity is yours.
-- **Crawled content is never edited in Veravoy.** The card explains that the next crawl
+- **Crawled content is never edited in Monno.** The card explains that the next crawl
   would replace any local content change and, when `sourceUrl` exists, links directly to
   «اصلاح در وب‌سایت». The agency changes fields, hotel options and photos on its own site;
-  Veravoy reads the result on a later crawl. Capacity remains editable here because it is
+  Monno reads the result on a later crawl. Capacity remains editable here because it is
   agency-owned and protected from subsequent crawls. The current correction path is
   deliberate: the agency reports a wrong extraction and the team fixes the recipe. A future
   task may surface a defined **extraction discrepancy**; generic change notifications and a

@@ -1,5 +1,5 @@
 /**
- * Where a sales partner stands with Veravoy (E10-1).
+ * Where a sales partner stands with Monno (E10-1).
  *
  * The lifecycle is one-way into approval: `pending` and `rejected` are the
  * application states, `approved` and `suspended` the partnership states, and no

@@ -10,7 +10,7 @@ import { useSetMyTourSeats } from './my-tours.api';
 import { MY_TOUR_SEATS_MAX, MyTour } from './my-tours.types';
 
 /**
- * The departure's seat count for Veravoy bookings (E10-7), edited in place.
+ * The departure's seat count for Monno bookings (E10-7), edited in place.
  * Seats, not an allotment: the agency still sells elsewhere and revises the
  * count as availability changes. An empty field saves "unknown", which sends
  * bookings to the agency for a quote; zero means sold out. Existing holds are

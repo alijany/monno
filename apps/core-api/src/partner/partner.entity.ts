@@ -11,7 +11,7 @@ import { UserEntity } from 'src/user/user.entity';
 import { PartnerChannel, PartnerStatus } from './partner.constants';
 
 /**
- * A person selling agency tours through Veravoy (E10-1).
+ * A person selling agency tours through Monno (E10-1).
  *
  * Deliberately not a role. Who acts for a partner is the one `owner` column,
  * and every applicant route resolves the row from the session user — never
@@ -26,7 +26,7 @@ export class PartnerEntity extends BaseEntity {
   owner: UserEntity;
 
   /**
-   * The DNS label of `{slug}.veravoy.com`. Unique across every row whatever its
+   * The DNS label of `{slug}.monno.ir`. Unique across every row whatever its
    * status, and fixed after the first approval (`isSlugLocked`).
    */
   @Property({ length: 30, unique: true })

@@ -12,7 +12,7 @@ export type { TourCapacity };
 /** Where a row came from. `other` never occurs today — telegram/bot are parked. */
 export type MyTourSource = 'website' | 'manual' | 'other';
 
-/** Why a tour of the agency's own isn't on veravoy.com (tour-level reasons). */
+/** Why a tour of the agency's own isn't on monno.ir (tour-level reasons). */
 export type TourListingBlocker = 'departed' | 'source-removed';
 
 export type MyTourQualityIssue =
@@ -97,7 +97,7 @@ export interface MyTour {
   qualityIssues: MyTourQualityIssue[];
   /** The tour's offer to sales partners, or null when it was never opened. */
   partnerOffer: MyTourPartnerOffer | null;
-  /** The agency's seat count for Veravoy bookings (E10-7). */
+  /** The agency's seat count for Monno bookings (E10-7). */
   seats: MyTourSeats;
 
   updatedAt: string;

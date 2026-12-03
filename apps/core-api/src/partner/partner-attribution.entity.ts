@@ -5,7 +5,7 @@ import { TourEntity } from 'src/tour/tour.entity';
 import { PartnerEntity } from './partner.entity';
 
 /**
- * One successful hand-off from a partner storefront to Veravoy (E10-5).
+ * One successful hand-off from a partner storefront to Monno (E10-5).
  *
  * Created only by the claim endpoint from a valid signed token, never from an
  * unsigned value. Rows are history: a later claim does not touch an earlier

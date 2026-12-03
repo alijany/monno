@@ -348,7 +348,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
   }
 
   /**
-   * The departure's seat count for Veravoy bookings (E10-7), or null for
+   * The departure's seat count for Monno bookings (E10-7), or null for
    * unknown. Taken under the tour row's write lock — the lock every seat hold
    * takes — so a change never interleaves with a hold being granted. Existing
    * holds are never touched: lowering the count below them only leaves zero

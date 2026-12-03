@@ -5,15 +5,15 @@ Product model · 2026-11-27
 Iranian travel agencies set a commission on specific tour departures. Approved sales
 partners, such as publishers and owners of websites or social accounts, choose tours to promote
 through individual sales links or their own storefront. The storefront can use the
-partner's domain. Travelers book and complete payment in Veravoy, the agency runs the
+partner's domain. Travelers book and complete payment in Monno, the agency runs the
 tour, and the partner earns on completed sales attributed to their promotion.
 
-Veravoy provides the sales infrastructure and does not sell tours of its own. This channel
+Monno provides the sales infrastructure and does not sell tours of its own. This channel
 is why the commission rule in the
 [product strategy](../product/overview.md#5-invariants-assume-fixed-unless-explicitly-revisited)
 was revised (invariant 6, 2026-11-27).
 The [current MVP](../product/mvp.md) describes the traveler inquiry and agency follow-up flow.
-Rinko struggled to attribute final agency sales conducted offline. Keeping payment in Veravoy
+Rinko struggled to attribute final agency sales conducted offline. Keeping payment in Monno
 lets a purchase stay attributed to the partner even when the traveler needs help before paying.
 [Project background](../product/overview.md#2-lessons-already-paid-for-dont-relearn)
 
@@ -22,35 +22,35 @@ lets a purchase stay attributed to the partner even when the traveler needs help
 Founder decisions on how the channel is delivered. The sections below them describe
 requirements and references.
 
-1. **Veravoy's role.** Veravoy provides affiliate sales infrastructure for agency tours and
-   does not sell tours of its own. Revenue is the Veravoy sales fee defined in the
+1. **Monno's role.** Monno provides affiliate sales infrastructure for agency tours and
+   does not sell tours of its own. Revenue is the Monno sales fee defined in the
    [money flow](#money-flow); see
    [invariant 6](../product/overview.md#5-invariants-assume-fixed-unless-explicitly-revisited).
 2. **Storefront address.** Each approved partner's hosted storefront is served at
-   `{slug}.veravoy.com`. A connected partner domain comes later and points at that
+   `{slug}.monno.ir`. A connected partner domain comes later and points at that
    storefront host.
    - **Infrastructure:** the production setup uses a wildcard DNS record and a wildcard TLS
      certificate issued through the DNS-01 challenge (infrastructure change approved).
-   - **Reserved names:** slugs that collide with platform hosts or impersonate Veravoy
+   - **Reserved names:** slugs that collide with platform hosts or impersonate Monno
      functions are reserved, for example `www`, `api`, `admin`, `app`, `pay`, `support`,
      `mail` and `staging`.
 3. **Checkout location.** Travelers browse on the storefront host and pay on the main
-   Veravoy domain. The hand-off carries signed partner and offer attribution, because
+   Monno domain. The hand-off carries signed partner and offer attribution, because
    cookies and login do not cross hosts. Checkout therefore shows the same disclosures on
    every entry path.
-4. **SEO.** A storefront tour page sets its canonical URL to the Veravoy tour page.
+4. **SEO.** A storefront tour page sets its canonical URL to the Monno tour page.
    Storefront home and collection pages are the partner's own curation and keep their own
    canonical URL.
-5. **No partner code.** Storefronts are subdomains of `veravoy.com`, which browsers treat
-   as the same site. Storefronts therefore render only Veravoy-built components: no partner
+5. **No partner code.** Storefronts are subdomains of `monno.ir`, which browsers treat
+   as the same site. Storefronts therefore render only Monno-built components: no partner
    HTML, scripts, embeds or custom CSS. Partner-supplied code would need a separate
    registrable domain and a new decision.
 6. **Themes.** Storefront pages are built with [Puck](https://github.com/puckeditor/puck),
    using `@puckeditor/core` (dependency approved). Partners arrange a closed set of
-   Veravoy blocks, such as hero, partner profile, tour grid, filters, FAQ and rich text,
+   Monno blocks, such as hero, partner profile, tour grid, filters, FAQ and rich text,
    and choose theme tokens such as logo, colors, font and corner radius. Templates are
    starting page documents in Puck's data format.
-   - **Fixed parts:** the header, footer, Veravoy booking notice, and legal and support
+   - **Fixed parts:** the header, footer, Monno booking notice, and legal and support
      links sit outside the editable area.
    - **Tour data:** the tour grid reads live offer data when the page renders, so a saved
      page never stores prices or capacity.
@@ -123,13 +123,13 @@ stated separately where published.
   curated store while the booking platform handles the order. [ECBYO launch](https://partners.tripshock.com/tripshock-and-emerald-coast-by-owner-launch-new-activities-marketplace-for-gulf-coast-travelers/)
   · [TripShock partner terms](https://partners.tripshock.com/tripshock-affiliate-program-terms-of-service/)
 
-## Assessment of the Veravoy model
+## Assessment of the Monno model
 
 | Part of the model | What the references support |
 | --- | --- |
 | Partner approval and attribution | GetYourGuide screens creators for fit and activity. Expedia, Klook and Viator show how partners can share individual offers and receive credit for bookings. |
 | Tour links and storefronts | Expedia, Klook, GetYourGuide and Viator give partners shareable links and curated storefronts. TripShock adds the example of a storefront using a partner's domain with platform-managed booking and support. |
-| Agency-set commission | GetYourGuide and Viator publish commission rates at the program level. Veravoy gives the rate decision to the agency for each departure, following the operator-set models in Rezdy and Turneo, with common rules for how earnings are shown and paid. |
+| Agency-set commission | GetYourGuide and Viator publish commission rates at the program level. Monno gives the rate decision to the agency for each departure, following the operator-set models in Rezdy and Turneo, with common rules for how earnings are shown and paid. |
 | Checkout and fulfillment | Booking.com, GetYourGuide and Viator describe the roles of the marketplace and the operator during booking, payment and support. TourRadar shows how a booking can wait for the operator's confirmation before payment. Lastsecond is the primary reference for agency payout milestones and traveler-facing cancellation rules. Rezdy shows how to pay the agency before the tour and the sales partner after it. [GetYourGuide booking terms](https://www.getyourguide.com/c/general-terms-and-conditions/) · [Viator booking terms](https://www.viator.com/support/termsAndConditions) · [Lastsecond online tour terms](https://lastsecond.ir/pages/online-tour-terms) · [Rezdy payout timing](https://support.rezdy.com/hc/en-us/articles/19867795040412-Marketplace-Set-Up-1-How-to-Configure-Marketplace-Settings) |
 
 ## Agency offers and partner storefronts
@@ -137,17 +137,17 @@ stated separately where published.
 - An agency chooses which departures to make available to partners and sets the commission
   within the program's common terms. Each offer includes price, capacity, inclusions and
   cancellation terms. The partner sees their potential earnings before promoting an offer.
-- Veravoy approves sales partners based on identity, control of the declared channel,
+- Monno approves sales partners based on identity, control of the declared channel,
   relevance of the audience and accuracy of past promotions. Approved partners choose
   which offers to promote and can share an attributable link for each tour through their
   site, social accounts or other sales channels.
 - Each approved partner can publish a branded storefront with the tours they select.
   Travelers can browse the storefront and filter its offers by departure date, origin
-  and price. The partner can share the Veravoy-hosted storefront address
-  (`{slug}.veravoy.com`) or connect their own domain. Both storefront addresses lead to the
-  same Veravoy purchase experience.
+  and price. The partner can share the Monno-hosted storefront address
+  (`{slug}.monno.ir`) or connect their own domain. Both storefront addresses lead to the
+  same Monno purchase experience.
 - Apply consistent attribution to orders from individual links and partner storefronts,
-  including orders completed in Veravoy after a call or message. Program terms explain
+  including orders completed in Monno after a call or message. Program terms explain
   how attribution works if multiple partners introduce the same order.
   Decided 2026-11-29: the last successful hand-off wins, for 10 days — see
   [Partner sales §Attribution](../engine/partner-sales.md#attribution).
@@ -162,19 +162,19 @@ stated separately where published.
    final confirmation at the paid price. Rejection or a missed response deadline automatically
    starts a full refund. The traveler can follow it through completion. When price or capacity
    needs an inquiry, the agency can first confirm a quote and hold seats through its payment
-   deadline. Both paths use Veravoy checkout.
-2. **Before payment, the traveler must see the operating agency's name, Veravoy's role in
+   deadline. Both paths use Monno checkout.
+2. **Before payment, the traveler must see the operating agency's name, Monno's role in
    the booking, and a clear way to follow up on the order.** Place all three in the checkout
-   itself. Explain that the agency runs the tour and what Veravoy handles for the traveler.
+   itself. Explain that the agency runs the tour and what Monno handles for the traveler.
    Provide a support link or other actionable contact route. The rule applies to direct links,
    partner shops and partner domains.
 3. Repeat those details in the confirmation or receipt, with an order reference and a
    visible route to check status, request a change or cancellation, and follow up on a refund.
-   The agency is the traveler’s contracting party for the tour. Veravoy manages checkout,
+   The agency is the traveler’s contracting party for the tour. Monno manages checkout,
    order support and refunds on the agency’s behalf. The purchase terms identify the agency
-   receiving the tour proceeds and explain how to contact Veravoy.
+   receiving the tour proceeds and explain how to contact Monno.
 4. The partner sees the booking status and whether their commission is pending, payable,
-   paid or adjusted. The agency's terms show the partner commission, Veravoy fee and payout
+   paid or adjusted. The agency's terms show the partner commission, Monno fee and payout
    schedule separately. The [money flow](#money-flow) defines how the shares change.
 5. In public discovery, identify whether a departure can be bought or still needs an agency
    inquiry. Keep organic ranking independent of partner commission.
@@ -191,7 +191,7 @@ stated separately where published.
 - For a deposit and balance, state whether the full toman price is fixed or the outstanding
   foreign-currency balance is converted when collected, and state the rate basis and due
   date. Record the actual toman amount of each payment. Both payments belong to the same
-  Veravoy order. For refunds, apply the booking terms to the actual amounts paid in toman
+  Monno order. For refunds, apply the booking terms to the actual amounts paid in toman
   and return the resulting amount without a new currency conversion.
 
 ### Agency and partner payouts
@@ -202,25 +202,25 @@ stated separately where published.
    the tour after payout, follows the refund and recovery rules below. For staged orders, use the signed contract for the deposit and
    the confirmed booking documents for the balance when those milestones apply. This gives
    the agency funds to secure services. After receipt, the agency controls its currency
-   conversion and supplier purchases. The agency terms assign any currency risk if Veravoy
+   conversion and supplier purchases. The agency terms assign any currency risk if Monno
    misses the agreed payout window. The confirmed traveler price still applies.
 2. Calculate the agency's net proceeds from confirmed collections less refunds, provisional
-   partner commission, the provisional Veravoy sales fee and any agreed refund reserve.
+   partner commission, the provisional Monno sales fee and any agreed refund reserve.
    Each payout covers the eligible portion still owed after previous payouts. Show the
    breakdown and expected payout date. Release any remaining reserve after the tour and
    resolution of open refund claims on that amount. Partner commission is provisional from
    purchase and becomes payable after the tour runs, on the eligible amount remaining after
-   refunds. The Veravoy sales fee uses the same eligible base. The agreed rates stay with the order.
-3. Veravoy handles approved refunds. Before releasing funds early, agree who funds a refund
+   refunds. The Monno sales fee uses the same eligible base. The agreed rates stay with the order.
+3. Monno handles approved refunds. Before releasing funds early, agree who funds a refund
    shortfall, how much is covered and when the funds are available. Use funds still available
    against the order and the agreed refund funding for any shortfall. The agency is responsible
-   for the refundable share it has received. Veravoy reverses the applicable share of its fee
+   for the refundable share it has received. Monno reverses the applicable share of its fee
    and adjusts partner commission. If a share has already been paid, record the adjustment
    against the original order and recover it from the recipient's next payout or as an amount
    due. The traveler's refund follows the order terms independently of that recovery.
 
 Lastsecond ties release to contract and document milestones in Articles 2 and 9 of its online
-terms. The exact payout window above is agreed by Veravoy and each agency. Rezdy provides a
+terms. The exact payout window above is agreed by Monno and each agency. Rezdy provides a
 separate precedent for paying the supplier at booking and the partner after the activity.
 [Lastsecond online tour terms](https://lastsecond.ir/pages/online-tour-terms) · [Rezdy payout timing](https://support.rezdy.com/hc/en-us/articles/19867795040412-Marketplace-Set-Up-1-How-to-Configure-Marketplace-Settings)
 
@@ -240,7 +240,7 @@ The booking terms state what happens if the penalty exceeds amounts already paid
 assigns shared cutoff boundaries to the lower penalty and shows refund percentages assuming
 full payment. [Lastsecond tour contract, Article 12](https://lastsecond.ir/pages/online-tour-terms)
 
-| When Veravoy receives the cancellation request | Penalty | Refund on a fully paid package |
+| When Monno receives the cancellation request | Penalty | Refund on a fully paid package |
 | --- | ---: | ---: |
 | At least one month before departure | 20% | 80% |
 | At least 21 days and less than one month before departure | 30% | 70% |
@@ -251,7 +251,7 @@ full payment. [Lastsecond tour contract, Article 12](https://lastsecond.ir/pages
 
 | Case | Traveler-facing rule based on Lastsecond |
 | --- | --- |
-| Agency cannot supply the tour | Return the full amount paid. Lastsecond's online Article 8 gives three working days as its published non-supply refund commitment. The tour contract's Article 3 addresses early notice and possible additional compensation for late notice or repayment. Veravoy handles the request and gives the traveler the applicable refund deadline. |
+| Agency cannot supply the tour | Return the full amount paid. Lastsecond's online Article 8 gives three working days as its published non-supply refund commitment. The tour contract's Article 3 addresses early notice and possible additional compensation for late notice or repayment. Monno handles the request and gives the traveler the applicable refund deadline. |
 | Separately priced flight, hotel or other service | Apply the disclosed rules for each affected component. The hotel voucher can specify a non-refundable booking, a cutoff, or a one-night deduction. The reference's tour contract Article 5 also lists a 50,000 toman per-traveler issuance and cancellation service charge that the agency may apply. Show any applicable charge in the purchase terms and the refund breakdown. |
 | Airline cancels the flight | Apply the airfare and other component terms. Offer the next suitable flight with the traveler's agreement and disclose any price difference before acceptance. The tour contract distinguishes this case from an agency canceling the entire tour. |
 | Traveler misses the tour or leaves a hotel early | Use the disclosed no-show or unused-service terms. The tour contract allows applicable no-show costs and gives no refund for early hotel departure in the stated cases. A tour the agency failed to provide follows the supplier-failure rule. |
@@ -265,7 +265,7 @@ full payment. [Lastsecond tour contract, Article 12](https://lastsecond.ir/pages
 
 ### Effect on commission and fees
 
-The treatment of partner commission and the Veravoy sales fee is part of Veravoy's commercial
+The treatment of partner commission and the Monno sales fee is part of Monno's commercial
 model. An expired quote or failed payment with zero collections creates no refund or earnings.
 A canceled booking earns no sales commission or fee. The agency keeps any cancellation penalty
 or documented supplier deduction it is entitled to under the order terms. For a partial refund,

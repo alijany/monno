@@ -173,7 +173,7 @@ export class TourPublicService {
   }
 
   /**
-   * Which of these tours can be booked on Veravoy (E10-7): an `open` partner
+   * Which of these tours can be booked on Monno (E10-7): an `open` partner
    * offer on a tour that already passed the public-listing query these reads
    * start from (docs/engine/partner-sales.md §Bookings). Read by entity, as
    * `TourService.partnerOffersFor` does, so this module keeps no edge to the

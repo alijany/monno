@@ -384,7 +384,7 @@ function LogoSection({
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex h-16 w-40 items-center justify-center rounded-xl border border-line bg-slate-50 p-2">
           {logoUrl ? (
-            // A stored object on Veravoy's asset host, like tour photos.
+            // A stored object on Monno's asset host, like tour photos.
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logoUrl} alt={t('alt')} className="max-h-full max-w-full object-contain" />
           ) : (

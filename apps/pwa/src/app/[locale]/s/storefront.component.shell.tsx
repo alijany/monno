@@ -15,7 +15,7 @@ import type { PublicStorefront } from './storefront.types';
 
 /**
  * The frame of a partner storefront: the partner's name in the header and
- * Veravoy's terms, privacy and support in the footer — and none of the main
+ * Monno's terms, privacy and support in the footer — and none of the main
  * site's navigation, which on this host would lead into routes that do not
  * exist here.
  *

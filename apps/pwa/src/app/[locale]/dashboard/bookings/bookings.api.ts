@@ -58,7 +58,7 @@ export function useFinalizeBooking(reference: string) {
   );
 }
 
-/** A paid immediate booking: decline; Veravoy refunds the traveler in full. */
+/** A paid immediate booking: decline; Monno refunds the traveler in full. */
 export function useFinalDeclineBooking(reference: string) {
   return useSwrMutationHelper(
     useSWRMutation(

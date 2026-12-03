@@ -6,7 +6,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 /**
  * What an unknown, closed or not-yet-approved storefront — or a tour that is
  * not on it — renders, under a real 404. There is no partner to frame the
- * page with, so it points to Veravoy's own directory, absolutely: relative to
+ * page with, so it points to Monno's own directory, absolutely: relative to
  * a storefront host, `/` is this storefront again.
  */
 export default async function StorefrontNotFound() {

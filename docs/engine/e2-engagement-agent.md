@@ -1434,7 +1434,7 @@ confirming that the recovery operation did not replace the account or grant.
 #### Deletion operation and retained claims
 
 Observed code: `data-deletion.content.en.tsx` and its Persian counterpart instruct users
-to email `privacy@veravoy.com`, provide agency/Instagram identification, undergo ownership
+to email `privacy@monno.ir`, provide agency/Instagram identification, undergo ownership
 verification as needed, and receive completion within 30 days. `page.tsx` deliberately
 uses an instructions URL instead of a signed-request callback. Repository searches found
 no dedicated engagement deletion handler, assigned mailbox operator or completion record.

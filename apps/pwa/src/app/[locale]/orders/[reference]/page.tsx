@@ -32,7 +32,7 @@ import { TravelerTourOrder } from '../orders.types';
  * One booking, as its traveler follows it (E10-7, E10-8): where it stands,
  * the total and deadline, checkout with its disclosures while payment is
  * open, the receipt once paid, and the refund while one is pending or done.
- * The agency and Veravoy's role, the accepted policy and the support route
+ * The agency and Monno's role, the accepted policy and the support route
  * with the reference stay on the page in every state.
  */
 export default function OrderPage({
@@ -264,7 +264,7 @@ function OrderBody({
 }
 
 /**
- * Pay on this page. The disclosures (agency, Veravoy's role, support, amount,
+ * Pay on this page. The disclosures (agency, Monno's role, support, amount,
  * policy) are all on the page above and below this block, before the Pay
  * action; this block adds what only matters while paying. One idempotency key
  * per mounted checkout: a double click resumes the same attempt, and coming

@@ -60,7 +60,7 @@ const ACTION_SECONDARY = 'bg-slate-100 text-slate-800 hover:bg-slate-200';
  *
  * On a partner storefront (`storefrontHref` set) the page is the same facts
  * with a different hand-off: no agency phone, website, Instagram or request
- * form, and one action that continues to the tour on Veravoy, which handles
+ * form, and one action that continues to the tour on Monno, which handles
  * booking and support (docs/engine/partner-sales.md §Storefront hosting and
  * pages). Copy that tells the traveler to contact the agency changes with it.
  */
@@ -69,7 +69,7 @@ export function TourDetail({
   storefrontHref,
 }: {
   tour: PublicTour;
-  /** Absolute Veravoy tour URL; turns on storefront mode. */
+  /** Absolute Monno tour URL; turns on storefront mode. */
   storefrontHref?: string;
 }) {
   const t = useTranslations('tours.detail');
@@ -657,7 +657,7 @@ function ContactPanel({
       </div>
 
       {storefrontHref ? (
-        <VeravoyAction href={storefrontHref} />
+        <MonnoAction href={storefrontHref} />
       ) : (
       <div className="space-y-2">
         {/* Booking leads when the tour can be bought here; the request form
@@ -726,7 +726,7 @@ function ContactPanel({
 }
 
 /**
- * "Book on Veravoy" — to the signed-in booking form, which sends a signed-out
+ * "Book on Monno" — to the signed-in booking form, which sends a signed-out
  * visitor through OTP login and back (E10-7).
  */
 function BookAction({
@@ -761,11 +761,11 @@ function BookAction({
 }
 
 /**
- * The storefront's single hand-off: an absolute link to the tour on Veravoy.
+ * The storefront's single hand-off: an absolute link to the tour on Monno.
  * Absolute on purpose — relative to a storefront host it would resolve to the
  * storefront's own copy of the page.
  */
-function VeravoyAction({
+function MonnoAction({
   href,
   compact,
 }: {
@@ -791,7 +791,7 @@ function VeravoyAction({
 
 /**
  * The strings that tell a traveler where to go next. On the main site that is
- * the agency; on a storefront it is Veravoy, so the page never sends the
+ * the agency; on a storefront it is Monno, so the page never sends the
  * reader to a contact it does not show.
  */
 function useDetailCopy(storefrontHref?: string, bookable?: boolean) {
@@ -872,7 +872,7 @@ function MobileActionBar({
         </div>
 
         {storefrontHref ? (
-          <VeravoyAction href={storefrontHref} compact />
+          <MonnoAction href={storefrontHref} compact />
         ) : (
         <div className="flex shrink-0 items-center gap-2">
           <TourRequestButton

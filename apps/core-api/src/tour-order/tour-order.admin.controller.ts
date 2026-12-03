@@ -30,7 +30,7 @@ import {
 import { TourOrderService } from './tour-order.service';
 
 /**
- * Platform staff record manual booking transfers made outside Veravoy.
+ * Platform staff record manual booking transfers made outside Monno.
  */
 @Controller('tour-orders/admin')
 @UseGuards(JwtAuthGuard, RolesGuard)

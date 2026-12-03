@@ -59,7 +59,7 @@ export class PartnerService extends BaseRepositoryService<PartnerEntity> {
   /**
    * The caller's partner when it may act as one (E10-3). Every other state,
    * including never having applied, is the same refusal: nothing a partner
-   * does is open to anyone Veravoy has not approved.
+   * does is open to anyone Monno has not approved.
    */
   async requireApproved(user: UserEntity): Promise<PartnerEntity> {
     const partner = await this.repository.findOne({ owner: user.id });

@@ -201,7 +201,7 @@ export class SetMyTourCapacityDto {
   status: TourCapacityStatus;
 }
 
-/** Seats this departure can sell on Veravoy; null clears it back to unknown. */
+/** Seats this departure can sell on Monno; null clears it back to unknown. */
 export class SetMyTourSeatsDto {
   // Null clears; an absent key is refused rather than read as a clear.
   @ValidateIf((dto: SetMyTourSeatsDto) => dto.capacity !== null)
@@ -342,7 +342,7 @@ export interface MyTour {
    */
   canEditContent: boolean;
   /**
-   * Whether a traveler sees this tour on veravoy.com right now, and — when the
+   * Whether a traveler sees this tour on monno.ir right now, and — when the
    * reason lies with the tour itself — which rule stops it. An agency that is
    * not yet active is reported once on the envelope instead, so it doesn't
    * shout from every card (`tour.visibility.ts`).
@@ -368,7 +368,7 @@ export interface MyTour {
   partnerOffer: MyTourPartnerOffer | null;
 
   /**
-   * The agency's seat count for Veravoy bookings (E10-7): `capacity` null is
+   * The agency's seat count for Monno bookings (E10-7): `capacity` null is
    * unknown; `remaining` is capacity less the seats orders hold, floored at
    * zero, and null with it.
    */

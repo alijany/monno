@@ -9,7 +9,7 @@ import {
 } from './partner-attribution.token';
 
 /**
- * Where a storefront's "View and book on Veravoy" lands (E10-5). Served on
+ * Where a storefront's "View and book on Monno" lands (E10-5). Served on
  * the main host, so the cookie it sets is first-party there.
  *
  * Not rate limited, like the public reads since `ea23c9f`: the throttler keys

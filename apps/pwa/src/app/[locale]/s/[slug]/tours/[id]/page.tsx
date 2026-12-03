@@ -14,13 +14,13 @@ import {
 
 /**
  * A selected tour on a partner storefront (E10-4): the full tour facts, the
- * disclosure, and one action that continues to the tour on Veravoy.
+ * disclosure, and one action that continues to the tour on Monno.
  *
  * Like `tours/[id]`, the 404 is decided on the server before anything
  * renders: a tour that is not a listed selection of this partner — never
  * selected, or its offer closed — is not a page here.
  *
- * Canonical is the Veravoy tour page, so a storefront copy never competes with
+ * Canonical is the Monno tour page, so a storefront copy never competes with
  * the original in search. The action is not that page but the attribution
  * claim on the main site, which records this partner and then redirects there
  * (E10-5). The token is signed on each uncached read, so it is never older

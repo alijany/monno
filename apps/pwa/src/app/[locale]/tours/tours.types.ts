@@ -49,7 +49,7 @@ export interface PublicTourPlace {
 
 export interface PublicTour {
   id: number;
-  /** Bookable on Veravoy now (an open partner offer); else request/contact only. */
+  /** Bookable on Monno now (an open partner offer); else request/contact only. */
   bookable: boolean;
   /** This tour's page on the agency website, when one was supplied. */
   sourceUrl?: string;
@@ -167,7 +167,7 @@ export interface TourRequestReceipt {
 /** Mirrors the API's bounds. */
 export const TOUR_REQUEST_LIMITS = { name: 100, message: 1000 } as const;
 
-// --- booking on Veravoy (E10-7; mirrors core-api `tour-order` DTOs) ---
+// --- booking on Monno (E10-7; mirrors core-api `tour-order` DTOs) ---
 
 export const TOUR_ORDER_TRAVELERS_MAX = 9;
 export const TOUR_ORDER_NOTE_MAX = 1000;

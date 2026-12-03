@@ -124,7 +124,7 @@ export interface PublicTourPlace {
 export interface PublicTour {
   id: number;
   /**
-   * Whether the tour can be booked on Veravoy now: it has an `open` partner
+   * Whether the tour can be booked on Monno now: it has an `open` partner
    * offer (it already passes public visibility to be here). Otherwise the
    * traveler gets only the information request and agency contacts.
    */

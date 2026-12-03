@@ -79,7 +79,7 @@ export interface StorefrontPageData {
 export type StorefrontTour = PublicTour;
 
 /**
- * The storefront's tour page data: the tour plus the signed token its Veravoy
+ * The storefront's tour page data: the tour plus the signed token its Monno
  * action carries to the attribution claim on the main site (E10-5).
  */
 export type StorefrontTourDetail = StorefrontTour & { handoffToken: string };

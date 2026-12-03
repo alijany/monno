@@ -14,7 +14,7 @@ import { useTranslations } from 'next-intl';
 /**
  * The three things a traveler must see before paying and again on every
  * order (docs/discovery/partner-tour-sales.md §Booking and payment
- * requirements, items 2–3): which agency runs the tour, what Veravoy does in
+ * requirements, items 2–3): which agency runs the tour, what Monno does in
  * the booking, and a support route that actually connects.
  */
 export function BookingDisclosure({

@@ -24,7 +24,7 @@ import {
 /**
  * Manual refunds (brief 034). A paid booking the agency declined or did not
  * confirm in time lands here for its full amount. Support calls the traveler
- * for the destination account, transfers the money outside Veravoy, and
+ * for the destination account, transfers the money outside Monno, and
  * records the bank's transfer reference; only then does the traveler see
  * "Refunded". Opens on the pending queue because transferring is the job.
  */

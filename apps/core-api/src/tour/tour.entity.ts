@@ -218,7 +218,7 @@ export class TourEntity extends BaseEntity {
   capacityConfirmedAt?: Date;
 
   /**
-   * The seats the agency says this departure can sell on Veravoy (E10-7),
+   * The seats the agency says this departure can sell on Monno (E10-7),
    * shared by every hotel option. Null is unknown, which sends bookings to the
    * agency-quote path; zero is sold out. Only the agency sets it — the crawl
    * never does — and changing it never touches existing holds: remaining
