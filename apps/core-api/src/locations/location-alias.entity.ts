@@ -1,14 +1,16 @@
-import { Entity, Index, ManyToOne, Property } from '@mikro-orm/core';
+import { Entity, Enum, Index, ManyToOne, Property } from '@mikro-orm/core';
 import { BaseEntity } from 'src/libs/orm/orm.entity.base';
 import { CityEntity } from './city.entity';
 import { CountryEntity } from './country.entity';
+import { LocationAliasSource } from './locations.constants';
 
 /**
  * One surface form a place can be written as, normalized for lookup
  * (docs/engine/tour-destination-resolution.md §3).
  *
- * Rows come from GeoNames' `alternateNamesV2` (fa/en only) plus each place's
- * canonical `nameEn`/`nameFa`. Historic names are deliberately excluded by the
+ * Provider rows come from GeoNames' `alternateNamesV2` (fa/en only) plus each
+ * place's provider names; the rest are written by the city form (see
+ * {@link LocationAliasSource}). Historic names are deliberately excluded by the
  * importer — "Constantinople" resolving to Istanbul is a false-match source,
  * not a feature.
  *
@@ -24,7 +26,7 @@ export class LocationAliasEntity extends BaseEntity {
   @Property()
   normalizedName: string;
 
-  /** The name as GeoNames spells it, kept for review/debugging. */
+  /** The name as its source spells it, kept for review/debugging. */
   @Property()
   name: string;
 
@@ -32,10 +34,19 @@ export class LocationAliasEntity extends BaseEntity {
   @Property({ length: 8 })
   language: string;
 
+  /** Who owns this row: an import replaces only `geonames` rows. */
+  @Enum({
+    items: () => LocationAliasSource,
+    default: LocationAliasSource.GEONAMES,
+  })
+  source: LocationAliasSource = LocationAliasSource.GEONAMES;
+
   @ManyToOne(() => CityEntity, { nullable: true })
+  @Index()
   city?: CityEntity;
 
   @ManyToOne(() => CountryEntity, { nullable: true })
+  @Index()
   country?: CountryEntity;
 
   /** GeoNames' `isPreferredName` flag — the place's primary name in this language. */

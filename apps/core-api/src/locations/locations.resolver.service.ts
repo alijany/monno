@@ -4,6 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { CityEntity } from './city.entity';
 import { CountryEntity } from './country.entity';
 import { LocationAliasEntity } from './location-alias.entity';
+import { LocationAliasSource } from './locations.constants';
 import { normalizeLocationName } from './locations.util.normalize';
 
 /** Outcome of resolving one free-text place name. */
@@ -20,7 +21,8 @@ export enum LocationResolutionStatus {
 export interface LocationCandidate {
   kind: 'city' | 'country';
   id: number;
-  geonameId: number;
+  /** Absent for a manually added city. */
+  geonameId?: number;
   name: string;
 }
 
@@ -78,7 +80,12 @@ export class LocationResolverService {
       // An alias pointing at neither is a data bug from the importer; skip it
       // rather than let it dilute the match count.
       if (!key) continue;
-      if (!byTarget.has(key)) byTarget.set(key, alias);
+      // A provider row speaks for its place over an administrator's, because
+      // `disambiguate` treats the two differently.
+      const seen = byTarget.get(key);
+      if (!seen || seen.source !== LocationAliasSource.GEONAMES) {
+        byTarget.set(key, alias);
+      }
     }
 
     let targets = [...byTarget.values()];
@@ -121,9 +128,16 @@ export class LocationResolverService {
    * Both compare *cities only*. A city and a country sharing a name is a
    * genuine granularity question ("عمان" — the Iranian village 'Omman, or Oman
    * the country?) that population can't answer, so those always stay ambiguous.
+   *
+   * Neither rule applies when a place carries the name only because an
+   * administrator said so: that is a stated fact, not gazetteer noise, and a
+   * manual city's population is often simply not filled in.
    */
   private disambiguate(targets: LocationAliasEntity[]): LocationAliasEntity[] {
     if (targets.some((alias) => alias.country)) return targets;
+    if (targets.some((a) => a.source !== LocationAliasSource.GEONAMES)) {
+      return targets;
+    }
 
     const cities = targets.filter((alias) => alias.city);
     if (cities.length !== targets.length) return targets;
@@ -165,7 +179,7 @@ function toCandidate(alias: LocationAliasEntity): LocationCandidate {
     return {
       kind: 'city',
       id: alias.city.id,
-      geonameId: alias.city.geonameId,
+      geonameId: alias.city.geonameId ?? undefined,
       name: alias.city.nameEn,
     };
   }

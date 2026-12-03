@@ -1,6 +1,6 @@
 'use client';
 
-import { IconAddressBook, IconAffiliate, IconBrowser, IconBuildingCommunity, IconBuildingStore, IconBulb, IconChartBar, IconCalendarPlus, IconDashboard, IconInbox, IconMessages, IconNotification, IconPlaneDeparture, IconReceipt, IconReceiptRefund, IconSparkles, IconSpider, IconTicket, IconTransfer, IconUser, IconUserCheck, IconUsers } from "@tabler/icons-react";
+import { IconAddressBook, IconAffiliate, IconBrowser, IconBuildingCommunity, IconBuildingStore, IconBulb, IconChartBar, IconCalendarPlus, IconDashboard, IconInbox, IconMapPin, IconMessages, IconNotification, IconPlaneDeparture, IconReceipt, IconReceiptRefund, IconSparkles, IconSpider, IconTicket, IconTransfer, IconUser, IconUserCheck, IconUsers } from "@tabler/icons-react";
 import { Role } from "../auth/auth.constants.roles";
 import type { Workspace } from "./dashboard.utils.last-workspace";
 
@@ -139,6 +139,13 @@ export const RouteItems = {
     roles: [Role.ADMIN],
     icon: <IconSpider className="size-5" />
   },
+  /** The GeoNames-backed city catalogue: editing and importing. */
+  locations: {
+    href: "/dashboard/locations",
+    labelKey: "locations",
+    roles: [Role.ADMIN],
+    icon: <IconMapPin className="size-5" />
+  },
   tours: {
     href: "/dashboard/tours",
     labelKey: "tours",
@@ -274,6 +281,7 @@ export const workspaceRoutes: Record<Workspace, RouteItem[]> = {
     RouteItems.leadLearning,
     RouteItems.featureInterests,
     RouteItems.tours,
+    RouteItems.locations,
     RouteItems.crawler,
     RouteItems.users,
   ],

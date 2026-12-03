@@ -221,11 +221,16 @@ export class TourSink implements CrawlResultSink {
         applyTourPricing(fields, variants);
         await this.resolveLocations(fields, resolutionHealth);
 
-        const existing = await this.tourRepository.findOne({
-          agency: channel.agency.id,
-          channel: channel.type,
-          externalId: item.externalId,
-        });
+        const existing = await this.tourRepository.findOne(
+          {
+            agency: channel.agency.id,
+            channel: channel.type,
+            externalId: item.externalId,
+          },
+          // The fingerprint hashes the place's permanent key, which an unloaded
+          // reference does not carry.
+          { populate: ['destinationCity', 'destinationCountry'] },
+        );
 
         if (sourceImages) {
           const mirrored = await this.imageMirror.mirror(

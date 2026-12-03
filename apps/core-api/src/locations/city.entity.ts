@@ -1,19 +1,50 @@
-import { Entity, Index, ManyToOne, Property, Unique } from '@mikro-orm/core';
+import {
+  ArrayType,
+  Check,
+  Entity,
+  Index,
+  ManyToOne,
+  Property,
+  Unique,
+} from '@mikro-orm/core';
 import { BaseEntity } from 'src/libs/orm/orm.entity.base';
 import { CountryEntity } from './country.entity';
+import { CityOverridableField } from './locations.constants';
 import { ProvinceEntity } from './province.entity';
 
 /**
- * A GeoNames populated place, population ≥ 1000 (docs/engine/e9-locations.md).
+ * A city: either a GeoNames populated place, population ≥ 1000, or one an
+ * administrator added by hand (docs/engine/locations.md).
  * `population` doubles as the typeahead search's relevance ranking — larger
  * places surface first for an ambiguous query ("teh" -> Tehran before smaller
  * matches).
+ *
+ * Exactly one of `geonameId` / `manualKey` is set. Both are permanent: they are
+ * what a tour fingerprint hashes, so neither is ever reassigned.
  */
 @Entity({ tableName: 'location_cities' })
+@Check({
+  name: 'location_cities_identity_check',
+  expression: 'num_nonnulls(geoname_id, manual_key) = 1',
+})
 export class CityEntity extends BaseEntity {
-  @Property()
+  /** GeoNames' own id; null for a manually added city. */
+  @Property({ nullable: true })
   @Unique()
-  geonameId: number;
+  geonameId?: number;
+
+  /** The stable identity of a manually added city; null for an imported one. */
+  @Property({ type: 'uuid', nullable: true })
+  @Unique()
+  manualKey?: string;
+
+  /**
+   * Fields of an imported city an administrator has set. The importer leaves
+   * these alone and keeps refreshing the rest. Always empty on a manual city,
+   * which no import touches.
+   */
+  @Property({ type: ArrayType, default: [] })
+  overriddenFields: CityOverridableField[] = [];
 
   @ManyToOne(() => CountryEntity)
   @Index()

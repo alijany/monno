@@ -106,10 +106,12 @@ normalizedName  string  @Index    normalized fa/en alias or canonical name
 city?           ManyToOne → CityEntity
 country?        ManyToOne → CountryEntity
 isPreferred     boolean            GeoNames' isPreferredName flag
+source          enum               geonames | canonical | operator
 ```
 
-Populated by extending the pass that already streams `alternateNamesV2.zip` in
-`locations/tools/import-geonames.ts`, plus the canonical `nameEn`/`nameFa` values.
+Provider rows come from the GeoNames import, which streams `alternateNamesV2.zip` and adds
+the provider's own names. The other two sources come from the admin city form
+(`docs/engine/locations.md` §Managing cities).
 
 **Exclude `isHistoric` rows.** Former names (Constantinople, Bombay, Persia) are a
 false-match source, and GeoNames flags them in a dedicated column.
@@ -162,6 +164,11 @@ answer, so those (only 97 names) always stay ambiguous — which is precisely wh
 The ~7,200 collisions with genuinely comparable populations stay `AMBIGUOUS`. Neither rule
 ever picks between plausible rivals — they only discard noise.
 
+**Neither rule applies when a colliding place has the name only through an administrator**
+(`canonical` or `operator` source). That name is a stated fact, not gazetteer noise, and a
+manual city's population is often just not filled in. The result stays `AMBIGUOUS`, so
+adding a spelling that another place already uses stops that spelling from resolving.
+
 ## 4. Sink wiring
 
 `TourSink.mapItem` (`tour.sink.ts:209-231`) stays a pure coercion of the provider data
@@ -201,7 +208,8 @@ remediation:
 `computeTourFingerprint`/`computeVariantFingerprint` hash a **canonical destination key**
 instead of the raw string:
 
-- resolved to a city → `city:<geonameId>`
+- resolved to a GeoNames city → `city:<geonameId>`
+- resolved to a manually added city → `manual-city:<manualKey>`
 - resolved to a country → `country:<geonameId>`
 - unresolved → `text:<normalizePart(destination)>` (today's behavior, unchanged)
 
@@ -209,7 +217,9 @@ instead of the raw string:
 are not stable across a database rebuild or a re-import; `geonameId` is GeoNames' own
 permanent identifier and is already the natural key the importer upserts against
 (`docs/engine/locations.md` §Entities). Hashing row ids would silently invalidate every
-stored fingerprint the next time someone reseeds.
+stored fingerprint the next time someone reseeds. A manual city has no `geonameId`, so it
+uses its immutable UUID under a separate prefix; the two kinds of key can never collide, and
+GeoNames keys are unchanged by it.
 
 Existing stored fingerprints become invalid and must be recomputed — `applyChanges`
 (`tour.sink.ts:195-198`) already recomputes on any field change, so a re-crawl handles it;

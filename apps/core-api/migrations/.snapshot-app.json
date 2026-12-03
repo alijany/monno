@@ -6138,11 +6138,51 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "boolean"
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'geonames'",
+          "comment": null,
+          "enumItems": [
+            "geonames",
+            "canonical",
+            "operator"
+          ],
+          "mappedType": "enum"
         }
       },
       "name": "location_aliases",
       "schema": "public",
       "indexes": [
+        {
+          "columnNames": [
+            "city_id"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "location_aliases_city_id_index",
+          "unique": false,
+          "primary": false
+        },
+        {
+          "columnNames": [
+            "country_id"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "location_aliases_country_id_index",
+          "unique": false,
+          "primary": false
+        },
         {
           "columnNames": [
             "normalized_name"
@@ -6252,7 +6292,7 @@
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
-          "nullable": false,
+          "nullable": true,
           "unique": true,
           "length": null,
           "precision": 32,
@@ -6389,6 +6429,38 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "string"
+        },
+        "manual_key": {
+          "name": "manual_key",
+          "type": "uuid",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "uuid"
+        },
+        "overridden_fields": {
+          "name": "overridden_fields",
+          "type": "text[]",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'{}'",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "array"
         }
       },
       "name": "location_cities",
@@ -6411,6 +6483,16 @@
           "composite": false,
           "constraint": true,
           "keyName": "location_cities_geoname_id_unique",
+          "unique": true,
+          "primary": false
+        },
+        {
+          "columnNames": [
+            "manual_key"
+          ],
+          "composite": false,
+          "constraint": true,
+          "keyName": "location_cities_manual_key_unique",
           "unique": true,
           "primary": false
         },
@@ -6445,7 +6527,14 @@
           "primary": true
         }
       ],
-      "checks": [],
+      "checks": [
+        {
+          "name": "location_cities_identity_check",
+          "columnName": "geoname_id",
+          "definition": "CHECK ((num_nonnulls(geoname_id, manual_key) = 1))",
+          "expression": "num_nonnulls(geoname_id, manual_key) = 1"
+        }
+      ],
       "foreignKeys": {
         "location_cities_country_id_foreign": {
           "columnNames": [
@@ -6696,6 +6785,298 @@
       ],
       "checks": [],
       "foreignKeys": {},
+      "nativeEnums": {},
+      "comment": null
+    },
+    {
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "int4",
+          "unsigned": true,
+          "autoincrement": true,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": 32,
+          "scale": 0,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "trigger": {
+          "name": "trigger",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [
+            "dashboard",
+            "cli"
+          ],
+          "mappedType": "enum"
+        },
+        "requested_by_id": {
+          "name": "requested_by_id",
+          "type": "int4",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": 32,
+          "scale": 0,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
+        "country_iso2": {
+          "name": "country_iso2",
+          "type": "varchar(2)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 2,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'queued'",
+          "comment": null,
+          "enumItems": [
+            "queued",
+            "running",
+            "succeeded",
+            "failed"
+          ],
+          "mappedType": "enum"
+        },
+        "stage": {
+          "name": "stage",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [
+            "countries",
+            "provinces",
+            "cities",
+            "names",
+            "aliases"
+          ],
+          "mappedType": "enum"
+        },
+        "counts": {
+          "name": "counts",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
+        "failure": {
+          "name": "failure",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [
+            "download_failed",
+            "unknown_country",
+            "interrupted",
+            "timed_out",
+            "dispatch_failed",
+            "error"
+          ],
+          "mappedType": "enum"
+        },
+        "lease_token": {
+          "name": "lease_token",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "lease_expires_at": {
+          "name": "lease_expires_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "finished_at": {
+          "name": "finished_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        }
+      },
+      "name": "location_import_runs",
+      "schema": "public",
+      "indexes": [
+        {
+          "columnNames": [
+            "(true)"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "location_import_runs_active_unique",
+          "unique": true,
+          "primary": false,
+          "expression": "CREATE UNIQUE INDEX location_import_runs_active_unique ON public.location_import_runs USING btree ((true)) WHERE (status = ANY (ARRAY['queued'::text, 'running'::text]))"
+        },
+        {
+          "columnNames": [
+            "id"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "location_import_runs_pkey",
+          "unique": true,
+          "primary": true
+        }
+      ],
+      "checks": [],
+      "foreignKeys": {
+        "location_import_runs_requested_by_id_foreign": {
+          "columnNames": [
+            "requested_by_id"
+          ],
+          "constraintName": "location_import_runs_requested_by_id_foreign",
+          "localTableName": "public.location_import_runs",
+          "referencedTableName": "public.user_entity",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "updateRule": "cascade",
+          "deleteRule": "set null"
+        }
+      },
       "nativeEnums": {},
       "comment": null
     },
@@ -11458,7 +11839,7 @@
       "checks": [
         {
           "name": "roles_entity_scope_check",
-          "columnName": "role",
+          "columnName": "agency_id",
           "definition": "CHECK ((((role = ANY (ARRAY['agency_owner'::text, 'agency_member'::text])) AND (agency_id IS NOT NULL)) OR ((role = ANY (ARRAY['admin'::text, 'user'::text])) AND (agency_id IS NULL))))",
           "expression": "((role = ANY (ARRAY['agency_owner'::text, 'agency_member'::text])) AND (agency_id IS NOT NULL)) OR ((role = ANY (ARRAY['admin'::text, 'user'::text])) AND (agency_id IS NULL))"
         }

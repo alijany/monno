@@ -2,7 +2,7 @@
 
 **Status:** infrastructure landed. Tour destination integration is implemented separately
 in `tour-destination-resolution.md`; other product entities are not wired in. This
-document owns the GeoNames data, importer, API, and shared picker. “E9” remains the stable
+document owns the GeoNames data, importer, city management, API, and shared picker. “E9” remains the stable
 backlog ID for the parked site-builder/widget in `docs/product/mvp.md`.
 
 ## The problem
@@ -71,71 +71,115 @@ transliteration). `nameFa` is populated by a separate importer pass over
 apps/core-api/src/locations/
   country.entity.ts     CountryEntity   — geonameId, iso2, iso3, nameEn, nameFa?, continent, capital?
   province.entity.ts    ProvinceEntity  — geonameId, country FK, code ("IR.07"), nameEn, nameFa?
-  city.entity.ts         CityEntity     — geonameId, country FK, province FK?, nameEn, nameFa?,
-                                           latitude, longitude, population, timezone?
+  city.entity.ts         CityEntity     — geonameId? or manualKey?, country FK, province FK?, nameEn,
+                                           nameFa?, latitude, longitude, population, timezone?,
+                                           overriddenFields
+  location-alias.entity.ts       LocationAliasEntity (tour-destination-resolution.md §3)
+  location-import-run.entity.ts  LocationImportRunEntity — one import, its progress and outcome
   locations.constants.ts
   locations.module.ts
-  locations.controller.ts   public, unauthenticated
-  locations.service.ts      3 injected repos, read-only
-  dtos/locations.dto.ts     query DTOs + LocationCountry/Province/City response types
-  tools/import-geonames.ts  standalone importer (see below)
+  locations.controller.ts        public, unauthenticated
+  locations.service.ts           3 injected repos, read-only
+  locations-admin.controller.ts  platform admin only: cities and imports
+  locations-admin.service.ts     the city editor
+  locations.geonames.importer.ts the import itself, shared by dashboard and CLI
+  location-import.service.ts     run ownership: claim, lease, outcome, recovery
+  location-import.processor.ts   Bull worker
+  dtos/                          query/body DTOs + response types
+  tools/import-geonames.ts       CLI over location-import.service.ts
 ```
 
-All three extend the shared `BaseEntity` (`src/libs/orm/orm.entity.base.ts`) — auto
-integer id, `created_at`/`updated_at`. `geonameId` is a `@Unique` column on every entity:
-it's GeoNames' own id, and it's the natural key the importer upserts against, so
-re-running the import never appends duplicate rows. `province` on `CityEntity` is
+All extend the shared `BaseEntity` (`src/libs/orm/orm.entity.base.ts`) — auto
+integer id, `created_at`/`updated_at`. `geonameId` is a `@Unique` column on the three place
+entities: it's GeoNames' own id, and it's the natural key the importer upserts against, so
+re-running the import never appends duplicate rows. A city an administrator added has no
+`geonameId`; it carries an immutable UUID `manualKey` instead, and a check constraint
+requires exactly one of the two. `province` on `CityEntity` is
 nullable — a small number of GeoNames places carry no admin1.
 
 `CityEntity.population` doubles as search ranking: an ambiguous query like "teh" should
 surface Tehran before a same-prefix village, so `searchCities` orders by
 `population DESC`.
 
+## Managing cities
+
+Platform admins manage cities at `/dashboard/locations`: a paginated list searched by
+canonical name or alias and filtered by country and province, and one form for create and
+edit. Countries and provinces are lookups only. Cities cannot be deleted or merged; those
+need a policy for the tours that reference them.
+
+- **A city and its aliases save in one transaction**, so the picker and the resolver never
+  see one without the other.
+- **Equal names are never merged.** A second city with an existing name is a second place,
+  and the resolver reports the name as ambiguous.
+- **A province must belong to the city's country.** Changing the country clears the
+  province.
+- **Edits to an imported city are per-field overrides**, recorded in `overriddenFields`.
+  Later imports keep those fields and refresh the rest. `country` and `province` are
+  overridden as a pair, because refreshing one under a fixed other could pair a province
+  with the wrong country. `PATCH` treats every field it receives as an edit, so a client
+  must send only what the administrator changed. There is no way to drop an override yet.
+- **`LocationAliasEntity.source` says who may replace a row:** `geonames` rows belong to the
+  importer, `canonical` rows follow names set in the form, and `operator` rows are the extra
+  spellings the form adds and removes.
+
+Saved changes apply to later searches and resolutions. Stored tours and fingerprints are
+not reprocessed.
+
 ## Import pipeline
 
-`apps/core-api/src/locations/tools/import-geonames.ts`, run manually:
+Two entry points share one importer and one run history:
 
-```
-pnpm --filter core-api locations:import [--country=IR]
-```
+- **Dashboard:** the GeoNames import tab of `/dashboard/locations`. The request records a
+  run and queues a Bull job.
+- **CLI:** runs the same import in its own process.
 
-**This must never run from `onModuleInit`.** `MigrationService`
-(`src/libs/orm/orm.service.migration.ts`) diffs MikroORM's entity metadata against the
-live schema on every non-production boot and applies pending migrations automatically —
-but that diff is pure DDL (tables/columns/indexes), generated from `@Entity`/`@Property`
-decorators. It has no concept of row data. Adding the three entities here produces one
-small auto-generated `create table` migration, exactly like any other feature module —
-but the ~140k rows of actual GeoNames data have to come from an explicit, separate,
-manually-invoked script, or every dev `start:dev` boot would attempt to reseed the world.
-This mirrors the one existing precedent in the repo,
-`src/extraction/tools/seed-pilot.ts` (`NestFactory.createApplicationContext` +
-`orm.em.fork()`, run via `ts-node`, `app.close()` + `process.exit(0)` at the end) — the
-only seed/import tooling that existed before this.
+  ```
+  pnpm --filter core-api locations:import [--country=IR]
+  ```
 
-Steps, in dependency order:
+Both import every country unless given one ISO2 code. The code limits what is *stored*, not
+what is *downloaded*: GeoNames offers no per-country slice of these files.
 
-1. **Countries** — `countryInfo.txt` (plain text) → `em.upsertMany(CountryEntity, ..., { onConflictFields: ['geonameId'] })`.
+**An import never runs by itself at boot.** `MigrationService`
+(`src/libs/orm/orm.service.migration.ts`) generates DDL from entity metadata and has no
+concept of row data, so the rows always come from an explicit request.
+
+### Stages
+
+1. **Countries** — `countryInfo.txt`, upserted on `geonameId`.
 2. **Provinces** — `admin1CodesASCII.txt`, FK'd to the country by the admin1 code's ISO
    prefix (`"IR.07"` → country `IR`).
-3. **Cities** — `cities1000.zip`, streamed line-by-line via `readline` (never buffered
-   fully — the zip's inner file is ~140k rows) and upserted in batches of
-   `GEONAMES_IMPORT_BATCH_SIZE` (1000).
-4. **Persian names** — `alternateNamesV2.zip`, streamed once. This file covers every
-   place on Earth in every language (~1.5GB uncompressed), so it's filtered in-flight to
-   `isolanguage === 'fa'` AND a `geonameId` that was actually imported in steps 1–3
-   (tracked in an in-memory `Map<geonameId, tableName>` — GeoNames ids are a single
-   global id space, so one id can only belong to one of the three tables). When a place
-   has more than one Persian alt name, `isPreferredName` wins. Applied as a batched
-   `UPDATE ... FROM (VALUES ...)` per table/chunk — not a per-row round trip.
+3. **Cities** — `cities1000.zip`, streamed line by line and upserted in batches of
+   `GEONAMES_IMPORT_BATCH_SIZE` (1000). The upsert is raw SQL because each row keeps its
+   own overridden fields. Deciding that inside the statement, against the row it locks, is
+   what lets an edit saved during a run survive that run.
+4. **Names** — `alternateNamesV2.zip` (~1.5GB uncompressed), streamed once and filtered to
+   current `fa`/`en` names of places imported above. `isPreferredName` picks the Persian
+   name. Nothing is written, so a failed download leaves the current aliases alone. The kept
+   names are held in memory: the file is not grouped by place.
+5. **Aliases** — each place's `geonames` aliases and Persian name are replaced, at most
+   1000 places per transaction. A reader sees a place's old aliases or its new ones, never
+   neither.
 
-`--country=XX` restricts every step to one ISO2 country. It doesn't reduce what's
-*downloaded* (GeoNames doesn't offer a per-country slice of `cities1000`/
-`alternateNamesV2`, and the files are small enough that it doesn't matter) — it exists so
-a developer can run the whole pipeline end-to-end against e.g. `IR` in seconds while
-reviewing or debugging the importer, instead of a full world run.
+Re-running is safe: places upsert and aliases are replaced per place. Manual cities and
+`canonical`/`operator` aliases are never written.
 
-**Re-running is safe.** Every insert goes through `upsertMany`'s
-`insert ... on conflict (geoname_id) do update`; there is no append-only failure mode.
+### One run at a time
+
+- **Claim.** A partial unique index on `location_import_runs` allows one `queued` or
+  `running` row. A second dashboard start returns the active run; the CLI refuses to start.
+- **Lease.** The worker renews a two-minute lease every 30 seconds. Every write transaction
+  first updates the run's row under its lease token, so a worker that lost its run cannot
+  write.
+- **Recovery.** A cron job checks every minute. A run whose lease expired is marked failed
+  as `interrupted`; a run still queued after ten minutes is marked `dispatch_failed`. Its
+  downloads are removed. A run longer than two hours stops as `timed_out`. Nothing restarts
+  automatically: an administrator starts the import again.
+- **Failure reasons** shown in the dashboard are the `LocationImportFailure` codes. The
+  underlying error is only in the API log.
+- **Downloads** live in a per-database, per-run directory under the system temp directory,
+  removed when the run ends and, after a crash, by the next recovery or run.
 
 ## API surface
 
@@ -147,6 +191,16 @@ Public, unauthenticated (`locations.controller.ts`) — reference data, not tena
   (`LOWER(name) LIKE 'q%'`, via MikroORM's `$ilike`) against `nameEn` OR `nameFa`,
   ordered by `population DESC`, default limit 20 / max 50.
 
+Platform admin only (`locations-admin.controller.ts`):
+
+- `GET /locations/admin/cities?q=&countryId=&provinceId=&page=&limit=` — matches anywhere in
+  a canonical name or alias; `page` starts at 0.
+- `GET /locations/admin/cities/:id`, `POST /locations/admin/cities`,
+  `PATCH /locations/admin/cities/:id` — see §Managing cities.
+- `GET /locations/admin/imports` — recent runs, newest first.
+- `POST /locations/admin/imports` `{ countryIso2? }` → `{ run, created }`; `created` is false
+  when `run` was already active.
+
 Responses return **both** `nameEn` and `nameFa` — the API stays locale-agnostic, matching
 every other backend response in the repo. The frontend resolves the display string for
 the active URL locale (`locations.util.ts#locationDisplayName`), the same place all other
@@ -157,7 +211,8 @@ locale logic already lives (`src/i18n/`).
 Per the root `AGENTS.md`: *"Move code to `src/libs/` or `src/components/` only when used
 across 2+ domains."* Locations is inherently cross-domain (a future destination filter,
 an agency address form, anything that needs a place) — it does **not** get a routed
-`src/app/[locale]/locations/` domain:
+`src/app/[locale]/locations/` domain. The admin page is the exception: only it uses the
+management endpoints, so it lives in `src/app/[locale]/dashboard/locations/`.
 
 ```
 apps/pwa/src/libs/locations/
@@ -182,8 +237,9 @@ already used in `app/[locale]/tours/page.tsx` (local `useState` + `useEffect` +
 - **No location fields outside tours.** Tour destination resolution is now implemented
   as documented in `tour-destination-resolution.md`; agency/user addresses and other
   future consumers remain deliberately unwired.
-- **No scheduled sync.** The importer is a manual, re-run-when-needed script — GeoNames
-  data changes slowly enough that a cron job is unjustified complexity for now.
+- **No scheduled sync.** An administrator starts each import — GeoNames data changes slowly
+  enough that a schedule is unjustified complexity for now.
+- **No deleting or merging cities, no country/province editing, no CSV upload.**
 - **No PostGIS / distance queries** — see "Data source and scope" above.
 - **No fuzzy/trigram search.** City search is prefix-only (`LIKE 'q%'`); substring or
   typo-tolerant search would need a `pg_trgm` GIN index, deferred until a real UX need

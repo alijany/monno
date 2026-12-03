@@ -12,7 +12,10 @@ export interface TourFingerprintInput {
    * Structured destination, when it resolved. Preferred over the raw string —
    * see {@link destinationKey}.
    */
-  destinationCity?: { geonameId: number } | null;
+  destinationCity?: {
+    geonameId?: number | null;
+    manualKey?: string | null;
+  } | null;
   destinationCountry?: { geonameId: number } | null;
   departureDate?: Date | null;
   returnDate?: Date | null;
@@ -58,7 +61,8 @@ function hash(parts: (string | number | Date | null | undefined)[]): string {
  * "Kish" — three strings that hash differently under {@link normalizePart} —
  * finally group as one market trip. That is the point of the whole exercise.
  *
- * Keys use GeoNames' `geonameId`, never the local row id: row ids come from a
+ * Keys use GeoNames' `geonameId` (or a manual city's `manualKey`, under its own
+ * prefix so the two can never collide), never the local row id: row ids come from a
  * serial sequence and are not stable across a database rebuild or re-import,
  * so hashing them would silently invalidate every stored fingerprint the next
  * time someone reseeds.
@@ -69,7 +73,9 @@ function hash(parts: (string | number | Date | null | undefined)[]): string {
  * cost, and it shrinks as alias coverage grows.
  */
 function destinationKey(input: TourFingerprintInput): string | undefined {
-  if (input.destinationCity) return `city:${input.destinationCity.geonameId}`;
+  const city = input.destinationCity;
+  if (city?.manualKey) return `manual-city:${city.manualKey}`;
+  if (city) return `city:${city.geonameId}`;
   if (input.destinationCountry) {
     return `country:${input.destinationCountry.geonameId}`;
   }

@@ -1,4 +1,4 @@
-import { LocationCity, LocationCountry, LocationProvince } from './locations.types';
+import { LocationCountry } from './locations.types';
 
 /**
  * Resolves the display string for the active URL locale. The API always
@@ -7,7 +7,7 @@ import { LocationCity, LocationCountry, LocationProvince } from './locations.typ
  * back to `nameEn` rather than showing an empty label.
  */
 export function locationDisplayName(
-  item: LocationCountry | LocationProvince | LocationCity,
+  item: Pick<LocationCountry, 'nameEn' | 'nameFa'>,
   locale: string,
 ): string {
   if (locale === 'fa') return item.nameFa || item.nameEn;

@@ -17,9 +17,8 @@ import { ProvinceEntity } from './province.entity';
 
 /**
  * Read model over the GeoNames-seeded reference data (docs/engine/e9-locations.md).
- * Purely a lookup surface — rows are written only by `tools/import-geonames.ts`,
- * never through this service (see the doc for why that must stay a separate,
- * manually-run script).
+ * Purely a lookup surface — rows are written by the GeoNames importer and by
+ * `LocationsAdminService`, never through this service.
  */
 @Injectable()
 export class LocationsService {
@@ -132,7 +131,7 @@ export class LocationsService {
   }
 }
 
-function toLocationCountry(country: CountryEntity): LocationCountry {
+export function toLocationCountry(country: CountryEntity): LocationCountry {
   return {
     id: country.id,
     iso2: country.iso2,
@@ -142,7 +141,7 @@ function toLocationCountry(country: CountryEntity): LocationCountry {
   };
 }
 
-function toLocationProvince(province: ProvinceEntity): LocationProvince {
+export function toLocationProvince(province: ProvinceEntity): LocationProvince {
   return {
     id: province.id,
     countryId: province.country.id,

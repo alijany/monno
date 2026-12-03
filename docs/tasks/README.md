@@ -35,7 +35,6 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| 042 | [Manage cities and import GeoNames from the admin dashboard](042-admin-city-management.md) | in-progress | — | — |
 | 035 | [Connect the first real payment gateway](035-first-payment-gateway.md) | blocked | Gateway and merchant account choice (§5) | — |
 
 When closing work, delete its queue row without replacing it with a completion summary.

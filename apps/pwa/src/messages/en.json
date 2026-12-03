@@ -241,6 +241,14 @@
         "contentLanguage": "content language",
         "url": "website address",
         "website": "website address",
+        "nameFa": "Persian name",
+        "nameEn": "English name",
+        "latitude": "latitude",
+        "longitude": "longitude",
+        "population": "population",
+        "timezone": "time zone",
+        "aliases": "other spellings",
+        "countryIso2": "country code",
         "countryId": "Country",
         "crawlConsent": "crawl permission",
         "kind": "request type",
@@ -455,6 +463,20 @@
         "no_items": "Recipe {recipeId} extracted no items in the sampling crawl — nothing to validate.",
         "no_regression_set": "Target {targetId} has no regression set — run validation first.",
         "no_regression_snapshot": "No regression snapshot was reachable for target {targetId}."
+      }
+    },
+    "location": {
+      "city": {
+        "not_found": "That city could not be found."
+      },
+      "country": {
+        "not_found": "The selected country was not found."
+      },
+      "import": {
+        "claim_contended": "Another import is starting at the same time. Try again."
+      },
+      "province": {
+        "not_in_country": "The selected province is not in this country."
       }
     },
     "inquiry": {
@@ -1543,6 +1565,7 @@
       "leadLearning": "Lead handling report",
       "featureInterests": "Feature demand",
       "tours": "Tours",
+      "locations": "Cities",
       "crawler": "Crawlers",
       "users": "Users",
       "profile": "Profile",
@@ -3886,6 +3909,143 @@
           "tooLong": "A period can be at most one year.",
           "apply": "Show report",
           "cancel": "Cancel"
+        }
+      }
+    },
+    "locations": {
+      "title": "Cities",
+      "intro": "The cities used by the tour destination picker and destination matching. Import them from GeoNames, or add and correct them by hand.",
+      "add": "Add city",
+      "results": "{count, plural, =0 {No cities} one {# city} other {# cities}}",
+      "empty": "There are no cities yet. Import them from GeoNames to get started.",
+      "filteredEmpty": "No cities match this search or these filters.",
+      "openImport": "Go to GeoNames import",
+      "dataError": {
+        "title": "We couldn’t load cities",
+        "message": "Something went wrong. Please try again.",
+        "retry": "Try again"
+      },
+      "tabs": {
+        "label": "City management sections",
+        "cities": "Cities",
+        "import": "GeoNames import",
+        "active": "Running"
+      },
+      "source": {
+        "geonames": "GeoNames",
+        "manual": "Manual"
+      },
+      "filters": {
+        "title": "Search and filter cities",
+        "search": "Search cities",
+        "searchPlaceholder": "City name or another spelling",
+        "searchAction": "Search",
+        "country": "Filter by country",
+        "allCountries": "All countries",
+        "province": "Filter by province",
+        "allProvinces": "All provinces",
+        "clear": "Clear filters"
+      },
+      "list": {
+        "noPersianName": "No Persian name",
+        "noProvince": "No province",
+        "edited": "Edited",
+        "edit": "Edit",
+        "editLabel": "Edit {name}"
+      },
+      "form": {
+        "createTitle": "Add city",
+        "editTitle": "Edit city",
+        "close": "Close",
+        "loadError": {
+          "title": "We couldn’t load this city",
+          "message": "Something went wrong. Please try again.",
+          "retry": "Try again"
+        },
+        "overrideHint": "Fields you change here are kept on later imports. The other fields keep refreshing from GeoNames.",
+        "noCountries": "There are no countries yet. Import from GeoNames first, so you can choose the city’s country.",
+        "edited": "Edited",
+        "nameFa": "Persian name (optional)",
+        "nameEn": "English name",
+        "country": "Country",
+        "chooseCountry": "Choose a country",
+        "province": "Province (optional)",
+        "noProvince": "No province",
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "population": "Population (optional)",
+        "timezone": "Time zone (optional)",
+        "aliases": {
+          "title": "Other spellings (optional)",
+          "hint": "Names agencies write for this city. A spelling that also belongs to another place is not matched to either automatically.",
+          "name": "Other spelling",
+          "language": "Language",
+          "fa": "Persian",
+          "en": "English",
+          "add": "Add spelling",
+          "remove": "Remove spelling {name}"
+        },
+        "errors": {
+          "country": "Choose a country.",
+          "nameEn": "Enter the English name.",
+          "latitude": "Enter a number from -90 to 90.",
+          "longitude": "Enter a number from -180 to 180.",
+          "population": "Population must be a whole number, zero or more.",
+          "save": "The city could not be saved. Try again."
+        },
+        "save": "Save",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "created": "City added.",
+        "saved": "City changes saved."
+      },
+      "import": {
+        "scope": "Import scope",
+        "scopeAll": "All countries",
+        "scopeCountry": "One country",
+        "iso2": "Two-letter country code (ISO2)",
+        "iso2Invalid": "Enter a two-letter country code, such as IR.",
+        "scopeHint": "Choosing a country limits what is stored; the same shared GeoNames files are downloaded either way. Manual cities, edits and added spellings are kept.",
+        "start": "Start import",
+        "running": "Import in progress…",
+        "alreadyActive": "An import is already in progress.",
+        "startError": "The import could not be started. Try again.",
+        "history": "Recent imports",
+        "historyEmpty": "No imports have run yet.",
+        "historyError": {
+          "title": "We couldn’t load the import history",
+          "message": "Something went wrong. Please try again.",
+          "retry": "Try again"
+        },
+        "rowCountry": "Country {code}",
+        "requestedBy": "Requested by",
+        "requestedByCli": "Run from the server command line",
+        "unknownUser": "Unknown user",
+        "requestedAt": "Requested {at}",
+        "startedAt": "Started {at}",
+        "finishedAt": "Finished {at}",
+        "counts": "{countries, plural, one {# country} other {# countries}}, {provinces, plural, one {# province} other {# provinces}}, {cities, plural, one {# city} other {# cities}}, {aliases, plural, one {# spelling} other {# spellings}}",
+        "retry": "Retry",
+        "status": {
+          "queued": "Queued",
+          "running": "Running",
+          "succeeded": "Succeeded",
+          "failed": "Failed"
+        },
+        "stage": {
+          "countries": "Countries stage",
+          "provinces": "Provinces stage",
+          "cities": "Cities stage",
+          "names": "Reading names",
+          "aliases": "Saving spellings"
+        },
+        "failure": {
+          "download_failed": "The download from GeoNames did not complete. Earlier data is still searchable; try again.",
+          "unknown_country": "GeoNames has no country with this code.",
+          "interrupted": "The run stopped before it finished. What it saved is kept, and retrying will not create duplicates.",
+          "timed_out": "The run passed its time limit and was stopped. Try again.",
+          "dispatch_failed": "The run never reached the queue, so it did not start. Try again.",
+          "error": "An internal error occurred. The details are in the server log."
         }
       }
     },
