@@ -42,6 +42,7 @@ Run commands from the repository root:
 ```bash
 pnpm install
 pnpm dev:back                      # API on :4000, output mirrored to /tmp/back.log (%TEMP%\back.log on Windows)
+pnpm logs:back                     # last 100 lines of that log; -f follows, -n sets the count
 pnpm dev:front                     # web app on :8000
 pnpm --filter core-api lint        # type-check + ESLint --fix (modifies files)
 pnpm --filter pwa lint             # type-check + ESLint

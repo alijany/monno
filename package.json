@@ -7,6 +7,7 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev:front": "pnpm -F pwa dev",
     "dev:back": "node scripts/dev-back.mjs",
+    "logs:back": "node scripts/logs-back.mjs",
     "build:front": "pnpm -F pwa build",
     "build:back": "pnpm -F core-api pwa build",
     "lint:front": "pnpm -F pwa lint",
