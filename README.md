@@ -102,9 +102,13 @@ operator recovery procedure; agents do not run it against production without
 authorization. A source-code revert on `prd` starts a new build; it does not
 undo database migrations.
 
-Deployment results and logs are available in Drone. The API health check uses
-`GET /api/v1/health`, which also checks Postgres. The PWA health check follows
-its localized root route.
+Drone emails the result of each completed production deploy from
+`noreply@monno.ir`. The repository secrets `email_password` and
+`email_recipients` hold the SMTP credential and the comma-separated recipient
+list. The email step's result is logged separately from the deployment result.
+
+The API health check uses `GET /api/v1/health`, which also checks Postgres.
+The PWA health check follows its localized root route.
 
 ## Getting Started
 

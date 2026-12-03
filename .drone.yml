@@ -146,6 +146,29 @@ steps:
     depends_on:
       - build base
 
+  - name: notify-deployment
+    image: drillster/drone-email
+    failure: ignore
+    depends_on:
+      - build and deploy
+    when:
+      status:
+        - success
+        - failure
+    settings:
+      host: mail.veravoy.com
+      port: 2525
+      username: noreply@monno.ir
+      from: "Monno <noreply@monno.ir>"
+      password:
+        from_secret: email_password
+      recipients:
+        from_secret: email_recipients
+      recipients_only: true
+      subject: "Monno deployment #{{build.number}}: {{build.status}}"
+      body: |
+        <p>Monno production deployment #{{build.number}} finished with status <strong>{{build.status}}</strong>.</p>
+        <p><a href="{{build.link}}">View the Drone build and rollout logs</a>.</p>
 
 # `push` is the normal path; `custom` lets you kick a deploy by hand without a
 # commit — `drone build create <repo> --branch prd` (CLI) or the "New Build"
