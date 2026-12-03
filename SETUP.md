@@ -148,6 +148,10 @@ database and the Compose-managed `monno_production_postgres_data` volume.
 The older Monno database volumes are archived separately from this deployment.
 
 ArvanCloud manages the apex, wildcard, and `storage.monno.ir` DNS records.
+The wildcard is DNS-only and points directly to Traefik. Approved partners
+use `https://<slug>.monno.ir` without creating individual DNS records.
+Reserve any new platform hostname that matches the partner slug format before
+adding its DNS record. The list is in `apps/core-api/src/partner/partner.constants.ts`.
 The existing Traefik `letsencrypt` resolver uses ArvanCloud DNS-01 to issue
 one certificate for the apex and wildcard. Keep the application S3 endpoint
 on `http://rustfs:9000`. Set `S3_DOMAIN=https://storage.monno.ir` and use the

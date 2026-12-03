@@ -98,8 +98,10 @@ export const RESERVED_PARTNER_SLUGS = [
   'veravoy',
   'drone',
   'portainer',
+  'ci-v',
   's3',
   's3-dev',
+  's3-v',
   'webmail',
   'iroonimarket',
 ] as const;
