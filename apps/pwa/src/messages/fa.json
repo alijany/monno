@@ -1492,9 +1492,9 @@
       "close": "بستن",
       "logout": "خروج",
       "betaNotice": "نسخهٔ آزمایشی · انتشار عمومی",
-      "switchContext": "تغییر نقش یا آژانس",
+      "switchContext": "تغییر پنل یا آژانس",
       "accountMenu": "حساب کاربری",
-      "sectionRole": "نقش",
+      "sectionWorkspace": "پنل",
       "sectionAgency": "آژانس",
       "agencyAccessRemoved": "دسترسی شما به آژانس قبلی برقرار نیست."
     },
@@ -1526,10 +1526,10 @@
       "agency_owner": "مالک آژانس",
       "agency_member": "عضو آژانس"
     },
-    "groups": {
-      "yourAgency": "آژانس شما",
-      "administration": "مدیریت",
-      "account": "حساب"
+    "workspaces": {
+      "admin": "مدیریت مونو",
+      "agency": "پنل آژانس",
+      "partner": "پنل همکاری در فروش"
     },
     "routes": {
       "bookings": "رزروها",
@@ -1551,6 +1551,7 @@
       "leads": "سرنخ‌ها",
       "futureFeatures": "امکانات آیندهٔ اینستاگرام",
       "partner": "همکاری در فروش",
+      "storefront": "ویترین",
       "partners": "بررسی همکاران فروش",
       "refunds": "بازپرداخت‌ها",
       "payouts": "تسویه با آژانس‌ها"

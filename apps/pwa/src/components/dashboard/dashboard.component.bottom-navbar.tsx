@@ -1,14 +1,11 @@
 'use client';
 
-import { useProductCapabilities } from '@/components/product-capabilities/product-capabilities.api';
-
 import { cn } from "@/libs/style/style.util.helpers";
 import { Link, usePathname } from "@/i18n/i18n.navigation";
 import { useTranslations } from "next-intl";
 import React from "react";
-import { Role } from "../auth/auth.constants.roles";
-import { useAuth } from "../auth/auth.context.provider";
 import { BOTTOM_NAV_LIMIT, bottomNavRoutes, RouteItems } from "./dashboard.constants.route-groups";
+import { isUnderRoute, useWorkspace } from "./dashboard.hook.use-workspace";
 
 /**
  * Mobile Bottom Navigation Bar Component
@@ -18,42 +15,30 @@ import { BOTTOM_NAV_LIMIT, bottomNavRoutes, RouteItems } from "./dashboard.const
 export const BottomNavBar: React.FC = () => {
   // Locale-aware: returns the path without the `/en` prefix.
   const pathname = usePathname();
-  const { instagramAvailable } = useProductCapabilities();
   const t = useTranslations('dashboard.routes');
-  const { hasAnyRole, selectedRole } = useAuth();
+  const { active, isRouteVisible } = useWorkspace();
 
-  // Which five destinations this reader actually works in. One shared list used
-  // to be filtered down per role, which left an agency with the three items that
-  // survived — Dashboard, Profile, Notifications — while «تورهای من» and the
-  // planner stayed behind the drawer.
-  const isAdmin = selectedRole
-    ? selectedRole.role === Role.ADMIN
-    : hasAnyRole([Role.ADMIN]);
-
-  const visibleItems = (isAdmin ? bottomNavRoutes.admin : bottomNavRoutes.agency)
-    // The same role predicate `MenuItems` applies to the drawer: a route the
-    // reader cannot open must never be offered here either, whatever the list
-    // above says.
-    .filter(item => instagramAvailable || !['/dashboard/planner', '/dashboard/inbox'].includes(item.href))
-    .filter(item =>
-      !item.roles ||
-      (selectedRole
-        ? item.roles.some(role => role === selectedRole.role)
-        : hasAnyRole(item.roles))
-    )
+  const visibleItems = bottomNavRoutes[active ?? 'none']
+    // The same predicate `MenuItems` applies to the drawer.
+    .filter(isRouteVisible)
     // The bar's shape is part of the contract; a longer list would silently
     // shrink every target rather than fail.
     .slice(0, BOTTOM_NAV_LIMIT);
+
+  // The deepest match only: Storefront lives under Sales partnership, and both
+  // can be in the bar. The dashboard root matches itself alone.
+  const activeHref = visibleItems
+    .map((item) => item.href)
+    .filter((href) =>
+      href === RouteItems.dashboard.href ? pathname === href : isUnderRoute(pathname, href))
+    .sort((a, b) => b.length - a.length)[0];
 
   return (
     <nav className="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-line z-40">
       <div className="max-w-6xl mx-auto px-2 py-2">
         <div className="flex justify-around items-center">
           {visibleItems.map((item) => {
-            const itemPath = item.href.split('?')[0];
-            // Match exact path or check if current path is a sub-path (except for dashboard root)
-            const isActive = pathname === itemPath ||
-              (itemPath !== RouteItems.dashboard.href && pathname.startsWith(itemPath));
+            const isActive = item.href === activeHref;
 
             return (
               <Link

@@ -11,19 +11,13 @@ import { useAuth } from './auth.context.provider';
  * (docs/engine/e7-public-site.md §Sign-in and landing).
  */
 export function useLandingPath() {
-  const { user, agencyMemberships, setSelectedRole } = useAuth();
+  const { user, agencyMemberships } = useAuth();
 
   return useCallback(async (): Promise<string> => {
     const platformRole = (name: Role) =>
       user?.roles?.find((role) => isActivePlatformRole(role) && role.role === name);
 
-    const adminRole = platformRole(Role.ADMIN);
-    if (adminRole) {
-      // The sidebar follows the selected role, so an account that also holds
-      // `user` must not open the admin queue with a menu that hides it.
-      setSelectedRole(adminRole);
-      return '/dashboard/agencies';
-    }
+    if (platformRole(Role.ADMIN)) return '/dashboard/agencies';
     if (agencyMemberships.length > 0) return '/dashboard';
     // The partner page admits only `user`, so never send anyone else there.
     if (platformRole(Role.USER)) {
@@ -35,5 +29,5 @@ export function useLandingPath() {
       }
     }
     return '/orders';
-  }, [user, agencyMemberships, setSelectedRole]);
+  }, [user, agencyMemberships]);
 }

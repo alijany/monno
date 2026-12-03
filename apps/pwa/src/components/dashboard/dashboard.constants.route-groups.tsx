@@ -1,7 +1,8 @@
 'use client';
 
-import { IconAddressBook, IconAffiliate, IconBuildingCommunity, IconBuildingStore, IconBulb, IconChartBar, IconCalendarPlus, IconDashboard, IconInbox, IconMessages, IconNotification, IconPlaneDeparture, IconReceipt, IconReceiptRefund, IconSparkles, IconSpider, IconTicket, IconTransfer, IconUser, IconUserCheck, IconUsers } from "@tabler/icons-react";
+import { IconAddressBook, IconAffiliate, IconBrowser, IconBuildingCommunity, IconBuildingStore, IconBulb, IconChartBar, IconCalendarPlus, IconDashboard, IconInbox, IconMessages, IconNotification, IconPlaneDeparture, IconReceipt, IconReceiptRefund, IconSparkles, IconSpider, IconTicket, IconTransfer, IconUser, IconUserCheck, IconUsers } from "@tabler/icons-react";
 import { Role } from "../auth/auth.constants.roles";
+import type { Workspace } from "./dashboard.utils.last-workspace";
 
 /**
  * Label keys are derived from the default catalog, so a route pointing at a
@@ -9,7 +10,6 @@ import { Role } from "../auth/auth.constants.roles";
  */
 type Catalog = typeof import('@/messages/fa.json');
 export type RouteLabelKey = keyof Catalog['dashboard']['routes'];
-export type GroupLabelKey = keyof Catalog['dashboard']['groups'];
 
 export interface RouteItem {
   href: string;
@@ -17,12 +17,6 @@ export interface RouteItem {
   labelKey: RouteLabelKey;
   icon?: React.ReactNode;
   roles: Role[] | false;
-}
-
-export interface RouteGroup {
-  /** Key under the `dashboard.groups` namespace. */
-  labelKey: GroupLabelKey;
-  routes: RouteItem[];
 }
 
 export const RouteItems = {
@@ -162,6 +156,13 @@ export const RouteItems = {
     roles: [Role.USER],
     icon: <IconAffiliate className="size-5" />
   },
+  /** Storefront design; offered once the partner is approved. */
+  storefront: {
+    href: "/dashboard/partner/storefront",
+    labelKey: "storefront",
+    roles: [Role.USER],
+    icon: <IconBrowser className="size-5" />
+  },
   /**
    * A signed-in traveler's own bookings. A public-shell page, linked from here
    * because every account can book.
@@ -198,21 +199,21 @@ export const RouteItems = {
 } satisfies Record<string, RouteItem>;
 
 /**
- * What the phone's bottom bar offers, per platform role.
+ * What the phone's bottom bar offers, per workspace.
  *
  * Five is the whole budget — a sixth item stops being a thumb target — so these
- * are priorities, not a menu: the destinations each role opens most days, in the
- * order they are worked in. They are built from `RouteItems` rather than
+ * are priorities, not a menu: the destinations each workspace opens most days,
+ * in the order they are worked in. They are built from `RouteItems` rather than
  * restated, so an href, a label or a role rule still has exactly one home.
  *
- * Notifications is deliberately absent from both. The navbar already exposes it
- * on every screen, and repeating a destination would spend one of five stable
- * slots without adding a route. Everything not listed here stays one press away
- * in the drawer, which remains the complete navigation.
+ * Notifications is deliberately absent from all of them. The navbar already
+ * exposes it on every screen, and repeating a destination would spend one of
+ * five stable slots without adding a route. Everything not listed here stays one
+ * press away in the drawer, which remains the complete navigation.
  */
 export const BOTTOM_NAV_LIMIT = 5;
 
-export const bottomNavRoutes = {
+export const bottomNavRoutes: Record<Workspace | 'none', RouteItem[]> = {
   /** An agency's own working surface. */
   agency: [
     RouteItems.dashboard,
@@ -222,57 +223,64 @@ export const bottomNavRoutes = {
     RouteItems.inbox,
     RouteItems.agency,
   ],
-  /** The review queues an administrator lives in. */
+  /**
+   * The review queues an administrator lives in. No Overview: `/dashboard` is
+   * the agency's front door and would switch the menu away from administration.
+   */
   admin: [
-    RouteItems.dashboard,
     RouteItems.agencies,
     RouteItems.inquiries,
     RouteItems.users,
     RouteItems.profile,
   ],
-} satisfies Record<string, RouteItem[]>;
+  partner: [
+    RouteItems.partner,
+    RouteItems.storefront,
+    RouteItems.myOrders,
+    RouteItems.profile,
+  ],
+  /** An account with no panel of its own, on a page every account has. */
+  none: [
+    RouteItems.myOrders,
+    RouteItems.profile,
+  ],
+};
 
 /**
- * Sidebar groups, rendered in order with a divider between them. Empty groups
- * (every route filtered out by role) disappear, so an agency account sees only
- * its own product surface.
+ * The sidebar and drawer show the active workspace's routes, then
+ * {@link accountRoutes}.
  */
-export const routeGroups: RouteGroup[] = [
-  {
-    labelKey: "yourAgency",
-    routes: [
-      RouteItems.dashboard,
-      RouteItems.agency,
-      RouteItems.leads,
-      RouteItems.bookings,
-      RouteItems.myTours,
-      RouteItems.planner,
-      RouteItems.inbox,
-      RouteItems.futureFeatures,
-    ]
-  },
-  {
-    labelKey: "administration",
-    routes: [
-      RouteItems.agencies,
-      RouteItems.inquiries,
-      RouteItems.partners,
-      RouteItems.refunds,
-      RouteItems.payouts,
-      RouteItems.leadLearning,
-      RouteItems.featureInterests,
-      RouteItems.tours,
-      RouteItems.crawler,
-      RouteItems.users,
-    ]
-  },
-  {
-    labelKey: "account",
-    routes: [
-      RouteItems.myOrders,
-      RouteItems.partner,
-      RouteItems.profile,
-      RouteItems.notifications,
-    ]
-  }
+export const workspaceRoutes: Record<Workspace, RouteItem[]> = {
+  agency: [
+    RouteItems.dashboard,
+    RouteItems.agency,
+    RouteItems.leads,
+    RouteItems.bookings,
+    RouteItems.myTours,
+    RouteItems.planner,
+    RouteItems.inbox,
+    RouteItems.futureFeatures,
+  ],
+  partner: [
+    RouteItems.partner,
+    RouteItems.storefront,
+  ],
+  admin: [
+    RouteItems.agencies,
+    RouteItems.inquiries,
+    RouteItems.partners,
+    RouteItems.refunds,
+    RouteItems.payouts,
+    RouteItems.leadLearning,
+    RouteItems.featureInterests,
+    RouteItems.tours,
+    RouteItems.crawler,
+    RouteItems.users,
+  ],
+};
+
+export const accountRoutes: RouteItem[] = [
+  RouteItems.myOrders,
+  RouteItems.profile,
+  RouteItems.notifications,
 ];

@@ -43,7 +43,7 @@ export const Footer: React.FC = () => {
               height={24}
               className="h-6 w-auto"
             />
-            <span className="text-[19px] font-black tracking-[-0.03em] text-primary">
+            <span className="text-base font-bold text-slate-900">
               {brand.name}
             </span>
             <span className="border-s border-line ps-2.5 text-[11px] text-slate-400">

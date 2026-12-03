@@ -44,6 +44,26 @@ update status instead of deleting history when a hypothesis is rejected.
 
 ## Entries
 
+### FR-20261203-001 — Task 040 API could not use :4000; another project held it
+
+- Observed friction: Another project's API was listening on :4000, and it answered
+  `/api/v1/auth/profile` with the same 401 envelope, so a plain status check looked like this
+  project's API. `main.ts` calls `app.listen(4000)` and ignores `PORT`. The Chrome DevTools
+  and Playwright MCP servers did not connect.
+- Impact: `medium` — One failed API start, two frontend restarts, a scratchpad preload that
+  remaps the listen port, and a hand-written Playwright script driving the system Chrome.
+- Evidence: the process listening on :4000 ran from another checkout;
+  `apps/core-api/src/main.ts:29`.
+- Suspected cause: Hard-coded listen port with several derived projects on one host.
+- Confidence: `high`.
+- Related artifacts: `apps/core-api/src/main.ts`, `apps/core-api/.env`, `SETUP.md` Option B.
+- Expected path: `pnpm dev:back` and `pnpm dev:front`, then browser MCP checks.
+- Actual path: API on :4010 through the preload, `NEXT_PUBLIC_API_URL` overridden.
+- Recurrence key: `windows-reserved-port-4000-hardcoded-listen`.
+- Resolution during task: Workaround only; no repository change.
+- Task outcome: `succeeded`.
+- Status: `observed`.
+
 ### FR-20261202-003 — Media unreadable after importing a snapshot into a fresh stack
 
 - Observed friction: After `pnpm db:import` into newly created containers and an API

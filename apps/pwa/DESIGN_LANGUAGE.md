@@ -442,14 +442,16 @@ doing repeated work, often returning to the same queue many times a day.
 - Desktop (`lg+`): persistent sidebar (`min-w-72`, `rounded-2xl bg-white`) beside the
   main region.
 - Mobile: sidebar collapses into a drawer opened from the navbar, plus a fixed bottom
-  navigation bar capped at `BOTTOM_NAV_LIMIT` destinations. Both are filtered by the
-  reader's role — never render a destination the reader cannot open.
+  navigation bar capped at `BOTTOM_NAV_LIMIT` destinations. Both follow the active
+  workspace — never render a destination the reader cannot open.
 - Navigation items: `rounded-lg`, icon + label, `gap-2`, `p-2`.
   - Active: `bg-primary-50 text-primary-700 font-semibold` — **status: revised**, the
     shell uses orange today.
   - Rest: `text-slate-700`, hover `bg-canvas`.
-- The role switcher sits at the top of the menu and states the current identity. Keep it
-  visible; a reader with multiple hats must always be able to see which one is active.
+- The switcher sits at the top of the menu and states the active workspace, or the agency's
+  name in the agency workspace. Keep it visible; a reader with several workspaces must
+  always be able to see which one is active. The menu, the bottom bar and the page always
+  belong to the same workspace.
 - Destructive shell actions (logout) use `text-red-600` inline, never a filled red
   button in the navigation.
 

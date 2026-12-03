@@ -547,14 +547,24 @@ agency through `findByOwner(user.id)`, in 24 places.
   field or path parameter: §2.1's "different door" guarantee only holds if a route that
   forgets a guard fails closed. A user may belong to multiple agencies; `X-Agency-Id`
   disambiguates them and a single membership needs no header.
-- **The panel carries both axes, separately** (2026-08-18). The shell's one control holds a
-  role section and an agency section, and the two states never touch: `selectedRole` still
-  gates navigation and stays platform-only, while `selected-agency` (localStorage, read by
-  the fetcher at request time because `fetcher` is not a hook) decides only whose data the
-  routes return. Choosing an agency cannot change the visible routes, which is the same
-  rule §2.8 states for `RolesGuard` — an agency role that could gate navigation would hand
-  the owner of any agency whatever a platform role unlocks. A section renders only when it
-  has two or more options, so an account with nothing to switch sees an identity panel.
+- **The panel carries both axes, separately** (2026-08-18; workspaces 2026-12-03). The
+  shell's one control holds a workspace section and an agency section. A **workspace**
+  (`agency`, `partner` or `admin`) chooses which menu the shell shows and grants nothing:
+  `RoleProtectedRoute`, the API guards and the agency permission list decide access. An
+  account has `admin` with an accepted platform `admin` role, `agency` with an accepted
+  membership, and `partner` with an accepted `user` role and any partner application. The
+  route decides the active one, even when the account does not have it yet, because agency
+  setup and the first partner application start on those pages. Profile and Notifications
+  keep the last workspace (`last-workspace` in localStorage, cleared on sign-out), then fall
+  back to the first the account has in the order admin, agency, partner. `selectedRole`
+  follows the workspace for analytics and no longer filters the menus
+  (`dashboard.hook.use-workspace.ts`).
+  `selected-agency` (localStorage, read by the fetcher at request time because `fetcher` is
+  not a hook) decides only whose data the agency routes return. Choosing an agency cannot
+  change the visible routes, which is the same rule §2.8 states for `RolesGuard` — an agency
+  role that could gate navigation would hand the owner of any agency whatever a platform
+  role unlocks. Each section renders only with two or more options, and the agency section
+  only in the `agency` workspace.
   The selection is resolved from the role rows the login response and the profile already
   carry, so it is stored before the first agency-scoped request. Switching purges every
   agency-scoped SWR entry and revalidates it — the keys are bare URLs with nothing in them
@@ -591,7 +601,7 @@ agency through `findByOwner(user.id)`, in 24 places.
 - **The panel hides by permission string, never by role.** `/agencies/me` returns
   `membership: { role, permissions[] }`; the client's `hasPermission(RoleHierarchy)` helper
   is gone and `hasAnyRole` now filters to platform rows, so an agency membership can never
-  light up an admin route or appear in the sidebar's role switcher.
+  light up an admin route or the `admin` workspace.
 
 ### 2.9 Provisioning a real agency's crawl (2026-08-17)
 
@@ -718,21 +728,21 @@ cannot do that. `/dashboard/instagram` and `/dashboard/website` remain as redire
 (forwarding `?result=`) so bookmarks and any grant in flight across the deploy still land;
 `instagram.oauth.controller.ts#back` now points at the new path directly.
 
-Sidebar: **آژانس شما** (dashboard, agency, my-tours, planner) / **مدیریت** (admin-only:
-agencies review, inquiries, tours, crawler, users, AI chat/tasks) / **حساب** (profile, notifications).
+The sidebar and drawer show the active workspace's routes (§2.8), then the account routes
+(my bookings, profile, notifications). Without a membership, `agency` offers only the
+overview and «آژانس من». `partner` offers the sales partnership page and, once approved, the
+storefront. The lists live in `workspaceRoutes` (`dashboard.constants.route-groups.tsx`).
 
-**The phone's bottom bar is role-specific, and it is a priority list, not a filter**
-(2026-08-16). Five destinations is the whole budget, so each role gets its own five in
-`bottomNavRoutes` (`dashboard.constants.route-groups.tsx`): an agency gets پیشخوان ·
-تورهای من · تقویم انتشار · آژانس من · حساب کاربری, an administrator gets پیشخوان ·
-بررسی آژانس‌ها · درخواست‌های همکاری · کاربران · حساب کاربری. One shared list filtered by
-role was the previous build, and filtering is what broke it: the two admin-only middle
-items vanished for an agency, leaving three generic entries while the two screens an
-agency actually works in stayed behind the drawer. The sets are still passed through the
-same role predicate the drawer uses and capped at five, so a configuration mistake cannot
-render a dead route or a sixth item. Notifications is omitted from both because the navbar already
-carries it on every screen; the drawer remains the complete navigation for everything not
-in the five.
+**The phone's bottom bar belongs to the workspace, and it is a priority list, not a filter**
+(2026-08-16; workspaces 2026-12-03). Five destinations is the whole budget, so each workspace
+gets its own set in `bottomNavRoutes`, and an account with none gets my bookings and profile.
+One shared list filtered by role was the first build, and filtering is what broke it: the
+admin-only middle items vanished for an agency while the screens it works in stayed behind
+the drawer. The administrator's set has no پیشخوان, because `/dashboard` is an agency route
+and opening it would switch the menu. The sets pass through the same visibility predicate
+the drawer uses and are capped at five, so a configuration mistake cannot render a dead route
+or a sixth item. Notifications is omitted from all of them because the navbar already carries
+it on every screen; the drawer remains the complete navigation for everything else.
 
 ## 4. Backend build surface
 

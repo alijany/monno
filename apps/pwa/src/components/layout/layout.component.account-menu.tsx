@@ -19,7 +19,7 @@ const itemClass =
  */
 export function AccountMenu() {
   const t = useTranslations('nav');
-  const { user, agencyMemberships, setSelectedRole, logout } = useAuth();
+  const { user, agencyMemberships, logout } = useAuth();
 
   const platformRole = (name: Role) =>
     user?.roles?.find((role) => isActivePlatformRole(role) && role.role === name);
@@ -58,25 +58,13 @@ export function AccountMenu() {
             {t('agencyPanel')}
           </MenuItem>
         )}
-        {/* The dashboard sidebar follows the selected role, so each of these
-            selects the one its destination belongs to. */}
         {hasPartner && (
-          <MenuItem
-            as={Link}
-            href="/dashboard/partner"
-            onClick={() => setSelectedRole(userRole)}
-            className={itemClass}
-          >
+          <MenuItem as={Link} href="/dashboard/partner" className={itemClass}>
             {t('partnerPanel')}
           </MenuItem>
         )}
         {adminRole && (
-          <MenuItem
-            as={Link}
-            href="/dashboard/agencies"
-            onClick={() => setSelectedRole(adminRole)}
-            className={itemClass}
-          >
+          <MenuItem as={Link} href="/dashboard/agencies" className={itemClass}>
             {t('adminPanel')}
           </MenuItem>
         )}

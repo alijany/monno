@@ -72,7 +72,6 @@ never delete a brief that still has unfinished scope.
 | 015 | [Route localized production domains](015-localized-domain-routing.md) | decision-complete | — | Separate hostname rollout; operational hostnames must be supplied before real verification |
 | 016 | [Return Instagram OAuth to its originating domain](016-instagram-oauth-domain-return.md) | blocked | 015 localized routing | Later Instagram activation and parked routing dependency |
 | 023 | [Bring the crawler module current and give it host-mode Camoufox settings](023-crawler-module-host-mode.md) | decision-complete | — | Camoufox host settings stay project-local until `main-crawler` catches up with `boilerplate/main` |
-| 040 | [Show each panel its own menu](040-workspace-menus.md) | decision-complete | — | Approved 2026-12-02 as step 2 of separating audiences; not scheduled yet |
 
 Meta contract gates R1–R5 remain in [Meta contract findings](../engine/e2-engagement-agent.md#meta-contract-findings--checked-2026-09-15).
 Interest counts never unlock parked work automatically. The founder must schedule it and

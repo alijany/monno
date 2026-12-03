@@ -1,5 +1,6 @@
 'use client';
 
+import { useAuth } from '@/components/auth/auth.context.provider';
 import { DataView } from '@/ui/molecules';
 import { useTranslations } from 'next-intl';
 import { useMyAgency } from './agency.api';
@@ -9,6 +10,14 @@ import { AgencyForm } from './agency.component.form';
 export default function AgencyPage() {
   const t = useTranslations('dashboard.agencyForm');
   const { data, error, isLoading, refresh } = useMyAgency();
+  const { refreshProfile } = useAuth();
+  const agency = data?.agency ?? null;
+
+  const handleSaved = () => {
+    refresh();
+    // Creating an agency also creates the membership the menus read.
+    if (!agency) refreshProfile();
+  };
 
   return (
     <DataView
@@ -18,7 +27,7 @@ export default function AgencyPage() {
       onRetry={refresh}
       errorMessage={t('loadError')}
     >
-      <AgencyForm agency={data?.agency ?? null} onSaved={refresh} />
+      <AgencyForm agency={agency} onSaved={handleSaved} />
     </DataView>
   );
 }

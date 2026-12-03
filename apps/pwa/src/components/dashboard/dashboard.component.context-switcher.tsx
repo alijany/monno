@@ -1,6 +1,7 @@
 'use client';
 
 import { useMyAgencyMemberships } from '@/app/[locale]/dashboard/agency/agency.api';
+import { useRouter } from '@/i18n/i18n.navigation';
 import { cn } from '@/libs/style/style.util.helpers';
 import {
     Menu,
@@ -15,19 +16,26 @@ import { IconCheck, IconReplace, IconUserFilled } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { toast } from 'react-toastify';
-import { isActivePlatformRole } from '../auth/auth.constants.roles';
 import { useAuth } from '../auth/auth.context.provider';
+import { RouteItems } from './dashboard.constants.route-groups';
+import { useWorkspace } from './dashboard.hook.use-workspace';
+import type { Workspace } from './dashboard.utils.last-workspace';
+
+const workspaceHome: Record<Workspace, string> = {
+    admin: RouteItems.agencies.href,
+    agency: RouteItems.dashboard.href,
+    partner: RouteItems.partner.href,
+};
 
 /**
- * Who you are on the platform, and which agency you are working in — one
- * control, two independent axes.
+ * Which panel you are in, and which agency you are working in — one control,
+ * two independent axes.
  *
- * They are deliberately not merged into a single list: a platform role decides
- * which routes the sidebar may offer, an agency decides whose data those routes
- * show. Picking an agency never touches `selectedRole`, and picking a role never
- * changes the agency, because an agency role that could gate navigation would
- * hand the owner of any agency whatever a platform role unlocks
- * (`auth.constants.roles.ts`, `e4-agency-shell.md` §2.8).
+ * A workspace decides which menu the shell shows, an agency decides whose data
+ * the agency pages show. Neither grants access: a workspace is offered because
+ * the account already has it, and an agency role never unlocks a platform-role
+ * route (`auth.constants.roles.ts`, `e4-agency-shell.md` §2.8). The agency
+ * section belongs to the agency workspace and is shown only there.
  *
  * A section appears only when it holds two or more options, so an account with
  * nothing to switch gets a plain identity panel and no swap affordance.
@@ -39,11 +47,13 @@ import { useAuth } from '../auth/auth.context.provider';
 export function ContextSwitcher({ onSelect }: { onSelect?: () => void }) {
     const t = useTranslations('dashboard.shell');
     const tRoles = useTranslations('dashboard.roles');
+    const tWorkspaces = useTranslations('dashboard.workspaces');
     const tAgencyStatus = useTranslations('dashboard.agencyStatus');
+    const router = useRouter();
+    const { active, workspaces } = useWorkspace();
     const {
         user,
         selectedRole,
-        setSelectedRole,
         selectedAgencyId,
         agencyMemberships,
         switchAgency,
@@ -61,7 +71,6 @@ export function ContextSwitcher({ onSelect }: { onSelect?: () => void }) {
         acknowledgeAgencyAccessRevoked();
     }, [agencyAccessRevoked, acknowledgeAgencyAccessRevoked, t]);
 
-    const platformRoles = user?.roles?.filter(isActivePlatformRole) ?? [];
     const hasMembership = agencyMemberships.length > 0;
 
     // Names only — the ids the header needs are already on the profile, so the
@@ -72,18 +81,20 @@ export function ContextSwitcher({ onSelect }: { onSelect?: () => void }) {
     const currentMembership = agencyMemberships.find(
         (membership) => membership.agency === selectedAgencyId,
     );
-    const showRoles = platformRoles.length > 1;
-    const showAgencies = agencyMemberships.length > 1;
-    const canSwitch = showRoles || showAgencies;
+    const showWorkspaces = workspaces.length > 1;
+    const showAgencies = active === 'agency' && agencyMemberships.length > 1;
+    const canSwitch = showWorkspaces || showAgencies;
 
     if (!selectedRole) return null;
 
-    // The agency is the identity that matters once there is one; until its name
-    // arrives, the role inside it is a truthful stand-in for it.
-    const subtitle = hasMembership
-        ? agencies.get(selectedAgencyId ?? -1)?.name ??
-          tRoles(currentMembership?.role ?? selectedRole.role)
-        : tRoles(selectedRole.role);
+    // In the agency workspace the agency is the identity that matters; until its
+    // name arrives, the role inside it is a truthful stand-in for it.
+    const subtitle =
+        active === 'agency' && currentMembership
+            ? agencies.get(selectedAgencyId ?? -1)?.name ?? tRoles(currentMembership.role)
+            : active
+              ? tWorkspaces(active)
+              : tRoles(selectedRole.role);
 
     const entryClass = (focus: boolean) =>
         cn(
@@ -122,25 +133,25 @@ export function ContextSwitcher({ onSelect }: { onSelect?: () => void }) {
 
             {canSwitch && (
                 <MenuItems className="absolute z-20 mt-2 w-full origin-top rounded-xl border border-line bg-white shadow-lift focus:outline-none">
-                    {showRoles && (
+                    {showWorkspaces && (
                         <MenuSection className="py-1">
                             <MenuHeading className="px-4 py-2 text-[12px] font-medium text-slate-400">
-                                {t('sectionRole')}
+                                {t('sectionWorkspace')}
                             </MenuHeading>
-                            {platformRoles.map((role) => (
-                                <MenuItem key={role.id}>
+                            {workspaces.map((workspace) => (
+                                <MenuItem key={workspace}>
                                     {({ focus }) => (
                                         <button
                                             type="button"
-                                            aria-current={role.id === selectedRole.id ? 'true' : undefined}
+                                            aria-current={workspace === active ? 'true' : undefined}
                                             onClick={() => {
-                                                setSelectedRole(role);
+                                                router.push(workspaceHome[workspace]);
                                                 onSelect?.();
                                             }}
                                             className={entryClass(focus)}
                                         >
-                                            <span className="grow truncate">{tRoles(role.role)}</span>
-                                            {role.id === selectedRole.id && (
+                                            <span className="grow truncate">{tWorkspaces(workspace)}</span>
+                                            {workspace === active && (
                                                 <IconCheck className="size-4 shrink-0 text-primary-700" aria-hidden="true" />
                                             )}
                                         </button>
@@ -150,7 +161,7 @@ export function ContextSwitcher({ onSelect }: { onSelect?: () => void }) {
                         </MenuSection>
                     )}
 
-                    {showRoles && showAgencies && (
+                    {showWorkspaces && showAgencies && (
                         <MenuSeparator className="my-1 border-t border-line" />
                     )}
 

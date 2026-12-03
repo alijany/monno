@@ -1492,9 +1492,9 @@
       "close": "Close",
       "logout": "Sign out",
       "betaNotice": "Beta version · Public release",
-      "switchContext": "Switch role or agency",
+      "switchContext": "Switch panel or agency",
       "accountMenu": "Account",
-      "sectionRole": "Role",
+      "sectionWorkspace": "Panel",
       "sectionAgency": "Agency",
       "agencyAccessRemoved": "You no longer have access to the previous agency."
     },
@@ -1526,10 +1526,10 @@
       "agency_owner": "Agency owner",
       "agency_member": "Agency member"
     },
-    "groups": {
-      "yourAgency": "Your agency",
-      "administration": "Administration",
-      "account": "Account"
+    "workspaces": {
+      "admin": "monno admin",
+      "agency": "Agency panel",
+      "partner": "Partner panel"
     },
     "routes": {
       "bookings": "Bookings",
@@ -1551,6 +1551,7 @@
       "leads": "Leads",
       "futureFeatures": "Upcoming Instagram tools",
       "partner": "Sales partnership",
+      "storefront": "Storefront",
       "partners": "Partner review",
       "refunds": "Refunds",
       "payouts": "Payouts"

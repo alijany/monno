@@ -9,6 +9,7 @@ import {
     getSelectedAgencyId,
     setSelectedAgencyId,
 } from '@/components/agency/agency.utils.selection';
+import { clearLastWorkspace } from '@/components/dashboard/dashboard.utils.last-workspace';
 import {
     AuthResponse,
     exchangeGoogleSession,
@@ -82,8 +83,8 @@ interface AuthContextType {
     setSelectedRole: (role: RoleType | null) => void;
     /**
      * The agency every API call is made for, sent as `X-Agency-Id`. A second
-     * axis beside {@link selectedRole}, never the same one: a platform role
-     * decides which routes exist, an agency decides whose data they show.
+     * axis beside {@link selectedRole}, never the same one: an agency decides
+     * whose data the agency routes show, never which routes exist.
      */
     selectedAgencyId: number | null;
     /** The caller's accepted memberships, in profile order. */
@@ -219,8 +220,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     /**
      * The agencies this account may act for. Kept separate from
      * {@link selectedRole} on purpose: choosing an agency must not change what
-     * the sidebar offers, and choosing a platform role must not change whose
-     * data it shows.
+     * the account is on the platform, and the selected platform role must not
+     * change whose data is shown.
      */
     const agencyMemberships = useMemo(
         () => profileData?.roles?.filter(isActiveAgencyMembership) ?? [],
@@ -338,6 +339,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const logout = () => {
         setSelectedRole(null);
         localStorage.removeItem('selected-role');
+        clearLastWorkspace();
         setSelectedAgencyIdState(null);
         clearSelectedAgencyId();
         revokedNoticeRaised.current = false;
