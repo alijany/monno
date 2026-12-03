@@ -37,7 +37,7 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
             </Button>
             <Link href='/' className="flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
               <img src="/images/logo.svg" alt="" className="h-7 w-auto" />
-              <span className="text-base font-bold text-slate-900">{brand.name}</span>
+              <span className="text-xl font-semibold text-primary">{brand.name}</span>
             </Link>
           </div>
 
@@ -96,7 +96,7 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
               <div className="mb-8 flex items-center justify-between border-b border-line pb-5">
                 <div className="flex items-center gap-2">
                   <img src="/images/logo.svg" alt="" className="h-7 w-auto" />
-                  <span className="text-base font-bold text-slate-900">{brand.name}</span>
+                  <span className="text-xl font-semibold text-primary">{brand.name}</span>
                 </div>
                 <Button
                   variant="outline"
