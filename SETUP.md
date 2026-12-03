@@ -132,8 +132,24 @@ Traefik must keep their wildcard domains on that provider.
    it must match `PROJECT_NAME` in the production `.env`. No `project_name`
    Drone secret is required; both build steps load the mounted `.env`.
 2. Place your production `.env` in `/root/${PROJECT_NAME}-env/` on the server (Drone mounts this volume)
-3. Push to the `prd` branch — Drone CI will build and deploy automatically
+3. Activate the repository in Drone and enable its trusted setting for the Docker
+   socket and server environment mounts. Keep pull-request builds disabled.
+4. Push to the `prd` branch — Drone CI will build and deploy automatically
 
 ```bash
 git push origin prd
 ```
+
+### Monno production on the shared VPS
+
+Use `PROJECT_NAME=monno` with `/root/monno-env/.env` and the existing
+`apps` and `traefik-public` Docker networks. Monno uses its own Redis logical
+database and the Compose-managed `monno_production_postgres_data` volume.
+The older Monno database volumes are archived separately from this deployment.
+
+ArvanCloud manages the apex, wildcard, and `storage.monno.ir` DNS records.
+The existing Traefik `letsencrypt` resolver uses ArvanCloud DNS-01 to issue
+one certificate for the apex and wildcard. Keep the application S3 endpoint
+on `http://rustfs:9000`. Set `S3_DOMAIN=https://storage.monno.ir` and use the
+Monno IAM identity and `monno-media` bucket. The public storage host serves
+only GET and HEAD requests under that bucket path.

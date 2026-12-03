@@ -44,8 +44,15 @@ services:
       - traefik.http.routers.${PROJECT_NAME}-api.rule=Host(`${DOMAIN}`) && PathPrefix(`/api/v1`)
       - traefik.http.routers.${PROJECT_NAME}-api.priority=10
       - traefik.http.routers.${PROJECT_NAME}-api.entrypoints=websecure
-      - traefik.http.routers.${PROJECT_NAME}-api.tls.certresolver=letsencrypt
+      - traefik.http.routers.${PROJECT_NAME}-api.tls=true
+      - traefik.http.routers.${PROJECT_NAME}-api.service=${PROJECT_NAME}-api
       - traefik.http.services.${PROJECT_NAME}-api.loadbalancer.server.port=4000
+      # Publish reads for this bucket through the existing RustFS S3 service.
+      - traefik.http.routers.${PROJECT_NAME}-media.rule=Host(`storage.${DOMAIN}`) && PathPrefix(`/${S3_BUCKET_NAME}/`) && (Method(`GET`) || Method(`HEAD`))
+      - traefik.http.routers.${PROJECT_NAME}-media.entrypoints=websecure
+      - traefik.http.routers.${PROJECT_NAME}-media.tls=true
+      - traefik.http.routers.${PROJECT_NAME}-media.service=${PROJECT_NAME}-media
+      - traefik.http.services.${PROJECT_NAME}-media.loadbalancer.server.url=${S3_ENDPOINT}
     healthcheck:
       # Readiness probe consumed by the Drone deploy gate (`docker compose up
       # --wait`). Node 22 ships a global fetch, so no curl in the image. The API
@@ -64,7 +71,7 @@ services:
     networks:
       - app
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - production_postgres_data:/var/lib/postgresql/data
     # ports:
     #   - "5432:5432"
     healthcheck:
@@ -110,20 +117,21 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=traefik-public
-      - traefik.http.routers.${PROJECT_NAME}-pwa.rule=Host(`${DOMAIN}`) || Header(`User-Agent`, `Clarity-Bot`)
+      - traefik.http.routers.${PROJECT_NAME}-pwa.rule=Host(`${DOMAIN}`)
       - traefik.http.routers.${PROJECT_NAME}-pwa.priority=1
       - traefik.http.routers.${PROJECT_NAME}-pwa.entrypoints=websecure
-      - traefik.http.routers.${PROJECT_NAME}-pwa.tls.certresolver=letsencrypt
+      - traefik.http.routers.${PROJECT_NAME}-pwa.tls=true
       # Tenant subdomains (main-tenant-subdomains module): exactly one DNS label
       # under $DOMAIN, served by the same PWA service with one DNS-01 wildcard
       # certificate. Compose cannot escape the dots inside $DOMAIN, so the app
       # validates the exact host. priority=2 keeps every Host() router on the
       # same names (api.$DOMAIN, dashboards) ahead of it; the Host header
-      # reaches the app unchanged. See SETUP.md "Tenant subdomains".
-      - traefik.http.routers.${PROJECT_NAME}-pwa-subdomains.rule=HostRegexp(`^[a-z0-9-]+\.${DOMAIN}$$`)
+      # reaches the app unchanged. The shared VPS resolver uses ArvanCloud DNS-01
+      # and issues the certificate used by the apex, storefronts, and media.
+      - traefik.http.routers.${PROJECT_NAME}-pwa-subdomains.rule=HostRegexp(`^[a-z0-9-]+\.${DOMAIN}$$`) && !Host(`storage.${DOMAIN}`)
       - traefik.http.routers.${PROJECT_NAME}-pwa-subdomains.priority=2
       - traefik.http.routers.${PROJECT_NAME}-pwa-subdomains.entrypoints=websecure
-      - traefik.http.routers.${PROJECT_NAME}-pwa-subdomains.tls.certresolver=letsencrypt-dns
+      - traefik.http.routers.${PROJECT_NAME}-pwa-subdomains.tls.certresolver=letsencrypt
       - traefik.http.routers.${PROJECT_NAME}-pwa-subdomains.tls.domains[0].main=${DOMAIN}
       - traefik.http.routers.${PROJECT_NAME}-pwa-subdomains.tls.domains[0].sans=*.${DOMAIN}
       - traefik.http.routers.${PROJECT_NAME}-pwa-subdomains.service=${PROJECT_NAME}-pwa
@@ -164,5 +172,5 @@ services:
   #     - no-new-privileges:true
 
 volumes:
-  postgres_data:
+  production_postgres_data:
   browser_data:
