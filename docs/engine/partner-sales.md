@@ -41,7 +41,7 @@ deployment. This replaces the old brand domain in
   doubled hyphen. Input is trimmed and lower-cased before any check.
 - **Reserved:** `RESERVED_PARTNER_SLUGS` in `partner.constants.ts` is the single list
   (`www`, `api`, `admin`, `app`, `pay`, `support`, `mail`, `staging`, `help`, `status`,
-  `static`, `cdn`, `monno`, `veravoy`, `drone`, `portainer`, `s3`, `s3-dev`, `webmail`,
+  `static`, `storage`, `cdn`, `monno`, `veravoy`, `drone`, `portainer`, `s3`, `s3-dev`, `webmail`,
   `iroonimarket`). Every existing parent-domain DNS label belongs in it: a specific
   record wins over the `*` wildcard, so a storefront on that name would open the other
   service. Add a name when its record is created. The PWA does not copy the list; it

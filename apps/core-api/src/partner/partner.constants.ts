@@ -92,6 +92,7 @@ export const RESERVED_PARTNER_SLUGS = [
   'help',
   'status',
   'static',
+  'storage',
   'cdn',
   'monno',
   'veravoy',
