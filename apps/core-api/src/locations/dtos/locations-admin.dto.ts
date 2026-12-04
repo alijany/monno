@@ -28,6 +28,8 @@ import {
   LocationImportStage,
   LocationImportStatus,
   LocationImportTrigger,
+  SEARCH_PRIORITY_MAX,
+  SEARCH_PRIORITY_MIN,
 } from '../locations.constants';
 import { LocationCountry, LocationProvince } from './locations.dto';
 
@@ -108,6 +110,13 @@ class CityOptionalFieldsDto {
   @IsOptional()
   timezone?: string | null;
 
+  /** Rank in the destination box's suggestions; never an import override. */
+  @whenSent
+  @IsInt()
+  @Min(SEARCH_PRIORITY_MIN)
+  @Max(SEARCH_PRIORITY_MAX)
+  searchPriority?: number;
+
   /** The complete set of operator-added spellings; omit to leave them as is. */
   @IsArray()
   @ArrayMaxSize(50)
@@ -164,6 +173,14 @@ export class UpdateCityDto extends CityOptionalFieldsDto {
   longitude?: number;
 }
 
+/** A country's only editable field. */
+export class UpdateCountryDto {
+  @IsInt()
+  @Min(SEARCH_PRIORITY_MIN)
+  @Max(SEARCH_PRIORITY_MAX)
+  searchPriority: number;
+}
+
 export class StartLocationImportDto {
   /** ISO2; omit to import every country. */
   @Transform(({ value }: { value: unknown }) =>
@@ -187,6 +204,13 @@ export interface AdminCity {
   timezone?: string;
   /** Fields later imports leave alone; always empty for a manual city. */
   overriddenFields: CityOverridableField[];
+  searchPriority: number;
+}
+
+export interface AdminCountry extends LocationCountry {
+  searchPriority: number;
+  /** Tours the public listing shows for this country, its cities included. */
+  liveTours: number;
 }
 
 export interface AdminCityDetail extends AdminCity {

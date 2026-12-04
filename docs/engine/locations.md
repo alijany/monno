@@ -105,7 +105,7 @@ surface Tehran before a same-prefix village, so `searchCities` orders by
 
 Platform admins manage cities at `/dashboard/locations`: a paginated list searched by
 canonical name or alias and filtered by country and province, and one form for create and
-edit. Countries and provinces are lookups only. Cities cannot be deleted or merged; those
+edit. Countries and provinces are lookups only, apart from a country's suggestion priority. Cities cannot be deleted or merged; those
 need a policy for the tours that reference them.
 
 - **A city and its aliases save in one transaction**, so the picker and the resolver never
@@ -119,6 +119,10 @@ need a policy for the tours that reference them.
   overridden as a pair, because refreshing one under a fixed other could pair a province
   with the wrong country. `PATCH` treats every field it receives as an edit, so a client
   must send only what the administrator changed. There is no way to drop an override yet.
+- **`searchPriority` (−2…+2, default 0) nudges a place in the destination box's
+  suggestions** (§API surface). It exists on cities and countries; countries are edited
+  in the page's Countries tab, cities in the city form. It is not GeoNames data: imports
+  never write it, and setting it on an imported city is not an override.
 - **`LocationAliasEntity.source` says who may replace a row:** `geonames` rows belong to the
   importer, `canonical` rows follow names set in the form, and `operator` rows are the extra
   spellings the form adds and removes.
@@ -192,9 +196,21 @@ Public, unauthenticated (`locations.controller.ts`) — reference data, not tena
   (`tour-destination-resolution.md` §6).
 - `GET /locations/places?q=&limit=` — countries and cities in one list, for the
   traveler's destination box; default limit 6 / max 20. Same alias index and prefix
-  match. Order: places a name equals (a country before a city), then at most two
-  countries that start with the query (shortest name first), then cities by population.
-  The cap stops one typed letter from filling the list with countries.
+  match. Places a name equals come first, then places that start with the query; neither
+  tier is ever reordered across the other. Within a tier: `searchPriority` (highest
+  first), then live tours (highest first), then country before city, then a city's
+  population or a country's shortest matching name, then id. At most two prefix-tier
+  countries appear, the best two under that order; exact matches are never capped. The
+  cap stops one typed letter from filling the list with countries. With no tours and no
+  priorities this is the order the endpoint had before tours counted.
+  - **Live tours** are what `publicVisibilityWhere()` lists, in every content language,
+    counted per `destination_city_id` and `destination_country_id`
+    (`countLiveTours` in `locations.service.ts`). A city-resolved tour also carries its
+    country, so it counts toward both.
+  - **Candidates** are not cut by population first: every matching country is ranked,
+    and the matching cities are the best `limit` by every key except tours, plus every
+    city with live tours or a positive priority. A small city with tours therefore
+    surfaces even on a one-letter query that matches thousands.
 
 Platform admin only (`locations-admin.controller.ts`):
 
@@ -202,6 +218,9 @@ Platform admin only (`locations-admin.controller.ts`):
   a canonical name or alias; `page` starts at 0.
 - `GET /locations/admin/cities/:id`, `POST /locations/admin/cities`,
   `PATCH /locations/admin/cities/:id` — see §Managing cities.
+- `GET /locations/admin/countries` — every country with `searchPriority` and `liveTours`.
+- `PATCH /locations/admin/countries/:id` `{ searchPriority }` — the only editable country
+  field.
 - `GET /locations/admin/imports` — recent runs, newest first.
 - `POST /locations/admin/imports` `{ countryIso2? }` → `{ run, created }`; `created` is false
   when `run` was already active.

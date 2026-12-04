@@ -25,6 +25,7 @@ import {
   StartLocationImportDto,
   toLocationImportRun,
   UpdateCityDto,
+  UpdateCountryDto,
 } from './dtos/locations-admin.dto';
 import { LocationImportService } from './location-import.service';
 import { LocationsAdminService } from './locations-admin.service';
@@ -63,6 +64,19 @@ export class LocationsAdminController {
     @Body(...formPipes) dto: UpdateCityDto,
   ) {
     return this.locations.updateCity(id, dto);
+  }
+
+  @Get('countries')
+  listCountries() {
+    return this.locations.listCountries();
+  }
+
+  @Patch('countries/:id')
+  updateCountry(
+    @Param('id', ParseIntPipe) id: number,
+    @Body(...formPipes) dto: UpdateCountryDto,
+  ) {
+    return this.locations.updateCountry(id, dto);
   }
 
   @Get('imports')

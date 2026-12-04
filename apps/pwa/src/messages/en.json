@@ -3929,6 +3929,7 @@
       "tabs": {
         "label": "City management sections",
         "cities": "Cities",
+        "countries": "Countries",
         "import": "GeoNames import",
         "active": "Running"
       },
@@ -3953,6 +3954,35 @@
         "edited": "Edited",
         "edit": "Edit",
         "editLabel": "Edit {name}"
+      },
+      "priority": {
+        "label": "Priority in suggestions",
+        "hint": "Destinations with live tours already come first. Change this only when the destination search's automatic order is wrong.",
+        "badge": "Priority: {level}",
+        "levels": {
+          "muchHigher": "Much higher",
+          "higher": "Higher",
+          "normal": "Normal",
+          "lower": "Lower",
+          "muchLower": "Much lower"
+        }
+      },
+      "countries": {
+        "intro": "How countries rank in the destination search's suggestions. A priority change saves at once.",
+        "search": "Search countries",
+        "searchPlaceholder": "Country name in English or Persian",
+        "results": "{count, plural, =0 {No countries} one {# country} other {# countries}}",
+        "empty": "No countries yet. Import the list from GeoNames to get started.",
+        "filteredEmpty": "No country matches this name.",
+        "liveTours": "{count, plural, =0 {No live tours} one {# live tour} other {# live tours}}",
+        "priorityLabel": "Priority of {name} in suggestions",
+        "saved": "Priority of {name} saved.",
+        "saveError": "The priority could not be saved. Try again.",
+        "dataError": {
+          "title": "We couldn’t load countries",
+          "message": "Something went wrong. Please try again.",
+          "retry": "Try again"
+        }
       },
       "form": {
         "createTitle": "Add city",

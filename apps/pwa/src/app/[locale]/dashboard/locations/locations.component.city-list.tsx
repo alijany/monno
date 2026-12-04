@@ -3,6 +3,7 @@
 import { locationDisplayName } from '@/libs/locations/locations.util';
 import { Button } from '@/ui/atoms';
 import { useLocale, useTranslations } from 'next-intl';
+import { PriorityBadge } from './locations.component.priority';
 import { AdminCity } from './locations.types';
 
 export function CityList({
@@ -43,6 +44,7 @@ export function CityList({
                   {t('list.edited')}
                 </span>
               )}
+              <PriorityBadge value={city.searchPriority} />
             </div>
             <p className="mt-1 text-[12px] text-slate-500">
               {locationDisplayName(city.country, locale)}

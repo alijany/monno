@@ -44,6 +44,56 @@ update status instead of deleting history when a hypothesis is rejected.
 
 ## Entries
 
+### FR-20261204-001 — Destination suggestion ranking: check constraint migration loop
+
+- Observed friction: Adding `@Check({ expression: 'search_priority BETWEEN -2 AND 2' })` to
+  two entities made the running `pnpm dev:back` watcher generate and apply a new migration
+  on every restart. Each generated file triggered the next restart; 25 migrations were
+  written in about two minutes.
+- Impact: `medium` — The loop rewrote the same constraint repeatedly in the shared dev
+  database; 24 migration files and their `mikro_orm_migrations` rows had to be removed and
+  the surviving migration rewritten by hand.
+- Evidence: Each generated migration dropped and re-added the constraint, switching between
+  `BETWEEN -2 AND 2` and PostgreSQL's stored `((search_priority >= '-2'::integer) AND
+  (search_priority <= 2))`. MikroORM's `SchemaComparator.diffExpression` compares after
+  stripping only quotes, parentheses, casts and spaces.
+- Suspected cause: The expression PostgreSQL stores never simplified to the entity's
+  expression, so the diff never settled while the watcher restarted on new migration files.
+- Confidence: `high`.
+- Related artifacts: `apps/core-api/src/libs/orm/orm.service.migration.ts`,
+  `apps/core-api/src/locations/city.entity.ts`, `apps/core-api/src/locations/country.entity.ts`.
+- Expected path: One generated migration for the new columns and constraints.
+- Actual path: A restart loop, then manual consolidation into `Migration20261204065622`.
+- Recurrence key: `mikro-orm-check-expression-not-normalized`.
+- Resolution during task: Wrote the expression as `search_priority >= -2 AND search_priority
+  <= 2`, which simplifies to the stored form.
+- Task outcome: `succeeded`.
+- Status: `observed`.
+
+### FR-20261204-002 — Destination suggestion ranking: isolated runtime validation
+
+- Observed friction: An API booted on a new empty database (`POSTGRES_DB` override)
+  generated a full create-table migration in `apps/core-api/migrations/` and then failed
+  applying it. It also wrote `.snapshot-<db>.json` there. A second `next dev` for the same
+  app refused to start while the owner's dev server held `.next`. A scratch copy with a
+  junctioned `node_modules` failed under Turbopack ("points out of the filesystem root").
+- Impact: `medium` — Several retries before isolated browser validation could start; stray
+  files in the repository's migrations folder had to be deleted.
+- Evidence: `MigrationError ... Migration20261204070410`; Next's "existing server at
+  http://localhost:8000" message; Turbopack panic on the symlinked `node_modules`.
+- Confidence: `high`.
+- Related artifacts: `.devcontainer/README.md`, `apps/core-api/src/libs/orm/orm.service.migration.ts`,
+  `apps/core-api/src/main.ts`.
+- Expected path: Start an API and frontend against an isolated database next to the
+  owner's running dev servers.
+- Actual path: Cloned the dev schema plus migration history into the scratch database
+  (`pg_dump -s`), remapped the hardcoded 4000 port with a process preload, and ran a
+  scratch copy of the PWA with `next dev --webpack`.
+- Recurrence key: `isolated-runtime-validation-beside-dev-servers`.
+- Resolution during task: The workarounds above; generated stray files were deleted.
+- Task outcome: `succeeded`.
+- Status: `observed`.
+
 ### FR-20261203-001 — Task 040 API could not use :4000; another project held it
 
 - Observed friction: Another project's API was listening on :4000, and it answered

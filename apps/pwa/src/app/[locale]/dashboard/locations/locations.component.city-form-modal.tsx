@@ -11,11 +11,13 @@ import { useLocale, useTranslations } from 'next-intl';
 import { FormEvent, ReactNode, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useAdminCity, useCreateCity, useUpdateCity } from './locations.api';
+import { PrioritySelect } from './locations.component.priority';
 import {
   AdminCityDetail,
   CityAlias,
   CityOverridableField,
   SaveCityDto,
+  SearchPriority,
 } from './locations.types';
 
 const FIELD =
@@ -102,6 +104,7 @@ function CityForm({
   onSaved: () => void;
 }) {
   const t = useTranslations('dashboard.locations.form');
+  const tPriority = useTranslations('dashboard.locations.priority');
   const locale = useLocale();
   const errorMessage = useApiErrorMessage();
 
@@ -114,6 +117,7 @@ function CityForm({
     longitude: city ? String(city.longitude) : '',
     population: city ? String(city.population) : '',
     timezone: city?.timezone ?? '',
+    searchPriority: String(city?.searchPriority ?? 0),
   }));
   const [values, setValues] = useState(initial);
   const [aliases, setAliases] = useState<CityAlias[]>(city?.aliases ?? []);
@@ -175,6 +179,7 @@ function CityForm({
       longitude: longitude!,
       population: population!,
       timezone: values.timezone.trim() || null,
+      searchPriority: Number(values.searchPriority) as SearchPriority,
       aliases: aliases.filter((alias) => alias.name.trim()),
     };
     // Every field sent for an imported city becomes an override, so an edit
@@ -325,6 +330,22 @@ function CityForm({
             <option key={zone} value={zone} />
           ))}
         </datalist>
+
+        <div className="sm:col-span-2">
+          <label htmlFor="city-priority" className="mb-2 block font-medium text-slate-700">
+            {tPriority('label')}
+          </label>
+          <PrioritySelect
+            id="city-priority"
+            className={`${FIELD} sm:max-w-xs`}
+            aria-describedby="city-priority-hint"
+            value={Number(values.searchPriority) as SearchPriority}
+            onChange={(next) => set({ searchPriority: String(next) })}
+          />
+          <p id="city-priority-hint" className="mt-1 text-sm leading-6 text-slate-500">
+            {tPriority('hint')}
+          </p>
+        </div>
       </div>
 
       <fieldset>

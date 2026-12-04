@@ -1,6 +1,9 @@
-import { EntityRepository } from '@mikro-orm/core';
+import { EntityManager, EntityRepository, raw } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
+import { SqlEntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
+import { TourEntity } from 'src/tour/tour.entity';
+import { publicVisibilityWhere } from 'src/tour/tour.visibility';
 import { CityEntity } from './city.entity';
 import { CountryEntity } from './country.entity';
 import {
@@ -18,19 +21,67 @@ import {
   PLACE_SEARCH_DEFAULT_LIMIT,
 } from './locations.constants';
 import { normalizeLocationName } from './locations.util.normalize';
+import { PlaceCandidate, rankPlaces } from './locations.util.place-ranking';
 import { ProvinceEntity } from './province.entity';
-
-/**
- * How many countries that only *start with* the query a place search shows
- * ahead of the cities. Without a cap, one typed letter would fill the list
- * with countries and hide every city.
- */
-const PLACE_SEARCH_PREFIX_COUNTRIES = 2;
 
 /** One ranked match: which place, and whether a name equalled the query. */
 interface RankedMatch {
   id: number;
   exact: boolean;
+}
+
+/** A matching place as its candidate query returns it. */
+interface PlaceMatchRow {
+  id: number;
+  exact: boolean;
+  search_priority: number;
+  population: number;
+  match_length: number;
+}
+
+/** Live tours per destination, keyed by place id. */
+export interface LiveTourCounts {
+  byCity: Map<number, number>;
+  byCountry: Map<number, number>;
+}
+
+/**
+ * Tours the public listing shows, counted per destination city and country, in
+ * every content language. Derived from `publicVisibilityWhere()` rather than a
+ * copy of it, so a suggestion's "has tours" cannot disagree with the listing
+ * it leads to. A city-resolved tour also carries its country, so it counts
+ * toward both.
+ */
+export async function countLiveTours(
+  em: EntityManager,
+): Promise<LiveTourCounts> {
+  const rows = await (em as SqlEntityManager)
+    .createQueryBuilder(TourEntity, 't')
+    .select(['t.destinationCity', 't.destinationCountry'])
+    .addSelect(raw('count(*) as total'))
+    .where(publicVisibilityWhere())
+    .andWhere({ destinationCountry: { $ne: null } })
+    .groupBy(['t.destinationCity', 't.destinationCountry'])
+    // Unmapped, so rows keep their column names.
+    .execute<
+      {
+        destination_city_id: number | null;
+        destination_country_id: number;
+        total: string;
+      }[]
+    >('all', false);
+
+  const counts: LiveTourCounts = { byCity: new Map(), byCountry: new Map() };
+  const add = (map: Map<number, number>, id: number, total: number) =>
+    map.set(id, (map.get(id) ?? 0) + total);
+  for (const row of rows) {
+    const total = Number(row.total);
+    if (row.destination_city_id) {
+      add(counts.byCity, Number(row.destination_city_id), total);
+    }
+    add(counts.byCountry, Number(row.destination_country_id), total);
+  }
+  return counts;
 }
 
 /**
@@ -108,51 +159,112 @@ export class LocationsService {
   }
 
   /**
-   * The destination box's suggestions: countries and cities in one ranked
-   * list, through the same alias index as {@link searchCities}.
-   *
-   * 1. Places a name *equals* the query: a country before a city, so "عمان"
-   *    offers Oman before the village of 'Omman.
-   * 2. Up to {@link PLACE_SEARCH_PREFIX_COUNTRIES} countries that start with
-   *    it, the shortest matching name first, as the closest to complete.
-   * 3. Cities that start with it, the most populous first.
+   * The destination box's suggestions: countries and cities in one list,
+   * through the same alias index as {@link searchCities}. Places a name
+   * *equals* the query come first, then places that start with it; inside
+   * each, admin priority, then live tours, then country before city, then
+   * population (`rankPlaces`).
    */
   async searchPlaces(query: SearchPlacesQueryDto): Promise<LocationPlace[]> {
     const normalized = normalizeLocationName(query.q);
     if (!normalized) return [];
     const limit = query.limit ?? PLACE_SEARCH_DEFAULT_LIMIT;
 
-    const countryMatches = await this.rankCountries(normalized, limit);
-    const cityMatches = await this.rankCities(normalized, {}, limit);
-    const countries = new Map(
-      (
-        await this.loadInOrder(countryMatches, (ids) =>
-          this.countryRepository.find({ id: { $in: ids } }),
-        )
-      ).map((country) => [country.id, country]),
-    );
-    const cities = new Map(
-      (await this.loadInOrder(cityMatches, (ids) => this.findCities(ids))).map(
-        (city) => [city.id, city],
-      ),
+    const live = await countLiveTours(this.em());
+    const [countryRows, cityRows] = await Promise.all([
+      this.matchCountries(normalized),
+      this.matchCities(normalized, [...live.byCity.keys()], limit),
+    ]);
+    const candidate =
+      (kind: PlaceCandidate['kind'], tours: Map<number, number>) =>
+      (row: PlaceMatchRow): PlaceCandidate => ({
+        kind,
+        id: row.id,
+        exact: row.exact,
+        searchPriority: row.search_priority,
+        liveTours: tours.get(row.id) ?? 0,
+        population: row.population,
+        matchLength: row.match_length,
+      });
+    const ranked = rankPlaces(
+      [
+        ...countryRows.map(candidate('country', live.byCountry)),
+        ...cityRows.map(candidate('city', live.byCity)),
+      ],
+      limit,
     );
 
-    const country = (match: RankedMatch) =>
-      countries.has(match.id)
-        ? [toPlace('country', countries.get(match.id))]
-        : [];
-    const city = (match: RankedMatch) =>
-      cities.has(match.id) ? [toPlace('city', cities.get(match.id))] : [];
+    const idsOf = (kind: PlaceCandidate['kind']) =>
+      ranked.filter((place) => place.kind === kind).map((place) => place.id);
+    const [countries, cities] = await Promise.all([
+      this.countryRepository.find({ id: { $in: idsOf('country') } }),
+      this.findCities(idsOf('city')),
+    ]);
+    const byKey = new Map<string, CountryEntity | CityEntity>([
+      ...countries.map((row) => [`country:${row.id}`, row] as const),
+      ...cities.map((row) => [`city:${row.id}`, row] as const),
+    ]);
+    return ranked.flatMap((place) => {
+      const row = byKey.get(`${place.kind}:${place.id}`);
+      return row ? [toPlace(place.kind, row)] : [];
+    });
+  }
 
-    return [
-      ...countryMatches.filter((m) => m.exact).flatMap(country),
-      ...cityMatches.filter((m) => m.exact).flatMap(city),
-      ...countryMatches
-        .filter((m) => !m.exact)
-        .slice(0, PLACE_SEARCH_PREFIX_COUNTRIES)
-        .flatMap(country),
-      ...cityMatches.filter((m) => !m.exact).flatMap(city),
-    ].slice(0, limit);
+  /**
+   * Every country with a matching alias. There are only ~250, so all of them
+   * are ranked rather than cut off first.
+   */
+  private matchCountries(normalized: string): Promise<PlaceMatchRow[]> {
+    return this.em()
+      .getConnection()
+      .execute<PlaceMatchRow[]>(
+        `SELECT co.id, bool_or(a.normalized_name = ?) AS exact,
+                co.search_priority, 0 AS population,
+                min(length(a.normalized_name))::int AS match_length
+           FROM location_aliases a
+           JOIN location_countries co ON co.id = a.country_id
+          WHERE a.normalized_name LIKE ?
+          GROUP BY co.id`,
+        [normalized, startsWith(normalized)],
+      );
+  }
+
+  /**
+   * The cities that can reach the first `limit` suggestions. One letter
+   * matches thousands, so the plain matches are cut to the best `limit` by
+   * every key except tours, which only lift a city. Cities that could be
+   * lifted (live tours, or a raised priority) are always kept.
+   */
+  private matchCities(
+    normalized: string,
+    liveCityIds: number[],
+    limit: number,
+  ): Promise<PlaceMatchRow[]> {
+    return this.em()
+      .getConnection()
+      .execute<PlaceMatchRow[]>(
+        `WITH matches AS (
+           SELECT c.id, bool_or(a.normalized_name = ?) AS exact,
+                  c.search_priority, c.population,
+                  min(length(a.normalized_name))::int AS match_length
+             FROM location_aliases a
+             JOIN location_cities c ON c.id = a.city_id
+            WHERE a.normalized_name LIKE ?
+            GROUP BY c.id
+         )
+         SELECT * FROM matches
+          WHERE search_priority > 0 OR id = ANY(?::int[])
+         UNION
+         (SELECT * FROM matches
+           ORDER BY exact DESC, search_priority DESC, population DESC, id
+           LIMIT ?)`,
+        [
+          normalized,
+          startsWith(normalized),
+          `{${liveCityIds.join(',')}}`,
+          limit,
+        ],
+      );
   }
 
   /**
@@ -190,24 +302,6 @@ export class LocationsService {
           ORDER BY exact DESC, c.population DESC, c.id
           LIMIT ?`,
         params,
-      );
-  }
-
-  /** Countries with an alias starting with `normalized`; see {@link searchPlaces}. */
-  private rankCountries(
-    normalized: string,
-    limit: number,
-  ): Promise<RankedMatch[]> {
-    return this.em()
-      .getConnection()
-      .execute<RankedMatch[]>(
-        `SELECT a.country_id AS id, bool_or(a.normalized_name = ?) AS exact
-           FROM location_aliases a
-          WHERE a.country_id IS NOT NULL AND a.normalized_name LIKE ?
-          GROUP BY a.country_id
-          ORDER BY exact DESC, min(length(a.normalized_name)), a.country_id
-          LIMIT ?`,
-        [normalized, startsWith(normalized), limit],
       );
   }
 

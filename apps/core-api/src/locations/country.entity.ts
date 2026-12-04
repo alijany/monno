@@ -1,5 +1,9 @@
-import { Entity, Index, Property, Unique } from '@mikro-orm/core';
+import { Check, Entity, Index, Property, Unique } from '@mikro-orm/core';
 import { BaseEntity } from 'src/libs/orm/orm.entity.base';
+import {
+  SEARCH_PRIORITY_MAX,
+  SEARCH_PRIORITY_MIN,
+} from './locations.constants';
 
 /**
  * A GeoNames country (docs/engine/e9-locations.md). `geonameId` is the natural
@@ -7,6 +11,10 @@ import { BaseEntity } from 'src/libs/orm/orm.entity.base';
  * appends duplicate rows.
  */
 @Entity({ tableName: 'location_countries' })
+@Check({
+  name: 'location_countries_search_priority_check',
+  expression: `search_priority >= ${SEARCH_PRIORITY_MIN} AND search_priority <= ${SEARCH_PRIORITY_MAX}`,
+})
 export class CountryEntity extends BaseEntity {
   @Property()
   @Unique()
@@ -33,4 +41,12 @@ export class CountryEntity extends BaseEntity {
 
   @Property({ nullable: true })
   capital?: string;
+
+  /**
+   * An administrator's nudge in the destination box's suggestions,
+   * {@link SEARCH_PRIORITY_MIN}…{@link SEARCH_PRIORITY_MAX}. Not GeoNames data:
+   * imports never write it, and setting it is not an override.
+   */
+  @Property({ default: 0 })
+  searchPriority: number = 0;
 }

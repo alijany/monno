@@ -7,13 +7,16 @@ import {
   AdminCitiesResponse,
   AdminCityDetail,
   AdminCityFilters,
+  AdminCountry,
   isActiveImport,
   LocationImportRun,
   SaveCityDto,
+  SearchPriority,
   StartImportResponse,
 } from './locations.types';
 
 const CITIES = '/locations/admin/cities';
+const COUNTRIES = '/locations/admin/countries';
 const IMPORTS = '/locations/admin/imports';
 
 export function useAdminCities(filters: AdminCityFilters) {
@@ -47,6 +50,26 @@ export function useCreateCity() {
 export function useUpdateCity(id: number) {
   return useSwrMutationHelper(
     useSWRMutation(`${CITIES}/${id}`, patchFetcher<SaveCityDto, AdminCityDetail>),
+  );
+}
+
+export function useAdminCountries() {
+  return useSwrHelper(useSWR<AdminCountry[]>(COUNTRIES, fetcher));
+}
+
+/** Any country's priority; the id travels with each call, not the hook. */
+export function useUpdateCountryPriority() {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      COUNTRIES,
+      (_key: string, { arg }: { arg: { id: number; searchPriority: SearchPriority } }) =>
+        patchFetcher<{ searchPriority: SearchPriority }, AdminCountry>(
+          `${COUNTRIES}/${arg.id}`,
+          { arg: { searchPriority: arg.searchPriority } },
+        ),
+      // The list keeps the value the row now shows; no refetch of ~250 rows.
+      { populateCache: false, revalidate: false },
+    ),
   );
 }
 

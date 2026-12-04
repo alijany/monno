@@ -12,17 +12,24 @@ import { CountryEntity } from './country.entity';
 import {
   AdminCity,
   AdminCityDetail,
+  AdminCountry,
   CityAliasDto,
   CreateCityDto,
   ListAdminCitiesQueryDto,
   UpdateCityDto,
+  UpdateCountryDto,
 } from './dtos/locations-admin.dto';
 import { LocationAliasEntity } from './location-alias.entity';
 import {
   CityOverridableField,
   LocationAliasSource,
 } from './locations.constants';
-import { toLocationCountry, toLocationProvince } from './locations.service';
+import {
+  countLiveTours,
+  LiveTourCounts,
+  toLocationCountry,
+  toLocationProvince,
+} from './locations.service';
 import { normalizeLocationName } from './locations.util.normalize';
 import { ProvinceEntity } from './province.entity';
 
@@ -121,6 +128,7 @@ export class LocationsAdminService {
         longitude: dto.longitude,
         population: dto.population ?? 0,
         timezone: dto.timezone,
+        searchPriority: dto.searchPriority ?? 0,
       });
       await tx.persistAndFlush(city);
       await syncAliases(tx, city, dto.aliases ?? []);
@@ -170,6 +178,10 @@ export class LocationsAdminService {
         city.population = dto.population ?? 0;
         edited.add('population');
       }
+      // Not GeoNames data, so never an override: no import writes it.
+      if (dto.searchPriority !== undefined) {
+        city.searchPriority = dto.searchPriority;
+      }
       // No import touches a manual city, so it has nothing to override.
       if (!city.manualKey) city.overriddenFields = [...edited];
 
@@ -177,6 +189,31 @@ export class LocationsAdminService {
       await syncAliases(tx, city, dto.aliases);
     });
     return this.getCity(id);
+  }
+
+  /** Every country, for the suggestion-priority list; ~250 rows. */
+  async listCountries(): Promise<AdminCountry[]> {
+    const [countries, live] = await Promise.all([
+      this.em.find(CountryEntity, {}, { orderBy: { nameEn: 'ASC' } }),
+      countLiveTours(this.em),
+    ]);
+    return countries.map((country) => toAdminCountry(country, live));
+  }
+
+  async updateCountry(
+    id: number,
+    dto: UpdateCountryDto,
+  ): Promise<AdminCountry> {
+    const country = await this.em.findOne(CountryEntity, { id });
+    if (!country) {
+      throw new CodedNotFoundException(
+        'location.country.not_found',
+        `Country ${id} not found`,
+      );
+    }
+    country.searchPriority = dto.searchPriority;
+    await this.em.flush();
+    return toAdminCountry(country, await countLiveTours(this.em));
   }
 
   private get em(): SqlEntityManager {
@@ -301,5 +338,17 @@ function toAdminCity(city: CityEntity): AdminCity {
     population: city.population,
     timezone: city.timezone ?? undefined,
     overriddenFields: city.overriddenFields,
+    searchPriority: city.searchPriority,
+  };
+}
+
+function toAdminCountry(
+  country: CountryEntity,
+  live: LiveTourCounts,
+): AdminCountry {
+  return {
+    ...toLocationCountry(country),
+    searchPriority: country.searchPriority,
+    liveTours: live.byCountry.get(country.id) ?? 0,
   };
 }

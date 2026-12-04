@@ -2,6 +2,10 @@ import { LocationCountry, LocationProvince } from '@/libs/locations/locations.ty
 
 export type CitySource = 'geonames' | 'manual';
 
+/** An admin's nudge to a place's rank in the destination box; 0 is normal. */
+export const SEARCH_PRIORITIES = [2, 1, 0, -1, -2] as const;
+export type SearchPriority = (typeof SEARCH_PRIORITIES)[number];
+
 export type CityOverridableField =
   | 'country'
   | 'province'
@@ -25,6 +29,13 @@ export interface AdminCity {
   timezone?: string;
   /** Fields an import no longer refreshes; always empty for a manual city. */
   overriddenFields: CityOverridableField[];
+  searchPriority: SearchPriority;
+}
+
+export interface AdminCountry extends LocationCountry {
+  searchPriority: SearchPriority;
+  /** Tours the public listing shows here, its cities included. */
+  liveTours: number;
 }
 
 export interface CityAlias {
@@ -59,6 +70,7 @@ export interface SaveCityDto {
   longitude?: number;
   population?: number | null;
   timezone?: string | null;
+  searchPriority?: SearchPriority;
   aliases?: CityAlias[];
 }
 

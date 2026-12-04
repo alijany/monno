@@ -9,7 +9,11 @@ import {
 } from '@mikro-orm/core';
 import { BaseEntity } from 'src/libs/orm/orm.entity.base';
 import { CountryEntity } from './country.entity';
-import { CityOverridableField } from './locations.constants';
+import {
+  CityOverridableField,
+  SEARCH_PRIORITY_MAX,
+  SEARCH_PRIORITY_MIN,
+} from './locations.constants';
 import { ProvinceEntity } from './province.entity';
 
 /**
@@ -26,6 +30,10 @@ import { ProvinceEntity } from './province.entity';
 @Check({
   name: 'location_cities_identity_check',
   expression: 'num_nonnulls(geoname_id, manual_key) = 1',
+})
+@Check({
+  name: 'location_cities_search_priority_check',
+  expression: `search_priority >= ${SEARCH_PRIORITY_MIN} AND search_priority <= ${SEARCH_PRIORITY_MAX}`,
 })
 export class CityEntity extends BaseEntity {
   /** GeoNames' own id; null for a manually added city. */
@@ -74,4 +82,12 @@ export class CityEntity extends BaseEntity {
 
   @Property({ nullable: true })
   timezone?: string;
+
+  /**
+   * An administrator's nudge in the destination box's suggestions,
+   * {@link SEARCH_PRIORITY_MIN}…{@link SEARCH_PRIORITY_MAX}. Not GeoNames data:
+   * imports never write it, and setting it is not an override.
+   */
+  @Property({ default: 0 })
+  searchPriority: number = 0;
 }

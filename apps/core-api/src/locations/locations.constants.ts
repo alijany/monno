@@ -32,6 +32,14 @@ export const PLACE_SEARCH_DEFAULT_LIMIT = 6;
 export const PLACE_SEARCH_MAX_LIMIT = 20;
 
 /**
+ * An administrator's nudge to where a city or country ranks in the destination
+ * box's suggestions (docs/engine/locations.md §API surface). 0 leaves the order
+ * to live tours and population. Never GeoNames data: no import writes it.
+ */
+export const SEARCH_PRIORITY_MIN = -2;
+export const SEARCH_PRIORITY_MAX = 2;
+
+/**
  * City fields an administrator can pin against later imports, with the column
  * the importer's upsert guards. `country` and `province` are pinned as a pair:
  * a province is only valid inside its country, so refreshing one under a pinned

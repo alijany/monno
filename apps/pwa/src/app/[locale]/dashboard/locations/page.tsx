@@ -14,10 +14,11 @@ import { useState } from 'react';
 import { useAdminCities, useLocationImports } from './locations.api';
 import { CityFormModal } from './locations.component.city-form-modal';
 import { CityList } from './locations.component.city-list';
+import { CountriesTab } from './locations.component.countries';
 import { ImportPanel } from './locations.component.import-panel';
 import { AdminCityFilters, isActiveImport } from './locations.types';
 
-const TABS = ['cities', 'import'] as const;
+const TABS = ['cities', 'countries', 'import'] as const;
 const PAGE_SIZE = 20;
 const SELECT =
   'min-h-11 rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:ring-1 focus:ring-primary disabled:opacity-50';
@@ -86,6 +87,8 @@ function LocationsScreen() {
 
         {tab === 'import' ? (
           <ImportPanel imports={imports} />
+        ) : tab === 'countries' ? (
+          <CountriesTab onOpenImport={() => setTab('import')} />
         ) : (
           <CitiesTab
             cities={cities}
