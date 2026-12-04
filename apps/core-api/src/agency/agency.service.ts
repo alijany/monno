@@ -102,9 +102,13 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
    * `websiteReview` asks about an *address* — what nobody has looked at yet,
    * which is a question a status filter structurally cannot answer, since an
    * already-active agency can change their URL tomorrow.
+   *
+   * `id` narrows it to one row for the admin detail page, so a single agency is
+   * read with exactly the populates the queue uses rather than a second copy.
    */
   async listForReview(
     filter: {
+      id?: number;
       status?: AgencyStatus;
       websiteReview?: WebsiteReviewStatus;
     } = {},
@@ -133,6 +137,7 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
     // `never`, and the decision-maker's name has to come back with the row.
     const agencies = await this.repository.find(
       {
+        ...(filter.id !== undefined ? { id: filter.id } : {}),
         ...(filter.status ? { status: filter.status } : {}),
         ...(websiteMatchIds ? { id: { $in: websiteMatchIds } } : {}),
       },

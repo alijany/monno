@@ -723,7 +723,8 @@ can see what they are starting. A paused schedule may equally be an operator's o
 | `/dashboard/agency/website` | Website channel: add/edit address, toggle crawl consent, review state |
 | `/dashboard/profile` | The signed-in operator's personal name, avatar, and sign-in phone. It never collects agency or legal-entity identity; that belongs to `/dashboard/agency`. Same form as the public `/profile`. |
 | `/dashboard/my-tours` | «تورهای من» — operational views over crawled + hand-entered tours; capacity, add/edit/duplicate, and website correction (E4-4) |
-| `/dashboard/agencies` (admin) | Two queues — agencies awaiting activation, and websites awaiting review. Each row carries both decisions; each decision has its own footer |
+| `/dashboard/agencies` (admin) | «آژانس‌ها» — the agency directory: every agency, searchable by name, phone, owner or website, defaulting to «همه». The two queues (awaiting activation; unreviewed websites) are filters on it. Rows open the detail page; filter and search travel on the link and back |
+| `/dashboard/agencies/:id` (admin) | One agency (`GET /agencies/:id`): details, tour counts and website sync (the agency's own overview read model), team, Instagram — beside the two decisions, each with its own footer. Replaced the review modal |
 | `/dashboard/inquiries` (admin) | Demo/contact requests from `/for-agencies`, with reversible follow-up status and one internal note (E7-6) |
 
 **One destination, three tabs (E4-11).** Identity, Instagram and the website channel are a

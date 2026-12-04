@@ -1,5 +1,6 @@
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
+import { PartnerActivityService } from './partner.activity.service';
 import { PartnerAdminController } from './partner.admin.controller';
 import { PartnerAttributionController } from './partner-attribution.controller';
 import { PartnerAttributionEntity } from './partner-attribution.entity';
@@ -19,7 +20,13 @@ import { PartnerService } from './partner.service';
     PartnerAdminController,
     PartnerAttributionController,
   ],
-  providers: [PartnerService, PartnerAttributionService],
+  // `PartnerActivityService` reads selection, storefront and order rows through
+  // the entity manager, so it needs no module edge to the domains that own them.
+  providers: [
+    PartnerService,
+    PartnerAttributionService,
+    PartnerActivityService,
+  ],
   // `PartnerAttributionService` is the contract checkout consumes
   // (`resolveForOrder`) and the storefront signs its action with.
   exports: [PartnerService, PartnerAttributionService],

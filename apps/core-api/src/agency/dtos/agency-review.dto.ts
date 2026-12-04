@@ -22,6 +22,8 @@ import {
   WebsiteReviewStatus,
 } from '../agency.constants';
 import { AgencyEntity } from '../agency.entity';
+import { AgencyMemberResponse } from './agency-member.dto';
+import { AgencyTourCounts, AgencyWebsiteSync } from './agency-overview.dto';
 
 /** The five manual Tier-0 checks; opt-in is derived, so it isn't asked for. */
 export class Tier0Dto {
@@ -143,6 +145,25 @@ export interface AgencyReviewItem {
   statusChangedBy?: string;
   website?: AgencyReviewWebsite;
   instagram?: AgencyReviewInstagram;
+}
+
+/**
+ * One agency as the admin detail page reads it. `agency` is the queue's own row,
+ * so both decisions work on it unchanged and their responses can replace it in
+ * place; the rest answers "who is behind this, and what does it hold?" — the
+ * questions an operator used to answer from three other screens.
+ *
+ * `tours` and `websiteSync` are the same read model the agency sees on its own
+ * dashboard, so staff and agency never quote each other different numbers.
+ */
+export interface AgencyAdminDetailResponse {
+  agency: AgencyReviewItem;
+  /** When the agency told us it has no website (E4-11); absent = never asked. */
+  websiteDeclinedAt?: Date;
+  /** Everyone attached, pending invitations included. */
+  members: AgencyMemberResponse[];
+  tours: AgencyTourCounts;
+  websiteSync: AgencyWebsiteSync | null;
 }
 
 export function toAgencyReviewItem(

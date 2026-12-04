@@ -13,6 +13,7 @@ import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
 import {
   AgenciesReviewResponse,
+  AgencyAdminDetail,
   AgencyReviewItem,
   ChangeStatusPayload,
   CrawlSetupPayload,
@@ -29,6 +30,16 @@ export function agenciesReviewKey(filter: QueueFilter) {
 export function useAgenciesForReview(filter: QueueFilter) {
   return useSwrHelper(
     useSWR<AgenciesReviewResponse>(agenciesReviewKey(filter), fetcher),
+  );
+}
+
+/** One agency for the admin detail page; `undefined` keys the request off. */
+export function useAgencyDetail(agencyId?: number) {
+  return useSwrHelper(
+    useSWR<AgencyAdminDetail>(
+      agencyId ? `/agencies/${agencyId}` : null,
+      fetcher,
+    ),
   );
 }
 
@@ -62,8 +73,8 @@ export function useReviewWebsite(channelId: number) {
 
 /**
  * Where this website stands between "approved address" and "scheduled crawl".
- * Read only once the modal is open on a channel — `null` keys the request off,
- * so the queue itself never fans out one of these per row.
+ * Read only on the agency's detail page — `null` keys the request off, so the
+ * list itself never fans out one of these per row.
  */
 export function useWebsiteCrawlSetup(channelId?: number) {
   return useSwrHelper(

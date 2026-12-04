@@ -9,7 +9,9 @@ and references stay in [Partner Tour Sales](../discovery/partner-tour-sales.md),
 
 A partner is a person monno has approved to promote agency tours. Code lives in
 `apps/core-api/src/partner/` and the PWA pages `dashboard/partner` (applicant) and
-`dashboard/partners` (admin queue).
+`dashboard/partners` (admin directory: every partner, searchable, with the pending queue as a filter)
+and `dashboard/partners/:id` (admin detail: applicant, declaration, activity and the decision; it
+replaced the review modal).
 
 ### Not a role
 
@@ -19,7 +21,10 @@ one partner. Every applicant route (`/partners/me`, `/partners/slug-availability
 resolves the partner from the session user and takes no id, so a forgotten check finds
 nothing instead of someone else's row — the same fail-closed rule as agency scoping. The
 admin routes (`GET /partners`, `GET /partners/:id`, `PATCH /partners/:id/status`) are
-platform-admin only.
+platform-admin only. `GET /partners` takes `search` (display name, slug, or the owner's name,
+phone or email), which also narrows the per-status counts. `GET /partners/:id` returns
+`{ partner, activity }`; `activity` (`PartnerActivityService`) counts selected tours and
+attributed bookings (all, and `paid`) and reports the storefront page's publish state.
 
 Identity evidence in v1 is the owner's verified sign-in account; there is no document
 upload. Only `approved` partners may appear anywhere except to their owner and to admins.

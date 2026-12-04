@@ -137,6 +137,16 @@ export class PartnerListQueryDto {
   @IsIn(Object.values(PartnerStatus))
   status?: PartnerStatus;
 
+  /**
+   * Display name, storefront slug, or the owner's name, phone or email — the
+   * ways staff refer to a partner. Narrows the status counts too, so the
+   * filter chips never quote numbers the list cannot show.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  search?: string;
+
   @IsOptional()
   @IsInt()
   @Min(1)

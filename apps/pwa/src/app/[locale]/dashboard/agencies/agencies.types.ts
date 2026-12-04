@@ -1,4 +1,6 @@
 import { AgencyStatus } from '../agency/agency.types';
+import { AgencyMember } from '../agency/members/members.types';
+import { AgencyTourCounts, WebsiteSync } from '../dashboard.types';
 
 export type Tier0Check =
   | 'publicHtml'
@@ -68,6 +70,8 @@ export interface AgencyReviewItem {
   notes?: string;
   /** False for the agencies E1 created admin-side, before self-signup existed. */
   hasOwner: boolean;
+  /** Name-or-phone of the owning account, when there is one. */
+  owner?: string;
   createdAt: string;
   statusReason?: string;
   statusChangedAt?: string;
@@ -79,6 +83,19 @@ export interface AgencyReviewItem {
 export interface AgenciesReviewResponse {
   items: AgencyReviewItem[];
   total: number;
+}
+
+/**
+ * One agency, as the admin detail page reads it. `agency` is the same row the
+ * list renders, so both decisions keep working on it unchanged.
+ */
+export interface AgencyAdminDetail {
+  agency: AgencyReviewItem;
+  /** When the agency told us it has no website; absent = never asked. */
+  websiteDeclinedAt?: string;
+  members: AgencyMember[];
+  tours: AgencyTourCounts;
+  websiteSync: WebsiteSync | null;
 }
 
 export interface ChangeStatusPayload {
@@ -201,11 +218,14 @@ export const websiteReviewMeta: Record<
 };
 
 /**
- * One selection, two queues. The chips stay in a single row because an
+ * One selection, two questions. The chips stay in a single row because an
  * operator picks one position at a time, but they are grouped and divided:
- * `status` asks who is waiting to be *activated*, `website-pending` asks which
+ * `status` asks where an *agency* stands, `website-pending` asks which
  * *addresses* nobody has looked at — and the second list is mostly made of
  * agencies the first one calls done.
+ *
+ * `all` leads: this screen is the agency directory first. The pending queue is
+ * one filter on it, not the page's whole job.
  */
 export type QueueFilter = StatusFilter | 'website-pending';
 
@@ -213,9 +233,23 @@ export const QUEUE_FILTERS: {
   id: QueueFilter;
   group: 'agency' | 'website';
 }[] = [
+  { id: 'all', group: 'agency' },
   { id: 'pending', group: 'agency' },
   { id: 'active', group: 'agency' },
   { id: 'suspended', group: 'agency' },
-  { id: 'all', group: 'agency' },
   { id: 'website-pending', group: 'website' },
 ];
+
+export const DEFAULT_QUEUE_FILTER: QueueFilter = 'all';
+
+/** Reads `?filter=` back, falling back to the directory for anything unknown. */
+export function parseQueueFilter(value: string | null): QueueFilter {
+  return QUEUE_FILTERS.find((item) => item.id === value)?.id ?? DEFAULT_QUEUE_FILTER;
+}
+
+/** Something on this agency is still waiting for an operator's decision. */
+export function hasOpenDecision(agency: AgencyReviewItem) {
+  return (
+    agency.status === 'pending' || agency.website?.reviewStatus === 'pending'
+  );
+}

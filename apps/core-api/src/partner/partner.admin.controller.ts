@@ -23,6 +23,7 @@ import {
   PartnerListQueryDto,
   toPartnerReviewItem,
 } from './dtos/partner.dto';
+import { PartnerActivityService } from './partner.activity.service';
 import { PartnerService } from './partner.service';
 
 /** The review queue (E10-1). Platform staff only. */
@@ -30,16 +31,24 @@ import { PartnerService } from './partner.service';
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.ADMIN)
 export class PartnerAdminController {
-  constructor(private readonly partners: PartnerService) {}
+  constructor(
+    private readonly partners: PartnerService,
+    private readonly activity: PartnerActivityService,
+  ) {}
 
   @Get()
   list(@Query(...validationPipes) query: PartnerListQueryDto) {
     return this.partners.list(query);
   }
 
+  /**
+   * One partner for the admin detail page: the review row, so the decision
+   * works on it unchanged, and what the partner has done since approval.
+   */
   @Get(':id')
   async get(@Param('id', ParseIntPipe) id: number) {
-    return toPartnerReviewItem(await this.partners.getForReview(id));
+    const partner = toPartnerReviewItem(await this.partners.getForReview(id));
+    return { partner, activity: await this.activity.forPartner(id) };
   }
 
   /**

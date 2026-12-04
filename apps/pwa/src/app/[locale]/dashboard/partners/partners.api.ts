@@ -10,23 +10,43 @@ import useSWRMutation from 'swr/mutation';
 import {
   ChangePartnerStatusPayload,
   PARTNER_QUEUE_PAGE_SIZE,
+  PartnerAdminDetail,
   PartnerQueueFilter,
   PartnerReviewItem,
   PartnersReviewResponse,
 } from './partners.types';
 
-export function partnersReviewKey(filter: PartnerQueueFilter, page: number) {
+export function partnersKey(
+  filter: PartnerQueueFilter,
+  page: number,
+  search: string,
+) {
   const params = new URLSearchParams({
     limit: String(PARTNER_QUEUE_PAGE_SIZE),
     offset: String((page - 1) * PARTNER_QUEUE_PAGE_SIZE),
   });
   if (filter !== 'all') params.set('status', filter);
+  if (search) params.set('search', search);
   return `/partners?${params.toString()}`;
 }
 
-export function usePartnersForReview(filter: PartnerQueueFilter, page: number) {
+export function usePartners(
+  filter: PartnerQueueFilter,
+  page: number,
+  search: string,
+) {
   return useSwrHelper(
-    useSWR<PartnersReviewResponse>(partnersReviewKey(filter, page), fetcher),
+    useSWR<PartnersReviewResponse>(partnersKey(filter, page, search), fetcher),
+  );
+}
+
+/** One partner for the admin detail page; `undefined` keys the request off. */
+export function usePartnerDetail(partnerId?: number) {
+  return useSwrHelper(
+    useSWR<PartnerAdminDetail>(
+      partnerId ? `/partners/${partnerId}` : null,
+      fetcher,
+    ),
   );
 }
 

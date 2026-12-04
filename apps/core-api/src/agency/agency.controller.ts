@@ -18,8 +18,11 @@ import { Role } from 'src/roles/roles.constants';
 import { UserEntity } from 'src/user/user.entity';
 import { AgencyStatus, WebsiteReviewStatus } from './agency.constants';
 import { AgencyMemberService } from './agency.member.service';
+import { AgencyOverviewService } from './agency.overview.service';
 import { AgencyService } from './agency.service';
+import { toAgencyMemberResponse } from './dtos/agency-member.dto';
 import {
+  AgencyAdminDetailResponse,
   ChangeAgencyStatusDto,
   ReviewWebsiteDto,
   toAgencyReviewItem,
@@ -30,7 +33,10 @@ import {
   UpdateAgencyChannelDto,
   UpdateAgencyDto,
 } from './dtos/agency.dto';
-import { CodedBadRequestException } from 'src/libs/error/error.exception.coded';
+import {
+  CodedBadRequestException,
+  CodedNotFoundException,
+} from 'src/libs/error/error.exception.coded';
 import { formPipes } from 'src/libs/error/error.pipe.validation';
 
 @Controller('agencies')
@@ -41,6 +47,8 @@ export class AgencyController {
     private readonly agencyService: AgencyService,
     /** For the queue's owner column, which used to be an FK on the agency. */
     private readonly members: AgencyMemberService,
+    /** The agency's own dashboard numbers, reused for the admin detail page. */
+    private readonly overview: AgencyOverviewService,
   ) {}
 
   @Post()
@@ -117,9 +125,37 @@ export class AgencyController {
     };
   }
 
+  /**
+   * One agency for the admin detail page: its review row, the people behind it,
+   * and the tour and website-sync overview the agency itself sees.
+   */
   @Get(':id')
-  get(@Param('id', ParseIntPipe) id: number) {
-    return this.agencyService.getByIdOrThrow(id);
+  async get(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() user: UserEntity,
+  ): Promise<AgencyAdminDetailResponse> {
+    const [row] = await this.agencyService.listForReview({ id });
+    if (!row) {
+      // The same coded 404 `getByIdOrThrow` raises for every other agency read.
+      throw new CodedNotFoundException(
+        'agency.not_found',
+        `Agency ${id} not found`,
+        { id },
+      );
+    }
+    const { agency, channels, account, owner } = row;
+    const memberships = await this.members.listMembers(id);
+    const { tours, websiteSync } = await this.overview.forAgency(agency);
+
+    return {
+      agency: toAgencyReviewItem(agency, channels, account, owner),
+      websiteDeclinedAt: agency.websiteDeclinedAt,
+      members: memberships.map((membership) =>
+        toAgencyMemberResponse(membership, user.id),
+      ),
+      tours,
+      websiteSync,
+    };
   }
 
   @Patch(':id')

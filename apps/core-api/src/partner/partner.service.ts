@@ -168,9 +168,10 @@ export class PartnerService extends BaseRepositoryService<PartnerEntity> {
 
   async list(query: PartnerListQueryDto): Promise<PartnerListResponse> {
     const em = this.em.fork();
+    const matching = searchWhere(query.search);
     const where: FilterQuery<PartnerEntity> = query.status
-      ? { status: query.status }
-      : {};
+      ? { ...matching, status: query.status }
+      : matching;
     const limit = query.limit ?? PARTNER_PAGE_SIZE;
     const offset = query.offset ?? 0;
 
@@ -182,7 +183,7 @@ export class PartnerService extends BaseRepositoryService<PartnerEntity> {
         limit,
         offset,
       }),
-      this.counts(),
+      this.counts(matching),
     ]);
 
     return {
@@ -245,11 +246,15 @@ export class PartnerService extends BaseRepositoryService<PartnerEntity> {
 
   // --- helpers ---
 
-  private async counts(): Promise<Record<PartnerStatus, number>> {
+  private async counts(
+    matching: PartnerSearchWhere = {},
+  ): Promise<Record<PartnerStatus, number>> {
     const em = this.em.fork();
     const statuses = Object.values(PartnerStatus);
     const values = await Promise.all(
-      statuses.map((status) => em.count(PartnerEntity, { status })),
+      statuses.map((status) =>
+        em.count(PartnerEntity, { ...matching, status }),
+      ),
     );
     return Object.fromEntries(
       statuses.map((status, index) => [status, values[index]]),
@@ -306,4 +311,23 @@ export class PartnerService extends BaseRepositoryService<PartnerEntity> {
       { slug },
     );
   }
+}
+
+/** The admin list's free-text filter; `{}` when there is nothing to match. */
+type PartnerSearchWhere = { $or?: FilterQuery<PartnerEntity>[] };
+
+function searchWhere(search?: string): PartnerSearchWhere {
+  const trimmed = search?.trim();
+  if (!trimmed) return {};
+  const like = `%${trimmed.replace(/[\\%_]/g, '\\$&')}%`;
+  return {
+    $or: [
+      { displayName: { $ilike: like } },
+      { slug: { $ilike: like } },
+      { owner: { firstName: { $ilike: like } } },
+      { owner: { lastName: { $ilike: like } } },
+      { owner: { phone: { $ilike: like } } },
+      { owner: { email: { $ilike: like } } },
+    ],
+  };
 }

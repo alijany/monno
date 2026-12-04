@@ -1653,7 +1653,7 @@
       "agency": "My agency",
       "myTours": "My tours",
       "planner": "Publishing calendar",
-      "agencies": "Agency review",
+      "agencies": "Agencies",
       "inquiries": "Agency inquiries",
       "leadLearning": "Lead handling report",
       "featureInterests": "Feature demand",
@@ -1669,7 +1669,7 @@
       "futureFeatures": "Upcoming Instagram tools",
       "partner": "Sales partnership",
       "storefront": "Storefront",
-      "partners": "Partner review",
+      "partners": "Sales partners",
       "refunds": "Refunds",
       "payouts": "Payouts"
     },
@@ -2075,7 +2075,7 @@
         "role": {
           "label": "User role",
           "userDescription": "Standard access to general account areas",
-          "adminDescription": "Full access to agency reviews and platform administration"
+          "adminDescription": "Full access to agencies and platform administration"
         },
         "identity": "Sign-in identity",
         "email": { "label": "Email address" },
@@ -2115,9 +2115,14 @@
       }
     },
     "agencies": {
-      "title": "Review and activate agencies",
-      "intro": "An agency’s tours stay out of the public directory until the agency is activated.",
+      "title": "Agencies",
+      "intro": "Every registered agency. Open one to see its details, team and tours, and to record activation or a website review.",
       "refresh": "Refresh",
+      "search": {
+        "label": "Search agencies",
+        "placeholder": "Name, phone, owner or website"
+      },
+      "count": "{count, plural, one {# agency} other {# agencies}}",
       "filters": {
         "pending": "Awaiting review",
         "active": "Active",
@@ -2136,9 +2141,11 @@
         "rejected": "Website rejected"
       },
       "empty": {
+        "all": "No agencies have registered yet.",
         "pending": "No agencies are awaiting review.",
         "websitePending": "No websites remain to be reviewed.",
-        "other": "No agencies have this status."
+        "other": "No agencies have this status.",
+        "search": "No agency matches “{query}”."
       },
       "list": {
         "noOwner": "No user account",
@@ -2150,12 +2157,22 @@
         "licenseRecorded": "License recorded",
         "noLicense": "No license",
         "review": "Review",
-        "view": "View"
+        "view": "View",
+        "owner": "Owner: {name}"
       },
-      "modal": {
+      "detail": {
+        "back": "Back to agencies",
+        "loadingTitle": "Agency details",
+        "dataError": {
+          "title": "Couldn’t load this agency",
+          "message": "Check your connection and try again.",
+          "retry": "Try again"
+        },
         "activationHint": "Activation allows this agency’s tours to appear in monno’s public directory.",
         "sections": {
           "details": "Details",
+          "members": "Team",
+          "tours": "Tours",
           "website": "Website",
           "instagram": "Instagram",
           "previousDecision": "Previous decision",
@@ -2163,10 +2180,31 @@
         },
         "phone": "Contact number",
         "license": "License number",
+        "owner": "Owner",
+        "registeredAt": "Registered",
+        "websiteDeclined": "The agency said it has no website ({date}).",
+        "members": {
+          "empty": "No account is attached to this agency — staff created it before agency self-signup existed.",
+          "invited": "Invited",
+          "joined": "Joined {date}"
+        },
+        "tours": {
+          "readyForListing": "Ready to list",
+          "publiclyListed": "Publicly listed",
+          "needsAttention": "Needs completing",
+          "fromWebsite": "From website",
+          "manual": "Entered manually",
+          "notListedHint": "None of this agency’s tours are public until it is activated."
+        },
+        "sync": {
+          "label": "Website reading",
+          "lastSuccessful": "Last successful read: {date}",
+          "neverSucceeded": "No successful read yet.",
+          "openMonitor": "Crawl history"
+        },
         "internalNote": "Internal note: {note}",
         "notRecorded": "Not recorded",
         "saving": "Saving…",
-        "close": "Close",
         "suspend": "Suspend agency",
         "activate": "Approve and activate agency",
         "agencyStatusHint": "This decision concerns the business itself and controls its visibility in the public directory, independently of the website decision.",
@@ -3084,7 +3122,7 @@
       "addTest": {
         "title": "Add test website",
         "intro": "Create a test agency and its site so you can try recipes against it.",
-        "notice": "This form creates test data and does not onboard a registered agency. Crawling for a real agency is set up from agency review.",
+        "notice": "This form creates test data and does not onboard a registered agency. Crawling for a real agency is set up from the Agencies page.",
         "nameLabel": "Site name",
         "urlLabel": "Base URL",
         "recipeLabel": "Extraction recipe (optional — you can add one later)",
@@ -3116,8 +3154,8 @@
       },
       "empty": {
         "websites": "No websites are configured for crawling yet.",
-        "realAgencyHint": "Crawling for a registered agency is set up from agency review.",
-        "openAgencies": "Go to agency review"
+        "realAgencyHint": "Crawling for a registered agency is set up from the Agencies page.",
+        "openAgencies": "Go to agencies"
       },
       "dataError": {
         "title": "Websites could not be loaded",
@@ -4932,9 +4970,15 @@
       }
     },
     "admin": {
-      "title": "Sales partner review",
-      "intro": "Sales partners must be approved before they promote agency tours.",
+      "title": "Sales partners",
+      "intro": "Every sales partner and application. Open one to see its details, storefront and activity, and to record a decision.",
       "refresh": "Refresh",
+      "search": {
+        "label": "Search partners",
+        "placeholder": "Name, storefront name, mobile or email",
+        "submit": "Search",
+        "clear": "Clear search"
+      },
       "filters": {
         "pending": "Under review",
         "approved": "Approved",
@@ -4943,8 +4987,10 @@
         "all": "All"
       },
       "empty": {
+        "all": "No partner applications yet.",
         "pending": "No applications are waiting for review.",
-        "other": "No partners have this status."
+        "other": "No partners have this status.",
+        "search": "No partner matches “{query}”."
       },
       "errorTitle": "The partner list didn't load",
       "list": {
@@ -4953,9 +4999,14 @@
         "review": "Review",
         "view": "View"
       },
-      "modal": {
-        "closeLabel": "Close",
-        "checkHint": "Before approving, check the applicant's identity, their control of each channel, how well the audience fits, and the accuracy of past promotions.",
+      "detail": {
+        "back": "Back to sales partners",
+        "loadingTitle": "Partner details",
+        "dataError": {
+          "title": "Couldn’t load this partner",
+          "message": "Check your connection and try again.",
+          "retry": "Try again"
+        },
         "sections": {
           "applicant": "Applicant",
           "storefront": "Storefront name",
@@ -4963,8 +5014,22 @@
           "audience": "Audience",
           "bio": "Short bio",
           "previousDecision": "Previous decision",
-          "decision": "Decision"
+          "decision": "Decision",
+          "activity": "Activity"
         },
+        "activity": {
+          "selectedTours": "Selected tours",
+          "ordersTotal": "Referred bookings",
+          "ordersPaid": "Paid bookings",
+          "storefront": "Storefront page",
+          "storefrontNone": "Not created yet",
+          "storefrontUnpublished": "Not published yet",
+          "storefrontPublished": "Published {date}",
+          "storefrontDraft": "Has unpublished changes",
+          "openStorefront": "Open storefront",
+          "notApprovedHint": "Until the partner is approved, nobody else sees their storefront or tours."
+        },
+        "checkHint": "Before approving, check the applicant's identity, their control of each channel, how well the audience fits, and the accuracy of past promotions.",
         "owner": {
           "name": "Name",
           "phone": "Mobile",
@@ -4983,7 +5048,6 @@
         "suspend": "Suspend partner",
         "reinstate": "Lift suspension",
         "saving": "Saving…",
-        "close": "Close",
         "validation": {
           "noteRequired": "Write a note to the applicant to reject or suspend (at least 3 characters)."
         },

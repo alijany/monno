@@ -38,7 +38,7 @@ export function WebsiteCrawlSetupSection({
   /** Refreshes the queue: the row's `linked` chip is about to change. */
   onConfigured: () => void;
 }) {
-  const t = useTranslations('dashboard.agencies.modal.crawlSetup');
+  const t = useTranslations('dashboard.agencies.detail.crawlSetup');
   const errorMessage = useApiErrorMessage();
   const { data, isLoading, refresh } = useWebsiteCrawlSetup(channelId);
   const { submit, isLoading: isSaving } = useSetupWebsiteCrawl(channelId);
@@ -46,7 +46,7 @@ export function WebsiteCrawlSetupSection({
   const [recipeJson, setRecipeJson] = useState('');
   const [error, setError] = useState<string | undefined>();
 
-  // Keyed on the channel: opening the modal on a different agency must not
+  // Keyed on the channel: opening a different agency must not
   // carry a half-pasted recipe across, and re-reading the same channel after a
   // successful setup must not wipe what the operator can still see.
   useEffect(() => {
@@ -157,7 +157,7 @@ export function WebsiteCrawlSetupSection({
 
 /** What now exists, and the one link to where it is operated. */
 function ConfiguredSummary({ setup }: { setup: WebsiteCrawlSetup }) {
-  const t = useTranslations('dashboard.agencies.modal.crawlSetup');
+  const t = useTranslations('dashboard.agencies.detail.crawlSetup');
   const format = useFormatter();
 
   return (
