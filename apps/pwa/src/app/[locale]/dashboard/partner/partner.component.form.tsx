@@ -72,12 +72,29 @@ const isWellFormedSlug = (slug: string) =>
  */
 export function PartnerApplicationForm({
   partner,
+  initialValues,
   onSaved,
+  onContinue,
+  checkSlug = true,
+  submitLabel: submitLabelOverride,
   onCancel,
 }: {
   /** Absent for a first application. */
   partner?: MyPartner;
-  onSaved: (partner: MyPartner) => void;
+  /** A first application's restored draft (`/for-partners/apply`). */
+  initialValues?: PartnerApplicationPayload;
+  onSaved?: (partner: MyPartner) => void;
+  /**
+   * The validated application is handed over instead of saved — the public
+   * apply flow saves it itself, after signing the visitor in if needed.
+   */
+  onContinue?: (payload: PartnerApplicationPayload) => void;
+  /**
+   * Live slug availability. Off for a signed-out visitor: the check needs a
+   * session, so the slug is then checked when the application is submitted.
+   */
+  checkSlug?: boolean;
+  submitLabel?: string;
   onCancel?: () => void;
 }) {
   const t = useTranslations('partner.form');
@@ -137,15 +154,18 @@ export function PartnerApplicationForm({
     formState: { errors },
   } = useForm<PartnerFormData>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      displayName: partner?.displayName ?? '',
-      bio: partner?.bio ?? '',
-      slug: partner?.slug ?? '',
-      channels: partner?.channels.length
-        ? partner.channels.map(({ type, url }) => ({ type, url }))
-        : [{ type: 'instagram', url: '' }],
-      audienceDescription: partner?.audienceDescription ?? '',
-    },
+    defaultValues: (() => {
+      const source = partner ?? initialValues;
+      return {
+        displayName: source?.displayName ?? '',
+        bio: source?.bio ?? '',
+        slug: source?.slug ?? '',
+        channels: source?.channels.length
+          ? source.channels.map(({ type, url }) => ({ type, url }))
+          : [{ type: 'instagram' as const, url: '' }],
+        audienceDescription: source?.audienceDescription ?? '',
+      };
+    })(),
   });
   const { fields, append, remove } = useFieldArray({ control, name: 'channels' });
 
@@ -157,8 +177,11 @@ export function PartnerApplicationForm({
     return () => clearTimeout(timer);
   }, [typedSlug]);
   const slugWellFormed = isWellFormedSlug(settledSlug);
-  const availability = useSlugAvailability(slugWellFormed ? settledSlug : null);
+  const availability = useSlugAvailability(
+    slugWellFormed && checkSlug ? settledSlug : null,
+  );
   const checking =
+    checkSlug &&
     isWellFormedSlug(typedSlug) &&
     (typedSlug !== settledSlug || availability.isLoading);
   const unavailable =
@@ -181,6 +204,11 @@ export function PartnerApplicationForm({
       audienceDescription: data.audienceDescription.trim(),
     };
 
+    if (onContinue) {
+      onContinue(payload);
+      return;
+    }
+
     try {
       const saved = partner
         ? await update.submit(payload)
@@ -192,7 +220,7 @@ export function PartnerApplicationForm({
             ? t('toast.resubmitted')
             : t('toast.saved'),
       );
-      onSaved(saved);
+      onSaved?.(saved);
     } catch (submitError) {
       const code = (submitError as ApiError)?.code;
       if (code === 'partner.slug_taken') {
@@ -203,11 +231,11 @@ export function PartnerApplicationForm({
     }
   };
 
-  const submitLabel = !partner
+  const submitLabel = submitLabelOverride ?? (!partner
     ? t('submit')
     : partner.status === 'rejected'
       ? t('resubmit')
-      : t('saveChanges');
+      : t('saveChanges'));
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>

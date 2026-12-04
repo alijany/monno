@@ -67,7 +67,7 @@ export default function FutureInstagramFeaturesPage() {
                   {t('noAgency')}
                 </p>
                 <Link
-                  href={`/dashboard/agency?return=${encodeURIComponent(RETURN_PATH)}`}
+                  href={`/for-agencies/register?redirect=${encodeURIComponent(RETURN_PATH)}`}
                   className="mt-4 inline-block"
                 >
                   <Button size="sm">{t('noAgencyAction')}</Button>

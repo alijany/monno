@@ -5,7 +5,9 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 
 const publicPath = '/for-partners';
-const applicationPath = '/dashboard/partner';
+/** The form for a first application; the panel holds an existing one. */
+const applicationPath = '/for-partners/apply';
+const panelPath = '/dashboard/partner';
 const stepKeys = ['application', 'review', 'commission'] as const;
 
 export async function generateMetadata({
@@ -51,7 +53,7 @@ export default async function ForPartnersPage({ params }: LocalePageProps) {
               {t('apply')}
             </Link>
             <Link
-              href={applicationPath}
+              href={panelPath}
               className="inline-flex min-h-11 items-center rounded-lg text-sm font-semibold text-slate-700 underline decoration-slate-400 underline-offset-4 transition-colors duration-200 hover:text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               {t('checkStatus')}

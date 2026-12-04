@@ -987,6 +987,17 @@
     "heading": "Partner with monno to sell tours",
     "intro": "If you create content or run a channel, social page, or website, you can apply to share agency tours with your audience.",
     "apply": "Apply",
+    "applyForm": {
+      "meta": {
+        "title": "Apply to the tour sales partner program | monno",
+        "description": "Add your details, channels and audience, and submit your tour sales partner application from your account."
+      },
+      "eyebrow": "Tour sales partners",
+      "heading": "Partner application",
+      "intro": "Add your details and channels. If you’re not signed in, the last step signs you in or creates your account, and the application is submitted from it.",
+      "continue": "Continue",
+      "submit": "Submit application"
+    },
     "checkStatus": "Partner sign-in and application status",
     "steps": {
       "heading": "How the program works",
@@ -1015,7 +1026,7 @@
       "heading": "Your agency tours, ready for travelers to discover",
       "body": "Add and update tours in one panel, or give permission to read them from your website. Active agencies’ tours appear in the public directory with direct agency contact. No Instagram connection is needed.",
       "primaryCta": "Set up your agency",
-      "primaryHint": "After verifying your mobile number, you’ll add the agency profile.",
+      "primaryHint": "Add the agency profile, then verify your mobile number or email as the last step.",
       "secondaryCta": "Request a demo",
       "returningPrompt": "Already have an account?",
       "returningCta": "Sign in",
@@ -1146,6 +1157,17 @@
         "setupAction": "Start setting up my agency",
         "anotherAction": "Send another request"
       }
+    },
+    "register": {
+      "meta": {
+        "title": "Register your agency | monno",
+        "description": "Add your agency’s details and register it in monno with the agency manager’s account."
+      },
+      "eyebrow": "For travel agencies",
+      "heading": "Register your agency",
+      "intro": "Add the agency’s details. If you’re not signed in, the last step signs you in with the agency manager’s mobile number or email, or creates the account, and the agency is registered to it.",
+      "continue": "Continue",
+      "submit": "Register agency"
     }
   },
   "nav": {
@@ -1183,11 +1205,6 @@
         "title": "Sign in or create an account in {brand}",
         "intro": "Enter your mobile number or email address. If no account exists for it, you can add your agency profile after verifying the code."
       },
-      "signup": {
-        "eyebrow": "Agency setup",
-        "title": "Create an agency account in {brand}",
-        "intro": "Enter the agency manager’s mobile number or email address. After verifying the code, you’ll add the agency profile."
-      },
       "login": {
         "eyebrow": "Agency panel",
         "title": "Sign in to {brand}",
@@ -1197,6 +1214,16 @@
         "eyebrow": "Traveler account",
         "title": "Sign in to {brand}",
         "intro": "Enter your mobile number or email to book a tour or see your bookings. If you're new, your account is created here."
+      },
+      "partnerApply": {
+        "eyebrow": "Last step",
+        "title": "Submit with your {brand} account",
+        "intro": "Enter your mobile number or email address. Once you verify the code, your application is submitted from this account. If you're new, your account is created here."
+      },
+      "agencyRegister": {
+        "eyebrow": "Last step",
+        "title": "Register with your {brand} account",
+        "intro": "Enter the agency manager’s mobile number or email address. Once you verify the code, the agency is registered to this account. If you're new, your account is created here."
       }
     },
     "channel": {
@@ -1262,8 +1289,6 @@
       "minErrorEmail": "The code must be 6 digits."
     },
     "switch": {
-      "toLoginPrompt": "Already have an account?",
-      "toLoginAction": "Sign in",
       "toSignupPrompt": "New to monno?",
       "toSignupAction": "Set up an agency account",
       "agencyPrompt": "Run a travel agency?"
@@ -1272,6 +1297,18 @@
     "termsLink": "terms of use",
     "termsSuffix": ".",
     "imageAlt": "A mountain road in the morning light"
+  },
+  "join": {
+    "steps": {
+      "label": "Steps",
+      "number": "{number, number}",
+      "details": "Details",
+      "account": "Sign in or create an account"
+    },
+    "back": "Back to details",
+    "signedInAs": "This request will be submitted from <account></account>.",
+    "submitting": "Submitting your request…",
+    "submitError": "We couldn’t submit your request. Please try again."
   },
   "footer": {
     "tagline": "Search agency tours",

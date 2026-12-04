@@ -19,8 +19,6 @@ const adminRoutes = allRoutes.filter(
 );
 const sharedRoutes: RouteItem[] = [RouteItems.profile, RouteItems.notifications];
 const instagramRoutes: RouteItem[] = [RouteItems.planner, RouteItems.inbox];
-/** What agency setup needs, and all an account without a membership is offered. */
-const agencySetupRoutes: RouteItem[] = [RouteItems.dashboard, RouteItems.agency];
 
 /** The workspace a page belongs to; `null` for the pages all of them share. */
 function routeWorkspace(pathname: string): Workspace | null {
@@ -37,9 +35,11 @@ const subscribeToNothing = () => () => {};
 
 /**
  * Which panel is active, which ones the account has, and which routes its menus
- * may offer. The route decides the active one even when the account does not
- * have it yet, because agency setup and the first partner application start on
- * those pages.
+ * may offer. A route picks the active workspace only when the account holds it;
+ * `refused` names the one it does not hold, which the shell then never shows
+ * (docs/engine/e7-public-site.md §Sign-in and landing). Admin routes are
+ * refused by `RoleProtectedRoute` before the shell renders, so they are left to
+ * it.
  */
 export function useWorkspace() {
   const pathname = usePathname();
@@ -61,19 +61,29 @@ export function useWorkspace() {
   if (hasAgency) workspaces.push('agency');
   if (partner) workspaces.push('partner');
 
+  const fromRoute = routeWorkspace(pathname);
+  // The application is still being read: trusted for now, so the menu does not
+  // flash another workspace and the page is not refused on a guess.
+  const isRouteChecking = fromRoute === 'partner' && !!userRole && isPartnerLoading;
+  const routeHeld = fromRoute && workspaces.includes(fromRoute) ? fromRoute : null;
+
+  let refused: 'agency' | 'partner' | null = null;
+  if (fromRoute === 'agency' && !hasAgency) refused = 'agency';
+  // Only on a known answer: a failed read is the page's to report, not a refusal.
+  if (fromRoute === 'partner' && userRole && data && !data.partner) refused = 'partner';
+
   const stored = useSyncExternalStore(subscribeToNothing, getLastWorkspace, () => null);
   const remembered =
     workspaces.find((workspace) => workspace === stored) ??
-    // Trusted until the application answers, so the menu does not flash another
-    // workspace first.
     (stored === 'partner' && userRole && isPartnerLoading ? 'partner' : undefined);
 
-  const fromRoute = routeWorkspace(pathname);
-  const active = fromRoute ?? remembered ?? workspaces[0] ?? null;
+  const active =
+    routeHeld ?? (isRouteChecking ? fromRoute : null) ?? remembered ?? workspaces[0] ?? null;
 
+  // Only a confirmed workspace is remembered, never one still being checked.
   useEffect(() => {
-    if (fromRoute) setLastWorkspace(fromRoute);
-  }, [fromRoute]);
+    if (routeHeld) setLastWorkspace(routeHeld);
+  }, [routeHeld]);
 
   // Analytics still reads the selected role, so it follows the workspace. Left
   // alone while empty: that is a sign-out in progress.
@@ -89,11 +99,9 @@ export function useWorkspace() {
     if (!instagramAvailable && instagramRoutes.includes(route)) return false;
     if (route.roles && !hasAnyRole(route.roles)) return false;
     if (route === RouteItems.storefront) return partner?.status === 'approved';
-    if (!hasAgency && workspaceRoutes.agency.includes(route)) {
-      return agencySetupRoutes.includes(route);
-    }
+    if (!hasAgency && workspaceRoutes.agency.includes(route)) return false;
     return true;
   };
 
-  return { active, workspaces, isRouteVisible };
+  return { active, workspaces, isRouteVisible, isRouteChecking, refused };
 }

@@ -41,22 +41,40 @@ admins, because one person can be several of these. Only the entry, the copy and
 differ. The header offers one neutral "Sign in"; agencies and partners sign in from
 `/for-agencies` and `/for-partners`, both in the header menu.
 
-After sign-in the first match wins:
+**Becoming an agency or a partner is a public form, not a panel page** (2026-12-04).
+`/for-agencies/register` registers an agency and `/for-partners/apply` submits a partner
+application. The visitor fills in the request first; sign-in or account creation is the last
+step and only appears when they are signed out. A signed-in visitor just submits. The draft
+lives in session storage, so a Google round trip (which returns to the form) or a reload keeps
+it, and a request already submitted before signing in is sent once the session exists. An
+account that already has an agency or an application is sent straight to that panel. Before
+sign-in the partner slug is checked only at submit, because the availability check needs a
+session.
+
+The panel never shows a workspace the account does not hold
+(`e4-agency-shell.md` §2.8): an agency route without an accepted membership goes to
+`/for-agencies/register` (with `redirect` back to the page asked for, unless it was
+`/dashboard`), and a partner route without an application goes to `/for-partners/apply`. This
+is what keeps an agency that opens the partner page, or a partner that opens an agency page,
+in the panel it actually has.
+
+After sign-in on `/login` the first match wins:
 
 1. a safe `redirect`;
-2. an agency entry (`intent=signup|login`): `/dashboard/agency` for a new user, otherwise
-   `/dashboard`;
+2. the returning-agency entry (`intent=login`): `/dashboard` with an accepted membership,
+   otherwise `/for-agencies/register`;
 3. platform admin: `/dashboard/agencies`, with the admin role selected;
 4. accepted agency membership: `/dashboard`;
 5. approved sales partner: `/dashboard/partner`;
 6. everyone else, including new users: `/orders`.
 
-A page that refuses a signed-in account sends it to the same home, by rules 3–6.
+A page that refuses a signed-in account for its platform role sends it to the same home, by
+rules 3–6.
 
 Login copy follows the `redirect` path (traveler, partner, agency or neutral; admin pages are
-neutral). Google sign-in
-carries only `redirect`, so an agency intent travels as `/dashboard/agency` (signup) or
-`/dashboard` (login), and the API keeps `redirect` when Google sign-in fails.
+neutral), and the two forms' sign-in step has its own copy. Google sign-in carries only
+`redirect`, so the returning-agency intent travels as `/dashboard`, and the API keeps
+`redirect` when Google sign-in fails.
 
 Signed in, the header shows an account menu: My bookings, Profile, the panels this account
 has, and sign out. Any partner application lists the partner panel, so an applicant can read
@@ -178,7 +196,7 @@ its status. The menu is navigation only; the API enforces access.
 | `/tours/[id]` | The decision page | Full tour data, hotel-option (variant) table with stars / room basis / per-option price and availability, services, freshness stamp, agency card + phone-first contact actions, followed by the tour's own agency-site page and Instagram when recorded. |
 | `/about` | Traveler explanation | How the directory works, evidence-bounded trust principles, limits before payment, traveler FAQ, and a return to search. |
 | `/for-agencies` | Agency landing (B2B) | Open, compact hero + self-service setup as the primary CTA, state-labelled current capabilities (tour listing; selling through approved partners, labelled as rolling out until partner selection and checkout land), onboarding steps, focused agency FAQ, persisted demo/contact form, and returning-agency login. The unavailable Instagram bundle carries one feature-interest link to `/dashboard/features/instagram`: an existing member lands there, and anyone else goes through the normal login/agency-setup path and returns. There is no anonymous waitlist (E4-13). Server component with localized metadata and a route-scoped client catalog for the form. |
-| `/for-partners` | Public entry to the tour sales partner program | Localized, shareable page linked from the public header and footer and listed in the sitemap. Explains who can apply, application review, and agency-set commission on completed sales. Both actions open `/dashboard/partner` in the same locale, with the destination preserved through OTP sign-in and the existing applicant role guard applied. |
+| `/for-partners` | Public entry to the tour sales partner program | Localized, shareable page linked from the public header and footer and listed in the sitemap. Explains who can apply, application review, and agency-set commission on completed sales. "Apply" opens `/for-partners/apply` (application first, sign-in last; §Sign-in and landing); "check status" opens `/dashboard/partner`, which sends an account without an application back to the form. |
 | `/profile` | A signed-in person's own profile | Name, picture and sign-in phone in the public shell, `noindex`. The account menu links here for everyone, so a traveler never enters the panel. The panel's `/dashboard/profile` renders the same form (`src/components/profile/`). |
 | `/dashboard/inquiries` | Admin follow-up inbox | Filter by new/contacted/closed/all, call the submitted number, read the request, keep one internal note, and move the request through reversible follow-up states. Carries public demo/contact requests and panel-raised `support` requests in one oldest-first list, separated by the kind badge's tone rather than by a filter axis. |
 | `/privacy`, `/terms`, `/data-deletion` | Compliance | Stable URLs registered in the Meta app settings; shared shell in `src/components/legal/`. |

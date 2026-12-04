@@ -24,7 +24,7 @@ import { useCreateMyAgency, useUpdateMyAgency } from './agency.api';
 import { agencyStatusTone, MyAgency } from './agency.types';
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 
-interface AgencyFormData {
+export interface AgencyFormData {
   name: string;
   phone: string;
   licenseNumber: string;
@@ -32,25 +32,12 @@ interface AgencyFormData {
 }
 
 /**
- * Agency identity (E4-1). Create and edit are one form: the fields are
- * identical, and an agency filling it the first time is doing the same job as
- * one correcting a phone number a month later.
+ * The identity fields' rules, shared with registration
+ * (`/for-agencies/register`) so the two cannot accept different agencies.
  */
-export function AgencyForm({
-  agency,
-  onSaved,
-}: {
-  agency: MyAgency | null;
-  onSaved: () => void;
-}) {
+export function useAgencyFormSchema() {
   const t = useTranslations('dashboard.agencyForm');
-  const tStatus = useTranslations('dashboard.agencyStatus');
-  const errorMessage = useApiErrorMessage();
-  const router = useRouter();
-  const { submit: create, isLoading: isCreating } = useCreateMyAgency();
-  const { submit: update, isLoading: isUpdating } = useUpdateMyAgency();
-  const isSaving = isCreating || isUpdating;
-  const agencySchema = useMemo(
+  return useMemo(
     () =>
       z.object({
         name: z
@@ -74,6 +61,28 @@ export function AgencyForm({
       }),
     [t],
   );
+}
+
+/**
+ * Agency identity (E4-1). Create and edit are one form: the fields are
+ * identical, and an agency filling it the first time is doing the same job as
+ * one correcting a phone number a month later.
+ */
+export function AgencyForm({
+  agency,
+  onSaved,
+}: {
+  agency: MyAgency | null;
+  onSaved: () => void;
+}) {
+  const t = useTranslations('dashboard.agencyForm');
+  const tStatus = useTranslations('dashboard.agencyStatus');
+  const errorMessage = useApiErrorMessage();
+  const router = useRouter();
+  const { submit: create, isLoading: isCreating } = useCreateMyAgency();
+  const { submit: update, isLoading: isUpdating } = useUpdateMyAgency();
+  const isSaving = isCreating || isUpdating;
+  const agencySchema = useAgencyFormSchema();
 
   const {
     register,
@@ -241,7 +250,7 @@ export function AgencyForm({
  * the disclosure, and the note below states it in place with the link — so the
  * agency is told here, and can turn it off on the website surface whenever.
  */
-function WebsiteFields({
+export function WebsiteFields({
   register,
   error,
   disabled,

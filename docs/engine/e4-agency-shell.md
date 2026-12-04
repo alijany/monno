@@ -88,14 +88,13 @@ activated, and on what evidence.
 
 Authentication is one passwordless OTP mechanism for both first-time and returning
 agencies, but it no longer presents both states as “sign in with your registered number.”
-`/for-agencies` sends setup and returning intents to the same `/login` route, which changes
-the orientation copy and the landing page. The navbar's "Sign in" is for every audience, and
-its landing rules are in `e7-public-site.md` §Sign-in and landing. OTP verification remains
-the source of truth: an unknown phone or email creates a user and returns `isNewUser`. Only
-someone who came through an agency entry then goes to `/dashboard/agency`. Saving the first
-agency profile returns them to the dashboard checklist. Existing users and protected-route
-redirects keep their requested destination. This avoids separate credentials or a duplicate signup form
-while making the first commitment and next step predictable.
+Setup is `/for-agencies/register` (2026-12-04): the agency profile first, then sign-in or
+account creation as the last step when the visitor is signed out; a signed-in visitor just
+submits. Returning agencies use `/login?intent=login`. The navbar's "Sign in" is for every
+audience; all landing rules are in `e7-public-site.md` §Sign-in and landing. OTP
+verification remains the source of truth: an unknown phone or email creates a user. An
+account reaches the panel's agency routes only with an accepted membership, so the agency
+menu is never shown to an account that is not an agency.
 
 Home screen is an activation checklist (Stripe/Shopify pattern). Exactly one step is
 *current* (the first unfinished one). **Every step must be completable** — work not built
@@ -565,8 +564,9 @@ agency through `findByOwner(user.id)`, in 24 places.
   `RoleProtectedRoute`, the API guards and the agency permission list decide access. An
   account has `admin` with an accepted platform `admin` role, `agency` with an accepted
   membership, and `partner` with an accepted `user` role and any partner application. The
-  route decides the active one, even when the account does not have it yet, because agency
-  setup and the first partner application start on those pages. Profile and Notifications
+  route decides the active one only when the account holds it (2026-12-04); an agency or
+  partner route it does not hold is never rendered, and the shell sends the account to the
+  public form that creates it (`e7-public-site.md` §Sign-in and landing). Profile and Notifications
   keep the last workspace (`last-workspace` in localStorage, cleared on sign-out), then fall
   back to the first the account has in the order admin, agency, partner. `selectedRole`
   follows the workspace for analytics and no longer filters the menus
@@ -718,7 +718,7 @@ can see what they are starting. A paused schedule may equally be an operator's o
 | Route | Job |
 |---|---|
 | `/dashboard` | Front door — agency name + status, then the tour overview (§2.7) carrying the page's only primary action, then setup checklist and Instagram publishing |
-| `/dashboard/agency` | Identity: name, phone, licence. One form for create + edit; website **address** field on create only (§2.4) |
+| `/dashboard/agency` | Identity: name, phone, licence. Edits only: the agency is created on the public `/for-agencies/register`, whose form also takes the website **address** (§2.4) |
 | `/dashboard/agency/instagram` | Connect / reconnect / disconnect, health, expiry, scopes; handles `?result=` |
 | `/dashboard/agency/website` | Website channel: add/edit address, toggle crawl consent, review state |
 | `/dashboard/profile` | The signed-in operator's personal name, avatar, and sign-in phone. It never collects agency or legal-entity identity; that belongs to `/dashboard/agency`. Same form as the public `/profile`. |
@@ -1007,7 +1007,7 @@ member and timestamps. Source text and workload are self-reported. A member need
 explicit agency feature-interest write permission; existing suspension rules still apply.
 
 A future-feature page in the agency dashboard offers request/update/withdraw, reached
-from unavailable states and a quiet entry. Public CTAs use normal login/agency setup and
+from unavailable states and a quiet entry. Public CTAs use agency registration and
 safe return; no anonymous second waitlist or auto-submit. None of these actions connects
 Instagram, establishes permission, counts payment intent or promises an activation date.
 
@@ -1046,6 +1046,6 @@ Implementation (`apps/core-api/src/feature-interest/`, 2026-11-11):
   leave every read, filter, follow-up write and count. A later explicit request starts the
   row over as a fresh `new` record; withdrawing an erased row is 404.
 - UI: `/dashboard/features/instagram` (quiet sidebar entry, link from the unavailable
-  Instagram state, never a setup step) and admin `/dashboard/feature-interests`. With no
-  agency, the page links to `/dashboard/agency?return=…`, and creation returns only to a
-  same-app `/dashboard/` path. Nothing is auto-submitted.
+  Instagram state, never a setup step) and admin `/dashboard/feature-interests`. An account
+  with no agency is sent to `/for-agencies/register?redirect=…`, and registration returns
+  only to a same-app `/dashboard` path. Nothing is auto-submitted.

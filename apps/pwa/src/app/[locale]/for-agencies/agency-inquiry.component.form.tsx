@@ -127,7 +127,7 @@ export function AgencyInquiryForm() {
           })}
         </p>
         <div className="mt-6 flex flex-wrap gap-2.5">
-          <Link href="/login?intent=signup">
+          <Link href="/for-agencies/register">
             <Button>{t('success.setupAction')}</Button>
           </Link>
           <Button

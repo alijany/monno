@@ -25,7 +25,29 @@ type PhoneFormData = { phoneNumber: string };
 type EmailFormData = { email: string };
 type OtpFormData = { otp: string };
 type PendingAction = 'send' | 'verify' | 'resend' | 'google' | null;
-type LoginIntent = 'shared' | 'signup' | 'login' | 'agency' | 'partner' | 'traveler';
+type LoginIntent =
+  | 'shared'
+  | 'login'
+  | 'agency'
+  | 'partner'
+  | 'traveler'
+  | 'partnerApply'
+  | 'agencyRegister';
+
+/**
+ * The panel as the last step of a public application form
+ * (`/for-partners/apply`, `/for-agencies/register`). It only signs the visitor
+ * in and never navigates: the form sees the session and submits what was
+ * entered.
+ */
+export interface EmbeddedLogin {
+  intent: 'partnerApply' | 'agencyRegister';
+  /**
+   * Where Google sign-in comes back to. A full-page round trip loses the form's
+   * state, so the form keeps its draft in session storage and restores it.
+   */
+  returnTo: string;
+}
 /** Which identity the visitor is signing in with. Phone is the default. */
 type Channel = 'phone' | 'email';
 /**
@@ -76,7 +98,7 @@ function normalizeDigits(value: string) {
 }
 
 /** The page-level, two-step OTP form. The filename is retained for stable imports. */
-export default function LoginPanel() {
+export default function LoginPanel({ embedded }: { embedded?: EmbeddedLogin } = {}) {
   const t = useTranslations('login');
   const errorMessage = useApiErrorMessage();
   const locale = useLocale();
@@ -90,6 +112,7 @@ export default function LoginPanel() {
     verifyEmailOtpAndLogin,
     completeGoogleSignIn,
     isAuthenticated,
+    agencyMemberships,
   } = useAuth();
   const landingPath = useLandingPath();
   const [step, setStep] = useState<'identifier' | 'otp'>('identifier');
@@ -101,7 +124,6 @@ export default function LoginPanel() {
   const [notice, setNotice] = useState<string | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
-  const [isNewUser, setIsNewUser] = useState(false);
   // The handoff code is spent on first read, so a second run of the effect —
   // React's development double-invoke, or a re-render while it is in flight —
   // would report an expired session over a sign-in that actually succeeded.
@@ -109,9 +131,10 @@ export default function LoginPanel() {
 
   const requestedIntent = searchParams.get('intent');
   const redirect = safeRedirectPath(searchParams.get('redirect'));
-  const intent: LoginIntent =
-    requestedIntent === 'signup' || requestedIntent === 'login'
-      ? requestedIntent
+  const intent: LoginIntent = embedded
+    ? embedded.intent
+    : requestedIntent === 'login'
+      ? 'login'
       : intentForRedirect(redirect);
   const modeCopy = {
     eyebrow: t(`modes.${intent}.eyebrow`),
@@ -174,15 +197,19 @@ export default function LoginPanel() {
     reset: resetOtp,
   } = useForm<OtpFormData>({ resolver: zodResolver(otpSchema) });
 
+  const isEmbedded = !!embedded;
+
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || isEmbedded) return;
 
     if (redirect) {
       router.replace(redirect);
       return;
     }
-    if (intent === 'signup' || intent === 'login') {
-      router.replace(isNewUser ? '/dashboard/agency' : '/dashboard');
+    // An agency's sign-in: its panel, or the registration form when the
+    // account has no agency yet — never a panel it does not hold.
+    if (intent === 'login') {
+      router.replace(agencyMemberships.length > 0 ? '/dashboard' : '/for-agencies/register');
       return;
     }
 
@@ -193,7 +220,7 @@ export default function LoginPanel() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, redirect, intent, isNewUser, landingPath, router]);
+  }, [isAuthenticated, isEmbedded, redirect, intent, agencyMemberships, landingPath, router]);
 
   // The last step of the Google round trip: the API callback already minted the
   // session and sent the browser back here holding a single-use code for it.
@@ -209,7 +236,6 @@ export default function LoginPanel() {
     setRequestError(null);
 
     completeGoogleSignIn(googleSession)
-      .then((result) => setIsNewUser(result.isNewUser))
       .catch(() => setRequestError(t('google.errors.expired')))
       .finally(() => setPendingAction(null));
   }, [googleSession, completeGoogleSignIn, t]);
@@ -223,14 +249,12 @@ export default function LoginPanel() {
       const { url } = await requestGoogleAuthorizeUrl({
         locale,
         // Only `redirect` survives the round trip to Google, so an agency's
-        // intent has to travel as a destination.
+        // intent has to travel as a destination; the shell sends an account
+        // without an agency on to the registration form.
         redirect:
+          embedded?.returnTo ??
           redirect ??
-          (intent === 'signup'
-            ? '/dashboard/agency'
-            : intent === 'login'
-              ? '/dashboard'
-              : undefined),
+          (intent === 'login' ? '/dashboard' : undefined),
       });
 
       // A full-page navigation, never a fetch or a popup: the consent screen is
@@ -306,11 +330,8 @@ export default function LoginPanel() {
 
     try {
       const otp = normalizeDigits(data.otp);
-      const result =
-        channel === 'email'
-          ? await verifyEmailOtpAndLogin(identifier, otp)
-          : await verifyOtpAndLogin(identifier, otp);
-      setIsNewUser(result.isNewUser);
+      if (channel === 'email') await verifyEmailOtpAndLogin(identifier, otp);
+      else await verifyOtpAndLogin(identifier, otp);
     } catch {
       setRequestError(t('otp.verifyError'));
     } finally {
@@ -589,27 +610,13 @@ export default function LoginPanel() {
         </details>
       )}
 
-      {step === 'identifier' && (intent === 'signup' || intent === 'login') && (
+      {step === 'identifier' && (intent === 'login' || intent === 'shared') && (
         <p className="mt-6 text-center text-[13px] text-slate-600">
-          {intent === 'signup'
-            ? t('switch.toLoginPrompt')
-            : t('switch.toSignupPrompt')}{' '}
+          {intent === 'login'
+            ? t('switch.toSignupPrompt')
+            : t('switch.agencyPrompt')}{' '}
           <Link
-            href={intent === 'signup' ? '/login?intent=login' : '/login?intent=signup'}
-            className="font-semibold text-primary-700 underline decoration-primary-200 underline-offset-4 transition-colors hover:text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-          >
-            {intent === 'signup'
-              ? t('switch.toLoginAction')
-              : t('switch.toSignupAction')}
-          </Link>
-        </p>
-      )}
-
-      {step === 'identifier' && intent === 'shared' && (
-        <p className="mt-6 text-center text-[13px] text-slate-600">
-          {t('switch.agencyPrompt')}{' '}
-          <Link
-            href="/login?intent=signup"
+            href="/for-agencies/register"
             className="font-semibold text-primary-700 underline decoration-primary-200 underline-offset-4 transition-colors hover:text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             {t('switch.toSignupAction')}
@@ -667,7 +674,7 @@ function GoogleMark() {
  * smuggle either past a prefix check, so the value is also resolved against a
  * throwaway origin and must stay on it.
  */
-function safeRedirectPath(value: string | null) {
+export function safeRedirectPath(value: string | null) {
   if (!value || !value.startsWith('/') || value.startsWith('//')) return null;
   // A backslash or any control character: never part of a path we issue.
   if (/[\\\u0000-\u001f\u007f]/.test(value)) return null;
