@@ -36,8 +36,7 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
               <IconMenu2 className="size-4" stroke={1.8} />
             </Button>
             <Link href='/' className="flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-              <img src="/images/logo.svg" alt="" className="h-7 w-auto" />
-              <span className="text-xl font-semibold text-primary">{brand.name}</span>
+              <img src="/images/monno-wordmark.svg" alt={brand.name} className="h-7 w-auto" />
             </Link>
           </div>
 
@@ -95,8 +94,7 @@ export function Navbar({ transparent }: { transparent?: boolean }) {
             <DialogPanel className="fixed inset-y-0 start-0 w-[82%] max-w-sm rounded-e-3xl border-e border-line bg-white p-5 shadow-lift">
               <div className="mb-8 flex items-center justify-between border-b border-line pb-5">
                 <div className="flex items-center gap-2">
-                  <img src="/images/logo.svg" alt="" className="h-7 w-auto" />
-                  <span className="text-xl font-semibold text-primary">{brand.name}</span>
+                  <img src="/images/monno-wordmark.svg" alt={brand.name} className="h-7 w-auto" />
                 </div>
                 <Button
                   variant="outline"

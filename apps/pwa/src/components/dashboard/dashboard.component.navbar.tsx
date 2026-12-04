@@ -1,6 +1,5 @@
 "use client";
 
-import { brand } from "@/config/brand.config";
 import { Button } from "@/ui/atoms";
 import { Dialog, DialogPanel, Transition, TransitionChild } from "@headlessui/react";
 import { IconMenu4, IconX } from "@tabler/icons-react";
@@ -36,8 +35,7 @@ export const Navbar = () => {
             </Button>
 
             <Link href='/' className="flex items-center gap-1.5">
-                <img src="/images/logo.svg" alt={t('logoAlt')} className="h-7 lg:h-8" />
-                <span className="text-xl font-semibold text-primary">{brand.name}</span>
+                <img src="/images/monno-wordmark.svg" alt={t('logoAlt')} className="h-7 w-auto lg:h-8" />
             </Link>
 
             <div className="flex items-center gap-3">
@@ -76,8 +74,7 @@ export const Navbar = () => {
                         <DialogPanel className="fixed inset-y-0 start-0 w-[80%] max-w-sm bg-white shadow-lift p-6 h-screen flex flex-col">
                             <div className="flex justify-between items-center mb-8">
                                 <div className="flex items-center gap-2">
-                                    <img src="/images/logo.svg" alt={t('logoAlt')} className="h-5" />
-                                    <span className="text-xl font-semibold text-primary">{brand.name}</span>
+                                    <img src="/images/monno-wordmark.svg" alt={t('logoAlt')} className="h-7 w-auto" />
                                 </div>
                                 <Button
                                     variant="outline"

@@ -37,15 +37,12 @@ export const Footer: React.FC = () => {
         <div className="lg:col-span-2">
           <div className="mb-3 flex items-center gap-2.5">
             <Image
-              src="/images/logo.svg"
-              alt=""
-              width={32}
-              height={24}
+              src="/images/monno-wordmark.svg"
+              alt={brand.name}
+              width={71}
+              height={25}
               className="h-6 w-auto"
             />
-            <span className="text-xl font-semibold text-primary">
-              {brand.name}
-            </span>
             <span className="border-s border-line ps-2.5 text-[11px] text-slate-400">
               {t('tagline')}
             </span>

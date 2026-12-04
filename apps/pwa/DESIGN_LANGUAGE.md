@@ -40,8 +40,9 @@ Each rule below is tagged with its status:
 ## Brand and design references
 
 The product's brand is **monno** (مونو), its public domain is `monno.ir`, and the
-primary color is `#FF3853`. The supplied mark in `public/images/logo.svg` is the current
-logo. The support and privacy addresses use the same domain; mailbox delivery and
+primary color is `#FF3853`. The approved Persian wordmark in
+`public/images/monno-wordmark.svg` combines the mark with its lettering in the public and
+dashboard shells; `public/images/logo.svg` remains the standalone mark. The support and privacy addresses use the same domain; mailbox delivery and
 deployment configuration still need to be verified separately.
 
 For future UX work, the owner chose the following references. They are inspiration for
