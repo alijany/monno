@@ -11,6 +11,7 @@ import { HotelEntity } from 'src/hotel/hotel.entity';
 import { BaseEntity } from 'src/libs/orm/orm.entity.base';
 import {
   TourCapacityStatus,
+  TourHotelMatch,
   TourPriceBasis,
   TourSourceStatus,
 } from './tour.constants';
@@ -57,6 +58,15 @@ export class TourVariantEntity extends BaseEntity {
   @ManyToOne(() => HotelEntity, { nullable: true, deleteRule: 'set null' })
   @Index()
   hotel?: HotelEntity | null;
+
+  /**
+   * What the last crawl concluded about {@link hotel} for an option it has not
+   * linked yet, or `matched` when it set the link (tour.hotel-match.service.ts).
+   * Never set for manual options. A crawl never replaces or clears a link.
+   */
+  @Enum({ items: () => TourHotelMatch, nullable: true })
+  @Index()
+  hotelMatch?: TourHotelMatch | null;
 
   @Property({ nullable: true })
   hotelStars?: number;

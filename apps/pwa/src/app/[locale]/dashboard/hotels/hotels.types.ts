@@ -99,3 +99,52 @@ export interface SaveHotelDto {
   /** Save although other hotels already use one of these names. */
   confirmDistinct?: boolean;
 }
+
+/**
+ * Why the crawl left a tour's hotel option unlinked
+ * (docs/engine/tour-variants-and-pricing.md §Crawl matching).
+ */
+export type HotelMatchReason =
+  | 'hotel_missing'
+  | 'hotel_vague'
+  | 'city_unknown'
+  | 'city_ambiguous'
+  | 'city_unconfirmed'
+  | 'not_found'
+  | 'pending_only'
+  | 'hotel_ambiguous';
+
+export const HOTEL_MATCH_REASONS: HotelMatchReason[] = [
+  'not_found',
+  'hotel_ambiguous',
+  'pending_only',
+  'city_unconfirmed',
+  'city_ambiguous',
+  'city_unknown',
+  'hotel_vague',
+  'hotel_missing',
+];
+
+export interface UnmatchedTourOption {
+  variantId: number;
+  reason: HotelMatchReason;
+  /** The option's hotel text exactly as the agency's site printed it. */
+  hotelText: string | null;
+  roomBasis: string | null;
+  sourceSeenAt: string;
+  tour: {
+    id: number;
+    title: string | null;
+    destination: string | null;
+    destinationResolution: string;
+    sourceUrl: string | null;
+  };
+  agency: { id: number; name: string };
+  /** The tour's resolved destination city, when it has one. */
+  city: AdminHotelCity | null;
+}
+
+export interface UnmatchedTourOptionsResponse {
+  items: UnmatchedTourOption[];
+  total: number;
+}

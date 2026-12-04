@@ -20,6 +20,8 @@ import {
   SetTourCapacityDto,
   UpdateTourDto,
 } from './dtos/tour.dto';
+import { ListHotelMatchesQueryDto } from './dtos/tour-hotel-match.dto';
+import { TourHotelMatchService } from './tour.hotel-match.service';
 import { TourService } from './tour.service';
 import {
   formPipes,
@@ -34,11 +36,20 @@ import {
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.ADMIN)
 export class TourController {
-  constructor(private readonly tourService: TourService) {}
+  constructor(
+    private readonly tourService: TourService,
+    private readonly hotelMatches: TourHotelMatchService,
+  ) {}
 
   @Get()
   list(@Query(...validationPipes) query: ListToursQueryDto) {
     return this.tourService.list(query);
+  }
+
+  /** Crawled hotel options the catalog could not link, with the reason. */
+  @Get('hotel-matches')
+  listHotelMatches(@Query(...validationPipes) query: ListHotelMatchesQueryDto) {
+    return this.hotelMatches.listUnmatched(query);
   }
 
   @Get(':id')

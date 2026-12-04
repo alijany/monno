@@ -16859,6 +16859,32 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "integer"
+        },
+        "hotel_match": {
+          "name": "hotel_match",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [
+            "matched",
+            "hotel_missing",
+            "hotel_vague",
+            "city_unknown",
+            "city_ambiguous",
+            "city_unconfirmed",
+            "not_found",
+            "pending_only",
+            "hotel_ambiguous"
+          ],
+          "mappedType": "enum"
         }
       },
       "name": "tour_variant_entity",
@@ -16881,6 +16907,16 @@
           "composite": false,
           "constraint": false,
           "keyName": "tour_variant_entity_hotel_id_index",
+          "unique": false,
+          "primary": false
+        },
+        {
+          "columnNames": [
+            "hotel_match"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "tour_variant_entity_hotel_match_index",
           "unique": false,
           "primary": false
         },

@@ -8,7 +8,9 @@ import {
   AdminHotelDetail,
   AdminHotelFilters,
   AdminHotelsResponse,
+  HotelMatchReason,
   SaveHotelDto,
+  UnmatchedTourOptionsResponse,
 } from './hotels.types';
 
 const HOTELS = '/hotels/admin';
@@ -132,4 +134,20 @@ export function useLinkCandidates(hotel: AdminHotelDetail, q: string) {
     { keepPreviousData: true },
   );
   return useSwrHelper(swr);
+}
+
+/** Crawled tour options the catalog could not link, with the reason. */
+export function useUnmatchedTourOptions(filters: {
+  reason?: HotelMatchReason;
+  limit: number;
+  offset: number;
+}) {
+  const query = new URLSearchParams({
+    limit: String(filters.limit),
+    offset: String(filters.offset),
+  });
+  if (filters.reason) query.set('reason', filters.reason);
+  return useSwrHelper(
+    useSWR<UnmatchedTourOptionsResponse>(`/tours/hotel-matches?${query}`, fetcher),
+  );
 }

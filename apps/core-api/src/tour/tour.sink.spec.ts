@@ -5,7 +5,7 @@ import {
 } from 'src/crawler/jobs/crawl-health.types';
 import { TourChangeKind, TourSourceStatus } from './tour.constants';
 import { TourEntity } from './tour.entity';
-import { TourSink } from './tour.sink';
+import { TourSink, TourVariantData } from './tour.sink';
 
 /**
  * Retiring a tour nobody asked us to retire is the expensive failure here, so
@@ -44,7 +44,11 @@ describe('TourSink source-removal reconciliation', () => {
     } as unknown as TourEntity;
   }
 
-  function build(stored: TourEntity[], recordedChanges: unknown[] = []) {
+  function build(
+    stored: TourEntity[],
+    recordedChanges: unknown[] = [],
+    storedVariants: Record<string, unknown>[] = [],
+  ) {
     const findCalls: Record<string, unknown>[] = [];
     const flush = jest.fn(async () => undefined);
     const persisted: Record<string, unknown>[] = [];
@@ -84,9 +88,13 @@ describe('TourSink source-removal reconciliation', () => {
       create: jest.fn((data: Record<string, unknown>) => ({ ...data })),
     };
 
+    const hotelMatcher = { matchOptions: jest.fn(async () => undefined) };
     const sink = new TourSink(
       tourRepository as never,
-      { find: jest.fn(async () => []), create: jest.fn() } as never,
+      {
+        find: jest.fn(async () => storedVariants),
+        create: jest.fn((data: Record<string, unknown>) => ({ ...data })),
+      } as never,
       changeRepository as never,
       {
         findOne: jest.fn(async () => ({
@@ -100,17 +108,19 @@ describe('TourSink source-removal reconciliation', () => {
       { resolve: jest.fn() } as never,
       { mirror: jest.fn(), discard: jest.fn() } as never,
       { notifyOwner: jest.fn(async () => undefined) } as never,
+      hotelMatcher as never,
     );
 
     const consume = (
       externalIds: string[],
       health: CrawlRunHealthReport | null = completeRun(),
       extra: { observedAt?: Date; freshUntil?: Date } = {},
+      variants?: TourVariantData[],
     ) =>
       sink.consume(
         externalIds.map((externalId) => ({
           externalId,
-          data: { title: 'Kish 3 nights' },
+          data: { title: 'Kish 3 nights', variants },
         })),
         {
           target: { id: 9, name: 'agency site' },
@@ -128,6 +138,7 @@ describe('TourSink source-removal reconciliation', () => {
 
     return {
       consume,
+      hotelMatcher,
       findCalls,
       flush,
       tourRepository,
@@ -257,6 +268,61 @@ describe('TourSink source-removal reconciliation', () => {
     expect(result.rejected).toBe(1);
     // The legacy total the admin job row still reads is exactly their sum.
     expect(result.skipped).toBe(2);
+  });
+
+  it('persists one variant for repeated hotel and room rows on a new tour', async () => {
+    const { consume, persisted } = build([]);
+    const option = {
+      hotelName: 'هتل چمران شیراز',
+      roomBasis: 'دو تخته',
+      priceAmount: 14_600_000,
+      priceCurrency: 'IRT',
+    };
+
+    const result = await consume(['shiraz-land-train'], completeRun(), {}, [
+      option,
+      { ...option },
+    ]);
+
+    expect(result.created).toBe(1);
+    const variants = persisted.filter((entity) => entity.variantKey);
+    expect(variants).toHaveLength(1);
+    expect(variants[0]).toMatchObject(option);
+  });
+
+  it('never re-judges an option the catalog already links', async () => {
+    const linked = {
+      id: 5,
+      variantKey: 'ترنج|دو تخته',
+      hotelName: 'هتل ترنج',
+      hotel: { id: 41 },
+      sourceStatus: TourSourceStatus.ACTIVE,
+    };
+    const unlinked = {
+      id: 6,
+      variantKey: 'هلیا|دو تخته',
+      hotelName: 'هتل هلیا',
+      hotel: null,
+      sourceStatus: TourSourceStatus.ACTIVE,
+    };
+    const { consume, hotelMatcher } = build(
+      [storedTour()],
+      [],
+      [linked, unlinked],
+    );
+
+    await consume(['kish-1'], completeRun(), {}, [
+      { hotelName: 'ترنج', roomBasis: 'دو تخته', priceAmount: 9 },
+      { hotelName: 'هلیا', roomBasis: 'دو تخته', priceAmount: 8 },
+    ]);
+
+    expect(hotelMatcher.matchOptions).toHaveBeenCalledTimes(1);
+    const [, options] = hotelMatcher.matchOptions.mock.calls[0] as unknown as [
+      unknown,
+      unknown[],
+    ];
+    expect(options).toEqual([unlinked]);
+    expect(linked).toMatchObject({ id: 5, hotel: { id: 41 } });
   });
 
   it('never counts a tour this run created as unseen by it', async () => {

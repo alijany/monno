@@ -185,7 +185,7 @@ migration. Existing stored fingerprints become invalid — see migration below.
 ## 8. Shared hotel catalog
 
 One shared record per hotel property, which tour options point at. It lives in
-`apps/core-api/src/hotel/`; crawl matching against it is brief 048.
+`apps/core-api/src/hotel/`; crawled options link to it as [Crawl matching](#crawl-matching) describes.
 
 - **Identity.** `HotelEntity.id` is the Monno hotel ID: permanent, never reassigned and
   independent of any source identifier. Hotels cannot be deleted or merged; the one
@@ -261,6 +261,37 @@ One shared record per hotel property, which tour options point at. It lives in
   city, the given city (the tour's destination) first, then exact, prefix and contained
   matches; without `q` it lists that city's hotels. `GET /hotels/me/:id` and
   `POST /hotels/me/proposals`. All three are agency-scoped with `TOUR_WRITE`.
+
+### Crawl matching
+
+The crawl sink links a crawled option to a catalog hotel as soon as the source identifies
+one property unambiguously (`tour/tour.hotel-match.service.ts`). It runs on every crawl of
+a tour, for that tour's options that have no hotel yet; the founder settled the city rule
+on 2026-12-04.
+
+- **Trusted city.** The tour's destination resolved to exactly one catalog city, and the
+  tour title names that city as whole words under any of its alias names. A destination
+  alone is often the arrival point of a multi-stop trip (Muscat on a Maldives tour, Khoy on
+  a Van tour), so it is not enough.
+- **Exact name.** The option's text, through `normalizeHotelName`, equals a `name` or
+  `reviewed` alias of exactly one `approved` hotel in that city. Contains or fuzzy matching
+  never links; a pending proposal never links. Add the source's spelling as a reviewed
+  alias, and the next crawl links the option.
+- **In place.** A link sets `TourVariantEntity.hotel` and nothing else: the option's saved
+  text, `variantKey`, id, capacity, price and order snapshots stay as they were, so a repeat
+  crawl finds the same option. A linked option is never judged again, so a later crawl with
+  weaker evidence cannot remove or replace its link. Tour-level hotel text without
+  structured options creates no option.
+- **Reasons.** Every judged option records `hotelMatch`: `matched`, or why it is unlinked —
+  `hotel_missing`, `hotel_vague` (a star class, "or similar", "to be announced"),
+  `city_unknown`, `city_ambiguous`, `city_unconfirmed` (a country, or a city the title does
+  not name), `not_found`, `pending_only` or `hotel_ambiguous` (several approved hotels with
+  that name in the city). Manual options and options crawled before this rule have none
+  until their next crawl.
+- **Review.** `GET /tours/hotel-matches?reason=&agencyId=&limit=&offset=` (platform admin)
+  lists active unlinked options of tours not removed, with the source text, room basis,
+  tour, agency, destination text and resolved city. The page is
+  `/dashboard/hotels/crawled-options`, linked from the Hotels page.
 
 ### Namad imports
 

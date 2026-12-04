@@ -1,4 +1,4 @@
-import { EntityRepository } from '@mikro-orm/core';
+import { EntityManager, EntityRepository } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
 import { SqlEntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
@@ -24,6 +24,7 @@ import {
   HotelOrigin,
   HotelStatus,
 } from './hotel.constants';
+import { HotelAliasEntity } from './hotel-alias.entity';
 import { HotelEntity } from './hotel.entity';
 import { normalizeHotelName } from './hotel.util.normalize';
 
@@ -117,6 +118,41 @@ export class HotelCatalogService {
       }
       result.set(id, hotel);
     });
+    return result;
+  }
+
+  /**
+   * The approved and pending hotels in one city that carry one of these
+   * normalized names, by name or reviewed alias, keyed by that name. Exact
+   * equality only: the crawl links an option only when its text *is* a known
+   * spelling (docs/engine/tour-variants-and-pricing.md §Crawl matching).
+   */
+  async findExactInCity(
+    cityId: number,
+    normalizedNames: string[],
+    em: EntityManager = this.em,
+  ): Promise<Map<string, HotelEntity[]>> {
+    const result = new Map<string, HotelEntity[]>();
+    const names = [...new Set(normalizedNames.filter(Boolean))];
+    if (!names.length) return result;
+    const aliases = await em.find(
+      HotelAliasEntity,
+      {
+        normalizedName: { $in: names },
+        hotel: {
+          city: cityId,
+          status: { $in: [HotelStatus.APPROVED, HotelStatus.PENDING] },
+        },
+      },
+      { populate: ['hotel'] },
+    );
+    for (const alias of aliases) {
+      const hotels = result.get(alias.normalizedName) ?? [];
+      if (!hotels.some(({ id }) => id === alias.hotel.id)) {
+        hotels.push(alias.hotel);
+      }
+      result.set(alias.normalizedName, hotels);
+    }
     return result;
   }
 

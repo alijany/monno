@@ -637,3 +637,36 @@ update status instead of deleting history when a hypothesis is rejected.
 - Resolution: Reloaded the existing worker with the Next config watcher, then
   verified Persian and English and restored the local config.
 - Status: `observed`.
+
+### FR-20261204-007 — Repeated hotel option rolled back a domestic crawl
+
+- Observed friction: The Namigasht domestic crawl fetched all eight selected tour
+  pages. PostgreSQL rejected two options with the same hotel and room on a new tour.
+- Impact: `medium` — The import rolled back and required a code fix and another crawl.
+- Evidence: Local crawl job `2` failed the `(tour_id, variant_key)` unique constraint.
+  Job `3` stored eight tours and 71 hotel options.
+- Related artifacts: `apps/core-api/src/tour/tour.sink.ts` and
+  `apps/core-api/src/tour/tour.sink.spec.ts`.
+- Expected path: Repeated rows for one hotel and room persist as one option.
+- Actual path: The sink staged both rows as inserts in the same transaction.
+- Recurrence key: `repeated-variant-key-on-insert`.
+- Resolution during task: Indexed each staged variant by key before processing the
+  next source row. Verified the repeated-row case and reran the crawl successfully.
+- Task outcome: `succeeded`.
+- Status: `observed`.
+
+### FR-20261204-008 — Crawled-options page rendered raw message keys
+
+- Observed friction: After `dashboard.hotels.crawled` was added to both catalogs, the
+  running Next dev server on `:8000` rendered the new Hotels link as
+  `dashboard.hotels.crawled.title`, and a scripted browser check timed out looking for it.
+- Impact: `low` — One failed browser run and a dev-server restart.
+- Evidence: Screenshot of `/dashboard/hotels` with the raw key; after touching
+  `apps/pwa/next.config.ts`, the same check rendered the Persian copy.
+- Related artifacts: `apps/pwa/src/messages/{fa,en}.json`, `apps/pwa/next.config.ts`.
+- Expected path: The running development frontend serves the updated catalogs.
+- Actual path: Restarted `next dev` by touching its config, as FR-20261204-005 records.
+- Recurrence key: `next-dev-stale-message-catalog`.
+- Resolution during task: Touched `apps/pwa/next.config.ts` and reran the check.
+- Task outcome: `succeeded`.
+- Status: `observed`.

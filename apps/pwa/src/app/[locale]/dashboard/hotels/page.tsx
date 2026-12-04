@@ -54,6 +54,10 @@ function HotelsScreen() {
             className="inline-flex min-h-11 items-center rounded-xl border border-line px-3 text-sm font-medium hover:bg-slate-50">
             {namad('title')}
           </Link>
+          <Link href="/dashboard/hotels/crawled-options"
+            className="inline-flex min-h-11 items-center rounded-xl border border-line px-3 text-sm font-medium hover:bg-slate-50">
+            {t('crawled.title')}
+          </Link>
           <Button size="sm" className="min-h-11 gap-1.5" onClick={() => setEditing('new')}>
             <IconPlus className="size-4" />
             {t('add')}

@@ -3967,6 +3967,66 @@
       "results": "{count, plural, =0 {No hotels} one {# hotel} other {# hotels}}",
       "empty": "There are no hotels yet. Add the first one with its name and city.",
       "filteredEmpty": "No hotels match this search or city.",
+      "crawled": {
+        "title": "Crawled hotel options",
+        "back": "Back to hotels",
+        "intro": "Options a crawl could not link to a catalog hotel. Add the text the agency's site printed as one of the hotel's other names, review the proposal, or correct the tour's destination. The next crawl links the same option without changing its ID, capacity or orders.",
+        "reasonFilter": "Reason",
+        "anyReason": "All reasons",
+        "results": "{count, plural, =0 {No options} one {# option} other {# options}}",
+        "empty": "Every crawled option is linked to a hotel.",
+        "filteredEmpty": "No options have this reason.",
+        "sourceText": "Text on the agency's site",
+        "noHotelText": "No hotel name",
+        "tour": "Tour",
+        "untitled": "Tour {id}",
+        "opensSource": "(opens the agency's site)",
+        "agency": "Agency",
+        "destination": "Destination as written",
+        "noDestination": "No destination",
+        "city": "Destination city",
+        "noCity": "No city identified",
+        "seenAt": "Last seen",
+        "dataError": {
+          "title": "Couldn't load the options",
+          "message": "Something went wrong. Please try again.",
+          "retry": "Try again"
+        },
+        "reasons": {
+          "not_found": {
+            "label": "No hotel with this name",
+            "hint": "No approved hotel in the destination city has this name or a reviewed spelling. If the hotel is in the catalog, add this text to its other names; otherwise add the hotel."
+          },
+          "hotel_ambiguous": {
+            "label": "Several hotels share the name",
+            "hint": "Several approved hotels in this city have this name, so the option is not linked to any of them automatically."
+          },
+          "pending_only": {
+            "label": "Only an unreviewed proposal",
+            "hint": "Only a proposal that hasn't been reviewed has this name. Once it is approved or linked, the next crawl links the option."
+          },
+          "city_unconfirmed": {
+            "label": "Hotel city not confirmed",
+            "hint": "The destination is a country, or a city the tour title doesn't name. It may be a stopover or one stop of a multi-city trip."
+          },
+          "city_ambiguous": {
+            "label": "Ambiguous destination",
+            "hint": "The tour's destination matches several catalog cities. Correct the destination or the cities."
+          },
+          "city_unknown": {
+            "label": "Hotel city unknown",
+            "hint": "The tour's destination didn't resolve to a catalog city. On a multi-city tour the hotel's city is also unknown."
+          },
+          "hotel_vague": {
+            "label": "No specific hotel",
+            "hint": "The text gives only a hotel class, or says \"or similar\" or \"to be announced\", not one property."
+          },
+          "hotel_missing": {
+            "label": "No hotel name",
+            "hint": "This option states only a room type and names no hotel."
+          }
+        }
+      },
       "namad": {
         "title": "Import Namad hotels",
         "invalidFields": "Invalid fields",

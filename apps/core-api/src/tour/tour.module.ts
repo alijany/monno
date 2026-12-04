@@ -13,6 +13,7 @@ import { TourImageMirrorService } from './tour.image-mirror.service';
 import { TourController } from './tour.controller';
 import { TourChangeEntity } from './tour-change.entity';
 import { TourEntity } from './tour.entity';
+import { TourHotelMatchService } from './tour.hotel-match.service';
 import { TourVariantEntity } from './tour-variant.entity';
 import { TourMeController } from './tour.me.controller';
 import { TourPublicController } from './tour.public.controller';
@@ -52,6 +53,7 @@ import { TourSink } from './tour.sink';
     TourService,
     TourPublicService,
     TourSink,
+    TourHotelMatchService,
     TourCrawlRegistration,
     TourAssetService,
     TourImageMirrorService,

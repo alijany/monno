@@ -86,6 +86,10 @@ snapshot is available for loading and coverage measurement. See the
 - Crawled images are mirrored into our object store. Exact source URLs reuse without a
   request; renamed identical bytes reuse by per-tour SHA-256. A mirror failure preserves
   the previous gallery and reports `images.mirror` health.
+- The sink links a crawled hotel option to the shared catalog only on a trusted city and
+  one exact approved name or reviewed alias; unlinked options record a reason for the
+  admin review list ([Crawl matching](engine/tour-variants-and-pricing.md#crawl-matching)).
+  Options already stored gain a reason only on their next crawl.
 - Destination text remains as provenance. The sink may also resolve a city/country through
   the GeoNames alias index; ambiguous or unmatched values remain nullable and surface as
   `destination.resolution` health.
@@ -130,6 +134,16 @@ Re-validating the pilot recipes after E1-14 may move their scores. Price text th
 be concatenated into a number now comes out unknown: ranges, scale words such as
 `هزار تومان`, and several numbers in one element. Treat such a drop as the source text
 needing a narrower selector or regex, not as an executor regression.
+
+On 2026-12-04 a 12-page local development crawl using `namigasht.recipe.json`
+stored 11 tours and 350 named hotel options. All 11 tours had unresolved cities
+in the local catalog. To exercise a successful match, use a verified city and an
+approved hotel with a matching name or reviewed alias.
+
+A separate local development crawl of the cards listed on `/tours/domestic`
+stored 8 tours and 71 named hotel options. Six tours resolved to catalog cities
+in Shiraz, Qeshm, Mashhad and Chabahar. The two Kish tours had ambiguous city
+resolution.
 
 ## Next E1 work
 

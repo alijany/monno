@@ -89,3 +89,40 @@ export enum TourChangeKind {
   /** Seen again after being missing or removed, and restored to active. */
   REACTIVATED = 'reactivated',
 }
+
+// --- crawled option → catalog hotel matching --------------------------------
+
+/**
+ * The outcome of linking one crawled hotel option to the shared catalog
+ * (docs/engine/tour-variants-and-pricing.md §Crawl matching). `matched` is the
+ * only outcome that sets the link; every other value is why the option stayed
+ * unlinked, which is what the operator's review list shows. Null means the
+ * crawl never judged the option (a manual one, or one linked another way).
+ */
+export enum TourHotelMatch {
+  MATCHED = 'matched',
+  /** The option names no hotel, only a room basis. */
+  HOTEL_MISSING = 'hotel_missing',
+  /** "4-star hotel", "or similar", "to be announced": not one property. */
+  HOTEL_VAGUE = 'hotel_vague',
+  /** The destination did not resolve to a place. */
+  CITY_UNKNOWN = 'city_unknown',
+  /** The destination named several catalog cities. */
+  CITY_AMBIGUOUS = 'city_ambiguous',
+  /**
+   * The destination is a country, or a city the title does not name — a
+   * transit stop or one stop of a multi-city trip, not proof of the hotel's.
+   */
+  CITY_UNCONFIRMED = 'city_unconfirmed',
+  /** No approved hotel in the city has this exact name or reviewed alias. */
+  NOT_FOUND = 'not_found',
+  /** Only a pending proposal has this name; unreviewed names never link. */
+  PENDING_ONLY = 'pending_only',
+  /** Two or more approved hotels in the city share this name. */
+  HOTEL_AMBIGUOUS = 'hotel_ambiguous',
+}
+
+/** Every outcome that leaves an option unlinked: the review list's filter. */
+export const UNMATCHED_HOTEL_REASONS = Object.values(TourHotelMatch).filter(
+  (reason) => reason !== TourHotelMatch.MATCHED,
+);

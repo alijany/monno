@@ -74,6 +74,19 @@ export class LocationResolverService {
     return [...new Map(aliases.map(({ city }) => [city.id, city])).values()];
   }
 
+  /** Every normalized name the alias index holds for one city. */
+  async cityNames(
+    cityId: number,
+    em: EntityManager = this.aliasRepository.getEntityManager(),
+  ): Promise<string[]> {
+    const aliases = await em.find(
+      LocationAliasEntity,
+      { city: cityId },
+      { fields: ['normalizedName'] },
+    );
+    return [...new Set(aliases.map((alias) => alias.normalizedName))];
+  }
+
   async resolve(text?: string | null): Promise<LocationResolution> {
     const normalized = normalizeLocationName(text);
     if (!normalized) {

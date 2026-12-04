@@ -25,6 +25,7 @@ import {
 } from './tour.constants';
 import { TourChangeEntity } from './tour-change.entity';
 import { TourEntity } from './tour.entity';
+import { TourHotelMatchService } from './tour.hotel-match.service';
 import { TourImageMirrorService } from './tour.image-mirror.service';
 import { TourVariantEntity } from './tour-variant.entity';
 import {
@@ -135,6 +136,7 @@ export class TourSink implements CrawlResultSink {
      * `TourModule` already has onto `AgencyModule`.
      */
     private readonly notifier: AgencyNotifier,
+    private readonly hotelMatcher: TourHotelMatchService,
   ) {}
 
   async consume(
@@ -623,6 +625,10 @@ export class TourSink implements CrawlResultSink {
    * folded into the price range (above) but never persisted as SKUs. A variant
    * present last crawl but absent now is marked REMOVED, never deleted — same
    * soft semantics as tours (a fetch gap must not drop an agency's real SKU).
+   *
+   * Options this crawl saw without a catalog hotel are then matched against
+   * the catalog, which links them in place: the key, id, text, capacity and
+   * order snapshots stay as they were. A linked option is never re-judged.
    */
   private async upsertVariants(
     tour: TourEntity,
@@ -635,6 +641,7 @@ export class TourSink implements CrawlResultSink {
       : [];
     const byKey = new Map(existing.map((v) => [v.variantKey, v]));
     const seenKeys = new Set<string>();
+    const unlinked = new Set<TourVariantEntity>();
 
     for (const mapped of keyed) {
       seenKeys.add(mapped.variantKey);
@@ -668,6 +675,9 @@ export class TourSink implements CrawlResultSink {
           raw: mapped.raw,
         });
         this.em().persist(variant);
+        // A later row on this page may describe the same hotel and room.
+        byKey.set(mapped.variantKey, variant);
+        unlinked.add(variant);
         continue;
       }
 
@@ -676,7 +686,10 @@ export class TourSink implements CrawlResultSink {
       this.assignVariant(prev, mapped);
       prev.fingerprint = fingerprint;
       prev.raw = mapped.raw;
+      if (!prev.hotel) unlinked.add(prev);
     }
+
+    await this.hotelMatcher.matchOptions(tour, [...unlinked], this.em());
 
     for (const prev of existing) {
       if (
