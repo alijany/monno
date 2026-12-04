@@ -1,9 +1,16 @@
 import { hasLocale } from 'next-intl';
 import { getRequestConfig } from 'next-intl/server';
 import { locale as rootLocale } from 'next/root-params';
-import { BUSINESS_TIME_ZONE } from './i18n.config';
+import enMessages from '../messages/en.json';
+import faMessages from '../messages/fa.json';
+import { BUSINESS_TIME_ZONE, type Locale } from './i18n.config';
 import { formats } from './i18n.formats';
 import { routing } from './i18n.routing';
+
+const messageCatalogs: Record<Locale, typeof faMessages> = {
+  fa: faMessages,
+  en: enMessages,
+};
 
 /**
  * Per-request i18n configuration. Wired in via `createNextIntlPlugin` in
@@ -29,8 +36,8 @@ import { routing } from './i18n.routing';
  * summary still prints `● (SSG)` while emitting no HTML. Check
  * `.next/server/app/{fa,en}/` for the actual `.html` files, not the summary.
  *
- * The catalog is loaded with a dynamic `import()` keyed on the locale, so a
- * render only ever pulls in the language it is producing.
+ * The locale selects from literal catalog imports so Next can track each JSON
+ * file and refresh prerendered pages after edits in development.
  *
  * Note that `locale` is the bare tag (`fa`, not `fa-IR`) and that is deliberate:
  * `Intl` resolves `fa` to the Persian numbering system *and* the Persian
@@ -49,7 +56,7 @@ export default getRequestConfig(async () => {
     locale,
     formats,
     timeZone: BUSINESS_TIME_ZONE,
-    messages: (await import(`../messages/${locale}.json`)).default,
+    messages: messageCatalogs[locale],
 
     // A missing string is loud in development and silent in production — it
     // should never be able to take a page down.

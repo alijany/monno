@@ -216,6 +216,8 @@ ICU versions cannot produce a text mismatch.
 1. add it to `locales` in `i18n.config.ts`
 2. add its direction to `localeDirection`
 3. add `src/messages/<locale>.json` — TypeScript lists every missing key
+4. register it in `messageCatalogs` in `i18n.request.ts` with a literal JSON import so Next
+   tracks catalog edits during development
 
 ## Adding a string
 

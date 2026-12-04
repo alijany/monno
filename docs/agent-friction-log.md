@@ -69,7 +69,7 @@ update status instead of deleting history when a hypothesis is rejected.
 - Recurrence key: `next-dev-stale-message-catalog`.
 - Resolution during task: None; reported as a manual step.
 - Task outcome: `partially-verified`.
-- Status: `observed`.
+- Status: `resolved`.
 
 ### FR-20261204-004 — Hotel catalog admin page served stale translations
 
@@ -89,7 +89,7 @@ update status instead of deleting history when a hypothesis is rejected.
 - Recurrence key: `next-dev-stale-message-catalog`.
 - Resolution during task: Verified copy and flows from the fresh build.
 - Task outcome: `succeeded`.
-- Status: `observed`.
+- Status: `resolved`.
 
 ### FR-20261204-003 — Running frontend served stale dashboard and landing translations
 
@@ -109,7 +109,7 @@ update status instead of deleting history when a hypothesis is rejected.
 - Recurrence key: `next-dev-stale-message-catalog`.
 - Resolution during task: Workaround only; the user's dev server was left running.
 - Task outcome: `succeeded`.
-- Status: `observed`.
+- Status: `resolved`.
 
 ### FR-20261204-001 — Destination suggestion ranking: check constraint migration loop
 
@@ -218,7 +218,7 @@ update status instead of deleting history when a hypothesis is rejected.
 - Recurrence key: `next-dev-stale-message-catalog`.
 - Resolution during task: The owner restarted `pnpm dev:front`.
 - Task outcome: `succeeded`.
-- Status: `observed`.
+- Status: `reviewed`.
 
 ### FR-20261202-001 — Brand refresh runtime validation on an occupied API port
 
@@ -407,7 +407,7 @@ update status instead of deleting history when a hypothesis is rejected.
 - Resolution during task: Verified key presence by lint/type-check and served-HTML greps;
   rendered checks used the locale/route that had refreshed.
 - Task outcome: `succeeded`.
-- Status: `observed`.
+- Status: `resolved`.
 
 ### FR-20261127-001 — Host (non-devcontainer) Playwright MCP setup on Windows
 
@@ -457,7 +457,7 @@ update status instead of deleting history when a hypothesis is rejected.
 - Resolution during task: Config-touch restart, then re-verified copy by served-HTML grep
   and Playwright.
 - Task outcome: `succeeded`.
-- Status: `observed`.
+- Status: `resolved`.
 
 ### FR-20261127-003 — Task 026 stale message catalog in host `next dev` (recurrence)
 
@@ -481,7 +481,7 @@ update status instead of deleting history when a hypothesis is rejected.
 - Recurrence key: `next-dev-stale-message-catalog`.
 - Resolution during task: Rendered checks ran against the production server on `:8001`.
 - Task outcome: `succeeded`.
-- Status: `observed`.
+- Status: `resolved`.
 
 ### FR-20261127-004 — Brief 027 written against setup scripts the boilerplate lacks
 
@@ -551,7 +551,7 @@ update status instead of deleting history when a hypothesis is rejected.
 - Recurrence key: `next-dev-stale-message-catalog`.
 - Resolution during task: Workaround applied; rendered checks continued on `:8000`.
 - Task outcome: `succeeded`.
-- Status: `observed`.
+- Status: `resolved`.
 
 ### FR-20261130-001 — Brief 034 queued `ready` but needs a refund capability no slice owns
 
@@ -622,7 +622,7 @@ update status instead of deleting history when a hypothesis is rejected.
 - Recurrence key: `next-dev-stale-message-catalog`.
 - Resolution during task: Verified current copy and layout from the fresh build.
 - Task outcome: `succeeded`.
-- Status: `observed`.
+- Status: `resolved`.
 
 ### FR-20261204-006 — Namad dashboard dev translations needed a reload
 
@@ -636,7 +636,7 @@ update status instead of deleting history when a hypothesis is rejected.
 - Recurrence key: `next-dev-stale-message-catalog`.
 - Resolution: Reloaded the existing worker with the Next config watcher, then
   verified Persian and English and restored the local config.
-- Status: `observed`.
+- Status: `resolved`.
 
 ### FR-20261204-007 — Repeated hotel option rolled back a domestic crawl
 
@@ -669,4 +669,4 @@ update status instead of deleting history when a hypothesis is rejected.
 - Recurrence key: `next-dev-stale-message-catalog`.
 - Resolution during task: Touched `apps/pwa/next.config.ts` and reran the check.
 - Task outcome: `succeeded`.
-- Status: `observed`.
+- Status: `resolved`.

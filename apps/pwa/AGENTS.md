@@ -339,6 +339,10 @@ is the default browser path for frontend QA here.
 - **Hydration errors**: ensure data passed from Server → Client Components is serializable
 - **Route stopped prerendering**: do not trust the build summary — it still prints `●` while emitting no HTML. Check `find .next/server/app -name '*.html' | wc -l` (expect 44). Cause is almost always something reading the locale from a request API instead of `next/root-params`
 - **`MISSING_MESSAGE` in a client component**: its namespace is not in any `NextIntlClientProvider` above it — add it to the nearest area layout
+- **Catalog edits not appearing in `next dev`**: keep each locale as an explicit import in
+  `i18n.request.ts` so Turbopack tracks the JSON files. If a key still renders missing after
+  recompilation and reload, inspect the active dev server output; do not start a second server
+  against the same `.next` directory or restart a server you do not own.
 - **Active nav link stops highlighting under `/en`**: `usePathname` was imported from `next/navigation` instead of `@/i18n/i18n.navigation`
 - **SWR cache stale**: call `refresh()` from `useSwrHelper` after mutations; pass `onSuccess={refresh}` to forms
 - **Type errors**: import types only from the owning domain — avoid cross-domain type imports
