@@ -6,6 +6,7 @@ import {
   Index,
   ManyToOne,
   Property,
+  Unique,
 } from '@mikro-orm/core';
 import { AgencyEntity } from 'src/agency/agency.entity';
 import { BaseEntity } from 'src/libs/orm/orm.entity.base';
@@ -17,6 +18,10 @@ import {
   HotelOrigin,
   HotelStatus,
 } from './hotel.constants';
+import type {
+  HotelPinEvidence,
+  NamadOfficial,
+} from './namad/namad-import.schema';
 
 /**
  * One property in the shared hotel catalog
@@ -95,4 +100,18 @@ export class HotelEntity extends BaseEntity {
 
   @Property({ type: 'double', nullable: true })
   longitude?: number;
+
+  @Property({ nullable: true })
+  @Unique()
+  namadCode?: string;
+
+  @Property({ nullable: true })
+  @Unique()
+  namadRowId?: string;
+
+  @Property({ type: 'json', nullable: true })
+  namadOfficial?: NamadOfficial;
+
+  @Property({ type: 'json', nullable: true })
+  pinEvidence?: HotelPinEvidence;
 }

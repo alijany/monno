@@ -1,12 +1,18 @@
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
 import { AgencyModule } from 'src/agency/agency.module';
+import { LocationsModule } from 'src/locations/locations.module';
 import { HotelAliasEntity } from './hotel-alias.entity';
 import { HotelAdminController } from './hotel-admin.controller';
 import { HotelAdminService } from './hotel-admin.service';
 import { HotelCatalogController } from './hotel-catalog.controller';
 import { HotelCatalogService } from './hotel-catalog.service';
 import { HotelEntity } from './hotel.entity';
+import { NamadImportController } from './namad/namad-import.controller';
+import { NamadImportPlanner } from './namad/namad-import.planner';
+import { NamadImportRunEntity } from './namad/namad-import-run.entity';
+import { NamadImportService } from './namad/namad-import.service';
+import { NamadLocalityEntity } from './namad/namad-locality.entity';
 
 /**
  * The shared hotel catalog that tour options point at
@@ -14,12 +20,27 @@ import { HotelEntity } from './hotel.entity';
  */
 @Module({
   imports: [
-    MikroOrmModule.forFeature([HotelEntity, HotelAliasEntity]),
+    MikroOrmModule.forFeature([
+      HotelEntity,
+      HotelAliasEntity,
+      NamadImportRunEntity,
+      NamadLocalityEntity,
+    ]),
     // For `AgencyService`, which the agency-scoped guards inject.
     AgencyModule,
+    LocationsModule,
   ],
-  providers: [HotelAdminService, HotelCatalogService],
-  controllers: [HotelAdminController, HotelCatalogController],
+  providers: [
+    HotelAdminService,
+    HotelCatalogService,
+    NamadImportPlanner,
+    NamadImportService,
+  ],
+  controllers: [
+    HotelAdminController,
+    HotelCatalogController,
+    NamadImportController,
+  ],
   // The tour module checks every hotel a tour write selects.
   exports: [HotelCatalogService],
 })

@@ -36,7 +36,6 @@ region. Merely touching the same translation file is not a conflict when keys ar
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
 | 035 | [Connect the first real payment gateway](035-first-payment-gateway.md) | blocked | Gateway and merchant account choice (§5) | — |
-| 047 | [Preview and apply a Namad hotel import for Kish](047-import-and-review-namad-hotels.md) | blocked | Representative Namad records and verified stable establishment key (§5) | — |
 | 048 | [Link tour options to verified hotels during crawls](048-link-crawled-tour-options-to-hotels.md) | ready | — | — |
 
 When closing work, delete its queue row without replacing it with a completion summary.

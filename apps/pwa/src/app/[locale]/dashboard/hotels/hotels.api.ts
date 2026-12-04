@@ -2,6 +2,7 @@ import { useSwrHelper, useSwrMutationHelper } from '@/libs/api/api.hook.use-swr-
 import { fetcher, patchFetcher, postFetcher } from '@/libs/api/api.util.fetcher';
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
+import type { NamadPreview, NamadReview, NamadRun, NamadRunSummary } from './hotels.namad.types';
 import {
   AdminHotel,
   AdminHotelDetail,
@@ -11,6 +12,36 @@ import {
 } from './hotels.types';
 
 const HOTELS = '/hotels/admin';
+const NAMAD = `${HOTELS}/namad`;
+const NAMAD_RUNS = `${NAMAD}/runs`;
+
+export function useNamadHistory() {
+  return useSwrHelper(useSWR<NamadRunSummary[]>(NAMAD_RUNS, fetcher, {
+    refreshInterval: (runs) => runs?.some((run) => run.status === 'applying') ? 1500 : 0,
+  }));
+}
+
+export function useNamadRun(id?: number) {
+  return useSwrHelper(useSWR<NamadRun>(id ? `${NAMAD_RUNS}/${id}` : null, fetcher, {
+    refreshInterval: (run) => run?.status === 'applying' ? 1000 : 0,
+  }));
+}
+
+export function previewNamad(snapshot: unknown) {
+  return postFetcher<unknown, NamadPreview>(`${NAMAD}/preview`, { arg: snapshot });
+}
+
+export function saveNamadRun(snapshot: unknown) {
+  return postFetcher<unknown, NamadRun>(NAMAD_RUNS, { arg: snapshot });
+}
+
+export function changeNamadRun(id: number, action: 'confirm' | 'cancel' | 'retry') {
+  return postFetcher<undefined, NamadRun>(`${NAMAD_RUNS}/${id}/${action}`, { arg: undefined });
+}
+
+export function reviewNamadRow(id: number, index: number, decision: NamadReview) {
+  return patchFetcher<NamadReview, NamadRun>(`${NAMAD_RUNS}/${id}/rows/${index}`, { arg: decision });
+}
 
 export function useAdminHotels(filters: AdminHotelFilters) {
   const query = new URLSearchParams();

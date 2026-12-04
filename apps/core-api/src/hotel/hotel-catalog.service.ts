@@ -12,6 +12,7 @@ import {
 import {
   contains,
   findCity,
+  lockHotelCatalog,
   hotelNotFound,
   startsWith,
   syncAliases,
@@ -128,6 +129,7 @@ export class HotelCatalogService {
   async propose(agencyId: number, dto: ProposeHotelDto): Promise<CatalogHotel> {
     const normalizedName = normalizeHotelName(dto.name);
     const id = await this.em.transactional(async (tx) => {
+      await lockHotelCatalog(tx);
       // Serialise retries of this one proposal; nothing else waits on it.
       await tx.execute('SELECT pg_advisory_xact_lock(hashtext(?))', [
         `hotel-proposal:${agencyId}:${dto.cityId}:${normalizedName}`,

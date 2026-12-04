@@ -623,3 +623,17 @@ update status instead of deleting history when a hypothesis is rejected.
 - Resolution during task: Verified current copy and layout from the fresh build.
 - Task outcome: `succeeded`.
 - Status: `observed`.
+
+### FR-20261204-006 — Namad dashboard dev translations needed a reload
+
+- Observed friction: The running Next dev worker served old dashboard message
+  payloads after recompiling both updated message catalogs. The admin page
+  rendered raw Namad translation keys and the first Playwright check failed.
+  A second Next dev process for the checkout was blocked by the dev lock.
+- Impact: A dev worker reload and a second browser pass were needed.
+- Related artifacts: `apps/pwa/src/messages/{fa,en}.json` and
+  `apps/pwa/.next/dev/`.
+- Recurrence key: `next-dev-stale-message-catalog`.
+- Resolution: Reloaded the existing worker with the Next config watcher, then
+  verified Persian and English and restored the local config.
+- Status: `observed`.

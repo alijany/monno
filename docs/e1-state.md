@@ -32,6 +32,40 @@ against local Postgres/Redis and loopback fixtures, not production.
 The task queue owns order/dependencies. AI generation, automatic repair and browser-only
 source expansion remain parked while the first HTTP-compatible agency cohort is verified.
 
+### Namad hotel pilot
+
+On 2026-12-04 the unrestricted Bandar Abbas hotel list returned 11 rows with
+distinct establishment codes and row IDs. All 11 were reviewed, imported into local
+development and matched to Bandar Abbas in Hormozgan. Nine list values were
+`0,0` and two were blank, so all 11 hotels were recorded with verified cities
+and no property pin. The offline Geofabrik Iran extract dated 2026-12-03
+produced 12 candidate objects across nine of the hotels, including seven
+building footprints. The candidate comparison found no public phone, website
+or street match, and no OSM pin was applied. A second independent Namad list fetch
+resolved all 11 codes to the same Monno IDs. The local agency tours for the
+pilot destinations were test data, so there is no agency name-overlap measure.
+
+The Bandar Abbas source check also reproduced these four code and row-ID
+pairs in the unrestricted, name-specific and corresponding star-filtered
+lists. The detail endpoint returned HTTP 204 for all four. Their lists supplied
+names and addresses, and had no registered locality, type, degree or activity
+details. The numbers below are stars from the list.
+
+| Published name | Establishment code | List row ID | Stars |
+|---|---|---|---|
+| هما | `11293970247814` | `9077` | 5 |
+| هرمز | `11293960265031` | `9047` | 5 |
+| استاتیس | `11294000117837` | `24331` | 4 |
+| وزرا | `11294010132670` | `30786` | 4 |
+
+The Kish free-zone locality (`34`, child `1370`) returned an empty unrestricted
+hotel list and made zero catalog changes. Individual star filters, hotel
+apartments, boutique hotels and the Dariush and Toranj title queries also
+returned zero. Kish coverage remains unknown. A reviewed locality mapping
+was replayed offline. Kish is the first production batch once a real nonempty
+snapshot is available for loading and coverage measurement. See the
+[admin import contract](engine/tour-variants-and-pricing.md#namad-imports).
+
 ## Implemented contract
 
 - `apps/core-api/src/extraction/` owns the runtime-validated recipe schema, transforms,

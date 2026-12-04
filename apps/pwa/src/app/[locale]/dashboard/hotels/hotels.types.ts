@@ -3,6 +3,7 @@ import {
   LocationCountry,
   LocationProvince,
 } from '@/libs/locations/locations.types';
+import type { HotelPinEvidence, NamadOfficial } from './hotels.namad.types';
 
 /** Values an admin supplied or corrected; `location` is the pin pair. */
 export type HotelAdminField =
@@ -34,7 +35,7 @@ export interface AdminHotel {
   /** The Monno hotel ID. */
   id: number;
   status: HotelStatus;
-  origin: 'manual' | 'agency';
+  origin: 'manual' | 'agency' | 'namad';
   name: string;
   nameFa: string | null;
   nameEn: string | null;
@@ -46,6 +47,9 @@ export interface AdminHotel {
   latitude: number | null;
   longitude: number | null;
   adminFields: HotelAdminField[];
+  namadCode: string | null;
+  pinEvidence: HotelPinEvidence | null;
+  reviewState?: 'pending' | 'reviewed';
   /** The agency that proposed it, when an agency did. */
   proposedBy: { id: number; name: string } | null;
   /** The existing hotel a linked proposal turned out to be. */
@@ -60,6 +64,7 @@ export interface HotelAlias {
 }
 
 export interface AdminHotelDetail extends AdminHotel {
+  namadOfficial: NamadOfficial | null;
   /** Reviewed spellings; the hotel's own names are not repeated here. */
   aliases: HotelAlias[];
 }
@@ -68,6 +73,9 @@ export interface AdminHotelFilters {
   q?: string;
   cityId?: number;
   status?: HotelStatus;
+  source?: AdminHotel['origin'];
+  reviewState?: AdminHotel['reviewState'];
+  namadCode?: string;
   page?: number;
   limit?: number;
 }

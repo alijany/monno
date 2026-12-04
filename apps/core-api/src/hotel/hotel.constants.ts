@@ -20,6 +20,7 @@ export enum HotelOrigin {
   MANUAL = 'manual',
   /** Proposed by an agency while entering a tour. */
   AGENCY = 'agency',
+  NAMAD = 'namad',
 }
 
 /**

@@ -261,3 +261,82 @@ One shared record per hotel property, which tour options point at. It lives in
   city, the given city (the tour's destination) first, then exact, prefix and contained
   matches; without `q` it lists that city's hotels. `GET /hotels/me/:id` and
   `POST /hotels/me/proposals`. All three are agency-scoped with `TOUR_WRITE`.
+
+### Namad imports
+
+The Hotels dashboard has an admin-only import at `/dashboard/hotels/namad`.
+The founder approved collection and commercial use of Namad hotel data for Monno
+on 2026-12-04. The input is one dated public hotel list response, projected to the
+establishment fields in `namad-import.schema.ts`. Include the source URL, query
+parent and child IDs and raw labels, their administrative levels, hotel type `"1"`,
+and coordinate order `"lat,lng"`. Each upload allows up to 30 rows and 90 KB.
+A successful empty response is a valid snapshot. [Namad public registry](https://namad.mcth.ir/)
+
+- **Identity.** The trimmed text establishment code keys the Namad identity. The
+  public row ID is retained for detail lookups and to catch a changed code or
+  conflicting row. Missing or conflicting identifiers require source review.
+  An older snapshot cannot replace a newer observation. A review can attach the
+  identity to an existing approved hotel's ID, preserving its tour-option links.
+  A new import has `origin: namad`. An existing hotel retains its original origin.
+- **City.** Look up the country by `IR`. For an ordinary province, match its
+  normalized Persian or English name. An automatic settlement match needs one
+  distinct exact alias target in that province and consistent registered locality.
+  Free zones, county-only records and missing registered locality require review.
+  The existing Cities picker searches by country, province when known and text.
+  A reviewed mapping stores source scope, target, operator and evidence. County
+  mappings are per establishment. A manual city under IR works when reference
+  data is missing. This lookup leaves worldwide tour resolution unchanged.
+- **Fields.** Use the public list values when the detail endpoint is empty.
+  Official values and the observation time remain available in the admin
+  detail. `adminFields` protects manual corrections from reimport, and a
+  source gap leaves the existing catalog value in place. Registry activity
+  and reception evidence have no effect on tour prices or capacity.
+- **Pin.** WGS84 is stored as latitude and longitude. Compare the source point
+  to the representative city point to flag displacement or likely reversed
+  coordinates. The pilot uses 30 km as an outlier threshold and 100 m as a
+  discrepancy threshold against an existing pin. A city match alone does not
+  prove a hotel's position. Default, repeated and conflicting points require
+  review. A verified hotel or agency point is preferred when the Namad pin is
+  missing or suspect. Point provenance records source, evidence, precision and
+  review state separately. A verified point survives a source gap. A reviewed
+  decision to ignore a particular Namad map value can be reused on reimport.
+- **Run.** Under `/hotels/admin/namad`, `POST /preview` is read-only.
+  `POST /runs` saves the snapshot and preview for review. `GET /runs` and
+  `GET /runs/:id` reopen the history and its evidence. Review a row with
+  `PATCH /runs/:id/rows/:index`, using its revision, and confirm, cancel or
+  retry with `POST /runs/:id/{confirm,cancel,retry}`. Confirmation writes the
+  eligible batch and its final counts in one transaction. The saved applying
+  state lets the worker resume after a restart. Changes after preview return
+  the affected rows to review. Cancellation before apply has no catalog effect.
+  The Hotels list supports `source`, `reviewState` and exact `namadCode` filters.
+
+For the operator CLI, use `pnpm --silent --filter core-api hotels:namad`. The
+`capture scope.json` command writes a snapshot to stdout. The scope file
+contains only `parent` and `child` objects. For Bandar Abbas these are
+`{"id":"28","label":"هرمزگان","level":"province"}` and
+`{"id":"314","label":"بندر عباس","level":"settlement"}`. Capture sends
+`{"cityId":"314","eghamatTypeId":"1","title":"","hasCapacity":false,"star":"-1"}`
+for that [public list query](https://mystdash.mcth.ir/api/Eghamat/GetList).
+With a platform-admin access token in
+`NAMAD_ADMIN_TOKEN`, run `preview snapshot.json`, `create snapshot.json`,
+`history`, `get RUN_ID`, `review RUN_ID ROW_INDEX decision.json`,
+`confirm RUN_ID`, `cancel RUN_ID` or `retry RUN_ID`. `NAMAD_API_URL` defaults to
+`http://localhost:4000/api/v1`. Review row indexes start at zero.
+
+For an offline OpenStreetMap comparison, download the
+[Geofabrik Iran extract](https://download.geofabrik.de/asia/iran/) and run
+these [Osmium commands](https://docs.osmcode.org/osmium/latest/osmium-export.html):
+
+```sh
+osmium tags-filter iran-latest.osm.pbf nwr/tourism=hotel -o hotels.osm.pbf
+osmium export -a type,id --geometry-types=point,polygon -f geojsonseq hotels.osm.pbf -o hotels.geojsonseq
+pnpm --silent --filter core-api hotels:namad osm-candidates RUN_ID hotels.geojsonseq
+```
+
+The CLI compares normalized names and aliases near a verified city and reports
+the addresses, public phones and websites available for comparison. Confirm
+that a candidate is the same property before selecting it as a fallback. A node
+and a building footprint can describe the same property. Record footprint
+precision for a point taken from the outline. If a reviewed OSM-derived point
+is used externally, retain the attribution and resolve any applicable ODbL
+derivative-database obligations first. [OpenStreetMap copyright and licence](https://www.openstreetmap.org/copyright)

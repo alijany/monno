@@ -59,6 +59,7 @@ export function HotelList({
   onEdit: (hotel: AdminHotel) => void;
 }) {
   const t = useTranslations('dashboard.hotels.list');
+  const namad = useTranslations('dashboard.hotels.namad');
 
   return (
     <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
@@ -82,6 +83,12 @@ export function HotelList({
                   </span>
                 )}
                 <HotelStatusBadge hotel={hotel} />
+                {hotel.namadCode && (
+                  <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs text-sky-800">
+                    {namad('pinSources.namad')} <bdi>{hotel.namadCode}</bdi>
+                    {hotel.reviewState === 'pending' && <> · {namad('category.pending')}</>}
+                  </span>
+                )}
               </div>
               <p className="mt-1 text-[13px] font-medium text-slate-700">
                 <HotelPlace hotel={hotel} />

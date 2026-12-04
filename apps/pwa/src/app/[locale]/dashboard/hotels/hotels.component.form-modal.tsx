@@ -20,6 +20,7 @@ import {
   useUpdateHotel,
 } from './hotels.api';
 import { HotelPlace, hotelOtherNames } from './hotels.component.list';
+import { NamadEvidence, PinEvidence } from './hotels.component.namad-evidence';
 import { HotelReview } from './hotels.component.review';
 import {
   AdminHotel,
@@ -33,7 +34,7 @@ const FIELD =
   'w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-50';
 
 /** Digits as people type them in either language; undefined when not a number. */
-function parseNumber(text: string): number | undefined {
+export function parseNumber(text: string): number | undefined {
   const latin = text
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
@@ -69,6 +70,7 @@ export function HotelFormModal({
   onSaved: () => void;
 }) {
   const t = useTranslations('dashboard.hotels.form');
+  const namad = useTranslations('dashboard.hotels.namad');
   const editing = typeof hotelId === 'number' ? hotelId : undefined;
   const { data, error, isLoading, refresh, reset } = useAdminHotel(editing);
 
@@ -82,7 +84,9 @@ export function HotelFormModal({
     <Modal
       isOpen={hotelId !== undefined}
       onClose={close}
-      className="!overflow-y-auto bg-white lg:min-w-[640px]"
+      className={data?.namadOfficial
+        ? '!overflow-y-auto bg-white lg:min-w-[900px]'
+        : '!overflow-y-auto bg-white lg:min-w-[640px]'}
     >
       <div className="flex flex-col gap-4 p-6">
         <div className="flex items-center justify-between gap-4">
@@ -113,7 +117,16 @@ export function HotelFormModal({
                     close();
                   }}
                 />
-                <HotelForm key={data.id} hotel={data} onClose={close} onSaved={onSaved} />
+                <div className={data.namadOfficial ? 'grid items-start gap-4 lg:grid-cols-[1fr_2fr]' : undefined}>
+                  {data.namadOfficial && (
+                    <section className="min-w-0 space-y-3 rounded-xl border border-line p-3">
+                      <h3 className="font-semibold">{namad('official')}</h3>
+                      <NamadEvidence official={data.namadOfficial} />
+                      {data.pinEvidence && <PinEvidence evidence={data.pinEvidence} />}
+                    </section>
+                  )}
+                  <HotelForm key={data.id} hotel={data} onClose={close} onSaved={onSaved} />
+                </div>
               </div>
             )}
           </DataView>

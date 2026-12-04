@@ -1,4 +1,4 @@
-import { EntityRepository } from '@mikro-orm/core';
+import { EntityManager, EntityRepository } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
 import { Injectable } from '@nestjs/common';
 import { CityEntity } from './city.entity';
@@ -52,6 +52,27 @@ export class LocationResolverService {
     @InjectRepository(LocationAliasEntity)
     private readonly aliasRepository: EntityRepository<LocationAliasEntity>,
   ) {}
+
+  /** Find distinct city targets after scoping aliases to the verified locality. */
+  async findExactCities(
+    text: string,
+    countryId: number,
+    provinceId: number | undefined,
+    em: EntityManager = this.aliasRepository.getEntityManager(),
+  ): Promise<CityEntity[]> {
+    const aliases = await em.find(
+      LocationAliasEntity,
+      {
+        normalizedName: normalizeLocationName(text),
+        city: {
+          country: countryId,
+          ...(provinceId ? { province: provinceId } : {}),
+        },
+      },
+      { populate: ['city', 'city.country', 'city.province'] },
+    );
+    return [...new Map(aliases.map(({ city }) => [city.id, city])).values()];
+  }
 
   async resolve(text?: string | null): Promise<LocationResolution> {
     const normalized = normalizeLocationName(text);

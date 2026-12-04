@@ -31,6 +31,10 @@ import {
   HotelOrigin,
   HotelStatus,
 } from '../hotel.constants';
+import type {
+  HotelPinEvidence,
+  NamadOfficial,
+} from '../namad/namad-import.schema';
 
 const trim = Transform(({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value,
@@ -63,6 +67,20 @@ export class ListAdminHotelsQueryDto {
   @IsEnum(HotelStatus)
   @IsOptional()
   status?: HotelStatus;
+
+  @IsEnum(HotelOrigin)
+  @IsOptional()
+  source?: HotelOrigin;
+
+  @IsIn(['pending', 'reviewed'])
+  @IsOptional()
+  reviewState?: 'pending' | 'reviewed';
+
+  @trim
+  @IsString()
+  @MaxLength(64)
+  @IsOptional()
+  namadCode?: string;
 
   @IsInt()
   @Min(0)
@@ -220,6 +238,9 @@ export interface AdminHotel {
   latitude: number | null;
   longitude: number | null;
   adminFields: HotelAdminField[];
+  namadCode: string | null;
+  pinEvidence: HotelPinEvidence | null;
+  reviewState?: 'pending' | 'reviewed';
   /** The agency that proposed it, when an agency did. */
   proposedBy: { id: number; name: string } | null;
   /** Set once a proposal is linked to the hotel it duplicates. */
@@ -229,6 +250,7 @@ export interface AdminHotel {
 }
 
 export interface AdminHotelDetail extends AdminHotel {
+  namadOfficial: NamadOfficial | null;
   /** Reviewed spellings only: the ones the form can remove. */
   aliases: HotelAliasDto[];
 }

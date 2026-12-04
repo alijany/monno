@@ -82,21 +82,48 @@ export class HotelAdminService {
       conditions.push('h.status = ?');
       params.push(query.status);
     }
+    if (query.source === HotelOrigin.NAMAD) {
+      conditions.push('h.namad_code IS NOT NULL');
+    } else if (query.source) {
+      conditions.push('h.namad_code IS NULL AND h.origin = ?');
+      params.push(query.source);
+    }
+    if (query.namadCode) {
+      conditions.push('h.namad_code = ?');
+      params.push(query.namadCode);
+    }
+    if (query.reviewState) {
+      conditions.push('h.namad_code IS NOT NULL');
+      conditions.push(
+        query.reviewState === 'pending'
+          ? PENDING_NAMAD_REVIEW
+          : `NOT (${PENDING_NAMAD_REVIEW})`,
+      );
+    }
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const [{ total }] = await this.em.execute<{ total: number }[]>(
       `SELECT count(*)::int AS total FROM hotels h ${where}`,
       params,
     );
-    const rows = await this.em.execute<{ id: number }[]>(
-      `SELECT h.id FROM hotels h ${where}
+    const rows = await this.em.execute<{ id: number; pending: boolean }[]>(
+      `SELECT h.id, CASE WHEN h.namad_code IS NOT NULL THEN ${PENDING_NAMAD_REVIEW}
+                       ELSE false END AS pending
+          FROM hotels h ${where}
         ORDER BY lower(h.name), h.id LIMIT ? OFFSET ?`,
       [...params, limit, page * limit],
     );
     const hotels = await this.load(rows.map((row) => row.id));
 
     return {
-      items: hotels.map(toAdminHotel),
+      items: hotels.map((hotel) => ({
+        ...toAdminHotel(hotel),
+        reviewState: hotel.namadCode
+          ? rows.find(({ id }) => id === hotel.id)?.pending
+            ? 'pending'
+            : 'reviewed'
+          : undefined,
+      })),
       meta: { page, limit, total, pageCount: Math.ceil(total / limit) },
     };
   }
@@ -114,6 +141,7 @@ export class HotelAdminService {
     );
     return {
       ...toAdminHotel(hotel),
+      namadOfficial: hotel.namadOfficial ?? null,
       aliases: aliases.map(({ name, language }) => ({ name, language })),
     };
   }
@@ -130,6 +158,7 @@ export class HotelAdminService {
 
   async create(dto: CreateHotelDto): Promise<AdminHotelDetail> {
     const id = await this.em.transactional(async (tx) => {
+      await lockHotelCatalog(tx);
       const city = await findCity(tx, dto.cityId);
       assertLocationPair(dto);
       const aliases = dto.aliases ?? [];
@@ -158,6 +187,7 @@ export class HotelAdminService {
         stars: dto.stars ?? undefined,
         latitude: dto.latitude ?? undefined,
         longitude: dto.longitude ?? undefined,
+        pinEvidence: dto.latitude != null ? manualPinEvidence() : undefined,
       });
       await tx.persistAndFlush(hotel);
       await syncAliases(tx, hotel, aliases);
@@ -168,6 +198,7 @@ export class HotelAdminService {
 
   async update(id: number, dto: UpdateHotelDto): Promise<AdminHotelDetail> {
     await this.em.transactional(async (tx) => {
+      await lockHotelCatalog(tx);
       const hotel = await tx.findOne(
         HotelEntity,
         { id },
@@ -197,6 +228,7 @@ export class HotelAdminService {
       if (dto.latitude !== undefined) {
         hotel.latitude = dto.latitude ?? null;
         hotel.longitude = dto.longitude ?? null;
+        hotel.pinEvidence = dto.latitude == null ? null : manualPinEvidence();
         corrected.add('location');
       }
       hotel.adminFields = [...corrected];
@@ -238,6 +270,7 @@ export class HotelAdminService {
    */
   async approve(id: number): Promise<AdminHotelDetail> {
     await this.em.transactional(async (tx) => {
+      await lockHotelCatalog(tx);
       const hotel = await lockHotel(tx, id);
       assertPending(hotel);
       hotel.status = HotelStatus.APPROVED;
@@ -261,6 +294,7 @@ export class HotelAdminService {
       );
     }
     await this.em.transactional(async (tx) => {
+      await lockHotelCatalog(tx);
       // Lock in id order, so two links between the same pair cannot deadlock.
       const [first, second] = [id, dto.survivorId].sort((a, b) => a - b);
       const locked = new Map([
@@ -306,7 +340,7 @@ export class HotelAdminService {
   }
 }
 
-async function findDuplicateIds(
+export async function findDuplicateIds(
   em: SqlEntityManager,
   names: (string | null | undefined)[],
   excludeId?: number,
@@ -481,7 +515,7 @@ export function toHotelCity(city: CityEntity): AdminHotelCity {
   };
 }
 
-function toAdminHotel(hotel: HotelEntity): AdminHotel {
+export function toAdminHotel(hotel: HotelEntity): AdminHotel {
   const { city } = hotel;
   return {
     id: hotel.id,
@@ -497,6 +531,8 @@ function toAdminHotel(hotel: HotelEntity): AdminHotel {
     latitude: hotel.latitude ?? null,
     longitude: hotel.longitude ?? null,
     adminFields: hotel.adminFields,
+    namadCode: hotel.namadCode ?? null,
+    pinEvidence: hotel.pinEvidence ?? null,
     proposedBy: hotel.proposedBy
       ? { id: hotel.proposedBy.id, name: hotel.proposedBy.name }
       : null,
@@ -507,3 +543,29 @@ function toAdminHotel(hotel: HotelEntity): AdminHotel {
     updatedAt: hotel.updated_at,
   };
 }
+
+/** Coordinate name/identity checks with the bounded Namad apply transaction. */
+export async function lockHotelCatalog(tx: SqlEntityManager) {
+  await tx.execute('SELECT pg_advisory_xact_lock(hashtext(?))', [
+    'hotel-catalog-write',
+  ]);
+}
+
+function manualPinEvidence() {
+  return {
+    source: 'manual',
+    precision: 'property',
+    reviewState: 'reviewed',
+    observedAt: new Date().toISOString(),
+  } as const;
+}
+
+const PENDING_NAMAD_REVIEW = `COALESCE((
+  SELECT item.row->>'category' = 'pending'
+  FROM namad_import_runs run
+  CROSS JOIN LATERAL jsonb_array_elements(run.rows) AS item(row)
+  WHERE run.status IN ('preview', 'applied', 'failed', 'applying')
+    AND item.row->>'code' = h.namad_code
+  ORDER BY (run.snapshot->>'observedAt')::timestamptz DESC, run.id DESC
+  LIMIT 1
+), false)`;
