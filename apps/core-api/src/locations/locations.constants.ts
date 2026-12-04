@@ -120,3 +120,25 @@ export const LOCATION_IMPORT_LEASE_RENEW_MS = 30_000;
 export const LOCATION_IMPORT_LEASE_MS = 120_000;
 export const LOCATION_IMPORT_DEADLINE_MS = 2 * 60 * 60_000;
 export const LOCATION_IMPORT_QUEUE_LIMIT_MS = 10 * 60_000;
+
+/**
+ * How one destination-box search session ended (docs/engine/locations.md
+ * §Search insights): a suggestion chosen, the text left as a text search, or
+ * the box emptied.
+ */
+export enum LocationSearchOutcome {
+  PICKED = 'picked',
+  TYPED = 'typed',
+  CLEARED = 'cleared',
+}
+
+/** Longest query and longest shown list a search record accepts. */
+export const LOCATION_SEARCH_QUERY_MAX = 80;
+export const LOCATION_SEARCH_RESULTS_MAX = 20;
+
+/** Search records are deleted this many days after they were made. */
+export const LOCATION_SEARCH_RETENTION_DAYS = 180;
+
+/** The admin report's window and the length of each of its lists. */
+export const LOCATION_SEARCH_REPORT_DAYS = 30;
+export const LOCATION_SEARCH_REPORT_LIMIT = 20;

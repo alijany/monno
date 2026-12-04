@@ -36,6 +36,7 @@ export function PrivacyContentEn() {
           items={[
             'Standard server technical information such as IP address, browser type, and the page you viewed — for security, abuse prevention, and troubleshooting.',
             'Usage statistics via Microsoft Clarity, which records movement and click patterns on the page to improve the interface. This service uses cookies.',
+            'What you type in the destination search and which suggestion you choose — without your name, account, or IP address — to improve search suggestions. Kept for 180 days.',
           ]}
         />
         <p>

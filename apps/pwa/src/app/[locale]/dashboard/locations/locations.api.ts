@@ -12,12 +12,14 @@ import {
   LocationImportRun,
   SaveCityDto,
   SearchPriority,
+  SearchReport,
   StartImportResponse,
 } from './locations.types';
 
 const CITIES = '/locations/admin/cities';
 const COUNTRIES = '/locations/admin/countries';
 const IMPORTS = '/locations/admin/imports';
+const SEARCHES = '/locations/admin/searches';
 
 export function useAdminCities(filters: AdminCityFilters) {
   const query = new URLSearchParams();
@@ -108,4 +110,8 @@ export function useStartImport() {
       postFetcher<{ countryIso2?: string }, StartImportResponse>,
     ),
   );
+}
+
+export function useSearchReport() {
+  return useSwrHelper(useSWR<SearchReport>(SEARCHES, fetcher));
 }

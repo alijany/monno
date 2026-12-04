@@ -130,6 +130,26 @@ need a policy for the tours that reference them.
 Saved changes apply to later searches and resolutions. Stored tours and fingerprints are
 not reprocessed.
 
+### Search insights
+
+The page's Searches tab shows the last 30 days of the traveler's destination box: totals
+and pick rate, the 20 most frequent queries with their pick rate, most-picked place and
+average picked position (1-based), and the 20 most frequent queries whose list was empty.
+It measures the suggestion order above and shows which places or spellings are missing.
+
+- **One record per search session.** `DestinationSearch` opens a session when its
+  debounced query returns a list, an empty one included, and ends it once: `picked` (the
+  place and its 0-based position), `typed` (focus left the box with text in it) or
+  `cleared` (the box was emptied). Typing alone, or leaving the page, records nothing.
+  Recording is fire-and-forget; a failure never changes the box.
+- **Anonymous by construction.** `location_searches` holds the normalized query (never the
+  raw text), the shown list as `city:12`/`country:3` keys, the outcome, the picked index
+  and the locale. It has no column for a user, IP, session or agent, and the endpoint
+  ignores a signed-in caller's token. Ids are not checked: a place deleted since shows as
+  removed.
+- **Kept 180 days.** A daily cron job (`LocationSearchService.purgeExpired`) deletes
+  older rows. The privacy page lists this record for site visitors.
+
 ## Import pipeline
 
 Two entry points share one importer and one run history:
@@ -194,6 +214,11 @@ Public, unauthenticated (`locations.controller.ts`) — reference data, not tena
 - `GET /locations/cities?q=&countryId=&provinceId=&limit=` — prefix match on the alias
   index, exact matches first, then by `population DESC`; default limit 20 / max 50
   (`tour-destination-resolution.md` §6).
+- `POST /locations/places/searches` `{ query, results, outcome, pickedIndex?, locale }` →
+  204 — one destination-box search session (§Search insights). `query` 1–80 characters;
+  `results` at most 20 `{ kind, id }`; `pickedIndex` required on `picked` and inside
+  `results`. Throttled to 30 per minute per client. A query that normalizes to nothing is
+  accepted and not stored.
 - `GET /locations/places?q=&limit=` — countries and cities in one list, for the
   traveler's destination box; default limit 6 / max 20. Same alias index and prefix
   match. Places a name equals come first, then places that start with the query; neither
@@ -224,6 +249,7 @@ Platform admin only (`locations-admin.controller.ts`):
 - `GET /locations/admin/imports` — recent runs, newest first.
 - `POST /locations/admin/imports` `{ countryIso2? }` → `{ run, created }`; `created` is false
   when `run` was already active.
+- `GET /locations/admin/searches` — the Searches tab's 30-day report (§Search insights).
 
 Responses return **both** `nameEn` and `nameFa` — the API stays locale-agnostic, matching
 every other backend response in the repo. The frontend resolves the display string for

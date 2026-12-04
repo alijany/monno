@@ -108,3 +108,29 @@ export interface StartImportResponse {
 export function isActiveImport(run?: LocationImportRun): boolean {
   return run?.status === 'queued' || run?.status === 'running';
 }
+
+/** The place a report row's searches picked most; `removed` once it is gone. */
+export interface SearchReportPlace {
+  kind: 'city' | 'country';
+  id: number;
+  nameEn?: string;
+  nameFa?: string;
+  removed: boolean;
+}
+
+export interface SearchReportQuery {
+  query: string;
+  searches: number;
+  picked: number;
+  topPick: SearchReportPlace | null;
+  /** 1-based; null when nothing was picked. */
+  averagePosition: number | null;
+}
+
+/** The last `days` days of destination-box searches. */
+export interface SearchReport {
+  days: number;
+  totals: { searches: number; picked: number; typed: number; cleared: number };
+  topQueries: SearchReportQuery[];
+  emptyQueries: { query: string; searches: number }[];
+}

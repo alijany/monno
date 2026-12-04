@@ -3931,6 +3931,7 @@
         "cities": "Cities",
         "countries": "Countries",
         "import": "GeoNames import",
+        "searches": "Searches",
         "active": "Running"
       },
       "source": {
@@ -3980,6 +3981,36 @@
         "saveError": "The priority could not be saved. Try again.",
         "dataError": {
           "title": "We couldn’t load countries",
+          "message": "Something went wrong. Please try again.",
+          "retry": "Try again"
+        }
+      },
+      "searches": {
+        "intro": "What travelers typed in the destination search over the last {days, number} days, and which suggestion they chose.",
+        "empty": "No searches recorded in the last {days, number} days yet.",
+        "totals": {
+          "label": "Search summary",
+          "searches": "Searches",
+          "pickRate": "Picked a suggestion",
+          "typed": "Searched as typed",
+          "cleared": "Cleared"
+        },
+        "top": {
+          "title": "Most frequent searches",
+          "searches": "{count, plural, one {# search} other {# searches}}",
+          "pickRate": "Picked: {rate}",
+          "position": "Average position: {position}",
+          "topPick": "Most picked: {name}",
+          "noPick": "No suggestion picked",
+          "removed": "Removed place"
+        },
+        "noResults": {
+          "title": "Searches with no suggestions",
+          "hint": "These names are not in the place list. If they are real places, add the city or its other spelling.",
+          "empty": "Every search had suggestions."
+        },
+        "dataError": {
+          "title": "We couldn’t load the search report",
           "message": "Something went wrong. Please try again.",
           "retry": "Try again"
         }

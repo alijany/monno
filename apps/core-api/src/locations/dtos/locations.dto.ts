@@ -1,5 +1,9 @@
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
+  IsEnum,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -7,10 +11,18 @@ import {
   Max,
   MaxLength,
   Min,
+  registerDecorator,
+  ValidateIf,
+  ValidateNested,
+  ValidationArguments,
 } from 'class-validator';
+import { AppLocale, SUPPORTED_LOCALES } from 'src/libs/i18n/i18n.constants';
 import {
   CITY_SEARCH_DEFAULT_LIMIT,
   CITY_SEARCH_MAX_LIMIT,
+  LOCATION_SEARCH_QUERY_MAX,
+  LOCATION_SEARCH_RESULTS_MAX,
+  LocationSearchOutcome,
   PLACE_SEARCH_DEFAULT_LIMIT,
   PLACE_SEARCH_MAX_LIMIT,
 } from '../locations.constants';
@@ -64,6 +76,71 @@ export class SearchPlacesQueryDto {
   @Type(() => Number)
   @IsOptional()
   limit?: number = PLACE_SEARCH_DEFAULT_LIMIT;
+}
+
+/** One suggestion as the destination box showed it. */
+export class PlaceSearchResultDto {
+  @IsIn(['city', 'country'])
+  kind: 'city' | 'country';
+
+  @IsInt()
+  @Min(1)
+  id: number;
+}
+
+/** A position inside the sibling array property `arrayProperty`. */
+function IsIndexInto(arrayProperty: string) {
+  return function (object: object, propertyName: string) {
+    registerDecorator({
+      name: 'isIndexInto',
+      target: object.constructor,
+      propertyName,
+      constraints: [arrayProperty],
+      validator: {
+        validate(value: unknown, args: ValidationArguments) {
+          const list = (args.object as Record<string, unknown>)[arrayProperty];
+          return (
+            Number.isInteger(value) &&
+            Array.isArray(list) &&
+            (value as number) < list.length
+          );
+        },
+      },
+    });
+  };
+}
+
+/**
+ * How one destination-box search session ended (docs/engine/locations.md
+ * §Search insights). Carries nothing about who searched; ids are not checked
+ * against the catalogue.
+ */
+export class RecordPlaceSearchDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(LOCATION_SEARCH_QUERY_MAX)
+  query: string;
+
+  @IsArray()
+  @ArrayMaxSize(LOCATION_SEARCH_RESULTS_MAX)
+  @ValidateNested({ each: true })
+  @Type(() => PlaceSearchResultDto)
+  results: PlaceSearchResultDto[];
+
+  @IsEnum(LocationSearchOutcome)
+  outcome: LocationSearchOutcome;
+
+  /** Required on `picked` only; ignored otherwise. */
+  @ValidateIf(
+    (dto: RecordPlaceSearchDto) => dto.outcome === LocationSearchOutcome.PICKED,
+  )
+  @IsInt()
+  @Min(0)
+  @IsIndexInto('results')
+  pickedIndex?: number;
+
+  @IsIn([...SUPPORTED_LOCALES])
+  locale: AppLocale;
 }
 
 /**

@@ -45,3 +45,12 @@ export interface LocationPlace {
   nameEn: string;
   nameFa?: string;
 }
+
+/** How a destination-box search session ended; carries nothing about who searched. */
+export interface PlaceSearchRecord {
+  query: string;
+  results: Pick<LocationPlace, 'kind' | 'id'>[];
+  outcome: 'picked' | 'typed' | 'cleared';
+  pickedIndex?: number;
+  locale: string;
+}

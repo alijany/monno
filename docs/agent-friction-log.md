@@ -44,6 +44,26 @@ update status instead of deleting history when a hypothesis is rejected.
 
 ## Entries
 
+### FR-20261204-003 — Running frontend served stale dashboard and landing translations
+
+- Observed friction: The `next dev --turbopack` server on `:8000`, started the previous
+  day, rendered `dashboard.locations.tabs.countries` and `.searches` as raw keys and
+  raised `MISSING_MESSAGE` for `tours.browse.countrySuggestion`, although all three keys
+  were present in both catalogs. Touching `src/i18n/i18n.request.ts` did not refresh it.
+- Impact: `low` — Rendered-copy checks for the new Searches tab could not run against
+  the dev server; verification needed a production build and two `next start`
+  processes (`:8010` fa, `:8011` with `LOCALE_OVERRIDE=en`).
+- Evidence: Playwright text of `/dashboard/locations` on `:8000` showed the raw keys;
+  the same route from the fresh build on `:8010`/`:8011` showed the translated tabs.
+- Related artifacts: `apps/pwa/src/messages/{fa,en}.json`, `apps/pwa/.next/dev/`.
+- Expected path: The running development frontend serves the updated catalogs.
+- Actual path: Used the dev server for behaviour that needs no new copy, and the
+  production build for rendered copy in both locales and widths.
+- Recurrence key: `next-dev-stale-message-catalog`.
+- Resolution during task: Workaround only; the user's dev server was left running.
+- Task outcome: `succeeded`.
+- Status: `observed`.
+
 ### FR-20261204-001 — Destination suggestion ranking: check constraint migration loop
 
 - Observed friction: Adding `@Check({ expression: 'search_priority BETWEEN -2 AND 2' })` to

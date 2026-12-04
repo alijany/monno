@@ -1,5 +1,5 @@
 import { useSwrHelper } from '@/libs/api/api.hook.use-swr-helper';
-import { fetcher } from '@/libs/api/api.util.fetcher';
+import { fetcher, postFetcher } from '@/libs/api/api.util.fetcher';
 import useSWR from 'swr';
 import {
   CitySearchFilters,
@@ -7,6 +7,7 @@ import {
   LocationCountry,
   LocationPlace,
   LocationProvince,
+  PlaceSearchRecord,
 } from './locations.types';
 
 function toQuery(entries: [string, string | number | undefined][]): string {
@@ -90,4 +91,15 @@ export function usePlaceSearch(q: string | undefined, limit?: number) {
     fetcher,
   );
   return useSwrHelper(swr);
+}
+
+/**
+ * Reports how one destination-box search ended (docs/engine/locations.md
+ * §Search insights). Fire-and-forget: a failure is swallowed, because
+ * recording must never change how searching behaves.
+ */
+export function recordPlaceSearch(record: PlaceSearchRecord): void {
+  postFetcher<PlaceSearchRecord, null>('/locations/places/searches', {
+    arg: record,
+  }).catch(() => undefined);
 }

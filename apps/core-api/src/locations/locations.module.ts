@@ -7,6 +7,8 @@ import { LocationAliasEntity } from './location-alias.entity';
 import { LocationImportRunEntity } from './location-import-run.entity';
 import { LocationImportProcessor } from './location-import.processor';
 import { LocationImportService } from './location-import.service';
+import { LocationSearchEntity } from './location-search.entity';
+import { LocationSearchService } from './location-search.service';
 import { LocationsAdminController } from './locations-admin.controller';
 import { LocationsAdminService } from './locations-admin.service';
 import { LOCATION_IMPORTS_QUEUE } from './locations.constants';
@@ -29,6 +31,7 @@ import { ProvinceEntity } from './province.entity';
       CityEntity,
       LocationAliasEntity,
       LocationImportRunEntity,
+      LocationSearchEntity,
     ]),
   ],
   providers: [
@@ -37,6 +40,7 @@ import { ProvinceEntity } from './province.entity';
     LocationsAdminService,
     LocationImportService,
     LocationImportProcessor,
+    LocationSearchService,
   ],
   controllers: [LocationsController, LocationsAdminController],
   exports: [LocationsService, LocationResolverService],

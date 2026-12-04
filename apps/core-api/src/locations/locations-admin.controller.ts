@@ -28,6 +28,7 @@ import {
   UpdateCountryDto,
 } from './dtos/locations-admin.dto';
 import { LocationImportService } from './location-import.service';
+import { LocationSearchService } from './location-search.service';
 import { LocationsAdminService } from './locations-admin.service';
 import { LocationImportTrigger } from './locations.constants';
 
@@ -41,6 +42,7 @@ export class LocationsAdminController {
   constructor(
     private readonly locations: LocationsAdminService,
     private readonly imports: LocationImportService,
+    private readonly searches: LocationSearchService,
   ) {}
 
   @Get('cities')
@@ -97,5 +99,11 @@ export class LocationsAdminController {
       requestedById: user.id,
     });
     return { created, run: toLocationImportRun(run) };
+  }
+
+  /** The last 30 days of destination-box searches; see §Search insights. */
+  @Get('searches')
+  searchReport() {
+    return this.searches.report();
   }
 }
