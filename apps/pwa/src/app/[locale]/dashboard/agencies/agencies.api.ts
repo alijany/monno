@@ -17,6 +17,8 @@ import {
   AgencyReviewItem,
   ChangeStatusPayload,
   CrawlSetupPayload,
+  CreateAgencyPayload,
+  CreatedAgency,
   QueueFilter,
   ReviewWebsitePayload,
   WebsiteCrawlSetup,
@@ -40,6 +42,16 @@ export function useAgencyDetail(agencyId?: number) {
       agencyId ? `/agencies/${agencyId}` : null,
       fetcher,
     ),
+  );
+}
+
+/**
+ * Staff-side creation, with the manager who will own it. The new agency starts
+ * pending; activation stays its own decision on the detail page.
+ */
+export function useCreateAgency() {
+  return useSwrMutationHelper(
+    useSWRMutation('/agencies', postFetcher<CreateAgencyPayload, CreatedAgency>),
   );
 }
 

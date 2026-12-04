@@ -5,6 +5,7 @@ import {
   Param,
   ParseIntPipe,
   Patch,
+  Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -18,7 +19,9 @@ import {
 } from 'src/libs/error/error.pipe.validation';
 import { Role } from 'src/roles/roles.constants';
 import { UserEntity } from 'src/user/user.entity';
+import { UpdateManagedAccountDto } from 'src/managed-account/dtos/managed-account.dto';
 import {
+  AdminCreatePartnerDto,
   ChangePartnerStatusDto,
   PartnerListQueryDto,
   toPartnerReviewItem,
@@ -39,6 +42,39 @@ export class PartnerAdminController {
   @Get()
   list(@Query(...validationPipes) query: PartnerListQueryDto) {
     return this.partners.list(query);
+  }
+
+  /**
+   * Create a partner on someone's behalf, with the manager who will own it.
+   * Starts pending; the detail page records the approval.
+   */
+  @Post()
+  async create(
+    @Body(...formPipes) dto: AdminCreatePartnerDto,
+    @CurrentUser() user: UserEntity,
+  ) {
+    return {
+      partner: toPartnerReviewItem(
+        await this.partners.createByAdmin(dto, user),
+      ),
+    };
+  }
+
+  /**
+   * Correct the manager's name, phone or email. Edits their *account* — their
+   * sign-in identity — so it is its own route, never part of a status change.
+   */
+  @Patch(':id/owner')
+  async updateOwner(
+    @Param('id', ParseIntPipe) id: number,
+    @Body(...formPipes) dto: UpdateManagedAccountDto,
+    @CurrentUser() user: UserEntity,
+  ) {
+    return {
+      partner: toPartnerReviewItem(
+        await this.partners.updateOwnerContact(id, dto, user),
+      ),
+    };
   }
 
   /**

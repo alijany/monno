@@ -4,25 +4,66 @@ import {
   IsEnum,
   IsInt,
   IsOptional,
+  IsPhoneNumber,
   IsString,
+  Length,
+  ValidateNested,
 } from 'class-validator';
 import { AgencyChannelType, AgencyStatus } from '../agency.constants';
+import { IsWebsiteUrl } from '../agency.website-url';
+import { ManagedAccountDto } from 'src/managed-account/dtos/managed-account.dto';
+import { emptyToUndefined } from './agency-me.dto';
 
+/**
+ * Staff-side creation. The identity rules match self-signup
+ * (`UpsertMyAgencyDto`) so both doors accept the same agencies; `notes` is the
+ * internal record only staff write.
+ *
+ * `owner` is optional because agencies with no members are normal (the crawler
+ * wizard creates its test agencies this way); the dashboard's «افزودن آژانس»
+ * form always sends one.
+ */
 export class CreateAgencyDto {
   @IsString()
+  @Length(2, 120)
   name: string;
 
-  @IsString()
   @IsOptional()
+  @emptyToUndefined
+  @IsString()
+  @Length(1, 60)
   licenseNumber?: string;
 
-  @IsString()
   @IsOptional()
+  @emptyToUndefined
+  @IsString()
+  @IsPhoneNumber(null)
   phone?: string;
 
-  @IsString()
   @IsOptional()
+  @emptyToUndefined
+  @IsString()
+  @Length(1, 2000)
   notes?: string;
+
+  @IsOptional()
+  @emptyToUndefined
+  @IsWebsiteUrl()
+  website?: string;
+
+  /**
+   * Whether the agency has agreed to us reading tours from `website`. Staff
+   * typing an address is not that agreement (E4-8), so it is its own field and
+   * defaults to off — the agency can still switch it on from its own panel.
+   */
+  @IsBoolean()
+  @IsOptional()
+  crawlConsent?: boolean;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ManagedAccountDto)
+  owner?: ManagedAccountDto;
 }
 
 export class UpdateAgencyDto {

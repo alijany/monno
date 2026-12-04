@@ -11,6 +11,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { FormEvent, Suspense, useState } from 'react';
 import { usePartners } from './partners.api';
+import { CreatePartnerButton } from './partners.component.create-modal';
 import { PartnerList } from './partners.component.list';
 import {
   DEFAULT_PARTNER_FILTER,
@@ -96,15 +97,18 @@ function Partners() {
             {t('intro')}
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={refresh}
-          className="min-h-11 gap-1.5"
-        >
-          <IconRefresh className="size-4" aria-hidden />
-          {t('refresh')}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <CreatePartnerButton />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={refresh}
+            className="min-h-11 gap-1.5"
+          >
+            <IconRefresh className="size-4" aria-hidden />
+            {t('refresh')}
+          </Button>
+        </div>
       </header>
 
       <div className="space-y-3 rounded-2xl border border-line bg-white p-4 lg:p-5">

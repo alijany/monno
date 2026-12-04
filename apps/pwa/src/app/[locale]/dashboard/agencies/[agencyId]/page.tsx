@@ -19,6 +19,7 @@ import { useAgencyDetail } from '../agencies.api';
 import {
   AgencyDetailsPanel,
   AgencyInstagramPanel,
+  AgencyManagerPanel,
   AgencyMembersPanel,
   AgencyToursPanel,
 } from '../agencies.component.profile';
@@ -128,6 +129,7 @@ function AgencyDetailScreen() {
                 <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
                   <div className="flex flex-col gap-4">
                     <AgencyDetailsPanel detail={data} />
+                    <AgencyManagerPanel detail={data} onSaved={refresh} />
                     <AgencyToursPanel detail={data} />
                     <AgencyMembersPanel detail={data} />
                     <AgencyInstagramPanel detail={data} />

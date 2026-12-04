@@ -16,7 +16,7 @@ import { AgencyEntity } from '../agency.entity';
 import { IsWebsiteUrl } from '../agency.website-url';
 
 /** An emptied optional field means "not provided", never "invalid". */
-const emptyToUndefined = Transform(({ value }: { value: unknown }) =>
+export const emptyToUndefined = Transform(({ value }: { value: unknown }) =>
   typeof value === 'string' && value.trim() === '' ? undefined : value,
 );
 

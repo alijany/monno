@@ -4,6 +4,7 @@ import { forwardRef, Inject, Injectable, Logger } from '@nestjs/common';
 import parsePhoneNumberFromString from 'libphonenumber-js';
 import { SmsTemplate } from 'src/libs/i18n/i18n.templates.sms';
 import { SmsService } from 'src/sms/sms.service';
+import { ManagedAccountService } from 'src/managed-account/managed-account.service';
 import { NotificationEvent } from 'src/notification/notification.constants';
 import { AGENCY_ROLES, isAgencyRole, Role } from 'src/roles/roles.constants';
 import { InvitationStatus, RolesEntity } from 'src/roles/roles.entity';
@@ -35,14 +36,6 @@ export class AgencyMemberService {
     @InjectRepository(RolesEntity)
     private readonly roles: EntityRepository<RolesEntity>,
     /**
-     * Registered in this module's `forFeature` rather than importing UserModule:
-     * inviting needs to find-or-create one user by phone or email, and a
-     * repository is all that takes — the same call `AgencyService` makes for
-     * tours and Instagram accounts.
-     */
-    @InjectRepository(UserEntity)
-    private readonly users: EntityRepository<UserEntity>,
-    /**
      * Circular by nature and deliberately so: the notifier resolves an agency's
      * audience through this service, and this service reports membership events
      * through the notifier. Keeping both directions is what stops a second
@@ -56,6 +49,8 @@ export class AgencyMemberService {
      * its owner can never sign into. See {@link resolveInviteIdentity}.
      */
     private readonly sms: SmsService,
+    /** Find-or-create of the invited account, shared with staff-side creation. */
+    private readonly accounts: ManagedAccountService,
   ) {}
 
   private get em() {
@@ -157,9 +152,17 @@ export class AgencyMemberService {
    * with the agency in one flush by the caller, so a half-created agency with
    * nobody able to reach it cannot exist.
    */
-  createOwnership(agency: AgencyEntity, userId: number): RolesEntity {
+  createOwnership(
+    agency: AgencyEntity,
+    user: UserEntity | number,
+  ): RolesEntity {
     const membership = this.roles.create({
-      user: this.em.getReference(UserEntity, userId),
+      // An entity when staff named a manager who may not be flushed yet; an id
+      // on self-signup, where the account is the caller's own.
+      user:
+        typeof user === 'number'
+          ? this.em.getReference(UserEntity, user)
+          : user,
       agency,
       role: Role.AGENCY_OWNER,
       invitationStatus: InvitationStatus.ACCEPTED,
@@ -215,38 +218,7 @@ export class AgencyMemberService {
       );
     }
 
-    let user = await this.users.findOne(
-      identity.channel === 'phone'
-        ? { phone: identity.value }
-        : { email: identity.value },
-    );
-    if (!user) {
-      // Same call `UserService.inviteUserByRole` makes: the account has to exist
-      // for the row to point at, and it is claimed by whoever signs in with that
-      // identity — which is exactly how every account here is claimed. An
-      // invited address carries no `emailVerifiedAt`: it is unproven until its
-      // owner signs in with it.
-      user = this.users.create({
-        ...(identity.channel === 'phone'
-          ? { phone: identity.value }
-          : { email: identity.value }),
-        firstName: dto.firstName,
-        lastName: dto.lastName,
-      });
-      this.em.persist(user);
-      // The platform role sign-up grants. Sign-in only adds it to an account
-      // it creates, so an account created here would otherwise hold nothing
-      // but the membership — and the panel treats a user with no platform
-      // role as signed out. Accepted now for the same reason sign-up's is:
-      // the only way into this account is proving the identity at OTP.
-      this.em.persist(
-        this.roles.create({
-          user,
-          role: Role.USER,
-          invitationStatus: InvitationStatus.ACCEPTED,
-        }),
-      );
-    }
+    const user = await this.accounts.findOrCreate(identity, dto);
 
     const existing = await this.roles.findOne({
       user: user.id,

@@ -6,6 +6,7 @@ import {
   IsIn,
   IsInt,
   IsNotIn,
+  IsObject,
   IsOptional,
   IsString,
   IsUrl,
@@ -17,6 +18,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { ManagedAccountDto } from 'src/managed-account/dtos/managed-account.dto';
 import { UserEntity } from 'src/user/user.entity';
 import {
   isSlugLocked,
@@ -86,6 +88,18 @@ export class ApplyPartnerDto {
   @IsString()
   @Length(3, 1000)
   audienceDescription: string;
+}
+
+/**
+ * Staff-side creation (dashboard «افزودن همکار»): the application fields plus
+ * the manager who will own the partner — an existing account or a new person.
+ * Starts pending like any application; approval is its own decision.
+ */
+export class AdminCreatePartnerDto extends ApplyPartnerDto {
+  @IsObject()
+  @ValidateNested()
+  @Type(() => ManagedAccountDto)
+  owner: ManagedAccountDto;
 }
 
 /** The same fields, each optional; omission keeps the stored value. */
@@ -230,6 +244,9 @@ export function toMyPartner(partner: PartnerEntity): MyPartnerResponse {
 export interface PartnerOwnerContact {
   id: number;
   name?: string;
+  /** Separately as well, so the admin edit form can prefill them. */
+  firstName?: string;
+  lastName?: string;
   phone?: string;
   email?: string;
 }
@@ -259,6 +276,8 @@ export function toPartnerReviewItem(partner: PartnerEntity): PartnerReviewItem {
     owner: {
       id: partner.owner.id,
       name: partner.owner.name,
+      firstName: partner.owner.firstName,
+      lastName: partner.owner.lastName,
       phone: partner.owner.phone,
       email: partner.owner.email,
     },

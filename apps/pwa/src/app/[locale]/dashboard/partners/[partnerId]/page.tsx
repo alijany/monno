@@ -134,7 +134,10 @@ function PartnerDetailScreen() {
           {data && (
             <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
               <div className="flex flex-col gap-4">
-                <PartnerApplicantPanel partner={data.partner} />
+                <PartnerApplicantPanel
+                  partner={data.partner}
+                  onOwnerSaved={refresh}
+                />
                 <PartnerActivityPanel detail={data} />
                 <PartnerApplicationPanel partner={data.partner} />
               </div>

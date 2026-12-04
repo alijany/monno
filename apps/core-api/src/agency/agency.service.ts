@@ -8,6 +8,9 @@ import { InstagramAccountStatus } from 'src/instagram/instagram.constants';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
 import { SmsTemplate } from 'src/libs/i18n/i18n.templates.sms';
 import { NotificationEvent } from 'src/notification/notification.constants';
+import { Role } from 'src/roles/roles.constants';
+import { ManagedAccountService } from 'src/managed-account/managed-account.service';
+import { UpdateManagedAccountDto } from 'src/managed-account/dtos/managed-account.dto';
 import { TourEntity } from 'src/tour/tour.entity';
 import { UserEntity } from 'src/user/user.entity';
 import { AgencyChannelEntity } from './agency-channel.entity';
@@ -28,6 +31,7 @@ import {
 } from './dtos/agency-review.dto';
 import {
   CreateAgencyChannelDto,
+  CreateAgencyDto,
   UpdateAgencyChannelDto,
 } from './dtos/agency.dto';
 import {
@@ -70,6 +74,8 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
      * by an unreachable recipient.
      */
     private readonly notifier: AgencyNotifier,
+    /** The manager staff name when creating an agency, and edits to them. */
+    private readonly accounts: ManagedAccountService,
   ) {
     super(repository);
   }
@@ -509,6 +515,90 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
     }
 
     return agency;
+  }
+
+  /**
+   * Staff-side creation (dashboard «افزودن آژانس»). Starts
+   * {@link AgencyStatus.PENDING} like self-signup: activation is its own
+   * decision with a stated reason (E4-9), recorded on the detail page, never a
+   * side effect of creating the row.
+   *
+   * The manager, when named, owns the agency from the start — an accepted
+   * ownership row, the same one self-signup writes — and is written in the same
+   * flush as the agency, so neither can exist without the other.
+   */
+  async createByAdmin(
+    dto: CreateAgencyDto,
+    actor: UserEntity,
+  ): Promise<AgencyEntity> {
+    const owner = dto.owner ? await this.accounts.resolve(dto.owner) : null;
+
+    const agency = this.repository.create({
+      name: dto.name.trim(),
+      phone: dto.phone,
+      licenseNumber: dto.licenseNumber?.trim(),
+      notes: dto.notes?.trim(),
+    });
+    if (owner) this.members.createOwnership(agency, owner);
+    await this.em.persistAndFlush(agency);
+
+    // Staff typing an address is not the agency agreeing to be read (E4-8), so
+    // consent is only what the form explicitly recorded.
+    if (dto.website) {
+      await this.setWebsiteChannel(agency, dto.website, !!dto.crawlConsent);
+    }
+
+    this.logger.log(
+      `Agency ${agency.id} created by user ${actor.id}${
+        owner ? ` with owner user ${owner.id}` : ''
+      }`,
+    );
+
+    if (owner) {
+      const identity = owner.phone ? 'number' : 'email address';
+      await this.notifier.notifyUser(
+        owner,
+        NotificationEvent.AGENCY_INVITATION,
+        {
+          message: `You are now the manager of the “${agency.name}” agency panel. Sign in with this ${identity} to manage it.`,
+          link: '/dashboard',
+          escalate: true,
+          sms: {
+            template: SmsTemplate.AGENCY_INVITATION,
+            params: { agencyName: agency.name },
+          },
+          metadata: {
+            agencyId: agency.id,
+            role: Role.AGENCY_OWNER,
+            agencyName: agency.name,
+          },
+        },
+      );
+    }
+
+    return agency;
+  }
+
+  /**
+   * Correct the agency manager's name, phone or email (dashboard detail page).
+   * The owner is resolved from the membership row, never from the request, so
+   * this cannot be pointed at an arbitrary account.
+   */
+  async updateOwnerContact(
+    agencyId: number,
+    dto: UpdateManagedAccountDto,
+    actor: UserEntity,
+  ): Promise<UserEntity> {
+    await this.getByIdOrThrow(agencyId);
+    const owner = await this.members.findOwner(agencyId);
+    if (!owner) {
+      throw new CodedNotFoundException(
+        'agency.owner.not_found',
+        'This agency has no manager to edit.',
+        { id: agencyId },
+      );
+    }
+    return this.accounts.updateContact(owner.id, dto, actor);
   }
 
   /** Identity only — the website has its own door, and so does membership. */

@@ -7,6 +7,7 @@ import { InstagramAccountEntity } from 'src/instagram/instagram-account.entity';
 import { NotificationModule } from 'src/notification/notification.module';
 import { RolesEntity } from 'src/roles/roles.entity';
 import { SmsModule } from 'src/sms/sms.module';
+import { ManagedAccountModule } from 'src/managed-account/managed-account.module';
 import { TourChangeEntity } from 'src/tour/tour-change.entity';
 import { TourEntity } from 'src/tour/tour.entity';
 import { UserEntity } from 'src/user/user.entity';
@@ -64,6 +65,9 @@ import { AgencySuspensionGuard } from './guards/agency-suspension.guard';
     // Only for `SmsService.isEnabled`: whether this deployment can reach a
     // colleague invited by phone number at all.
     SmsModule,
+    // The account behind an invitation or a staff-named manager, and staff
+    // corrections to a manager's contact details.
+    ManagedAccountModule,
   ],
   providers: [
     AgencyService,

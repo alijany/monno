@@ -1,5 +1,6 @@
 'use client';
 
+import { ManagerEditButton } from '@/components/manager/manager.component.edit';
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button, Input } from '@/ui/atoms';
@@ -25,15 +26,29 @@ import {
   PartnerReviewItem,
 } from './partners.types';
 
-/** Who applied, and how to reach them. */
+/**
+ * Who applied, and how to reach them — with the way to correct their name,
+ * phone or email, which edits the person's account.
+ */
 export function PartnerApplicantPanel({
   partner,
+  onOwnerSaved,
 }: {
   partner: PartnerReviewItem;
+  onOwnerSaved: () => void;
 }) {
   const t = useTranslations('partner.admin.detail');
   return (
-    <Panel title={t('sections.applicant')}>
+    <Panel
+      title={t('sections.applicant')}
+      action={
+        <ManagerEditButton
+          account={partner.owner}
+          endpoint={`/partners/${partner.id}/owner`}
+          onSaved={onOwnerSaved}
+        />
+      }
+    >
       <div className="space-y-2.5">
         <Field icon={<IconUser className="size-4" />} label={t('owner.name')}>
           {partner.owner.name || (
@@ -380,21 +395,27 @@ function DecisionButton({
 function Panel({
   title,
   subtitle,
+  action,
   children,
 }: {
   title: string;
   subtitle?: string;
+  /** Rendered at the end of the title row. */
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section className="space-y-3 rounded-2xl border border-line bg-white p-4 lg:p-5">
-      <div>
-        <h2 className="text-[13px] font-bold text-slate-800">{title}</h2>
-        {subtitle && (
-          <p className="mt-0.5 text-[11px] leading-5 text-slate-500">
-            {subtitle}
-          </p>
-        )}
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-[13px] font-bold text-slate-800">{title}</h2>
+          {subtitle && (
+            <p className="mt-0.5 text-[11px] leading-5 text-slate-500">
+              {subtitle}
+            </p>
+          )}
+        </div>
+        {action}
       </div>
       {children}
     </section>

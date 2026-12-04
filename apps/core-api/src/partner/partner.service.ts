@@ -11,8 +11,11 @@ import {
   CodedNotFoundException,
 } from 'src/libs/error/error.exception.coded';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
+import { UpdateManagedAccountDto } from 'src/managed-account/dtos/managed-account.dto';
+import { ManagedAccountService } from 'src/managed-account/managed-account.service';
 import { UserEntity } from 'src/user/user.entity';
 import {
+  AdminCreatePartnerDto,
   ApplyPartnerDto,
   ChangePartnerStatusDto,
   PartnerListQueryDto,
@@ -39,6 +42,8 @@ export class PartnerService extends BaseRepositoryService<PartnerEntity> {
   constructor(
     @InjectRepository(PartnerEntity)
     protected repository: EntityRepository<PartnerEntity>,
+    /** The manager staff name when creating a partner, and edits to them. */
+    private readonly accounts: ManagedAccountService,
   ) {
     super(repository);
   }
@@ -193,6 +198,55 @@ export class PartnerService extends BaseRepositoryService<PartnerEntity> {
       offset,
       counts,
     };
+  }
+
+  /**
+   * Staff-side creation. The same rules as {@link apply} — one partner per
+   * account, a free slug — with the owner named by staff rather than taken
+   * from the session. Written in one flush with a newly created account, so
+   * neither exists without the other.
+   */
+  async createByAdmin(
+    dto: AdminCreatePartnerDto,
+    actor: UserEntity,
+  ): Promise<PartnerEntity> {
+    const owner = await this.accounts.resolve(dto.owner);
+
+    if (owner.id && (await this.repository.count({ owner: owner.id }))) {
+      throw new CodedConflictException(
+        'partner.owner_has_partner',
+        'This person already has a partner account.',
+      );
+    }
+    await this.assertSlugFree(dto.slug, owner);
+
+    const partner = this.repository.create({
+      owner,
+      slug: dto.slug,
+      displayName: dto.displayName,
+      bio: dto.bio || undefined,
+      channels: dto.channels.map(({ type, url }) => ({ type, url })),
+      audienceDescription: dto.audienceDescription,
+      status: PartnerStatus.PENDING,
+      appliedAt: new Date(),
+    });
+
+    await this.flushUnique(partner, true);
+    this.logger.log(
+      `Partner ${partner.id} created by user ${actor.id} for user ${owner.id}`,
+    );
+    return this.getForReview(partner.id);
+  }
+
+  /** Correct the partner's owner: name, phone or email of their account. */
+  async updateOwnerContact(
+    id: number,
+    dto: UpdateManagedAccountDto,
+    actor: UserEntity,
+  ): Promise<PartnerEntity> {
+    const partner = await this.getForReview(id);
+    await this.accounts.updateContact(partner.owner.id, dto, actor);
+    return partner;
   }
 
   async getForReview(id: number): Promise<PartnerEntity> {

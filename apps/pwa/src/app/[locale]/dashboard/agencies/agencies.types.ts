@@ -1,3 +1,4 @@
+import type { ManagerAccount, ManagerPayload } from '@/components/manager/manager.types';
 import { AgencyStatus } from '../agency/agency.types';
 import { AgencyMember } from '../agency/members/members.types';
 import { AgencyTourCounts, WebsiteSync } from '../dashboard.types';
@@ -91,11 +92,31 @@ export interface AgenciesReviewResponse {
  */
 export interface AgencyAdminDetail {
   agency: AgencyReviewItem;
+  /** The manager's account, for the edit form; absent when nobody owns it. */
+  ownerAccount?: ManagerAccount;
   /** When the agency told us it has no website; absent = never asked. */
   websiteDeclinedAt?: string;
   members: AgencyMember[];
   tours: AgencyTourCounts;
   websiteSync: WebsiteSync | null;
+}
+
+export interface CreateAgencyPayload {
+  name: string;
+  phone?: string;
+  licenseNumber?: string;
+  website?: string;
+  /** The agency agreed to us reading tours from `website`; typing it is not that. */
+  crawlConsent?: boolean;
+  /** Internal, staff-only — never shown to the agency. */
+  notes?: string;
+  owner: ManagerPayload;
+}
+
+/** The fields the create form reads back from `POST /agencies`. */
+export interface CreatedAgency {
+  id: number;
+  name: string;
 }
 
 export interface ChangeStatusPayload {

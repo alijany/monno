@@ -205,6 +205,24 @@ one brand in the current product.
 - `InstagramAccountEntity` is registered in `AgencyModule`'s `forFeature`, not imported
   from `InstagramModule` — that module already depends on this one; importing back would
   cycle. Gives the review query its connection column with no module cycle.
+- **Staff can create an agency, with its manager (2026-12-04).** `POST /agencies` (admin)
+  takes the identity fields, an optional website with an explicit `crawlConsent` (staff
+  typing an address is not the agency's consent, §2.4 — it defaults to off), an internal
+  `notes`, and an `owner`: an existing account by `userId`, or a person by phone or email,
+  found if they have an account and otherwise created unclaimed, exactly as an invitation
+  would. The owner gets an accepted `agency_owner` row in the same flush as the agency and
+  is notified with the invitation event. The agency starts `pending`; activation stays its
+  own decision on the detail page. `owner` is optional on the API only because the
+  crawler's test-target wizard creates member-less agencies; the dashboard form always
+  sends one.
+- **Staff can correct the manager's name, phone or email** with `PATCH /agencies/:id/owner`.
+  The owner is resolved from the membership row, never from the request. This edits the
+  person's *account*, their sign-in identity everywhere, so a phone or email another account
+  holds is refused (`account.phone_taken` / `account.email_taken`), clearing both is refused,
+  and a changed email loses `emailVerifiedAt`. Sessions survive because JWTs resolve users
+  by id. Account resolution and the contact edit live in
+  `apps/core-api/src/managed-account/`, which is shared with partners and marked as an
+  extraction candidate for the boilerplate.
 
 ### 2.6 Website review as a state (E4-10)
 
@@ -723,8 +741,8 @@ can see what they are starting. A paused schedule may equally be an operator's o
 | `/dashboard/agency/website` | Website channel: add/edit address, toggle crawl consent, review state |
 | `/dashboard/profile` | The signed-in operator's personal name, avatar, and sign-in phone. It never collects agency or legal-entity identity; that belongs to `/dashboard/agency`. Same form as the public `/profile`. |
 | `/dashboard/my-tours` | «تورهای من» — operational views over crawled + hand-entered tours; capacity, add/edit/duplicate, and website correction (E4-4) |
-| `/dashboard/agencies` (admin) | «آژانس‌ها» — the agency directory: every agency, searchable by name, phone, owner or website, defaulting to «همه». The two queues (awaiting activation; unreviewed websites) are filters on it. Rows open the detail page; filter and search travel on the link and back |
-| `/dashboard/agencies/:id` (admin) | One agency (`GET /agencies/:id`): details, tour counts and website sync (the agency's own overview read model), team, Instagram — beside the two decisions, each with its own footer. Replaced the review modal |
+| `/dashboard/agencies` (admin) | «آژانس‌ها» — the agency directory: every agency, searchable by name, phone, owner or website, defaulting to «همه». The two queues (awaiting activation; unreviewed websites) are filters on it. Rows open the detail page; filter and search travel on the link and back. «افزودن آژانس» creates one with its manager (§2.5) and opens its detail page |
+| `/dashboard/agencies/:id` (admin) | One agency (`GET /agencies/:id`): details, manager (with «ویرایش مدیر»), tour counts and website sync (the agency's own overview read model), team, Instagram — beside the two decisions, each with its own footer. Replaced the review modal |
 | `/dashboard/inquiries` (admin) | Demo/contact requests from `/for-agencies`, with reversible follow-up status and one internal note (E7-6) |
 
 **One destination, three tabs (E4-11).** Identity, Instagram and the website channel are a

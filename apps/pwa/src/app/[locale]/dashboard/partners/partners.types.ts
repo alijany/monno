@@ -1,10 +1,22 @@
-import type { MyPartner, PartnerStatus } from '../partner/partner.types';
+import type { ManagerPayload } from '@/components/manager/manager.types';
+import type {
+  MyPartner,
+  PartnerApplicationPayload,
+  PartnerStatus,
+} from '../partner/partner.types';
 
 export interface PartnerOwnerContact {
   id: number;
   name?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
   phone?: string | null;
   email?: string | null;
+}
+
+/** Staff-side creation: the application plus the manager who will own it. */
+export interface CreatePartnerPayload extends PartnerApplicationPayload {
+  owner: ManagerPayload;
 }
 
 /** One queue row: the application plus who sent it and the latest decision. */

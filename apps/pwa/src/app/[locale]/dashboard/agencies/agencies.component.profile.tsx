@@ -1,5 +1,6 @@
 'use client';
 
+import { ManagerEditButton } from '@/components/manager/manager.component.edit';
 import { Link } from '@/i18n/i18n.navigation';
 import { cn } from '@/libs/style/style.util.helpers';
 import {
@@ -8,6 +9,7 @@ import {
   IconBrandInstagram,
   IconCalendar,
   IconCertificate,
+  IconMail,
   IconPhone,
   IconUser,
 } from '@tabler/icons-react';
@@ -41,11 +43,6 @@ export function AgencyDetailsPanel({ detail }: { detail: AgencyAdminDetail }) {
           value={agency.licenseNumber}
         />
         <Field
-          icon={<IconUser className="size-4" />}
-          label={t('detail.owner')}
-          value={agency.owner ?? (agency.hasOwner ? undefined : t('list.noOwner'))}
-        />
-        <Field
           icon={<IconCalendar className="size-4" />}
           label={t('detail.registeredAt')}
           value={format.dateTime(new Date(agency.createdAt), 'long')}
@@ -54,6 +51,64 @@ export function AgencyDetailsPanel({ detail }: { detail: AgencyAdminDetail }) {
       {agency.notes && (
         <p className="rounded-xl bg-slate-50 px-3 py-2 text-[12px] leading-6 text-slate-600">
           {t('detail.internalNote', { note: agency.notes })}
+        </p>
+      )}
+    </DetailPanel>
+  );
+}
+
+/**
+ * Who manages the agency, with the way to correct their name, phone or email.
+ * The edit changes the person's account, so it is offered only here — beside
+ * the facts it changes — and never from the list.
+ */
+export function AgencyManagerPanel({
+  detail,
+  onSaved,
+}: {
+  detail: AgencyAdminDetail;
+  onSaved: () => void;
+}) {
+  const t = useTranslations('dashboard.agencies');
+  const account = detail.ownerAccount;
+  const name = [account?.firstName, account?.lastName].filter(Boolean).join(' ');
+
+  return (
+    <DetailPanel
+      title={t('detail.sections.manager')}
+      action={
+        account && (
+          <ManagerEditButton
+            account={account}
+            endpoint={`/agencies/${detail.agency.id}/owner`}
+            onSaved={onSaved}
+          />
+        )
+      }
+    >
+      {account ? (
+        <div className="space-y-2.5">
+          <Field
+            icon={<IconUser className="size-4" />}
+            label={t('detail.managerName')}
+            value={name}
+          />
+          <Field
+            icon={<IconPhone className="size-4" />}
+            label={t('detail.managerPhone')}
+            value={account.phone}
+            dir="ltr"
+          />
+          <Field
+            icon={<IconMail className="size-4" />}
+            label={t('detail.managerEmail')}
+            value={account.email}
+            dir="ltr"
+          />
+        </div>
+      ) : (
+        <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-[12px] leading-6 text-slate-500">
+          {t('list.noOwner')}
         </p>
       )}
     </DetailPanel>

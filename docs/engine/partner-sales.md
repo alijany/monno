@@ -26,6 +26,15 @@ phone or email), which also narrows the per-status counts. `GET /partners/:id` r
 `{ partner, activity }`; `activity` (`PartnerActivityService`) counts selected tours and
 attributed bookings (all, and `paid`) and reports the storefront page's publish state.
 
+Staff can also create a partner on someone's behalf (2026-12-04): `POST /partners` (admin)
+takes the application fields plus an `owner`, either an existing account by `userId` or a
+person by phone or email (found, or created unclaimed). It keeps the same rules as `apply`:
+one partner per account (`partner.owner_has_partner`) and a free slug. It starts `pending`,
+so approval stays a decision on the detail page. The admin form is
+«افزودن همکار» on `dashboard/partners`, and it reuses the applicant's application form.
+`PATCH /partners/:id/owner` corrects the owner's name, phone or email. Its rules match the
+agency manager edit (`e4-agency-shell.md` §2.5), and both use `src/managed-account/`.
+
 Identity evidence in v1 is the owner's verified sign-in account; there is no document
 upload. Only `approved` partners may appear anywhere except to their owner and to admins.
 

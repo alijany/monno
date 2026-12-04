@@ -358,6 +358,13 @@
         "isNotIn": "The {field} is reserved. Choose another."
       }
     },
+    "account": {
+      "email_taken": "Another account already uses this email address.",
+      "identity_conflict": "Choose an existing user or enter a new person, not both.",
+      "identity_required": "A mobile number or an email address is required.",
+      "phone_disabled": "Mobile sign-in is not available on this deployment. Use an email address instead.",
+      "phone_taken": "Another account already uses this mobile number."
+    },
     "agency": {
       "already_registered": "An agency is already registered to this account.",
       "channel": {
@@ -378,12 +385,16 @@
         "not_member": "You are not a member of this agency.",
         "owner_by_transfer_only": "To hand over ownership, use the ownership transfer.",
         "owner_cannot_leave": "The agency owner cannot leave. Transfer ownership first.",
-        "owner_not_removable": "The agency owner cannot be removed. Transfer ownership first."
+        "owner_not_removable": "The agency owner cannot be removed. Transfer ownership first.",
+        "phone_invites_disabled": "Invitations by phone number are not available on this deployment. Invite by email address instead."
       },
       "membership": {
         "none": "No agency is registered to this account."
       },
       "not_found": "Agency not found.",
+      "owner": {
+        "not_found": "This agency has no manager to edit."
+      },
       "permission": {
         "denied": "You do not have permission to do this in this agency."
       },
@@ -695,6 +706,7 @@
       "already_accepted": "This request is already a lead; continue the follow-up there."
     },
     "partner": {
+      "owner_has_partner": "This person already has a partner account.",
       "not_found": "You haven't applied to the partner program yet.",
       "not_found_by_id": "Partner {id, number} wasn't found.",
       "already_applied": "You've already applied to the partner program.",
@@ -2114,10 +2126,83 @@
         "selfProtected": "Your current administrator access is protected"
       }
     },
+    "manager": {
+      "title": "Manager",
+      "modes": {
+        "existing": "Existing user",
+        "new": "New person"
+      },
+      "searchLabel": "Search users",
+      "searchPlaceholder": "Name, mobile number or email",
+      "searchHint": "Type a name, number or email to list matching accounts.",
+      "noResults": "No user matches “{query}”. You can enter them as a new person instead.",
+      "change": "Change",
+      "alreadyMember": "Already a member of: {agencies}",
+      "identity": {
+        "phone": "Mobile number",
+        "email": "Email"
+      },
+      "phoneLabel": "Manager's mobile number",
+      "emailLabel": "Manager's email",
+      "firstName": "First name (optional)",
+      "lastName": "Last name (optional)",
+      "smsDisabledHint": "Mobile sign-in is not available on this deployment. Enter the manager's email address instead.",
+      "newHint": "If an account already uses this number or email, that account is used; otherwise a new one is created. The manager reaches the panel by signing in with this number or email.",
+      "validation": {
+        "required": "Choose a user as the manager",
+        "phone": "Enter a valid number for the selected country",
+        "email": "The email address is not valid"
+      },
+      "edit": {
+        "open": "Edit manager",
+        "title": "Edit manager details",
+        "intro": "Correct the manager's name, mobile number or email.",
+        "close": "Close",
+        "phone": "Mobile number",
+        "email": "Email",
+        "signInHint": "This changes the person's account: from now on they sign in with the new number or email, and everything else on their account shows these details too.",
+        "identityRequired": "Keep at least a mobile number or an email so this person can sign in.",
+        "save": "Save changes",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "saved": "Manager details updated",
+        "error": "The manager details could not be saved"
+      }
+    },
     "agencies": {
       "title": "Agencies",
       "intro": "Every registered agency. Open one to see its details, team and tours, and to record activation or a website review.",
       "refresh": "Refresh",
+      "create": {
+        "open": "Add agency",
+        "title": "Add agency",
+        "intro": "Choose the agency's manager and enter its details. The agency is created as pending review.",
+        "close": "Close",
+        "agency": {
+          "title": "Agency details",
+          "name": "Agency name",
+          "namePlaceholder": "e.g. Blue Sky Travel Agency",
+          "phone": "Agency phone (optional)",
+          "license": "License number (optional)",
+          "website": "Website (optional)",
+          "crawlConsent": "The agency has agreed to us reading tours from this website",
+          "crawlConsentHint": "Entering the address alone is not the agency's consent. If left off, the agency can switch it on from its own Agency website page.",
+          "notes": "Internal note (optional)",
+          "notesPlaceholder": "Visible to staff only; never shown to the agency."
+        },
+        "pendingHint": "The manager is notified. After creation the agency's page opens so you can record activation and the website review.",
+        "submit": "Create agency",
+        "submitting": "Creating…",
+        "cancel": "Cancel",
+        "created": "Agency “{name}” created",
+        "error": "The agency could not be created",
+        "validation": {
+          "phone": "Enter a valid number for the selected country",
+          "nameRequired": "Enter the agency name",
+          "nameTooLong": "The agency name is too long",
+          "website": "Enter the full address — like example.com"
+        }
+      },
       "search": {
         "label": "Search agencies",
         "placeholder": "Name, phone, owner or website"
@@ -2169,8 +2254,12 @@
           "retry": "Try again"
         },
         "activationHint": "Activation allows this agency’s tours to appear in monno’s public directory.",
+        "managerName": "Name",
+        "managerPhone": "Mobile",
+        "managerEmail": "Email",
         "sections": {
           "details": "Details",
+          "manager": "Agency manager",
           "members": "Team",
           "tours": "Tours",
           "website": "Website",
@@ -4973,6 +5062,16 @@
       "title": "Sales partners",
       "intro": "Every sales partner and application. Open one to see its details, storefront and activity, and to record a decision.",
       "refresh": "Refresh",
+      "create": {
+        "open": "Add partner",
+        "title": "Add sales partner",
+        "intro": "Choose who manages the partner account and complete the application. The partner is created as pending review; the approval is recorded on its page.",
+        "close": "Close",
+        "submit": "Create partner",
+        "submitting": "Creating…",
+        "created": "Partner “{name}” created",
+        "error": "The partner could not be created"
+      },
       "search": {
         "label": "Search partners",
         "placeholder": "Name, storefront name, mobile or email",

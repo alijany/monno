@@ -22,6 +22,7 @@ import {
   WebsiteReviewStatus,
 } from '../agency.constants';
 import { AgencyEntity } from '../agency.entity';
+import { ManagedAccountResponse } from 'src/managed-account/dtos/managed-account.dto';
 import { AgencyMemberResponse } from './agency-member.dto';
 import { AgencyTourCounts, AgencyWebsiteSync } from './agency-overview.dto';
 
@@ -158,6 +159,8 @@ export interface AgencyReviewItem {
  */
 export interface AgencyAdminDetailResponse {
   agency: AgencyReviewItem;
+  /** The manager's account, for the edit form; absent when nobody owns it. */
+  ownerAccount?: ManagedAccountResponse;
   /** When the agency told us it has no website (E4-11); absent = never asked. */
   websiteDeclinedAt?: Date;
   /** Everyone attached, pending invitations included. */

@@ -38,6 +38,11 @@ import {
   CodedNotFoundException,
 } from 'src/libs/error/error.exception.coded';
 import { formPipes } from 'src/libs/error/error.pipe.validation';
+import {
+  ManagedAccountResponse,
+  toManagedAccountResponse,
+  UpdateManagedAccountDto,
+} from 'src/managed-account/dtos/managed-account.dto';
 
 @Controller('agencies')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -51,9 +56,17 @@ export class AgencyController {
     private readonly overview: AgencyOverviewService,
   ) {}
 
+  /**
+   * Staff-side creation, optionally with the manager who will own it. Returns
+   * the agency row, which is all the crawler wizard and the dashboard's create
+   * form need — the latter goes straight to the detail page.
+   */
   @Post()
-  create(@Body(...formPipes) dto: CreateAgencyDto) {
-    return this.agencyService.create(dto);
+  create(
+    @Body(...formPipes) dto: CreateAgencyDto,
+    @CurrentUser() user: UserEntity,
+  ) {
+    return this.agencyService.createByAdmin(dto, user);
   }
 
   /**
@@ -149,6 +162,7 @@ export class AgencyController {
 
     return {
       agency: toAgencyReviewItem(agency, channels, account, owner),
+      ownerAccount: owner ? toManagedAccountResponse(owner) : undefined,
       websiteDeclinedAt: agency.websiteDeclinedAt,
       members: memberships.map((membership) =>
         toAgencyMemberResponse(membership, user.id),
@@ -156,6 +170,20 @@ export class AgencyController {
       tours,
       websiteSync,
     };
+  }
+
+  /**
+   * Correct the manager's name, phone or email. Its own route because it edits
+   * a person's *account* — their sign-in identity — not the agency row.
+   */
+  @Patch(':id/owner')
+  async updateOwner(
+    @Param('id', ParseIntPipe) id: number,
+    @Body(...formPipes) dto: UpdateManagedAccountDto,
+    @CurrentUser() user: UserEntity,
+  ): Promise<{ owner: ManagedAccountResponse }> {
+    const owner = await this.agencyService.updateOwnerContact(id, dto, user);
+    return { owner: toManagedAccountResponse(owner) };
   }
 
   @Patch(':id')

@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { Fragment, Suspense, useMemo, useState } from 'react';
 import { useAgenciesForReview } from './agencies.api';
+import { CreateAgencyButton } from './agencies.component.create-modal';
 import { AgencyList } from './agencies.component.list';
 import {
   AgencyReviewItem,
@@ -81,15 +82,18 @@ function AgenciesScreen() {
                 {t('intro')}
               </p>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={refresh}
-              className="min-h-11 gap-1.5"
-            >
-              <IconRefresh className="size-4" />
-              {t('refresh')}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <CreateAgencyButton />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={refresh}
+                className="min-h-11 gap-1.5"
+              >
+                <IconRefresh className="size-4" />
+                {t('refresh')}
+              </Button>
+            </div>
           </header>
 
           <div className="space-y-3 rounded-2xl border border-line bg-white p-4 lg:p-5">

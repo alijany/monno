@@ -4,11 +4,16 @@ import {
   useSwrHelper,
   useSwrMutationHelper,
 } from '@/libs/api/api.hook.use-swr-helper';
-import { fetcher, patchFetcher } from '@/libs/api/api.util.fetcher';
+import {
+  fetcher,
+  patchFetcher,
+  postFetcher,
+} from '@/libs/api/api.util.fetcher';
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
 import {
   ChangePartnerStatusPayload,
+  CreatePartnerPayload,
   PARTNER_QUEUE_PAGE_SIZE,
   PartnerAdminDetail,
   PartnerQueueFilter,
@@ -55,6 +60,19 @@ export function useChangePartnerStatus(partnerId: number) {
     useSWRMutation(
       `/partners/${partnerId}/status`,
       patchFetcher<ChangePartnerStatusPayload, { partner: PartnerReviewItem }>,
+    ),
+  );
+}
+
+/**
+ * Staff-side creation, with the manager who will own the partner account.
+ * Starts pending; the approval is recorded on the detail page.
+ */
+export function useCreatePartner() {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      '/partners',
+      postFetcher<CreatePartnerPayload, { partner: PartnerReviewItem }>,
     ),
   );
 }
