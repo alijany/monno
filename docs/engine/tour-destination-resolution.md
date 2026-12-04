@@ -267,6 +267,10 @@ coverage grows — but it is not free on day one.
   visitor to reason about. Now: typing searches the source text live (keeping unresolved
   tours findable), picking a suggestion upgrades to the resolved place (finding tours
   whose agency spelled it differently), and editing after a pick drops back to text.
+  Suggestions come from `GET /locations/places`, so they include countries: picking one
+  filters by `destinationCountryId`, which matches every tour resolved inside that
+  country, whichever city the agency named. The destination tiles follow the same rule:
+  a tour resolved only to a country makes a country tile that filters by country.
 - **Landing hero** resolves its curated popular-destination chips through
   `findCityByName` on click and navigates to `?destinationCityId=`, falling back to
   `?destination=` free text when the name doesn't resolve. It sends the typed text

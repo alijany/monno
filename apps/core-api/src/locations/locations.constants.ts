@@ -27,6 +27,10 @@ export const GEONAMES_IMPORT_BATCH_SIZE = 1000;
 export const CITY_SEARCH_DEFAULT_LIMIT = 20;
 export const CITY_SEARCH_MAX_LIMIT = 50;
 
+/** Default/max length of the destination box's country-and-city suggestions. */
+export const PLACE_SEARCH_DEFAULT_LIMIT = 6;
+export const PLACE_SEARCH_MAX_LIMIT = 20;
+
 /**
  * City fields an administrator can pin against later imports, with the column
  * the importer's upsert guards. `country` and `province` are pinned as a pair:

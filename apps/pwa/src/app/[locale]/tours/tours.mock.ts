@@ -314,6 +314,7 @@ export async function fetchMockPublicTours<T>(path: string): Promise<T> {
   const language = params.get('language');
   const text = params.get('destination')?.trim().toLowerCase();
   const cityId = params.get('destinationCityId');
+  const countryId = params.get('destinationCountryId');
   const departureTo = params.get('departureTo');
   const limit = Number(params.get('limit') ?? 12);
   const offset = Number(params.get('offset') ?? 0);
@@ -321,6 +322,7 @@ export async function fetchMockPublicTours<T>(path: string): Promise<T> {
   const matches = MOCK_TOURS.filter((tour) => {
     if (language && tour.contentLanguage !== language) return false;
     if (cityId && String(tour.place?.cityId) !== cityId) return false;
+    if (countryId && String(tour.place?.countryId) !== countryId) return false;
     if (text) {
       const haystack = [tour.destination, tour.place?.nameEn, tour.place?.nameFa, tour.title]
         .filter(Boolean)

@@ -1,7 +1,7 @@
 'use client';
 
-import { useCitySearch } from '@/libs/locations/locations.api';
-import { LocationCity } from '@/libs/locations/locations.types';
+import { usePlaceSearch } from '@/libs/locations/locations.api';
+import { LocationPlace } from '@/libs/locations/locations.types';
 import { locationDisplayName } from '@/libs/locations/locations.util';
 import { Spinner } from '@/ui/atoms/ui.atoms.spinner';
 import {
@@ -10,18 +10,20 @@ import {
   ComboboxOption,
   ComboboxOptions,
 } from '@headlessui/react';
-import { IconX } from '@tabler/icons-react';
+import { IconMapPin, IconWorld, IconX } from '@tabler/icons-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * What the destination box currently means. `cityId` is set only when the
- * visitor picked a suggestion — typing alone leaves it undefined.
+ * What the destination box currently means. `cityId` or `countryId` is set
+ * only when the visitor picked a suggestion — typing alone leaves both
+ * undefined, and a pick sets one, never both.
  */
 export interface DestinationQuery {
   /** Exactly what is in the box, so the caller never has to guess. */
   text: string;
   cityId?: number;
+  countryId?: number;
 }
 
 export const EMPTY_DESTINATION: DestinationQuery = { text: '' };
@@ -37,7 +39,9 @@ export const EMPTY_DESTINATION: DestinationQuery = { text: '' };
  * So: typing searches the source text live (which is what keeps tours whose
  * destination never resolved findable), and picking a suggestion upgrades the
  * search to the resolved place — matching tours whose agency wrote the name
- * differently. Editing the text after picking drops back to text search.
+ * differently. A country matches every tour resolved inside it, whichever
+ * city the agency named. Editing the text after picking drops back to text
+ * search.
  */
 export function DestinationSearch({
   value,
@@ -57,17 +61,25 @@ export function DestinationSearch({
     return () => clearTimeout(timer);
   }, [value.text]);
 
+  const picked = value.cityId != null || value.countryId != null;
+
   // No point asking for suggestions once a place is already chosen.
-  const { data: cities, isLoading } = useCitySearch({
-    q: value.cityId ? undefined : suggestQuery || undefined,
-    limit: 6,
-  });
+  const { data: places, isLoading } = usePlaceSearch(
+    picked ? undefined : suggestQuery || undefined,
+    6,
+  );
 
-  const displayName = (city: LocationCity) => locationDisplayName(city, locale);
+  const displayName = (place: LocationPlace) =>
+    locationDisplayName(place, locale);
 
-  const pick = (city: LocationCity | null) => {
-    if (!city) return;
-    onChange({ text: displayName(city), cityId: city.id });
+  const pick = (place: LocationPlace | null) => {
+    if (!place) return;
+    const text = displayName(place);
+    onChange(
+      place.kind === 'country'
+        ? { text, countryId: place.id }
+        : { text, cityId: place.id },
+    );
   };
 
   const type = (text: string) => {
@@ -75,7 +87,7 @@ export function DestinationSearch({
     onChange({ text });
   };
 
-  const showSuggestions = !value.cityId && !!suggestQuery;
+  const showSuggestions = !picked && !!suggestQuery;
 
   return (
     <Combobox value={null} onChange={pick}>
@@ -115,15 +127,33 @@ export function DestinationSearch({
 
         {showSuggestions && (
           <ComboboxOptions className="absolute -start-6 top-full z-20 mt-5 max-h-72 w-[calc(100%+3rem)] min-w-72 overflow-auto rounded-3xl border border-line bg-white p-2 shadow-lift focus:outline-none empty:hidden">
-            {cities?.map((city) => (
-              <ComboboxOption
-                key={city.id}
-                value={city}
-                className="cursor-pointer rounded-2xl px-3 py-2.5 text-[13px] text-slate-700 data-[focus]:bg-primary-50 data-[focus]:text-brand-ink"
-              >
-                {displayName(city)}
-              </ComboboxOption>
-            ))}
+            {places?.map((place) => {
+              const Icon = place.kind === 'country' ? IconWorld : IconMapPin;
+              return (
+                <ComboboxOption
+                  key={`${place.kind}:${place.id}`}
+                  value={place}
+                  className="flex cursor-pointer items-center gap-2.5 rounded-2xl px-3 py-2.5 text-[13px] text-slate-700 data-[focus]:bg-primary-50 data-[focus]:text-brand-ink"
+                >
+                  <Icon
+                    size={16}
+                    stroke={1.8}
+                    aria-hidden
+                    className="shrink-0 text-slate-400"
+                  />
+                  <span className="min-w-0 flex-1 truncate">
+                    {displayName(place)}
+                  </span>
+                  {/* A country reaches every city in it; say so, since the
+                      two kinds can share a name. */}
+                  {place.kind === 'country' && (
+                    <span className="shrink-0 text-[11px] text-slate-500">
+                      {t('countrySuggestion')}
+                    </span>
+                  )}
+                </ComboboxOption>
+              );
+            })}
           </ComboboxOptions>
         )}
       </div>

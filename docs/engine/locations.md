@@ -187,9 +187,14 @@ Public, unauthenticated (`locations.controller.ts`) — reference data, not tena
 
 - `GET /locations/countries?q=`
 - `GET /locations/provinces?countryId=`
-- `GET /locations/cities?q=&countryId=&provinceId=&limit=` — prefix match
-  (`LOWER(name) LIKE 'q%'`, via MikroORM's `$ilike`) against `nameEn` OR `nameFa`,
-  ordered by `population DESC`, default limit 20 / max 50.
+- `GET /locations/cities?q=&countryId=&provinceId=&limit=` — prefix match on the alias
+  index, exact matches first, then by `population DESC`; default limit 20 / max 50
+  (`tour-destination-resolution.md` §6).
+- `GET /locations/places?q=&limit=` — countries and cities in one list, for the
+  traveler's destination box; default limit 6 / max 20. Same alias index and prefix
+  match. Order: places a name equals (a country before a city), then at most two
+  countries that start with the query (shortest name first), then cities by population.
+  The cap stops one typed letter from filling the list with countries.
 
 Platform admin only (`locations-admin.controller.ts`):
 

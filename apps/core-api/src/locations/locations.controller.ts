@@ -3,6 +3,7 @@ import {
   ListCountriesQueryDto,
   ListProvincesQueryDto,
   SearchCitiesQueryDto,
+  SearchPlacesQueryDto,
 } from './dtos/locations.dto';
 import { LocationsService } from './locations.service';
 import { validationPipes } from 'src/libs/error/error.pipe.validation';
@@ -29,5 +30,11 @@ export class LocationsController {
   @Get('cities')
   searchCities(@Query(...validationPipes) query: SearchCitiesQueryDto) {
     return this.locationsService.searchCities(query);
+  }
+
+  /** Countries and cities in one ranked list, for the destination box. */
+  @Get('places')
+  searchPlaces(@Query(...validationPipes) query: SearchPlacesQueryDto) {
+    return this.locationsService.searchPlaces(query);
   }
 }

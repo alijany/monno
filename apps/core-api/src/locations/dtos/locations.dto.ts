@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   IsInt,
+  IsNotEmpty,
   IsOptional,
   IsString,
   Max,
@@ -10,6 +11,8 @@ import {
 import {
   CITY_SEARCH_DEFAULT_LIMIT,
   CITY_SEARCH_MAX_LIMIT,
+  PLACE_SEARCH_DEFAULT_LIMIT,
+  PLACE_SEARCH_MAX_LIMIT,
 } from '../locations.constants';
 
 export class ListCountriesQueryDto {
@@ -49,6 +52,20 @@ export class SearchCitiesQueryDto {
   limit?: number = CITY_SEARCH_DEFAULT_LIMIT;
 }
 
+export class SearchPlacesQueryDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(80)
+  q: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(PLACE_SEARCH_MAX_LIMIT)
+  @Type(() => Number)
+  @IsOptional()
+  limit?: number = PLACE_SEARCH_DEFAULT_LIMIT;
+}
+
 /**
  * Public projections — explicit whitelists, never the entity (matches
  * `dtos/public-tour.dto.ts`'s convention). Both `nameEn`/`nameFa` are always
@@ -79,4 +96,12 @@ export interface LocationCity {
   latitude: number;
   longitude: number;
   population: number;
+}
+
+/** A destination suggestion: a country or a city, never a province. */
+export interface LocationPlace {
+  kind: 'city' | 'country';
+  id: number;
+  nameEn: string;
+  nameFa?: string;
 }

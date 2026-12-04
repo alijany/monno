@@ -6,14 +6,32 @@ import { CountryEntity } from './country.entity';
 import {
   LocationCity,
   LocationCountry,
+  LocationPlace,
   LocationProvince,
   ListCountriesQueryDto,
   ListProvincesQueryDto,
   SearchCitiesQueryDto,
+  SearchPlacesQueryDto,
 } from './dtos/locations.dto';
-import { CITY_SEARCH_DEFAULT_LIMIT } from './locations.constants';
+import {
+  CITY_SEARCH_DEFAULT_LIMIT,
+  PLACE_SEARCH_DEFAULT_LIMIT,
+} from './locations.constants';
 import { normalizeLocationName } from './locations.util.normalize';
 import { ProvinceEntity } from './province.entity';
+
+/**
+ * How many countries that only *start with* the query a place search shows
+ * ahead of the cities. Without a cap, one typed letter would fill the list
+ * with countries and hide every city.
+ */
+const PLACE_SEARCH_PREFIX_COUNTRIES = 2;
+
+/** One ranked match: which place, and whether a name equalled the query. */
+interface RankedMatch {
+  id: number;
+  exact: boolean;
+}
 
 /**
  * Read model over the GeoNames-seeded reference data (docs/engine/e9-locations.md).
@@ -80,42 +98,132 @@ export class LocationsService {
     const normalized = normalizeLocationName(query.q);
     if (!normalized) return [];
 
-    // Params bind positionally, so they are collected in the order the `?`
-    // placeholders appear below: prefix, [filters], exact, limit.
-    const params: unknown[] = [`${normalized}%`];
-    let filter = '';
-    if (query.countryId) {
-      filter += ` AND c.country_id = ?`;
-      params.push(query.countryId);
-    }
-    if (query.provinceId) {
-      filter += ` AND c.province_id = ?`;
-      params.push(query.provinceId);
-    }
-    params.push(normalized, limit);
-
-    const ranked = await this.em()
-      .getConnection()
-      .execute<{ id: number }[]>(
-        `SELECT c.id
-         FROM location_aliases a
-         JOIN location_cities c ON c.id = a.city_id
-        WHERE a.normalized_name LIKE ?${filter}
-        GROUP BY c.id, c.population
-        ORDER BY bool_or(a.normalized_name = ?) DESC, c.population DESC
-        LIMIT ?`,
-        params,
-      );
+    const ranked = await this.rankCities(normalized, query, limit);
     if (!ranked.length) return [];
 
-    const ids = ranked.map((row) => row.id);
-    const cities = await this.cityRepository.find({ id: { $in: ids } });
-    // `find` returns rows in whatever order Postgres chose; restore the rank.
-    const byId = new Map(cities.map((city) => [city.id, city]));
-    return ids
-      .map((id) => byId.get(id))
-      .filter((city): city is CityEntity => !!city)
-      .map(toLocationCity);
+    const cities = await this.loadInOrder(ranked, (ids) =>
+      this.findCities(ids),
+    );
+    return cities.map(toLocationCity);
+  }
+
+  /**
+   * The destination box's suggestions: countries and cities in one ranked
+   * list, through the same alias index as {@link searchCities}.
+   *
+   * 1. Places a name *equals* the query: a country before a city, so "عمان"
+   *    offers Oman before the village of 'Omman.
+   * 2. Up to {@link PLACE_SEARCH_PREFIX_COUNTRIES} countries that start with
+   *    it, the shortest matching name first, as the closest to complete.
+   * 3. Cities that start with it, the most populous first.
+   */
+  async searchPlaces(query: SearchPlacesQueryDto): Promise<LocationPlace[]> {
+    const normalized = normalizeLocationName(query.q);
+    if (!normalized) return [];
+    const limit = query.limit ?? PLACE_SEARCH_DEFAULT_LIMIT;
+
+    const countryMatches = await this.rankCountries(normalized, limit);
+    const cityMatches = await this.rankCities(normalized, {}, limit);
+    const countries = new Map(
+      (
+        await this.loadInOrder(countryMatches, (ids) =>
+          this.countryRepository.find({ id: { $in: ids } }),
+        )
+      ).map((country) => [country.id, country]),
+    );
+    const cities = new Map(
+      (await this.loadInOrder(cityMatches, (ids) => this.findCities(ids))).map(
+        (city) => [city.id, city],
+      ),
+    );
+
+    const country = (match: RankedMatch) =>
+      countries.has(match.id)
+        ? [toPlace('country', countries.get(match.id))]
+        : [];
+    const city = (match: RankedMatch) =>
+      cities.has(match.id) ? [toPlace('city', cities.get(match.id))] : [];
+
+    return [
+      ...countryMatches.filter((m) => m.exact).flatMap(country),
+      ...cityMatches.filter((m) => m.exact).flatMap(city),
+      ...countryMatches
+        .filter((m) => !m.exact)
+        .slice(0, PLACE_SEARCH_PREFIX_COUNTRIES)
+        .flatMap(country),
+      ...cityMatches.filter((m) => !m.exact).flatMap(city),
+    ].slice(0, limit);
+  }
+
+  /**
+   * Cities with an alias starting with `normalized`: exact matches first,
+   * then by population, so typing a city's full name surfaces it even when
+   * larger places share its prefix.
+   */
+  private async rankCities(
+    normalized: string,
+    filters: Pick<SearchCitiesQueryDto, 'countryId' | 'provinceId'>,
+    limit: number,
+  ): Promise<RankedMatch[]> {
+    // Params bind positionally, so they are collected in the order the `?`
+    // placeholders appear below: exact, prefix, [filters], limit.
+    const params: unknown[] = [normalized, startsWith(normalized)];
+    let filter = '';
+    if (filters.countryId) {
+      filter += ` AND c.country_id = ?`;
+      params.push(filters.countryId);
+    }
+    if (filters.provinceId) {
+      filter += ` AND c.province_id = ?`;
+      params.push(filters.provinceId);
+    }
+    params.push(limit);
+
+    return this.em()
+      .getConnection()
+      .execute<RankedMatch[]>(
+        `SELECT c.id, bool_or(a.normalized_name = ?) AS exact
+           FROM location_aliases a
+           JOIN location_cities c ON c.id = a.city_id
+          WHERE a.normalized_name LIKE ?${filter}
+          GROUP BY c.id, c.population
+          ORDER BY exact DESC, c.population DESC, c.id
+          LIMIT ?`,
+        params,
+      );
+  }
+
+  /** Countries with an alias starting with `normalized`; see {@link searchPlaces}. */
+  private rankCountries(
+    normalized: string,
+    limit: number,
+  ): Promise<RankedMatch[]> {
+    return this.em()
+      .getConnection()
+      .execute<RankedMatch[]>(
+        `SELECT a.country_id AS id, bool_or(a.normalized_name = ?) AS exact
+           FROM location_aliases a
+          WHERE a.country_id IS NOT NULL AND a.normalized_name LIKE ?
+          GROUP BY a.country_id
+          ORDER BY exact DESC, min(length(a.normalized_name)), a.country_id
+          LIMIT ?`,
+        [normalized, startsWith(normalized), limit],
+      );
+  }
+
+  private findCities(ids: number[]): Promise<CityEntity[]> {
+    return this.cityRepository.find({ id: { $in: ids } });
+  }
+
+  /** `find` returns rows in whatever order Postgres chose; keep the rank. */
+  private async loadInOrder<T extends { id: number }>(
+    matches: RankedMatch[],
+    load: (ids: number[]) => Promise<T[]>,
+  ): Promise<T[]> {
+    if (!matches.length) return [];
+    const rows = await load(matches.map((match) => match.id));
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return matches.map((match) => byId.get(match.id)).filter((row) => !!row);
   }
 
   private em() {
@@ -129,6 +237,18 @@ export class LocationsService {
       $or: [{ nameEn: { $ilike: prefix } }, { nameFa: { $ilike: prefix } }],
     };
   }
+}
+
+/** A LIKE prefix pattern in which the reader's own `%` and `_` are literal. */
+function startsWith(text: string): string {
+  return `${text.replace(/[\\%_]/g, '\\$&')}%`;
+}
+
+function toPlace(
+  kind: LocationPlace['kind'],
+  place: { id: number; nameEn: string; nameFa?: string },
+): LocationPlace {
+  return { kind, id: place.id, nameEn: place.nameEn, nameFa: place.nameFa };
 }
 
 export function toLocationCountry(country: CountryEntity): LocationCountry {

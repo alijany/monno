@@ -48,10 +48,15 @@ function ToursBrowser() {
   const resultsRef = useRef<HTMLElement>(null);
   const initialDestination = searchParams.get('destination') ?? '';
   const initialCityId = searchParams.get('destinationCityId');
+  const initialCountryId = searchParams.get('destinationCountryId');
 
   const [destination, setDestination] = useState<DestinationQuery>({
     text: initialDestination,
-    cityId: initialCityId ? Number(initialCityId) : undefined,
+    ...(initialCityId
+      ? { cityId: Number(initialCityId) }
+      : initialCountryId
+        ? { countryId: Number(initialCountryId) }
+        : {}),
   });
   const [debouncedText, setDebouncedText] = useState(initialDestination);
   const [window, setWindow] = useState<DepartureWindow>('any');
@@ -66,12 +71,14 @@ function ToursBrowser() {
     () => ({
       ...(destination.cityId
         ? { destinationCityId: destination.cityId }
-        : { destination: debouncedText.trim() || undefined }),
+        : destination.countryId
+          ? { destinationCountryId: destination.countryId }
+          : { destination: debouncedText.trim() || undefined }),
       ...departureWindowToFilter(window),
       limit: TOURS_PAGE_SIZE,
       offset: page * TOURS_PAGE_SIZE,
     }),
-    [debouncedText, destination.cityId, window, page],
+    [debouncedText, destination.cityId, destination.countryId, window, page],
   );
 
   const { data, error, isLoading, refresh } = usePublicTours(filters);
@@ -274,10 +281,11 @@ function FilterChip({
 }
 
 interface DestinationTile {
-  /** `city:<id>` for a resolved place, `text:<wording>` otherwise. */
+  /** `city:<id>` or `country:<id>` for a resolved place, `text:<wording>` otherwise. */
   key: string;
   /** Set only for a resolved place; a text tile filters by search instead. */
   cityId?: number;
+  countryId?: number;
   label: string;
   image?: string;
   toneKey: string;
@@ -290,9 +298,11 @@ interface DestinationTile {
  * destination appears only while tours for it are listed, and the row hides
  * itself when there are too few to be worth a row.
  *
- * Resolved places group by city and filter by it. Tours whose destination has
- * not been resolved yet still count, grouped by the agency's own wording and
- * filtering by text search — the same match the search box makes.
+ * Resolved places group by city and filter by it. A tour resolved only to a
+ * country makes a country tile, which filters by country, so it counts every
+ * listed tour in that country. Tours whose destination has not been resolved
+ * yet still count, grouped by the agency's own wording and filtering by text
+ * search — the same match the search box makes.
  */
 function DestinationRow({
   selected,
@@ -337,7 +347,11 @@ function DestinationRow({
                   onSelect(
                     isSelected
                       ? { text: '' }
-                      : { text: tile.label, cityId: tile.cityId },
+                      : {
+                          text: tile.label,
+                          cityId: tile.cityId,
+                          countryId: tile.countryId,
+                        },
                   )
                 }
                 className="group flex w-20 flex-col items-center gap-2 rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:w-24"
@@ -387,7 +401,14 @@ function destinationTiles(
     const label = tourDestinationLabel(tour, locale)?.trim();
     if (!label) continue;
     const cityId = tour.place?.cityId ?? undefined;
-    const key = cityId != null ? `city:${cityId}` : `text:${normalize(label)}`;
+    const countryId =
+      cityId == null ? (tour.place?.countryId ?? undefined) : undefined;
+    const key =
+      cityId != null
+        ? `city:${cityId}`
+        : countryId != null
+          ? `country:${countryId}`
+          : `text:${normalize(label)}`;
     const tile = tiles.get(key);
     if (tile) {
       tile.count += 1;
@@ -396,12 +417,20 @@ function destinationTiles(
       tiles.set(key, {
         key,
         cityId,
+        countryId,
         label,
         image: tour.images?.[0],
         toneKey: tourDestinationToneKey(tour) ?? label,
         count: 1,
       });
     }
+  }
+  // A country tile shows what picking it shows: the tours in its cities too.
+  for (const tile of tiles.values()) {
+    if (tile.countryId == null) continue;
+    tile.count = tours.filter(
+      (tour) => tour.place?.countryId === tile.countryId,
+    ).length;
   }
   return [...tiles.values()]
     .sort((a, b) => b.count - a.count)
@@ -413,8 +442,10 @@ function isTileSelected(
   selected: DestinationQuery,
 ): boolean {
   if (tile.cityId != null) return tile.cityId === selected.cityId;
+  if (tile.countryId != null) return tile.countryId === selected.countryId;
   return (
     selected.cityId == null &&
+    selected.countryId == null &&
     normalize(selected.text) === normalize(tile.label)
   );
 }

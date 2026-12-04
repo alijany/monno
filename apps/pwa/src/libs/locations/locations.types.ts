@@ -37,3 +37,11 @@ export interface CitySearchFilters {
   provinceId?: number;
   limit?: number;
 }
+
+/** A destination suggestion: a country or a city (`GET /locations/places`). */
+export interface LocationPlace {
+  kind: 'city' | 'country';
+  id: number;
+  nameEn: string;
+  nameFa?: string;
+}

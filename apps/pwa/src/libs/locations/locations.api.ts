@@ -5,6 +5,7 @@ import {
   CitySearchFilters,
   LocationCity,
   LocationCountry,
+  LocationPlace,
   LocationProvince,
 } from './locations.types';
 
@@ -74,6 +75,18 @@ export function useCitySearch(filters: CitySearchFilters) {
       ['provinceId', filters.provinceId],
       ['limit', filters.limit],
     ])}`,
+    fetcher,
+  );
+  return useSwrHelper(swr);
+}
+
+/**
+ * Countries and cities in one ranked list, for a destination box. Pass the
+ * debounced query; an empty one makes no request.
+ */
+export function usePlaceSearch(q: string | undefined, limit?: number) {
+  const swr = useSWR<LocationPlace[]>(
+    q ? `/locations/places${toQuery([['q', q], ['limit', limit]])}` : null,
     fetcher,
   );
   return useSwrHelper(swr);
