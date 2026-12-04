@@ -1,3 +1,4 @@
+import type { HotelMatchReason } from '@/libs/hotels/hotels.types';
 import {
   LocationCity,
   LocationCountry,
@@ -100,19 +101,7 @@ export interface SaveHotelDto {
   confirmDistinct?: boolean;
 }
 
-/**
- * Why the crawl left a tour's hotel option unlinked
- * (docs/engine/tour-variants-and-pricing.md §Crawl matching).
- */
-export type HotelMatchReason =
-  | 'hotel_missing'
-  | 'hotel_vague'
-  | 'city_unknown'
-  | 'city_ambiguous'
-  | 'city_unconfirmed'
-  | 'not_found'
-  | 'pending_only'
-  | 'hotel_ambiguous';
+export type { HotelMatchReason } from '@/libs/hotels/hotels.types';
 
 export const HOTEL_MATCH_REASONS: HotelMatchReason[] = [
   'not_found',
@@ -144,7 +133,18 @@ export interface UnmatchedTourOption {
   city: AdminHotelCity | null;
 }
 
+export type HotelSuggestion = Pick<AdminHotel, 'id' | 'name' | 'address' | 'origin'>;
+
+export interface UnmatchedHotelGroup extends UnmatchedTourOption {
+  occurrences: number;
+  canConfirm: boolean;
+  suggestions: HotelSuggestion[];
+  suggestionReason?: 'duplicate' | 'city_suffix' | 'shared_name';
+  confirmedHotel?: HotelSuggestion;
+}
+
 export interface UnmatchedTourOptionsResponse {
-  items: UnmatchedTourOption[];
+  items: UnmatchedHotelGroup[];
   total: number;
+  optionCount: number;
 }

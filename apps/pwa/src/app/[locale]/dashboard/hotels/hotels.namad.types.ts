@@ -100,3 +100,22 @@ export interface NamadRunSummary {
 }
 
 export type NamadRun = NamadRunSummary & NamadPreview;
+
+export interface NamadOption {
+  id: string;
+  label: string;
+}
+
+export interface NamadFilters {
+  regionId?: string;
+  localityId?: string;
+}
+
+export interface NamadDownload {
+  id: number;
+  status: 'running' | 'completed' | 'failed';
+  checked: number;
+  found: number;
+  failedScopes: string[];
+  createdAt: string;
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Link } from "@/i18n/i18n.navigation";
 import { useCurrencyFormatter } from "@/libs/format/format.util";
 import { cn } from "@/libs/style/style.util.helpers";
 import { Button } from "@/ui/atoms";
@@ -10,14 +11,17 @@ import {
 } from "@tabler/icons-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { useSetTourCapacity, useSetVariantCapacity } from "./tours.api";
+import { useSetTourCapacity, useSetVariantCapacity, useTourHotelReviews } from "./tours.api";
 import { VariantEditor } from "./tours.component.variant-editor";
 import {
   Tour,
   TourCapacityStatus,
+  TourHotelReview,
   TourLocationResolution,
   TourVariant,
+  activeTourVariants,
   tourDestinationLabel,
+  tourHotelLinkCounts,
 } from "./tours.types";
 
 const capacityStyles: Record<TourCapacityStatus, string> = {
@@ -29,9 +33,6 @@ const resolutionStyles: Partial<Record<TourLocationResolution, string>> = {
   ambiguous: "bg-amber-50 text-amber-700 ring-amber-100",
   unmatched: "bg-slate-50 text-slate-500 ring-slate-200",
 };
-const activeVariants = (tour: Tour) =>
-  (tour.variants ?? []).filter((variant) => variant.sourceStatus !== "removed");
-
 function StatusChip({ status }: { status: TourCapacityStatus }) {
   const t = useTranslations("dashboard.tours");
   return (
@@ -41,7 +42,7 @@ function StatusChip({ status }: { status: TourCapacityStatus }) {
         capacityStyles[status]
       )}
     >
-      {t(`capacity.${status}`)}
+      {t("fields.capacity", { value: t(`capacity.${status}`) })}
     </span>
   );
 }
@@ -49,13 +50,16 @@ function StatusChip({ status }: { status: TourCapacityStatus }) {
 function VariantRow({
   tourId,
   variant,
+  review,
   onChanged,
 }: {
   tourId: number;
   variant: TourVariant;
+  review?: TourHotelReview;
   onChanged?: () => void;
 }) {
   const t = useTranslations("dashboard.tours");
+  const reason = useTranslations("dashboard.hotels.crawled.reasons");
   const format = useFormatter();
   const currencyName = useCurrencyFormatter();
   const setVariantCapacity = useSetVariantCapacity(tourId, variant.id);
@@ -87,6 +91,31 @@ function VariantRow({
               : t("unknown")}
           </span>
         </div>
+        {variant.hotel ? (
+          <p className="mt-1.5 text-xs font-medium text-emerald-800">
+            {t("catalogHotel", { name: variant.hotel.name })}
+          </p>
+        ) : review?.confirmedHotel ? (
+          <p className="mt-1.5 text-xs font-medium text-sky-800">
+            {t("hotelAwaitingCrawl", { name: review.confirmedHotel.name })}
+          </p>
+        ) : variant.hotelMatch && variant.hotelMatch !== "matched" ? (
+          <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
+            <p className="font-medium text-amber-900">
+              {review?.suggestions.length
+                ? t("hotelSuggestions", { names: format.list(review.suggestions.slice(0, 2).map(({ name }) => name)) })
+                : variant.hotelMatch === "not_found"
+                  ? t("noExactHotelName")
+                  : reason(`${variant.hotelMatch}.label`)}
+            </p>
+            {(review?.canConfirm || !!review?.suggestions.length) && (
+              <Link href={`/dashboard/hotels/crawled-options?variantId=${variant.id}`}
+                className="rounded font-semibold text-primary underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-primary">
+                {t("reviewHotel")}
+              </Link>
+            )}
+          </div>
+        ) : null}
       </div>
       <div className="flex items-center gap-2">
         <StatusChip status={variant.capacityStatus} />
@@ -118,6 +147,9 @@ function VariantsPanel({
 }) {
   const t = useTranslations("dashboard.tours");
   const [editing, setEditing] = useState(false);
+  const needsHotelReview = variants.some(({ hotelMatch, hotel }) => hotelMatch && !hotel);
+  const review = useTourHotelReviews(needsHotelReview ? tour.id : undefined);
+  const byName = new Map(review.data?.items.map((item) => [item.hotelText, item]));
   return (
     <div className="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
       {editing ? (
@@ -140,6 +172,14 @@ function VariantsPanel({
               {t("actions.editVariants")}
             </Button>
           </div>
+          {review.error && (
+            <p role="status" className="mb-3 text-xs text-slate-600">
+              {t("hotelReviewUnavailable")}{" "}
+              <button type="button" onClick={review.refresh} className="font-semibold text-primary underline">
+                {t("refresh")}
+              </button>
+            </p>
+          )}
           {variants
             .slice()
             .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
@@ -148,6 +188,7 @@ function VariantsPanel({
                 key={variant.id}
                 tourId={tour.id}
                 variant={variant}
+                review={byName.get(variant.hotelName ?? null)}
                 onChanged={onChanged}
               />
             ))}
@@ -170,7 +211,7 @@ export function TourRow({
   const currencyName = useCurrencyFormatter();
   const setCapacity = useSetTourCapacity(tour.id);
   const [expanded, setExpanded] = useState(false);
-  const variants = activeVariants(tour);
+  const variants = activeTourVariants(tour);
   const destination = tourDestinationLabel(tour, locale);
   const resolution =
     tour.destinationResolution === "ambiguous" ||
@@ -178,6 +219,7 @@ export function TourRow({
       ? tour.destinationResolution
       : undefined;
   const hasVariants = variants.length > 0;
+  const links = tourHotelLinkCounts(variants);
   const flip = async () => {
     await setCapacity.submit({
       status: tour.capacityStatus === "filled" ? "available" : "filled",
@@ -250,6 +292,9 @@ export function TourRow({
         <span>
           {t("fields.destination", { value: destination ?? t("unknown") })}
         </span>
+        {tour.channel === "website" && tour.destinationCity && (
+          <span className="font-medium text-emerald-800">{t("mappedCity")}</span>
+        )}
         <span>
           {t("fields.departure", {
             value: tour.departureDate
@@ -260,7 +305,7 @@ export function TourRow({
         {tour.nights != null && (
           <span>{t("fields.nights", { count: tour.nights })}</span>
         )}
-        <span className="font-medium text-slate-600">{price}</span>
+        <span className="font-medium text-slate-600">{t("fields.price", { value: price })}</span>
       </div>
       {!!tour.destinationResolutionCandidates?.length && (
         <p className="text-[11px] text-slate-400">
@@ -276,9 +321,15 @@ export function TourRow({
           <button
             type="button"
             onClick={() => setExpanded((value) => !value)}
-            className="inline-flex items-center gap-1 text-[12px] font-medium text-slate-600 hover:text-slate-800"
+            aria-expanded={expanded}
+            className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-canvas focus-visible:ring-2 focus-visible:ring-primary"
           >
             {t("variants", { count: variants.length })}
+            {!!links.total && (
+              <span className={links.linked < links.total ? "text-amber-900" : "text-emerald-800"}>
+                {t("hotelLinks", links)}
+              </span>
+            )}
             <IconChevronDown
               className={cn(
                 "size-3.5 transition-transform",

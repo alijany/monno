@@ -4,6 +4,16 @@ import {
   LocationProvince,
 } from '@/libs/locations/locations.types';
 
+export type HotelMatchReason =
+  | 'hotel_missing'
+  | 'hotel_vague'
+  | 'city_unknown'
+  | 'city_ambiguous'
+  | 'city_unconfirmed'
+  | 'not_found'
+  | 'pending_only'
+  | 'hotel_ambiguous';
+
 /**
  * A hotel from the shared catalog, as a tour form selects it. `pending` is an
  * agency's own proposal: selectable on that agency's tours until an admin

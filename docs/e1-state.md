@@ -34,6 +34,12 @@ source expansion remain parked while the first HTTP-compatible agency cohort is 
 
 ### Namad hotel pilot
 
+The Hotels dashboard can now fetch Namad directly and apply eligible rows. After
+seeding Iran's GeoNames catalog in local development on 2026-12-04, a filtered
+Bandar Abbas run automatically applied all 11 hotels. The next live run resolved
+all 11 codes to the same hotel IDs. Source or catalog ambiguity remains reviewable.
+See [Namad imports](engine/tour-variants-and-pricing.md#namad-imports).
+
 On 2026-12-04 the unrestricted Bandar Abbas hotel list returned 11 rows with
 distinct establishment codes and row IDs. All 11 were reviewed, imported into local
 development and matched to Bandar Abbas in Hormozgan. Nine list values were

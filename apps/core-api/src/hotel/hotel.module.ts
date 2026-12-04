@@ -8,6 +8,8 @@ import { HotelAdminService } from './hotel-admin.service';
 import { HotelCatalogController } from './hotel-catalog.controller';
 import { HotelCatalogService } from './hotel-catalog.service';
 import { HotelEntity } from './hotel.entity';
+import { NamadDownloadEntity } from './namad/namad-download.entity';
+import { NamadDownloadService } from './namad/namad-download.service';
 import { NamadImportController } from './namad/namad-import.controller';
 import { NamadImportPlanner } from './namad/namad-import.planner';
 import { NamadImportRunEntity } from './namad/namad-import-run.entity';
@@ -23,6 +25,7 @@ import { NamadLocalityEntity } from './namad/namad-locality.entity';
     MikroOrmModule.forFeature([
       HotelEntity,
       HotelAliasEntity,
+      NamadDownloadEntity,
       NamadImportRunEntity,
       NamadLocalityEntity,
     ]),
@@ -33,6 +36,7 @@ import { NamadLocalityEntity } from './namad/namad-locality.entity';
   providers: [
     HotelAdminService,
     HotelCatalogService,
+    NamadDownloadService,
     NamadImportPlanner,
     NamadImportService,
   ],

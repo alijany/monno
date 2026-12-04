@@ -11,10 +11,10 @@ import { DataView } from "@/ui/molecules";
 import { IconPlus, IconRefresh } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { useTours } from "./tours.api";
+import { useAgencies, useTours } from "./tours.api";
 import { CreateTourModal } from "./tours.component.create-modal";
 import { TourList } from "./tours.component.list";
-import { TourCapacityStatus } from "./tours.types";
+import { activeTourVariants, TourCapacityStatus, tourHotelLinkCounts } from "./tours.types";
 
 const CAPACITY_FILTERS: Array<TourCapacityStatus | "all"> = [
   "all",
@@ -29,13 +29,20 @@ export default function ToursPage() {
     TourCapacityStatus | "all"
   >("all");
   const [city, setCity] = useState<LocationCity | null>(null);
+  const [agencyId, setAgencyId] = useState("");
   const [needsReview, setNeedsReview] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const agencies = useAgencies();
   const { data, error, isLoading, refresh } = useTours({
+    agencyId: agencyId ? Number(agencyId) : undefined,
     capacityStatus: capacityStatus === "all" ? undefined : capacityStatus,
     destinationCityId: city?.id,
     needsDestinationReview: needsReview || undefined,
   });
+  const visible = data?.items ?? [];
+  const crawled = visible.filter(({ channel }) => channel === "website");
+  const cities = crawled.filter(({ destinationCity }) => !!destinationCity).length;
+  const hotelLinks = tourHotelLinkCounts(crawled.flatMap(activeTourVariants));
 
   return (
     <RoleProtectedRoute allowedRoles={RouteItems.tours.roles}>
@@ -43,7 +50,7 @@ export default function ToursPage() {
         <div className="flex grow flex-col space-y-3 overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-4">
             <div>
-              <div className="font-bold">{t("title")}</div>
+              <h1 className="text-xl font-bold text-slate-900">{t("title")}</h1>
               <div className="text-[12px] text-slate-400">{t("intro")}</div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -57,11 +64,22 @@ export default function ToursPage() {
               </Button>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-2">
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white p-3">
+            <label htmlFor="tours-agency-filter" className="sr-only">{t("filters.agency")}</label>
+            <select
+              id="tours-agency-filter"
+              className="max-w-full rounded-xl border border-line bg-white px-3 py-2 text-sm text-slate-700 focus-visible:ring-2 focus-visible:ring-primary"
+              value={agencyId}
+              onChange={(event) => setAgencyId(event.target.value)}
+            >
+              <option value="">{t("filters.allAgencies")}</option>
+              {agencies.data?.items.map((agency) => <option key={agency.id} value={agency.id}>{agency.name}</option>)}
+            </select>
             {CAPACITY_FILTERS.map((filter) => (
               <button
                 key={filter}
                 type="button"
+                aria-pressed={capacityStatus === filter}
                 onClick={() => setCapacityStatus(filter)}
                 className={cn(
                   "rounded-xl px-3 py-1.5 text-[13px] font-medium transition-colors",
@@ -84,6 +102,7 @@ export default function ToursPage() {
             </div>
             <button
               type="button"
+              aria-pressed={needsReview}
               onClick={() => setNeedsReview((value) => !value)}
               className={cn(
                 "rounded-xl px-3 py-1.5 text-[13px] font-medium transition-colors",
@@ -102,11 +121,18 @@ export default function ToursPage() {
                 error={error}
                 isLoading={isLoading}
                 isEmpty={(loaded) => !loaded?.items.length}
-                emptyMessage={t("empty")}
+                emptyMessage={t(agencyId || city || needsReview || capacityStatus !== "all" ? "filteredEmpty" : "empty")}
                 onRetry={refresh}
               >
                 {data?.items && (
-                  <TourList tours={data.items} onChanged={refresh} />
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap gap-x-4 gap-y-2 border-b border-line pb-3 text-sm text-slate-700">
+                      <span className="font-semibold">{t("visibleTours", { shown: visible.length, total: data.total })}</span>
+                      {!!crawled.length && <span>{t("cityLinks", { linked: cities, total: crawled.length })}</span>}
+                      {!!hotelLinks.total && <span>{t("hotelLinks", hotelLinks)}</span>}
+                    </div>
+                    <TourList tours={visible} onChanged={refresh} />
+                  </div>
                 )}
               </DataView>
             </div>

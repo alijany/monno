@@ -2,13 +2,14 @@ import { useSwrHelper, useSwrMutationHelper } from '@/libs/api/api.hook.use-swr-
 import { fetcher, patchFetcher, postFetcher } from '@/libs/api/api.util.fetcher';
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
-import type { NamadPreview, NamadReview, NamadRun, NamadRunSummary } from './hotels.namad.types';
+import type { NamadDownload, NamadFilters, NamadOption, NamadReview, NamadRun, NamadRunSummary } from './hotels.namad.types';
 import {
   AdminHotel,
   AdminHotelDetail,
   AdminHotelFilters,
   AdminHotelsResponse,
   HotelMatchReason,
+  HotelSuggestion,
   SaveHotelDto,
   UnmatchedTourOptionsResponse,
 } from './hotels.types';
@@ -16,6 +17,7 @@ import {
 const HOTELS = '/hotels/admin';
 const NAMAD = `${HOTELS}/namad`;
 const NAMAD_RUNS = `${NAMAD}/runs`;
+const NAMAD_DOWNLOADS = `${NAMAD}/downloads`;
 
 export function useNamadHistory() {
   return useSwrHelper(useSWR<NamadRunSummary[]>(NAMAD_RUNS, fetcher, {
@@ -29,12 +31,37 @@ export function useNamadRun(id?: number) {
   }));
 }
 
-export function previewNamad(snapshot: unknown) {
-  return postFetcher<unknown, NamadPreview>(`${NAMAD}/preview`, { arg: snapshot });
+export function useNamadRegions() {
+  return useSwrHelper(useSWR<NamadOption[]>(`${NAMAD}/regions`, fetcher));
 }
 
-export function saveNamadRun(snapshot: unknown) {
-  return postFetcher<unknown, NamadRun>(NAMAD_RUNS, { arg: snapshot });
+export function useNamadLocalities(regionId: string) {
+  return useSwrHelper(useSWR<NamadOption[]>(
+    regionId ? `${NAMAD}/regions/${regionId}/localities` : null, fetcher,
+  ));
+}
+
+export function useNamadDownloads() {
+  return useSwrHelper(useSWR<NamadDownload[]>(NAMAD_DOWNLOADS, fetcher, {
+    refreshInterval: 2500,
+  }));
+}
+
+export function useNamadDownloadRuns(id?: number, before?: number, active = false) {
+  const query = before ? `?before=${before}` : '';
+  return useSwrHelper(useSWR<{ items: NamadRunSummary[]; next?: number }>(
+    id ? `${NAMAD_DOWNLOADS}/${id}/runs${query}` : null,
+    fetcher,
+    { refreshInterval: (runs) => active || runs?.items.some(({ status }) => status === 'applying') ? 2000 : 0 },
+  ));
+}
+
+export function startNamadDownload(filters: NamadFilters) {
+  return postFetcher<NamadFilters, NamadDownload>(NAMAD_DOWNLOADS, { arg: filters });
+}
+
+export function retryNamadDownload(id: number) {
+  return postFetcher<undefined, NamadDownload>(`${NAMAD_DOWNLOADS}/${id}/retry`, { arg: undefined });
 }
 
 export function changeNamadRun(id: number, action: 'confirm' | 'cancel' | 'retry') {
@@ -139,6 +166,7 @@ export function useLinkCandidates(hotel: AdminHotelDetail, q: string) {
 /** Crawled tour options the catalog could not link, with the reason. */
 export function useUnmatchedTourOptions(filters: {
   reason?: HotelMatchReason;
+  variantId?: number;
   limit: number;
   offset: number;
 }) {
@@ -147,7 +175,18 @@ export function useUnmatchedTourOptions(filters: {
     offset: String(filters.offset),
   });
   if (filters.reason) query.set('reason', filters.reason);
+  if (filters.variantId) query.set('variantId', String(filters.variantId));
   return useSwrHelper(
-    useSWR<UnmatchedTourOptionsResponse>(`/tours/hotel-matches?${query}`, fetcher),
+    useSWR<UnmatchedTourOptionsResponse>(`/tours/hotel-matches/groups?${query}`, fetcher),
+  );
+}
+
+export function confirmCrawledHotel(
+  variantId: number,
+  review: { hotelId: number; cityId: number; hotelText: string },
+) {
+  return postFetcher<typeof review, Pick<HotelSuggestion, 'id' | 'name'>>(
+    `/tours/hotel-matches/groups/${variantId}/confirm`,
+    { arg: review },
   );
 }

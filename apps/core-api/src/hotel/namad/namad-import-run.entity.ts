@@ -28,6 +28,10 @@ export class NamadImportRunEntity extends BaseEntity {
   @Property({ nullable: true })
   requestedBy?: number;
 
+  @Property({ nullable: true })
+  @Index()
+  downloadId?: number;
+
   @Property({ type: 'timestamp', nullable: true })
   startedAt?: Date | null;
 

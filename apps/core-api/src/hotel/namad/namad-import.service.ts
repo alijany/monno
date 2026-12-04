@@ -10,6 +10,7 @@ import {
 import { lockHotelCatalog, syncAliases } from '../hotel-admin.service';
 import { HotelAdminField, HotelOrigin, HotelStatus } from '../hotel.constants';
 import { HotelEntity } from '../hotel.entity';
+import type { NamadDownloadEntity } from './namad-download.entity';
 import { NamadImportRunEntity } from './namad-import-run.entity';
 import { NamadImportPlanner, NamadRowPlan } from './namad-import.planner';
 import { NamadReviewRequest, NamadSnapshot } from './namad-import.schema';
@@ -46,10 +47,42 @@ export class NamadImportService {
     return runDetail(run);
   }
 
+  async createAutomatic(
+    em: SqlEntityManager,
+    snapshot: NamadSnapshot,
+    download: NamadDownloadEntity,
+  ) {
+    const rows = (await this.planner.plan(em, snapshot)).map(
+      ({ result }) => result,
+    );
+    const run = em.create(NamadImportRunEntity, {
+      snapshot,
+      rows,
+      status: rows.some(isEligible) ? 'applying' : 'applied',
+      attempt: 1,
+      startedAt: new Date(),
+      requestedBy: download.requestedBy,
+      downloadId: download.id,
+    });
+    if (run.status === 'applied') run.finishedAt = new Date();
+    await em.persistAndFlush(run);
+    return run.status === 'applying' ? run : undefined;
+  }
+
+  async downloadRuns(downloadId: number, before?: number) {
+    const runs = await this.fork().find(
+      NamadImportRunEntity,
+      { downloadId, ...(before !== undefined && { id: { $lt: before } }) },
+      { limit: 21, orderBy: { id: 'DESC' } },
+    );
+    const items = runs.slice(0, 20).map(runSummary);
+    return { items, next: runs.length > 20 ? items.at(-1)?.id : undefined };
+  }
+
   async recent() {
     const runs = await this.fork().find(
       NamadImportRunEntity,
-      {},
+      { downloadId: null },
       { limit: 30, orderBy: { id: 'DESC' } },
     );
     return runs.map(runSummary);

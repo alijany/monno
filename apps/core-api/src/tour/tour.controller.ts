@@ -20,7 +20,11 @@ import {
   SetTourCapacityDto,
   UpdateTourDto,
 } from './dtos/tour.dto';
-import { ListHotelMatchesQueryDto } from './dtos/tour-hotel-match.dto';
+import {
+  ConfirmCrawledHotelDto,
+  ListHotelMatchGroupsQueryDto,
+  ListHotelMatchesQueryDto,
+} from './dtos/tour-hotel-match.dto';
 import { TourHotelMatchService } from './tour.hotel-match.service';
 import { TourService } from './tour.service';
 import {
@@ -50,6 +54,21 @@ export class TourController {
   @Get('hotel-matches')
   listHotelMatches(@Query(...validationPipes) query: ListHotelMatchesQueryDto) {
     return this.hotelMatches.listUnmatched(query);
+  }
+
+  @Get('hotel-matches/groups')
+  listHotelMatchGroups(
+    @Query(...validationPipes) query: ListHotelMatchGroupsQueryDto,
+  ) {
+    return this.hotelMatches.listGroups(query);
+  }
+
+  @Post('hotel-matches/groups/:variantId/confirm')
+  confirmCrawledHotel(
+    @Param('variantId', ParseIntPipe) variantId: number,
+    @Body(...validationPipes) dto: ConfirmCrawledHotelDto,
+  ) {
+    return this.hotelMatches.confirmGroup(variantId, dto);
   }
 
   @Get(':id')

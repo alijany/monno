@@ -1,4 +1,4 @@
-import type { CatalogHotel } from '@/libs/hotels/hotels.types';
+import type { CatalogHotel, HotelMatchReason } from '@/libs/hotels/hotels.types';
 
 export type TourCapacityStatus = 'available' | 'filled' | 'unknown';
 export type TourSourceStatus = 'active' | 'candidate_removed' | 'removed';
@@ -26,6 +26,7 @@ export interface TourVariant {
   hotelName?: string;
   /** The catalog hotel it offers, when one was selected. */
   hotel?: CatalogHotel | null;
+  hotelMatch?: 'matched' | HotelMatchReason | null;
   hotelStars?: number;
   roomBasis?: string;
   flightType?: string;
@@ -109,6 +110,22 @@ export interface Tour {
 export interface ToursResponse {
   items: Tour[];
   total: number;
+}
+
+export interface TourHotelReview {
+  hotelText: string | null;
+  canConfirm: boolean;
+  suggestions: { id: number; name: string }[];
+  confirmedHotel?: { id: number; name: string };
+}
+
+export function activeTourVariants(tour: Tour) {
+  return (tour.variants ?? []).filter(({ sourceStatus }) => sourceStatus !== 'removed');
+}
+
+export function tourHotelLinkCounts(variants: TourVariant[]) {
+  const judged = variants.filter(({ hotelMatch }) => !!hotelMatch);
+  return { linked: judged.filter(({ hotel }) => !!hotel).length, total: judged.length };
 }
 
 export interface AgenciesResponse {

@@ -7,6 +7,7 @@ import {
   CreateTourDto,
   SetCapacityDto,
   Tour,
+  TourHotelReview,
   ToursResponse,
   UpdateTourDto,
 } from './tours.types';
@@ -45,6 +46,13 @@ export function useTours(filters: TourFilters = {}) {
 export function useAgencies() {
   const swr = useSWR<AgenciesResponse>('/agencies', fetcher);
   return useSwrHelper(swr);
+}
+
+export function useTourHotelReviews(tourId?: number) {
+  return useSwrHelper(useSWR<{ items: TourHotelReview[] }>(
+    tourId ? `/tours/hotel-matches/groups?tourId=${tourId}&limit=100` : null,
+    fetcher,
+  ));
 }
 
 export function useCreateTour() {

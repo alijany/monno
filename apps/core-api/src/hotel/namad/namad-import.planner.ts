@@ -248,6 +248,14 @@ export class NamadImportPlanner {
       decision,
       country,
       provinces,
+      existing &&
+        existing.namadRowId === result.sourceRowId &&
+        official.parent.id &&
+        official.child.id &&
+        previous?.parent.id === official.parent.id &&
+        previous.child.id === official.child.id
+        ? existing.city
+        : undefined,
     );
     const { city } = locality;
     if (
@@ -312,6 +320,7 @@ export class NamadImportPlanner {
     decision: NamadReview | undefined,
     country: CountryEntity | null,
     provinces: ProvinceEntity[],
+    verifiedCity?: CityEntity,
   ) {
     if (!country) {
       result.reasons.push('country_missing');
@@ -349,15 +358,21 @@ export class NamadImportPlanner {
           { id: decision.cityId },
           { populate: LOCATION_RELATIONS },
         )
-      : mapping?.city;
+      : mapping?.city ?? verifiedCity;
     const registeredCity = row.cityTitle?.trim();
     const address = readAddressLocality(row.addr);
-    // Inside a county, a named city in both the registry and the address is
-    // narrower evidence than the selector itself.
+    // The address distinguishes a tagged city from the county selector, even
+    // when the registry's separate city field is empty.
+    const addressConfirmsProvince =
+      province &&
+      [address.province, address.head].some(
+        (label) => label && matchesProvince(label, province),
+      );
     const addressSettlement =
       address.city &&
-      normalized(address.city) === normalized(registeredCity) &&
-      normalized(address.city) !== normalized(child.label)
+      (registeredCity
+        ? normalized(address.city) === normalized(registeredCity)
+        : addressConfirmsProvince)
         ? address.city
         : undefined;
     const scopeLabel =
@@ -391,9 +406,9 @@ export class NamadImportPlanner {
       result.reasons.push('city_ambiguous');
     if (
       !selected &&
-      (!registeredCity ||
-        !row.provinceTitle?.trim() ||
-        parent.level === 'freeZone')
+      (parent.level === 'freeZone' ||
+        (!addressConfirmsProvince && !row.provinceTitle?.trim()) ||
+        (!registeredCity && !addressSettlement))
     ) {
       result.reasons.push('locality_unreviewed');
     }
@@ -576,8 +591,11 @@ async function planPoint(
   decision: NamadReview | undefined,
   others: NamadSourceRow[],
 ) {
-  const rawPoint = parseNamadPoint(row.map);
-  const hasMap = !!row.map?.trim();
+  const parsedPoint = parseNamadPoint(row.map);
+  const defaultPoint =
+    parsedPoint?.latitude === 0 && parsedPoint.longitude === 0;
+  const rawPoint = defaultPoint ? undefined : parsedPoint;
+  const hasMap = !!row.map?.trim() && !defaultPoint;
   const nearby = (point: Point) =>
     city && distanceKm(city, point) <= CITY_REVIEW_RADIUS_KM;
   const old =
@@ -589,8 +607,6 @@ async function planPoint(
   let issue: string | undefined;
   if (hasMap) {
     if (!rawPoint) issue = 'pin_invalid';
-    else if (same(rawPoint, { latitude: 0, longitude: 0 }))
-      issue = 'pin_default';
     else if (city && !nearby(rawPoint)) {
       issue = nearby({
         latitude: rawPoint.longitude,
@@ -650,14 +666,14 @@ async function planPoint(
   ) {
     result.reasons.push('existing_pin_outside_city');
   }
-  if (choice === 'keep') return hasMap;
+  if (choice === 'keep') return hasMap || defaultPoint;
   if (
     hotel?.namadOfficial?.pinRejected &&
     hotel.namadOfficial.row.map === row.map &&
     hotel.city.id === city?.id &&
     !choice
   )
-    return hasMap;
+    return hasMap || defaultPoint;
   if (choice === 'namad' && hotel?.adminFields.includes('location')) {
     result.reasons.push('manual_pin');
     return false;

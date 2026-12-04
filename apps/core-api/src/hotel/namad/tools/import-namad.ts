@@ -3,10 +3,10 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { AdminHotelDetail } from '../../dtos/hotel-admin.dto';
 import {
   NAMAD_LIST_URL,
-  NAMAD_ROW_FIELDS,
   NAMAD_UPLOAD_BYTES,
   parseNamadSnapshot,
 } from '../namad-import.schema';
+import { captureNamadSnapshot } from '../namad-source';
 import type { NamadRunStatus } from '../namad-import-run.entity';
 import type { NamadImportRow } from '../namad-import.types';
 import { findOsmCandidates } from './namad-osm-candidates';
@@ -28,45 +28,9 @@ async function capture(path: string) {
     coordinateOrder: 'lat,lng',
     rows: [],
   });
-  if (!snapshot.child.id)
-    throw new Error('Capture requires the Namad child query ID.');
-  const response = await fetch(NAMAD_LIST_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Origin: 'https://namad.mcth.ir',
-    },
-    body: JSON.stringify({
-      cityId: snapshot.child.id,
-      eghamatTypeId: snapshot.propertyTypeId,
-      title: '',
-      hasCapacity: false,
-      star: '-1',
-    }),
-    signal: AbortSignal.timeout(20_000),
-  });
-  if (!response.ok)
-    throw new Error(`Namad list query returned HTTP ${response.status}.`);
-  const body = (await response.json()) as {
-    isSuccess?: boolean;
-    data?: unknown;
-  };
-  if (body.isSuccess !== true || !Array.isArray(body.data)) {
-    throw new Error(
-      'The Namad list query did not return a successful row array.',
-    );
-  }
-  return parseNamadSnapshot({
-    ...snapshot,
-    observedAt: new Date().toISOString(),
-    rows: body.data.map((row) =>
-      row && typeof row === 'object'
-        ? Object.fromEntries(
-            NAMAD_ROW_FIELDS.map((field) => [field, row[field]]),
-          )
-        : row,
-    ),
-  });
+  return parseNamadSnapshot(
+    await captureNamadSnapshot(snapshot.parent, snapshot.child),
+  );
 }
 
 async function adminRequest<T>(

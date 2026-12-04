@@ -6,6 +6,7 @@ import {
   TourHotelMatchService,
   isVagueHotelText,
   titleNamesCity,
+  withoutCitySuffix,
 } from './tour.hotel-match.service';
 import { TourVariantEntity } from './tour-variant.entity';
 
@@ -79,6 +80,18 @@ describe('titleNamesCity', () => {
 });
 
 describe('TourHotelMatchService.matchOptions', () => {
+  it('uses the shorter name for suggestions without linking it before approval', async () => {
+    const source = normalizeHotelName('هتل ترنج کیش');
+    expect(withoutCitySuffix(source, ['کیش'])).toBe('ترنج');
+    expect(withoutCitySuffix('بندرعباس', ['عباس'])).toBe('بندرعباس');
+    const { match } = build({
+      ترنج: [{ id: 41, status: HotelStatus.APPROVED }],
+    });
+    const [option] = await match(kishTour, ['هتل ترنج کیش']);
+    expect(option.hotel).toBeUndefined();
+    expect(option.hotelMatch).toBe(TourHotelMatch.NOT_FOUND);
+  });
+
   it('links one approved hotel matched by a reviewed alias in the city', async () => {
     const { match, hotels } = build({
       ترنج: [{ id: 41, status: HotelStatus.APPROVED }],

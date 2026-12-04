@@ -121,7 +121,12 @@ export function parseNamadSnapshot(value: unknown): NamadSnapshot {
     );
   }
   // Keep the public list projection, even when a row fails validation.
-  parsed.data.rows = parsed.data.rows.map((row) =>
+  parsed.data.rows = projectNamadRows(parsed.data.rows);
+  return parsed.data;
+}
+
+export function projectNamadRows(rows: unknown[]): unknown[] {
+  return rows.map((row) =>
     row && typeof row === 'object' && !Array.isArray(row)
       ? Object.fromEntries(
           Object.entries(row).filter(([field]) =>
@@ -130,7 +135,6 @@ export function parseNamadSnapshot(value: unknown): NamadSnapshot {
         )
       : null,
   );
-  return parsed.data;
 }
 
 export function parseNamadReview(value: unknown): NamadReviewRequest {

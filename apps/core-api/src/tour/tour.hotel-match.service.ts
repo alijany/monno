@@ -1,14 +1,20 @@
 import { EntityManager, EntityRepository } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
+import { SqlEntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
-import { toHotelCity } from 'src/hotel/hotel-admin.service';
+import { contains, toHotelCity } from 'src/hotel/hotel-admin.service';
 import { HotelCatalogService } from 'src/hotel/hotel-catalog.service';
 import { HotelStatus } from 'src/hotel/hotel.constants';
 import { HotelEntity } from 'src/hotel/hotel.entity';
 import { normalizeHotelName } from 'src/hotel/hotel.util.normalize';
 import { LocationResolverService } from 'src/locations/locations.resolver.service';
 import { normalizeLocationName } from 'src/locations/locations.util.normalize';
-import { ListHotelMatchesQueryDto } from './dtos/tour-hotel-match.dto';
+import { CodedConflictException } from 'src/libs/error/error.exception.coded';
+import {
+  ConfirmCrawledHotelDto,
+  ListHotelMatchGroupsQueryDto,
+  ListHotelMatchesQueryDto,
+} from './dtos/tour-hotel-match.dto';
 import {
   TourHotelMatch,
   TourLocationResolution,
@@ -19,6 +25,55 @@ import { TourEntity } from './tour.entity';
 import { TourVariantEntity } from './tour-variant.entity';
 
 const DEFAULT_PAGE_SIZE = 50;
+const SUGGESTION_LIMIT = 8;
+const REVIEWABLE_REASONS = [
+  TourHotelMatch.NOT_FOUND,
+  TourHotelMatch.HOTEL_AMBIGUOUS,
+  TourHotelMatch.PENDING_ONLY,
+];
+const REVIEW_RELATIONS = [
+  'tour',
+  'tour.agency',
+  'tour.destinationCity',
+  'tour.destinationCity.country',
+  'tour.destinationCity.province',
+] as const;
+
+/** Strip a complete trailing city name to look for suggestions only. */
+export function withoutCitySuffix(name: string, cityNames: string[]) {
+  const suffix = cityNames
+    .map(normalizeHotelName)
+    .filter((city) => city && name.endsWith(` ${city}`))
+    .sort((a, b) => b.length - a.length)[0];
+  return suffix ? name.slice(0, -suffix.length).trim() : name;
+}
+
+interface MatchGroupRow {
+  variant_id: number;
+  occurrences: number;
+  total: number;
+  option_count: number;
+}
+
+function optionView(variant: TourVariantEntity) {
+  const { tour } = variant;
+  return {
+    variantId: variant.id,
+    reason: variant.hotelMatch,
+    hotelText: variant.hotelName ?? null,
+    roomBasis: variant.roomBasis ?? null,
+    sourceSeenAt: variant.sourceSeenAt,
+    tour: {
+      id: tour.id,
+      title: tour.title ?? null,
+      destination: tour.destination ?? null,
+      destinationResolution: tour.destinationResolution,
+      sourceUrl: tour.sourceUrl ?? null,
+    },
+    agency: { id: tour.agency.id, name: tour.agency.name },
+    city: tour.destinationCity ? toHotelCity(tour.destinationCity) : null,
+  };
+}
 
 /**
  * Words that describe a class of hotel rather than name one: the article
@@ -171,13 +226,7 @@ export class TourHotelMatchService {
         },
       },
       {
-        populate: [
-          'tour',
-          'tour.agency',
-          'tour.destinationCity',
-          'tour.destinationCity.country',
-          'tour.destinationCity.province',
-        ],
+        populate: REVIEW_RELATIONS,
         orderBy: { tour: { id: 'DESC' }, sortOrder: 'ASC', id: 'ASC' },
         limit: query.limit ?? DEFAULT_PAGE_SIZE,
         offset: query.offset ?? 0,
@@ -185,25 +234,212 @@ export class TourHotelMatchService {
     );
     return {
       total,
-      items: variants.map((variant) => ({
-        variantId: variant.id,
-        reason: variant.hotelMatch,
-        hotelText: variant.hotelName ?? null,
-        roomBasis: variant.roomBasis ?? null,
-        sourceSeenAt: variant.sourceSeenAt,
-        tour: {
-          id: variant.tour.id,
-          title: variant.tour.title ?? null,
-          destination: variant.tour.destination ?? null,
-          destinationResolution: variant.tour.destinationResolution,
-          sourceUrl: variant.tour.sourceUrl ?? null,
-        },
-        agency: { id: variant.tour.agency.id, name: variant.tour.agency.name },
-        city: variant.tour.destinationCity
-          ? toHotelCity(variant.tour.destinationCity)
-          : null,
-      })),
+      items: variants.map(optionView),
     };
+  }
+
+  async listGroups(query: ListHotelMatchGroupsQueryDto) {
+    const em = this.variantRepository.getEntityManager() as SqlEntityManager;
+    const reasons = query.reason ? [query.reason] : UNMATCHED_HOTEL_REASONS;
+    const rows = await em.execute<MatchGroupRow[]>(
+      `WITH grouped AS (
+         SELECT coalesce(
+                  max(v.id) FILTER (WHERE v.hotel_match IN (${REVIEWABLE_REASONS.map(
+                    () => '?',
+                  ).join(', ')})),
+                  max(v.id)
+                ) AS variant_id,
+                count(*)::int AS occurrences
+           FROM tour_variant_entity v JOIN tour_entity t ON t.id = v.tour_id
+          WHERE v.hotel_id IS NULL AND v.source_status = ?
+            AND t.source_status <> ?
+            AND v.hotel_match IN (${reasons.map(() => '?').join(', ')})
+            ${query.agencyId ? 'AND t.agency_id = ?' : ''}
+            ${query.tourId ? 'AND t.id = ?' : ''}
+            ${
+              query.variantId
+                ? `AND EXISTS (
+                     SELECT 1 FROM tour_variant_entity source
+                     JOIN tour_entity source_tour ON source_tour.id = source.tour_id
+                     WHERE source.id = ?
+                       AND source.hotel_name IS NOT DISTINCT FROM v.hotel_name
+                       AND source_tour.destination_city_id IS NOT DISTINCT FROM t.destination_city_id
+                   )`
+                : ''
+            }
+          GROUP BY t.destination_city_id, v.hotel_name
+       )
+       SELECT *, count(*) OVER ()::int AS total,
+              sum(occurrences) OVER ()::int AS option_count
+         FROM grouped ORDER BY occurrences DESC, variant_id DESC
+         LIMIT ? OFFSET ?`,
+      [
+        ...REVIEWABLE_REASONS,
+        TourSourceStatus.ACTIVE,
+        TourSourceStatus.REMOVED,
+        ...reasons,
+        ...(query.agencyId ? [query.agencyId] : []),
+        ...(query.tourId ? [query.tourId] : []),
+        ...(query.variantId ? [query.variantId] : []),
+        query.limit ?? DEFAULT_PAGE_SIZE,
+        query.offset ?? 0,
+      ],
+    );
+    const variants = await em.find(
+      TourVariantEntity,
+      {
+        id: { $in: rows.map(({ variant_id }) => variant_id) },
+        hotel: null,
+        hotelMatch: { $in: reasons },
+        sourceStatus: TourSourceStatus.ACTIVE,
+      },
+      { populate: REVIEW_RELATIONS },
+    );
+    const byId = new Map(variants.map((variant) => [variant.id, variant]));
+    const items = await Promise.all(
+      rows.flatMap((row) => {
+        const variant = byId.get(row.variant_id);
+        if (!variant) return [];
+        return [this.groupView(variant, row.occurrences, em)];
+      }),
+    );
+    return {
+      items,
+      total: rows[0]?.total ?? 0,
+      optionCount: rows[0]?.option_count ?? 0,
+    };
+  }
+
+  private async groupView(
+    variant: TourVariantEntity,
+    occurrences: number,
+    em: SqlEntityManager,
+  ) {
+    const option = optionView(variant);
+    const city = variant.tour.destinationCity;
+    const name = normalizeHotelName(variant.hotelName);
+    const canConfirm =
+      !!city &&
+      REVIEWABLE_REASONS.includes(variant.hotelMatch) &&
+      !!name &&
+      !isVagueHotelText(name) &&
+      variant.hotelName.length <= 200;
+    const base = { ...option, occurrences, canConfirm };
+    if (!canConfirm) return { ...base, suggestions: [] };
+    const cityNames = await this.locations.cityNames(city.id, em);
+    if (
+      !titleNamesCity(variant.tour.title ?? '', cityNames) ||
+      variant.tour.destinationResolution !== TourLocationResolution.RESOLVED
+    ) {
+      return { ...base, canConfirm: false, suggestions: [] };
+    }
+
+    const shorter = withoutCitySuffix(name, cityNames);
+    const exact = await this.hotels.findExactInCity(
+      city.id,
+      [name, shorter],
+      em,
+    );
+    const approved = (key: string) =>
+      (exact.get(key) ?? []).filter(
+        ({ status }) => status === HotelStatus.APPROVED,
+      );
+    const accepted = approved(name);
+    if (accepted.length === 1) {
+      return {
+        ...base,
+        confirmedHotel: candidateView(accepted[0]),
+        suggestions: [],
+      };
+    }
+    if (accepted.length > 1) {
+      return {
+        ...base,
+        canConfirm: false,
+        suggestions: accepted.slice(0, SUGGESTION_LIMIT).map(candidateView),
+        suggestionReason: 'duplicate',
+      };
+    }
+    const suffixMatches = approved(shorter);
+    if (suffixMatches.length) {
+      return {
+        ...base,
+        suggestions: suffixMatches
+          .slice(0, SUGGESTION_LIMIT)
+          .map(candidateView),
+        suggestionReason: 'city_suffix',
+      };
+    }
+    const matches =
+      shorter.length >= 3 && !isVagueHotelText(shorter)
+        ? await this.findSimilarNames(em, city.id, shorter)
+        : [];
+    return {
+      ...base,
+      suggestions: matches.map(candidateView),
+      suggestionReason: 'shared_name',
+    };
+  }
+
+  private async findSimilarNames(
+    em: SqlEntityManager,
+    cityId: number,
+    name: string,
+  ) {
+    const rows = await em.execute<{ id: number }[]>(
+      `SELECT DISTINCT h.id
+         FROM hotels h JOIN hotel_aliases a ON a.hotel_id = h.id
+        WHERE h.city_id = ? AND h.status = ?
+          AND (' ' || a.normalized_name || ' ') LIKE ?
+        ORDER BY h.id LIMIT ?`,
+      [cityId, HotelStatus.APPROVED, contains(` ${name} `), SUGGESTION_LIMIT],
+    );
+    return em.find(
+      HotelEntity,
+      { id: { $in: rows.map(({ id }) => id) } },
+      {
+        orderBy: { name: 'ASC', id: 'ASC' },
+      },
+    );
+  }
+
+  async confirmGroup(variantId: number, dto: ConfirmCrawledHotelDto) {
+    const em = this.variantRepository.getEntityManager() as SqlEntityManager;
+    return em.transactional(async (tx) => {
+      const variant = await tx.findOne(
+        TourVariantEntity,
+        {
+          id: variantId,
+          hotel: null,
+          sourceStatus: TourSourceStatus.ACTIVE,
+          hotelMatch: { $in: REVIEWABLE_REASONS },
+          tour: { sourceStatus: { $ne: TourSourceStatus.REMOVED } },
+        },
+        { populate: ['tour', 'tour.destinationCity'] },
+      );
+      const name = normalizeHotelName(variant?.hotelName);
+      const city = variant && (await this.hotelCity(variant.tour, tx));
+      if (
+        !variant ||
+        variant.hotelName !== dto.hotelText ||
+        !name ||
+        isVagueHotelText(name) ||
+        !city ||
+        !('cityId' in city) ||
+        city.cityId !== dto.cityId
+      ) {
+        throw new CodedConflictException(
+          'tour.hotel_match.stale',
+          'Reload the crawl review because its source name or city changed.',
+        );
+      }
+      return this.hotels.addCrawledAlias(
+        tx,
+        city.cityId,
+        dto.hotelId,
+        dto.hotelText,
+      );
+    });
   }
 
   private async hotelCity(
@@ -226,4 +462,8 @@ export class TourHotelMatchService {
       ? { cityId }
       : { reason: TourHotelMatch.CITY_UNCONFIRMED };
   }
+}
+
+function candidateView({ id, name, address, origin }: HotelEntity) {
+  return { id, name, address, origin };
 }

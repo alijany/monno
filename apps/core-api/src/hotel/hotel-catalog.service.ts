@@ -3,7 +3,10 @@ import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
 import { SqlEntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { AgencyEntity } from 'src/agency/agency.entity';
-import { CodedBadRequestException } from 'src/libs/error/error.exception.coded';
+import {
+  CodedBadRequestException,
+  CodedConflictException,
+} from 'src/libs/error/error.exception.coded';
 import {
   CatalogHotel,
   ProposeHotelDto,
@@ -154,6 +157,59 @@ export class HotelCatalogService {
       result.set(alias.normalizedName, hotels);
     }
     return result;
+  }
+
+  /** Called after the review's source and city have been rechecked. */
+  async addCrawledAlias(
+    tx: SqlEntityManager,
+    cityId: number,
+    hotelId: number,
+    name: string,
+  ) {
+    await lockHotelCatalog(tx);
+    const hotel = await tx.findOne(HotelEntity, {
+      id: hotelId,
+      city: cityId,
+      status: HotelStatus.APPROVED,
+    });
+    if (!hotel) throw hotelNotFound(hotelId);
+
+    const normalizedName = normalizeHotelName(name);
+    const exact =
+      (await this.findExactInCity(cityId, [normalizedName], tx))
+        .get(normalizedName)
+        ?.filter(({ status }) => status === HotelStatus.APPROVED) ?? [];
+    if (exact.some(({ id }) => id !== hotel.id)) {
+      throw new CodedConflictException(
+        'tour.hotel_match.alias_conflict',
+        'Another approved hotel in this city already has that spelling.',
+      );
+    }
+    if (!exact.length) {
+      if (
+        (await tx.count(HotelAliasEntity, {
+          hotel: hotel.id,
+          source: HotelAliasSource.REVIEWED,
+        })) >= 50
+      ) {
+        throw new CodedConflictException(
+          'tour.hotel_match.alias_limit',
+          'This hotel already has the maximum number of reviewed spellings.',
+        );
+      }
+      tx.create(
+        HotelAliasEntity,
+        {
+          hotel,
+          name,
+          normalizedName,
+          language: /[\u0600-\u06ff]/.test(name) ? 'fa' : 'en',
+          source: HotelAliasSource.REVIEWED,
+        },
+        { persist: true },
+      );
+    }
+    return { id: hotel.id, name: hotel.name };
   }
 
   /**

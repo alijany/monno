@@ -288,20 +288,33 @@ on 2026-12-04.
   not name), `not_found`, `pending_only` or `hotel_ambiguous` (several approved hotels with
   that name in the city). Manual options and options crawled before this rule have none
   until their next crawl.
-- **Review.** `GET /tours/hotel-matches?reason=&agencyId=&limit=&offset=` (platform admin)
-  lists active unlinked options of tours not removed, with the source text, room basis,
-  tour, agency, destination text and resolved city. The page is
-  `/dashboard/hotels/crawled-options`, linked from the Hotels page.
+- **Review.** The Hotels review page groups active unlinked options by destination city
+  and source hotel text via `GET /tours/hotel-matches/groups`. It shows the occurrence
+  count and a source tour. A trusted-city group can suggest approved hotels from that city
+  when the name matches after removing a trailing city alias or shares a complete name
+  phrase. These candidates require review. The admin can also search the approved hotels
+  in that city. `POST /tours/hotel-matches/groups/:variantId/confirm` rechecks the source,
+  city, hotel and alias conflicts before saving the full source text as a reviewed alias.
+  The next crawl uses that alias under the exact-match rule and links the current option
+  in place. The per-option `GET /tours/hotel-matches` endpoint still provides row-level
+  evidence. The admin tour's expanded hotel options show suggestions and already reviewed
+  names. The review link opens the hotel review group for that option.
 
 ### Namad imports
 
-The Hotels dashboard has an admin-only import at `/dashboard/hotels/namad`.
-The founder approved collection and commercial use of Namad hotel data for Monno
-on 2026-12-04. The input is one dated public hotel list response, projected to the
-establishment fields in `namad-import.schema.ts`. Include the source URL, query
-parent and child IDs and raw labels, their administrative levels, hotel type `"1"`,
-and coordinate order `"lat,lng"`. Each upload allows up to 30 rows and 90 KB.
-A successful empty response is a valid snapshot. [Namad public registry](https://namad.mcth.ir/)
+Platform admins can start a direct import at `/dashboard/hotels/namad`.
+Leave both filters blank to fetch every district in each available region, or choose
+a province or free zone and optionally one district. The background download
+checkpoints each district and applies eligible rows automatically. The history
+shows progress, district batches and items awaiting review. Retrying a failed
+download resumes the failed lookups. A district that returns an empty list adds no
+hotels. The founder approved collection and commercial use for Monno on 2026-12-04.
+[Namad public registry](https://namad.mcth.ir/)
+
+Each district batch stores the observed public hotel list fields, source URL,
+observation time, query scope IDs and labels, administrative levels, hotel type `"1"`
+and coordinate order `"lat,lng"`. The operator snapshot API accepts a single
+file of up to 30 rows and 90 KB.
 
 - **Identity.** The trimmed text establishment code keys the Namad identity. The
   public row ID is retained for detail lookups and to catch a changed code or
@@ -311,8 +324,12 @@ A successful empty response is a valid snapshot. [Namad public registry](https:/
   A new import has `origin: namad`. An existing hotel retains its original origin.
 - **City.** Look up the country by `IR`. For an ordinary province, match its
   normalized Persian or English name. An automatic settlement match needs one
-  distinct exact alias target in that province and consistent registered locality.
-  Free zones, county-only records and missing registered locality require review.
+  distinct exact alias target in that province and consistent locality evidence.
+  An explicitly tagged city in a Namad address can supply settlement evidence
+  when the address corroborates the province. Free zones, county-only records
+  and records without settlement evidence require review
+  unless a reviewed mapping exists or the same source identity was already
+  imported under the same query scope. Scope and address conflicts still require review.
   The existing Cities picker searches by country, province when known and text.
   A reviewed mapping stores source scope, target, operator and evidence. County
   mappings are per establishment. A manual city under IR works when reference
@@ -326,12 +343,16 @@ A successful empty response is a valid snapshot. [Namad public registry](https:/
   to the representative city point to flag displacement or likely reversed
   coordinates. The pilot uses 30 km as an outlier threshold and 100 m as a
   discrepancy threshold against an existing pin. A city match alone does not
-  prove a hotel's position. Default, repeated and conflicting points require
+  prove a hotel's position. Namad's `0,0` placeholder leaves the catalog pin
+  empty or preserves the existing pin. Repeated and conflicting points require
   review. A verified hotel or agency point is preferred when the Namad pin is
   missing or suspect. Point provenance records source, evidence, precision and
   review state separately. A verified point survives a source gap. A reviewed
   decision to ignore a particular Namad map value can be reused on reimport.
-- **Run.** Under `/hotels/admin/namad`, `POST /preview` is read-only.
+- **Run.** Under `/hotels/admin/namad`, `POST /downloads` starts the direct import,
+  `GET /downloads` lists executions, and `GET /downloads/:id/runs` lists district
+  batches. A district batch uses the same apply and review workflow as a saved
+  operator snapshot. `POST /preview` is read-only.
   `POST /runs` saves the snapshot and preview for review. `GET /runs` and
   `GET /runs/:id` reopen the history and its evidence. Review a row with
   `PATCH /runs/:id/rows/:index`, using its revision, and confirm, cancel or
