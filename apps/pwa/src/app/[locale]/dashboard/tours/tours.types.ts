@@ -1,3 +1,5 @@
+import type { CatalogHotel } from '@/libs/hotels/hotels.types';
+
 export type TourCapacityStatus = 'available' | 'filled' | 'unknown';
 export type TourSourceStatus = 'active' | 'candidate_removed' | 'removed';
 export type TourChannel =
@@ -20,7 +22,10 @@ export interface TourAgency {
 export interface TourVariant {
   id: number;
   variantKey: string;
+  /** The text the option was saved with — what travelers and orders show. */
   hotelName?: string;
+  /** The catalog hotel it offers, when one was selected. */
+  hotel?: CatalogHotel | null;
   hotelStars?: number;
   roomBasis?: string;
   flightType?: string;
@@ -113,6 +118,8 @@ export interface AgenciesResponse {
 
 /** A hotel option entered manually — mirrors the backend's `TourVariantDto`. */
 export interface CreateTourVariantDto {
+  /** A catalog hotel the tour's agency may select; the server checks it. */
+  hotelId?: number;
   hotelName?: string;
   hotelStars?: number;
   roomBasis?: string;

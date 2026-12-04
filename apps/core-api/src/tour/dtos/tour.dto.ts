@@ -21,6 +21,15 @@ import {
 
 /** One sellable variant (hotel option) for manual entry (M2.5, E1-6). */
 export class TourVariantDto {
+  /**
+   * The catalog hotel this option offers, checked against what the tour's
+   * agency may select (an approved hotel or its own proposal). Absent means
+   * an option without a catalog hotel, exactly as on the agency form.
+   */
+  @IsInt()
+  @IsOptional()
+  hotelId?: number;
+
   @IsString()
   @IsOptional()
   hotelName?: string;

@@ -44,6 +44,53 @@ update status instead of deleting history when a hypothesis is rejected.
 
 ## Entries
 
+### FR-20261204-005 — Running frontend served a catalog older than two tasks
+
+- Observed friction: The running Next dev server on :8000 rendered the new hotel picker and
+  hotel review panel with raw keys (`dashboard.myTours.form.hotelPicker.*`,
+  `dashboard.hotels.*`, `dashboard.routes.hotels`), including keys task 046 had added before
+  this session. A page reload and touching `i18n.request.ts` did not refresh it. A second
+  `next dev` on :8010 exited on the existing dev lock, and stopping the user's server was
+  refused by the session's permission policy.
+- Impact: `low` — Interactions, requests and persistence were verified in the browser, but
+  rendered Persian and English copy for the new UI was not.
+- Evidence: Server HTML for `/dashboard/my-tours` contained none of the new keys while
+  `apps/pwa/src/messages/fa.json` did; `IntlError: MISSING_MESSAGE` in the console.
+- Suspected cause: the dev server does not reload `src/messages/*.json` (loaded through a
+  dynamic import in `i18n.request.ts`) after an edit; a restart picks it up.
+- Recurrence (same day, admin hotel picker): keys added after the user restarted the server
+  rendered raw again. Touching `apps/pwa/next.config.ts` made `next dev` restart itself in
+  the user's terminal, and the new copy rendered after a reload.
+- Confidence: `medium`.
+- Related artifacts: `apps/pwa/src/messages/{fa,en}.json`, `apps/pwa/src/i18n/i18n.request.ts`,
+  `apps/pwa/.next/dev/`.
+- Expected path: The running development frontend serves the updated catalogs.
+- Actual path: Verified behavior with raw keys; copy check left for after a frontend restart.
+- Recurrence key: `next-dev-stale-message-catalog`.
+- Resolution during task: None; reported as a manual step.
+- Task outcome: `partially-verified`.
+- Status: `observed`.
+
+### FR-20261204-004 — Hotel catalog admin page served stale translations
+
+- Observed friction: After `fa.json` and `en.json` gained the `dashboard.hotels` keys, the
+  running Next dev server on `:8000` rendered the new Hotels page with raw message keys.
+  A cache-ignoring reload and touching both catalogs and `i18n.request.ts` left the server
+  payload without the new keys.
+- Impact: `low` — Browser verification needed a production build and a separate
+  `next start` on `:8001`, run once with `LOCALE_OVERRIDE=en` and once without.
+- Evidence: Console `MISSING_MESSAGE: dashboard.hotels` on `:8000`; the same route from
+  the fresh build rendered both catalogs.
+- Suspected cause: unknown.
+- Confidence: `low`.
+- Related artifacts: `apps/pwa/src/messages/{fa,en}.json`, `apps/pwa/src/i18n/i18n.request.ts`.
+- Expected path: The running development frontend serves the updated catalogs.
+- Actual path: Verified `fa` and `en` against the production build on `:8001`.
+- Recurrence key: `next-dev-stale-message-catalog`.
+- Resolution during task: Verified copy and flows from the fresh build.
+- Task outcome: `succeeded`.
+- Status: `observed`.
+
 ### FR-20261204-003 — Running frontend served stale dashboard and landing translations
 
 - Observed friction: The `next dev --turbopack` server on `:8000`, started the previous

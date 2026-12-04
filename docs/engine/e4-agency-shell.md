@@ -352,7 +352,19 @@ sink's, at either level. Two consequences that are now structural rather than in
   would 404 after any edit), each option's `capacityStatus`, and its `capacityConfirmedAt`
   — an agency fixing a price would have wiped every «پر شد» they had set. This was a live
   defect in the **admin** variant editor too, which sends only four fields back. Capacity is
-  never touched on an existing row: it is not content.
+  never touched on an existing row: it is not content. Since options can select a shared
+  catalog hotel, an option offering the same hotel and room basis is matched first, so it
+  keeps its id, saved text and capacity after an admin links its hotel to a differently
+  spelled one ([tour-variants-and-pricing.md §8](tour-variants-and-pricing.md#8-shared-hotel-catalog)).
+- **Hotels come from the shared catalog ([§8](tour-variants-and-pricing.md#8-shared-hotel-catalog)).** Each option's hotel is picked from
+  `GET /hotels/me`, which lists the tour's destination first but searches every city, for
+  multi-stop tours; each result names its city, which is how same-name hotels are told apart.
+  A missing hotel is proposed inline (name and city) and selected at once, so the tour is
+  saved in the same sitting. The proposal is visible and selectable to the proposing agency
+  only until a platform admin approves or links it; another agency's proposal is not found on
+  search, read and write alike. An option saved before the catalog keeps its text and shows
+  that it is not linked until the agency picks the hotel. Duplicating a tour copies its hotel
+  links through the same checks.
 - **A hand-entered option inherits the tour's stated capacity** rather than defaulting to
   «نامشخص». Someone has just described this tour and said whether it is available; its
   options are part of that description, so an option claiming unknown beside an available

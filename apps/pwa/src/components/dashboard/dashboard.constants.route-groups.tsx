@@ -1,6 +1,6 @@
 'use client';
 
-import { IconAddressBook, IconAffiliate, IconBrowser, IconBuildingCommunity, IconBuildingStore, IconBulb, IconChartBar, IconCalendarPlus, IconDashboard, IconInbox, IconMapPin, IconMessages, IconNotification, IconPlaneDeparture, IconReceipt, IconReceiptRefund, IconSparkles, IconSpider, IconTicket, IconTransfer, IconUser, IconUserCheck, IconUsers } from "@tabler/icons-react";
+import { IconAddressBook, IconAffiliate, IconBed, IconBrowser, IconBuildingCommunity, IconBuildingStore, IconBulb, IconChartBar, IconCalendarPlus, IconDashboard, IconInbox, IconMapPin, IconMessages, IconNotification, IconPlaneDeparture, IconReceipt, IconReceiptRefund, IconSparkles, IconSpider, IconTicket, IconTransfer, IconUser, IconUserCheck, IconUsers } from "@tabler/icons-react";
 import { Role } from "../auth/auth.constants.roles";
 import type { Workspace } from "./dashboard.utils.last-workspace";
 
@@ -146,6 +146,13 @@ export const RouteItems = {
     roles: [Role.ADMIN],
     icon: <IconMapPin className="size-5" />
   },
+  /** The shared hotel catalog: platform admins add and correct properties. */
+  hotels: {
+    href: "/dashboard/hotels",
+    labelKey: "hotels",
+    roles: [Role.ADMIN],
+    icon: <IconBed className="size-5" />
+  },
   tours: {
     href: "/dashboard/tours",
     labelKey: "tours",
@@ -282,6 +289,7 @@ export const workspaceRoutes: Record<Workspace, RouteItem[]> = {
     RouteItems.featureInterests,
     RouteItems.tours,
     RouteItems.locations,
+    RouteItems.hotels,
     RouteItems.crawler,
     RouteItems.users,
   ],

@@ -364,7 +364,7 @@ export function toLocationProvince(province: ProvinceEntity): LocationProvince {
   };
 }
 
-function toLocationCity(city: CityEntity): LocationCity {
+export function toLocationCity(city: CityEntity): LocationCity {
   return {
     id: city.id,
     countryId: city.country.id,

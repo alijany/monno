@@ -14,7 +14,7 @@ is the permanent task ID, not its priority. Keep the writing/revision dates insi
 brief; moving a row does not rename its file. Never recycle a closed task ID. Existing
 IDs 006–013 are preserved; 014–016 identify the previously unnumbered deferred briefs.
 
-**Next task ID: 047.** Allocate it here when publishing a new brief, then advance this
+**Next task ID: 049.** Allocate it here when publishing a new brief, then advance this
 counter. Historical closed IDs need no placeholder file or completion row.
 
 Two tables own task state. The **Queue** is scheduled work an agent may claim now; the
@@ -36,8 +36,8 @@ region. Merely touching the same translation file is not a conflict when keys ar
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
 | 035 | [Connect the first real payment gateway](035-first-payment-gateway.md) | blocked | Gateway and merchant account choice (§5) | — |
-| 045 | [Select a shared hotel when creating a tour](045-select-hotels-when-creating-tours.md) | blocked | Authorized Namad export or feed, example records and reuse terms (§5) | — |
-| 046 | [Manage hotels and import Namad data from the dashboard](046-manage-hotels-and-import-namad.md) | blocked | 045 hotel catalog, import and review operations | — |
+| 047 | [Preview and apply a Namad hotel import for Kish](047-import-and-review-namad-hotels.md) | blocked | Representative Namad records and verified stable establishment key (§5) | — |
+| 048 | [Link tour options to verified hotels during crawls](048-link-crawled-tour-options-to-hotels.md) | ready | — | — |
 
 When closing work, delete its queue row without replacing it with a completion summary.
 Record only changed durable facts in their owning engine, state, or product document; Git

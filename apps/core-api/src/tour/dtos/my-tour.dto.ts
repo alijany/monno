@@ -27,6 +27,8 @@ import { TourVariantEntity } from '../tour-variant.entity';
 import { TourListingBlocker, tourListingBlocker } from '../tour.visibility';
 import { TourFreshness, tourFreshnessOf } from '../tour.freshness';
 import { remainingSeats } from 'src/tour-order/tour-order.constants';
+import type { CatalogHotel } from 'src/hotel/dtos/hotel-catalog.dto';
+import { toCatalogHotel } from 'src/hotel/hotel-catalog.service';
 
 /** A sanity bound on one departure's seats, not a business rule. */
 export const MY_TOUR_SEATS_MAX = 10_000;
@@ -78,6 +80,16 @@ export type MyTourSourcePresence = 'seen' | 'missing_once' | 'removed';
  * tour's — four fields per row is the ceiling for a form used on a phone.
  */
 export class MyTourVariantDto {
+  /**
+   * The catalog hotel this option offers: an approved hotel or the agency's
+   * own proposal. A new selection is saved under the catalog's display name;
+   * an option that already offered this hotel keeps its saved text.
+   */
+  @IsInt()
+  @IsOptional()
+  hotelId?: number;
+
+  /** The option's hotel text, for an option without a catalog hotel. */
   @IsString()
   @MaxLength(160)
   @IsOptional()
@@ -264,7 +276,10 @@ export class MyToursQueryDto {
  */
 export interface MyTourVariant {
   id: number;
+  /** The text this option was saved with, which travelers and orders show. */
   hotelName?: string;
+  /** The catalog hotel it offers, when one was selected. */
+  hotel?: CatalogHotel;
   hotelStars?: number;
   roomBasis?: string;
   /** This option's own stated flight; absent means none stated for it. */
@@ -487,6 +502,7 @@ function toMyTourVariant(variant: TourVariantEntity): MyTourVariant {
   return {
     id: variant.id,
     hotelName: variant.hotelName,
+    hotel: variant.hotel ? toCatalogHotel(variant.hotel) : undefined,
     hotelStars: variant.hotelStars,
     roomBasis: variant.roomBasis,
     flightType: variant.flightType,

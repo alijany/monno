@@ -1,6 +1,7 @@
 import { TourCapacity, TourFreshness } from '@/libs/format/format.tour';
+import type { CatalogHotel } from '@/libs/hotels/hotels.types';
 
-export type { TourCapacity };
+export type { CatalogHotel, TourCapacity };
 
 /**
  * The agency's own tours (E4-4). Mirrors `MyTour` on the server — the
@@ -33,7 +34,10 @@ export type TourPriceBasis = 'per_person' | 'per_room' | 'total' | 'unknown';
 
 export interface MyTourVariant {
   id: number;
+  /** The text the option was saved with — what travelers and orders show. */
   hotelName?: string;
+  /** The catalog hotel it offers, when one was selected. */
+  hotel?: CatalogHotel;
   hotelStars?: number;
   roomBasis?: string;
   priceAmount?: number;
@@ -45,6 +49,8 @@ export interface MyTourVariant {
 
 /** One hotel option as the agency enters it — capacity has its own door. */
 export interface MyTourVariantPayload {
+  /** A catalog hotel; the server decides the text a new selection is saved with. */
+  hotelId?: number;
   hotelName?: string;
   hotelStars?: number;
   roomBasis?: string;

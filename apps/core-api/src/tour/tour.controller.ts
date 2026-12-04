@@ -49,7 +49,7 @@ export class TourController {
   /** Manual entry (E1-6 groundwork). */
   @Post()
   create(@Body(...formPipes) dto: CreateTourDto) {
-    return this.tourService.createManual(dto);
+    return this.tourService.createAdminManual(dto);
   }
 
   @Patch(':id')
@@ -57,7 +57,7 @@ export class TourController {
     @Param('id', ParseIntPipe) id: number,
     @Body(...formPipes) dto: UpdateTourDto,
   ) {
-    return this.tourService.updateTour(id, dto);
+    return this.tourService.updateAdminTour(id, dto);
   }
 
   /** One-step capacity flip — "این تور پر شد / تمدید شد" (E1-4 groundwork). */

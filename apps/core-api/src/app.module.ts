@@ -16,6 +16,7 @@ import { HealthModule } from './health/health.module';
 import { InstagramModule } from './instagram/instagram.module';
 import { LeadModule } from './lead/lead.module';
 import { FeatureInterestModule } from './feature-interest/feature-interest.module';
+import { HotelModule } from './hotel/hotel.module';
 import { LocationsModule } from './locations/locations.module';
 import { TourModule } from './tour/tour.module';
 import { TourOrderModule } from './tour-order/tour-order.module';
@@ -83,6 +84,7 @@ import { S3StorageModule } from './storage/s3-storage.module';
     FeatureInterestModule,
     PublishingModule,
     LocationsModule,
+    HotelModule,
     PartnerModule,
     PartnerOfferModule,
     PartnerSelectionModule,

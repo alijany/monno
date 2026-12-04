@@ -1,5 +1,6 @@
 'use client';
 
+import { HotelPicker } from '@/components/hotels/hotels.component.hotel-picker';
 import { CitySelect } from '@/components/locations/locations.component.city-select';
 import { BUSINESS_TIME_ZONE } from '@/i18n/i18n.config';
 import { LocationCity } from '@/libs/locations/locations.types';
@@ -30,6 +31,7 @@ import {
 import { PendingImage, TourImageManager } from './my-tours.component.images';
 import { useMyTourFormat } from './my-tours.format';
 import {
+  CatalogHotel,
   MyTour,
   MyTourPayload,
   priceBasisValues,
@@ -71,6 +73,9 @@ interface FormState {
 /** An option row while it is being edited; `key` only exists to render a list. */
 interface VariantRow {
   key: number;
+  /** The catalog hotel this option offers, when one is selected. */
+  hotel: CatalogHotel | null;
+  /** The option's saved text; a new selection's is decided by the server. */
   hotelName: string;
   hotelStars: string;
   roomBasis: string;
@@ -89,6 +94,7 @@ let variantRowSeq = 0;
 
 const emptyVariantRow = (): VariantRow => ({
   key: variantRowSeq++,
+  hotel: null,
   hotelName: '',
   hotelStars: '',
   roomBasis: '',
@@ -98,6 +104,7 @@ const emptyVariantRow = (): VariantRow => ({
 const toVariantRows = (tour?: MyTour): VariantRow[] =>
   (tour?.variants ?? []).map((variant) => ({
     key: variantRowSeq++,
+    hotel: variant.hotel ?? null,
     hotelName: variant.hotelName ?? '',
     hotelStars: variant.hotelStars != null ? String(variant.hotelStars) : '',
     roomBasis: variant.roomBasis ?? '',
@@ -106,7 +113,7 @@ const toVariantRows = (tour?: MyTour): VariantRow[] =>
 
 /** A row is a real option only once it names a hotel or a room type. */
 const isRealVariant = (row: VariantRow) =>
-  !!row.hotelName.trim() || !!row.roomBasis.trim();
+  !!row.hotel || !!row.hotelName.trim() || !!row.roomBasis.trim();
 
 const emptyForm: FormState = {
   title: '',
@@ -208,6 +215,7 @@ const snapshot = (
     cityId,
     accommodation,
     variants.map((row) => [
+      row.hotel?.id,
       row.hotelName,
       row.hotelStars,
       row.roomBasis,
@@ -557,6 +565,7 @@ export function MyTourFormModal({
               .slice(0, accommodation === 'single' ? 1 : undefined)
               .filter(isRealVariant)
               .map((row) => ({
+                hotelId: row.hotel?.id,
                 hotelName: row.hotelName.trim() || undefined,
                 hotelStars: row.hotelStars ? Number(row.hotelStars) : undefined,
                 roomBasis: row.roomBasis.trim() || undefined,
@@ -816,6 +825,10 @@ export function MyTourFormModal({
               ) : (
                 <VariantEditor
                   rows={visibleVariants}
+                  destinationCityId={
+                    city?.id ?? sourceTour?.destinationCityId
+                  }
+                  destinationCity={city}
                   allowMultiple={accommodation === 'multiple'}
                   onAdd={() =>
                     setVariants((current) => [...current, emptyVariantRow()])
@@ -1175,12 +1188,16 @@ function normalizeTourUrl(value: string): string | null {
  */
 function VariantEditor({
   rows,
+  destinationCityId,
+  destinationCity,
   allowMultiple,
   onAdd,
   onChange,
   onRemove,
 }: {
   rows: VariantRow[];
+  destinationCityId?: number;
+  destinationCity: LocationCity | null;
   allowMultiple: boolean;
   onAdd: () => void;
   onChange: (key: number, patch: Partial<VariantRow>) => void;
@@ -1231,18 +1248,30 @@ function VariantEditor({
                 )}
               </div>
 
+              <HotelPicker
+                scope={{ kind: 'agency' }}
+                inputId={`variant-${row.key}-hotel`}
+                label={t('hotelName')}
+                hotel={row.hotel}
+                savedName={row.hotelName}
+                destinationCityId={destinationCityId}
+                destinationCity={destinationCity}
+                onChange={(hotel) =>
+                  onChange(row.key, {
+                    hotel,
+                    hotelName: hotel?.name ?? '',
+                    hotelStars:
+                      hotel?.stars != null
+                        ? String(hotel.stars)
+                        : row.hotelStars,
+                  })
+                }
+              />
+
               {/* Every field carries its own id: the `Input` atom falls back to
-                  the label text, which made all four labels in every row point
+                  the label text, which made all the labels in every row point
                   at the first row's fields. */}
-              <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[2fr_1fr_1fr_1fr]">
-                <Input
-                  packageId={`variant-${row.key}-hotel`}
-                  label={t('hotelName')}
-                  value={row.hotelName}
-                  onChange={(event) =>
-                    onChange(row.key, { hotelName: event.target.value })
-                  }
-                />
+              <div className="mt-2 grid grid-cols-2 items-end gap-2 sm:grid-cols-3">
                 <Input
                   packageId={`variant-${row.key}-stars`}
                   label={t('stars')}

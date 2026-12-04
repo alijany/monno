@@ -4,6 +4,8 @@ import { Injectable } from '@nestjs/common';
 import { AgencyEntity } from 'src/agency/agency.entity';
 import { AgencyChannelType } from 'src/agency/agency.constants';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
+import { HotelCatalogService } from 'src/hotel/hotel-catalog.service';
+import { HotelEntity } from 'src/hotel/hotel.entity';
 import { CityEntity } from 'src/locations/city.entity';
 import {
   LocationResolutionStatus,
@@ -15,6 +17,7 @@ import {
   MyToursSort,
   MyToursQueryDto,
   MyToursView,
+  MyTourVariantDto,
   UpdateMyTourDto,
 } from './dtos/my-tour.dto';
 import {
@@ -36,8 +39,13 @@ import { TourVariantEntity } from './tour-variant.entity';
 import {
   computeTourFingerprint,
   computeVariantFingerprint,
+  normalizePart,
 } from './tour.fingerprint';
-import { applyTourPricing, computeVariantKey } from './tour.variant.helper';
+import {
+  applyTourPricing,
+  computeVariantKey,
+  VariantPricingInput,
+} from './tour.variant.helper';
 import { SOURCE_PRESENT_STATUSES, startOfToday } from './tour.visibility';
 import {
   CodedConflictException,
@@ -45,6 +53,56 @@ import {
 } from 'src/libs/error/error.exception.coded';
 
 const DEFAULT_PAGE_SIZE = 50;
+
+/**
+ * One option to save. `hotel` is the catalog hotel selected for it, already
+ * checked against the tour's agency (see `withHotels`), or null for an option
+ * without one. The admin and agency forms reach it the same way.
+ */
+type VariantInput = Omit<TourVariantDto, 'hotelId'> & {
+  hotel: HotelEntity | null;
+};
+
+/** An option the save keeps or creates, with the identity it is stored under. */
+interface PlannedVariant {
+  input: VariantInput;
+  sortOrder: number;
+  /** The row it updates in place; absent for a new option. */
+  existing?: TourVariantEntity;
+  variantKey: string;
+  hotelName?: string;
+  hotel: HotelEntity | null;
+}
+
+interface VariantPlan {
+  options: PlannedVariant[];
+  /** Every submitted row, as tour pricing reads it. */
+  pricing: VariantPricingInput[];
+}
+
+/** Everything the agency's projection of a tour reads. */
+const VARIANT_HOTEL_POPULATE = [
+  'variants.hotel',
+  'variants.hotel.city',
+  'variants.hotel.city.country',
+  'variants.hotel.city.province',
+] as const;
+
+const MY_TOUR_POPULATE = [
+  'variants',
+  ...VARIANT_HOTEL_POPULATE,
+  'destinationCity',
+  'destinationCountry',
+] as const;
+
+/** The admin surface: the same tour, plus its agency. */
+const ADMIN_TOUR_POPULATE = [
+  'agency',
+  'variants',
+  ...VARIANT_HOTEL_POPULATE,
+  'destinationCity',
+  'destinationCountry',
+] as const;
 
 const RESOLUTION_BY_STATUS: Record<
   LocationResolutionStatus,
@@ -63,6 +121,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     @InjectRepository(TourVariantEntity)
     private readonly variantRepository: EntityRepository<TourVariantEntity>,
     private readonly locationResolver: LocationResolverService,
+    private readonly hotelCatalog: HotelCatalogService,
   ) {
     super(repository);
   }
@@ -70,14 +129,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
   async getByIdOrThrow(id: number): Promise<TourEntity> {
     const tour = await this.repository.findOne(
       { id },
-      {
-        populate: [
-          'agency',
-          'variants',
-          'destinationCity',
-          'destinationCountry',
-        ],
-      },
+      { populate: ADMIN_TOUR_POPULATE },
     );
     if (!tour) {
       throw new CodedNotFoundException(
@@ -118,7 +170,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       };
     }
     const [items, total] = await this.repository.findAndCount(where, {
-      populate: ['agency', 'variants', 'destinationCity', 'destinationCountry'],
+      populate: ADMIN_TOUR_POPULATE,
       orderBy: { updated_at: 'DESC' },
       limit: query.limit ?? DEFAULT_PAGE_SIZE,
       offset: query.offset ?? 0,
@@ -222,7 +274,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
           };
 
     const [items, total] = await this.repository.findAndCount(where, {
-      populate: ['variants', 'destinationCity', 'destinationCountry'],
+      populate: MY_TOUR_POPULATE,
       orderBy,
       limit: query.limit ?? DEFAULT_PAGE_SIZE,
       offset: query.offset ?? 0,
@@ -253,7 +305,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
   async getOwnOrThrow(agencyId: number, id: number): Promise<TourEntity> {
     const tour = await this.repository.findOne(
       { id, agency: agencyId },
-      { populate: ['variants', 'destinationCity', 'destinationCountry'] },
+      { populate: MY_TOUR_POPULATE },
     );
     if (!tour) {
       throw new CodedNotFoundException(
@@ -268,8 +320,12 @@ export class TourService extends BaseRepositoryService<TourEntity> {
   }
 
   /** Manual entry by the agency itself (E1-6) — the agency comes from the session. */
-  createOwnManual(agencyId: number, dto: CreateMyTourDto): Promise<TourEntity> {
-    return this.createManual({ ...dto, agencyId });
+  async createOwnManual(
+    agencyId: number,
+    dto: CreateMyTourDto,
+  ): Promise<TourEntity> {
+    const variants = await this.withHotels(agencyId, dto.variants);
+    return this.createManual({ ...dto, agencyId, variants });
   }
 
   /**
@@ -301,7 +357,52 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     dto: UpdateMyTourDto,
   ): Promise<TourEntity> {
     await this.getOwnEditableOrThrow(agencyId, id);
-    return this.updateTour(id, dto);
+    const variants = await this.withHotels(agencyId, dto.variants);
+    return this.updateTour(id, { ...dto, variants });
+  }
+
+  /**
+   * Manual entry by a platform admin for an agency. Hotels are checked
+   * against what that agency may select, so an admin never attaches another
+   * agency's unreviewed proposal to this tour.
+   */
+  async createAdminManual(dto: CreateTourDto): Promise<TourEntity> {
+    const variants = await this.withHotels(dto.agencyId, dto.variants);
+    return this.createManual({ ...dto, variants });
+  }
+
+  /** An admin edit, with hotels checked against the tour's own agency. */
+  async updateAdminTour(id: number, dto: UpdateTourDto): Promise<TourEntity> {
+    const tour = await this.getByIdOrThrow(id);
+    const variants = await this.withHotels(tour.agency.id, dto.variants);
+    return this.updateTour(id, { ...dto, variants });
+  }
+
+  /**
+   * Each option with the catalog hotel it selects, checked against what the
+   * tour's agency may select (approved, or its own proposal) — one rule for
+   * the agency's form and the admin's. An option without `hotelId` is an
+   * option without a catalog hotel.
+   */
+  private async withHotels(
+    agencyId: number,
+    variants?: (TourVariantDto | MyTourVariantDto)[],
+  ): Promise<VariantInput[] | undefined> {
+    if (!variants) return undefined;
+    const hotels = await this.hotelCatalog.resolveSelectable(
+      agencyId,
+      variants
+        .map((variant) => variant.hotelId)
+        .filter((id): id is number => id !== undefined),
+    );
+    return variants.map(({ hotelId, ...variant }) => {
+      const hotel = hotelId !== undefined ? hotels.get(hotelId)! : null;
+      return {
+        ...variant,
+        hotel,
+        hotelStars: variant.hotelStars ?? hotel?.stars ?? undefined,
+      };
+    });
   }
 
   /**
@@ -386,12 +487,15 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     return this.setVariantCapacity(tourId, variantId, status);
   }
 
-  /** Manual entry from the panel (E1-6 groundwork). */
-  async createManual(dto: CreateTourDto): Promise<TourEntity> {
+  /** Manual entry; callers resolve hotels first (`withHotels`). */
+  private async createManual(
+    dto: Omit<CreateTourDto, 'variants'> & { variants?: VariantInput[] },
+  ): Promise<TourEntity> {
     const { agencyId, variants, ...fields } = dto;
     const mapped = this.mapDtoFields(fields);
+    const plan = planVariants([], variants ?? []);
     // Same tour-from-variants pricing rule as the crawl sink (M2.5).
-    applyTourPricing(mapped, variants ?? []);
+    applyTourPricing(mapped, plan.pricing);
     await this.applyDestination(mapped, fields);
     const tour = this.repository.create({
       agency: this.em.getReference(AgencyEntity, agencyId),
@@ -404,15 +508,20 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       tour.capacityConfirmedAt = new Date();
     }
     this.applyFingerprint(tour);
-    this.buildVariants(tour, variants);
+    this.applyVariantPlan(tour, plan, []);
     await this.persistAndFlush(tour);
     return tour;
   }
 
-  async updateTour(id: number, dto: UpdateTourDto): Promise<TourEntity> {
+  private async updateTour(
+    id: number,
+    dto: Omit<UpdateTourDto, 'variants'> & { variants?: VariantInput[] },
+  ): Promise<TourEntity> {
     const { variants, ...fields } = dto;
     const tour = await this.getByIdOrThrow(id);
+    const existing = tour.variants.getItems();
     const mapped = this.mapDtoFields(fields);
+    let plan: VariantPlan | undefined;
     // Same tour-from-variants pricing rule as manual create / the crawl sink.
     if (variants !== undefined) {
       // The agency form now has one accommodation model. Switching between no
@@ -423,12 +532,13 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       tour.hotelStars = undefined;
       tour.priceAmount = undefined;
       tour.priceToAmount = undefined;
-      applyTourPricing(mapped, variants);
+      plan = planVariants(existing, variants);
+      applyTourPricing(mapped, plan.pricing);
     }
     await this.applyDestination(mapped, fields);
     this.em.assign(tour, mapped);
     this.applyFingerprint(tour);
-    if (variants !== undefined) this.syncVariants(tour, variants);
+    if (plan) this.applyVariantPlan(tour, plan, existing);
     await this.persistAndFlush(tour);
     return tour;
   }
@@ -538,68 +648,49 @@ export class TourService extends BaseRepositoryService<TourEntity> {
   }
 
   /**
-   * Bring a tour's hotel options in line with `dtos` — the whole set, so a row
-   * that isn't listed is deleted and an empty array clears them.
+   * Write a planned set of hotel options — the whole set, so a row that isn't
+   * kept is deleted and an empty plan clears them.
    *
-   * **Merged by `variantKey`, not rebuilt.** The obvious implementation deletes
-   * every row and recreates it, and that quietly costs three things: the row ids
-   * (so a per-option capacity endpoint would 404 after any edit), each option's
-   * `capacityStatus`, and its `capacityConfirmedAt`. An agency correcting a
-   * price would have wiped every "این آپشن پر شد" they had set. Identity already
-   * exists for exactly this — the normalized `(hotelName, roomBasis)` pair,
-   * unique per tour — and the sink's `upsertVariants` already merges on it, so
-   * this makes the two write paths agree rather than inventing a rule.
+   * **Merged, not rebuilt** (see {@link planVariants}). The obvious
+   * implementation deletes every row and recreates it, and that quietly costs
+   * the row ids (so a per-option capacity endpoint or an order would point at
+   * nothing after any edit), each option's `capacityStatus` and its
+   * `capacityConfirmedAt`. An agency correcting a price would have wiped
+   * every "این آپشن پر شد" they had set.
    *
    * Capacity is deliberately untouched on an existing row: it belongs to the
    * agency and has its own door (docs/engine/e4-agency-shell.md §2.7).
-   *
-   * Requires `tour.variants` to be populated — callers reach this only through
-   * `updateTour`, which loads via `getByIdOrThrow`.
    */
-  private syncVariants(tour: TourEntity, dtos: TourVariantDto[]): void {
-    const existing = new Map(
-      tour.variants.getItems().map((variant) => [variant.variantKey, variant]),
-    );
-    const kept = new Set<string>();
-
-    dtos.forEach((dto, index) => {
-      // A row with neither hotel nor room is not a SKU; its price has already
-      // fed the tour's range through `applyTourPricing`.
-      const variantKey = computeVariantKey(dto.hotelName, dto.roomBasis);
-      if (!variantKey || kept.has(variantKey)) return;
-
-      const previous = existing.get(variantKey);
-      if (previous) {
-        this.em.assign(previous, {
-          hotelName: dto.hotelName,
-          hotelStars: dto.hotelStars,
-          roomBasis: dto.roomBasis,
-          flightType: dto.flightType,
-          priceAmount: dto.priceAmount,
-          priceCurrency: dto.priceCurrency ?? previous.priceCurrency,
-          priceBasis: dto.priceBasis ?? previous.priceBasis,
-          sortOrder: index,
-          fingerprint: this.variantFingerprint(tour, dto),
-        });
-      } else {
-        this.createVariant(tour, dto, index);
+  private applyVariantPlan(
+    tour: TourEntity,
+    plan: VariantPlan,
+    existing: TourVariantEntity[],
+  ): void {
+    const kept = new Set<TourVariantEntity>();
+    for (const option of plan.options) {
+      const { input, existing: previous } = option;
+      if (!previous) {
+        this.createVariant(tour, option);
+        continue;
       }
-      kept.add(variantKey);
-    });
-
-    for (const [variantKey, variant] of existing) {
-      if (!kept.has(variantKey)) this.em.remove(variant);
+      kept.add(previous);
+      this.em.assign(previous, {
+        hotelName: option.hotelName,
+        hotel: option.hotel,
+        hotelStars: input.hotelStars,
+        roomBasis: input.roomBasis,
+        flightType: input.flightType,
+        priceAmount: input.priceAmount,
+        priceCurrency: input.priceCurrency ?? previous.priceCurrency,
+        priceBasis: input.priceBasis ?? previous.priceBasis,
+        sortOrder: option.sortOrder,
+        fingerprint: this.variantFingerprint(tour, option),
+      });
     }
-  }
 
-  /** Persist manually-entered variants (M2.5). Rows with no hotel/room
-   *  identity are skipped as SKUs (their price already fed the tour range). */
-  private buildVariants(tour: TourEntity, dtos?: TourVariantDto[]): void {
-    if (!dtos?.length) return;
-    dtos.forEach((dto, index) => {
-      if (!computeVariantKey(dto.hotelName, dto.roomBasis)) return;
-      this.createVariant(tour, dto, index);
-    });
+    for (const variant of existing) {
+      if (!kept.has(variant)) this.em.remove(variant);
+    }
   }
 
   /**
@@ -609,35 +700,33 @@ export class TourService extends BaseRepositoryService<TourEntity> {
    * claimed «نامشخص» beside an available tour would be a gap nobody created.
    * Stating it is a confirmation, so it is stamped like one.
    */
-  private createVariant(
-    tour: TourEntity,
-    dto: TourVariantDto,
-    index: number,
-  ): void {
+  private createVariant(tour: TourEntity, option: PlannedVariant): void {
+    const { input } = option;
     const capacityStatus =
-      dto.capacityStatus ?? tour.capacityStatus ?? TourCapacityStatus.UNKNOWN;
+      input.capacityStatus ?? tour.capacityStatus ?? TourCapacityStatus.UNKNOWN;
 
     const variant = this.em.create(TourVariantEntity, {
       tour,
-      variantKey: computeVariantKey(dto.hotelName, dto.roomBasis),
-      hotelName: dto.hotelName,
-      hotelStars: dto.hotelStars,
-      roomBasis: dto.roomBasis,
-      flightType: dto.flightType,
-      priceAmount: dto.priceAmount,
-      priceCurrency: dto.priceCurrency ?? 'IRT',
-      priceBasis: dto.priceBasis ?? TourPriceBasis.UNKNOWN,
+      variantKey: option.variantKey,
+      hotelName: option.hotelName,
+      hotel: option.hotel,
+      hotelStars: input.hotelStars,
+      roomBasis: input.roomBasis,
+      flightType: input.flightType,
+      priceAmount: input.priceAmount,
+      priceCurrency: input.priceCurrency ?? 'IRT',
+      priceBasis: input.priceBasis ?? TourPriceBasis.UNKNOWN,
       capacityStatus,
       capacityConfirmedAt:
         capacityStatus === TourCapacityStatus.UNKNOWN ? undefined : new Date(),
-      sortOrder: index,
-      fingerprint: this.variantFingerprint(tour, dto),
+      sortOrder: option.sortOrder,
+      fingerprint: this.variantFingerprint(tour, option),
       sourceSeenAt: new Date(),
     });
     this.em.persist(variant);
   }
 
-  private variantFingerprint(tour: TourEntity, dto: TourVariantDto): string {
+  private variantFingerprint(tour: TourEntity, option: PlannedVariant): string {
     return computeVariantFingerprint({
       destination: tour.destination,
       destinationCity: tour.destinationCity,
@@ -645,8 +734,113 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       departureDate: tour.departureDate,
       returnDate: tour.returnDate,
       nights: tour.nights,
-      flightType: dto.flightType ?? tour.flightType,
-      hotelName: dto.hotelName,
+      flightType: option.input.flightType ?? tour.flightType,
+      hotelName: option.hotelName,
     });
   }
+}
+
+/**
+ * Decide which existing option each submitted row is, before anything is
+ * written (docs/engine/tour-variants-and-pricing.md §Shared hotel catalog).
+ *
+ * 1. A row selecting a catalog hotel is first matched to the option already
+ *    offering that hotel with the same room basis. That match outlives the
+ *    option's text: after an admin links a proposal to a differently spelled
+ *    hotel, the option is still found, and keeps its saved text, key and id.
+ * 2. Otherwise a row is matched by its text key — the normalized
+ *    `(hotelName, roomBasis)` pair, unique per tour — as it always was. A
+ *    hotel selection keys on the catalog's display name, so attaching a hotel
+ *    to an option of the same name keeps that option. Two different catalog
+ *    hotels never merge.
+ * 3. A row matching nothing is a new option. If its key is taken by another
+ *    hotel of the same name, the hotel id is appended so both can exist; a
+ *    row repeating an option already in the set is dropped, as before.
+ *
+ * A row with neither hotel nor room is not a SKU; its price still feeds the
+ * tour's range through `pricing`.
+ */
+function planVariants(
+  existing: TourVariantEntity[],
+  inputs: VariantInput[],
+): VariantPlan {
+  const claimed = new Set<TourVariantEntity>();
+  const planned: (PlannedVariant | undefined)[] = [];
+  const keep = (
+    index: number,
+    variant: TourVariantEntity,
+    hotelName: string | undefined,
+  ) => {
+    const input = inputs[index];
+    claimed.add(variant);
+    planned[index] = {
+      input,
+      sortOrder: index,
+      existing: variant,
+      variantKey: variant.variantKey,
+      hotelName,
+      hotel: input.hotel,
+    };
+  };
+
+  inputs.forEach((input, index) => {
+    if (!input.hotel) return;
+    const room = normalizePart(input.roomBasis);
+    const match = existing.find(
+      (variant) =>
+        !claimed.has(variant) &&
+        variant.hotel?.id === input.hotel!.id &&
+        normalizePart(variant.roomBasis) === room,
+    );
+    if (match) keep(index, match, match.hotelName);
+  });
+
+  const taken = new Set(
+    planned.filter((option) => option).map((option) => option!.variantKey),
+  );
+  const stored = new Set(existing.map((variant) => variant.variantKey));
+
+  inputs.forEach((input, index) => {
+    if (planned[index]) return;
+    const hotelName = input.hotel ? input.hotel.name : input.hotelName;
+    const key = computeVariantKey(hotelName, input.roomBasis);
+    if (!key) return;
+
+    const match = existing.find(
+      (variant) =>
+        !claimed.has(variant) &&
+        variant.variantKey === key &&
+        (!input.hotel || !variant.hotel || variant.hotel.id === input.hotel.id),
+    );
+    if (match) {
+      // Text rows correct their own text; a catalog selection keeps it.
+      keep(index, match, input.hotel ? match.hotelName : input.hotelName);
+      taken.add(key);
+      return;
+    }
+
+    let variantKey = key;
+    if (input.hotel && (taken.has(key) || stored.has(key))) {
+      variantKey = `${key}#${input.hotel.id}`;
+    }
+    if (taken.has(variantKey) || stored.has(variantKey)) return;
+    taken.add(variantKey);
+    planned[index] = {
+      input,
+      sortOrder: index,
+      variantKey,
+      hotelName,
+      hotel: input.hotel,
+    };
+  });
+
+  return {
+    options: planned.filter((option): option is PlannedVariant => !!option),
+    pricing: inputs.map((input, index) => ({
+      hotelName: planned[index]?.hotelName ?? input.hotelName,
+      hotelStars: input.hotelStars,
+      roomBasis: input.roomBasis,
+      priceAmount: input.priceAmount,
+    })),
+  };
 }

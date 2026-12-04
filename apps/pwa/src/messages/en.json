@@ -148,6 +148,30 @@
     "description": "Search tours from participating travel agencies by destination and departure window, review the listed details, and contact the agency directly."
   },
   "common": {
+    "hotelPicker": {
+      "placeholder": "Type the hotel name in Persian or English",
+      "hint": "Hotels in the tour's destination are listed first; you can also choose a hotel in another city.",
+      "open": "Show hotels",
+      "clear": "Clear the selected hotel",
+      "noResults": "No hotel matches this name.",
+      "stars": "{count, number} stars",
+      "pending": "Your proposal · awaiting review",
+      "pendingAgency": "Agency proposal · awaiting review",
+      "addOnHotelsPage": "Not in the list? Add it on the Hotels page, then choose it here.",
+      "propose": "Add “{name}” as a new hotel",
+      "savedAs": "Shown on this tour as “{name}”.",
+      "unlinked": "“{name}” was saved without choosing it from the hotel list. Choose the hotel from the list to link it.",
+      "proposeTitle": "Propose a new hotel",
+      "proposeHint": "You can use this hotel in your tours right away. Monno reviews it before other agencies see it.",
+      "proposeName": "Hotel name",
+      "proposeCity": "Hotel city",
+      "needName": "Enter the hotel name.",
+      "needCity": "Choose the hotel's city.",
+      "proposeFailed": "The hotel couldn't be added. Try again.",
+      "proposeSubmit": "Add hotel",
+      "proposing": "Adding…",
+      "proposeCancel": "Cancel"
+    },
     "unknownError": "Something went wrong",
     "retry": "Try again",
     "close": "Close",
@@ -465,6 +489,21 @@
         "no_regression_snapshot": "No regression snapshot was reachable for target {targetId}."
       }
     },
+    "hotel": {
+      "not_found": "That hotel could not be found.",
+      "possible_duplicate": "Another hotel already uses this name. Review the matching hotels first.",
+      "city": {
+        "not_found": "The selected city was not found."
+      },
+      "location": {
+        "incomplete": "Enter latitude and longitude together."
+      },
+      "not_pending": "This proposal has already been reviewed.",
+      "link": {
+        "self": "A hotel cannot be linked to itself.",
+        "survivor_not_approved": "A proposal can only be linked to an approved hotel."
+      }
+    },
     "location": {
       "city": {
         "not_found": "That city could not be found."
@@ -572,7 +611,8 @@
       },
       "not_found": "That tour could not be found.",
       "variant": {
-        "not_found": "That departure date was not found for this tour."
+        "not_found": "That departure date was not found for this tour.",
+        "hotel_unavailable": "The selected hotel is no longer available. Choose the hotel from the list again."
       }
     },
     "user": {
@@ -1567,6 +1607,7 @@
       "featureInterests": "Feature demand",
       "tours": "Tours",
       "locations": "Cities",
+      "hotels": "Hotels",
       "crawler": "Crawlers",
       "users": "Users",
       "profile": "Profile",
@@ -1888,16 +1929,13 @@
         "titlePlaceholder": "Kish 3-night tour",
         "destinationLabel": "Destination",
         "destinationPlaceholder": "Search a city — e.g. Kish",
-        "hotelLabel": "Hotel",
-        "hotelLabelWithVariants": "Hotel (if no hotel option)",
-        "hotelStarsLabel": "Hotel stars",
         "nightsLabel": "Number of nights",
         "priceLabel": "Price (Toman)",
         "priceLabelWithVariants": "Price (calculated from hotel options)",
         "departureLabel": "Departure date",
         "returnLabel": "Return date",
         "variantsTitle": "Hotel options (optional)",
-        "variantsHelp": "Add these if the tour has more than one hotel option — the tour price is calculated as \"from … to …\" from these options.",
+        "variantsHelp": "Choose the tour’s hotel from the hotel list; for a tour with several hotels, add each option. The tour price is calculated as “from … to …” from these options.",
         "capacityLabel": "Capacity status",
         "cancel": "Cancel",
         "submit": "Submit tour",
@@ -1910,7 +1948,8 @@
         "roomType": "Room type",
         "roomTypePlaceholder": "Double room",
         "price": "Price (Toman)",
-        "addHotel": "Add hotel"
+        "addHotel": "Add hotel",
+        "remove": "Remove this option"
       },
       "variantEditor": {
         "cancel": "Cancel",
@@ -3911,6 +3950,134 @@
           "apply": "Show report",
           "cancel": "Cancel"
         }
+      }
+    },
+    "hotels": {
+      "title": "Hotels",
+      "intro": "The shared hotel list for tours. Register each hotel in its city and add its other spellings so it can be found by any of them.",
+      "add": "Add hotel",
+      "results": "{count, plural, =0 {No hotels} one {# hotel} other {# hotels}}",
+      "empty": "There are no hotels yet. Add the first one with its name and city.",
+      "filteredEmpty": "No hotels match this search or city.",
+      "dataError": {
+        "title": "We couldn’t load hotels",
+        "message": "Something went wrong. Please try again.",
+        "retry": "Try again"
+      },
+      "filters": {
+        "title": "Search and filter hotels",
+        "search": "Search hotels",
+        "searchPlaceholder": "Hotel name or another spelling",
+        "searchAction": "Search",
+        "city": "Filter by city",
+        "cityPlaceholder": "All cities",
+        "status": "Filter by status",
+        "anyStatus": "All statuses",
+        "statuses": {
+          "pending": "Awaiting review",
+          "approved": "Approved",
+          "linked": "Linked to another hotel"
+        },
+        "clear": "Clear filters"
+      },
+      "status": {
+        "pending": "Proposed by {agency} · awaiting review",
+        "linked": "Linked to {name} (ID {id, number, ::group-off})"
+      },
+      "review": {
+        "title": "Proposed by {agency}",
+        "hint": "Until you decide, only {agency} can select this hotel. Approve it if it is a new property; link it if the list already has it under another name. The agency's tour options keep their text either way.",
+        "approve": "Approve for every agency",
+        "approved": "Hotel approved.",
+        "linkTitle": "Is this hotel already listed?",
+        "linkHint": "Find the existing hotel and link this proposal to it. Tour options that used the proposal move to that hotel.",
+        "search": "Search existing hotels",
+        "searchPlaceholder": "Hotel name, any spelling",
+        "sameNameResults": "Approved hotels with the same name:",
+        "searchResults": "Matching approved hotels:",
+        "noSameName": "No approved hotel has this name. Search with another spelling.",
+        "noResults": "No approved hotel matches this name.",
+        "id": "ID {id, number, ::group-off}",
+        "link": "Link",
+        "linkLabel": "Link this proposal to {name}",
+        "confirmLink": "Confirm link",
+        "cancel": "Cancel",
+        "linked": "Proposal linked to {name}.",
+        "linkedNote": "This proposal is linked to {name} (ID {id, number, ::group-off}); its tour options now point to that hotel.",
+        "failed": "That didn't work. Try again."
+      },
+      "list": {
+        "stars": "{count, plural, one {# star} other {# stars}}",
+        "pin": "Map pin",
+        "noPin": "No map pin",
+        "id": "ID {id, number, ::group-off}",
+        "edit": "Edit",
+        "editLabel": "Edit {name}",
+        "review": "Review",
+        "reviewLabel": "Review the proposal {name}"
+      },
+      "form": {
+        "createTitle": "Add hotel",
+        "editTitle": "Edit hotel",
+        "close": "Close",
+        "loadError": {
+          "title": "We couldn’t load this hotel",
+          "message": "Something went wrong. Please try again.",
+          "retry": "Try again"
+        },
+        "name": "Display name",
+        "nameHint": "The name lists show. Add other spellings further down.",
+        "nameFa": "Persian name (optional)",
+        "nameEn": "Latin name (optional)",
+        "city": "City",
+        "cityHint": "Choose the country and province first to find the right city. If the city is missing, add it under Cities.",
+        "country": "Country",
+        "anyCountry": "All countries",
+        "province": "Province",
+        "anyProvince": "All provinces",
+        "cityPlaceholder": "Search a city",
+        "address": "Address (optional)",
+        "website": "Website (optional)",
+        "stars": "Stars (optional)",
+        "starsUnknown": "Unknown",
+        "starsValue": "{count, plural, one {# star} other {# stars}}",
+        "pin": {
+          "title": "Hotel map pin (optional)",
+          "hint": "The property’s own coordinates. Leave both empty if you don’t know them; the city’s point is never used instead.",
+          "latitude": "Latitude",
+          "longitude": "Longitude"
+        },
+        "aliases": {
+          "title": "Other spellings (optional)",
+          "hint": "Names agencies write for this hotel. Add only a spelling you have checked refers to this hotel.",
+          "name": "Other spelling",
+          "language": "Language",
+          "fa": "Persian",
+          "en": "Latin",
+          "add": "Add spelling",
+          "remove": "Remove spelling {name}"
+        },
+        "duplicates": {
+          "title": "{count, plural, one {A hotel with this name already exists} other {# hotels with this name already exist}}",
+          "hint": "If one of these is this hotel, edit it instead. If this is a different property with the same name, save it as a separate hotel.",
+          "id": "ID {id, number, ::group-off}",
+          "saveDistinct": "Save as a separate hotel",
+          "keepEditing": "Keep editing"
+        },
+        "errors": {
+          "name": "Enter a display name.",
+          "city": "Choose the hotel’s city.",
+          "website": "Enter a valid website address.",
+          "latitude": "Enter a number between -90 and 90.",
+          "longitude": "Enter a number between -180 and 180.",
+          "pinPair": "Enter latitude and longitude together.",
+          "save": "The hotel could not be saved. Try again."
+        },
+        "save": "Save",
+        "saving": "Saving…",
+        "cancel": "Cancel",
+        "created": "Hotel added.",
+        "saved": "Hotel changes saved."
       }
     },
     "locations": {

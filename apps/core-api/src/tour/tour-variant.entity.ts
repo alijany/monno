@@ -7,6 +7,7 @@ import {
   Property,
   Unique,
 } from '@mikro-orm/core';
+import { HotelEntity } from 'src/hotel/hotel.entity';
 import { BaseEntity } from 'src/libs/orm/orm.entity.base';
 import {
   TourCapacityStatus,
@@ -25,7 +26,9 @@ import { TourEntity } from './tour.entity';
  * Same invariants as {@link TourEntity}: extractable fields are nullable and a
  * missing value is an explicit unknown, never guessed. Sites don't give
  * variants stable ids, so identity within a tour is `variantKey` — the
- * normalized `(hotelName, roomBasis)` pair (see tour.variant.helper.ts).
+ * normalized `(hotelName, roomBasis)` pair (see tour.variant.helper.ts), with
+ * the catalog hotel id appended only when two hotels of one name would
+ * otherwise collide.
  */
 @Entity()
 @Unique({ properties: ['tour', 'variantKey'] })
@@ -38,8 +41,22 @@ export class TourVariantEntity extends BaseEntity {
   @Index()
   variantKey: string;
 
+  /**
+   * The option's hotel text as saved — what tours, cards and order snapshots
+   * show. A new catalog selection saves the hotel's display name; reconciling
+   * or correcting the catalog later never rewrites it.
+   */
   @Property({ nullable: true })
   hotelName?: string;
+
+  /**
+   * The shared catalog hotel this option offers, when known
+   * (docs/engine/tour-variants-and-pricing.md §Shared hotel catalog). Linking
+   * a proposal to its survivor repoints this in place.
+   */
+  @ManyToOne(() => HotelEntity, { nullable: true, deleteRule: 'set null' })
+  @Index()
+  hotel?: HotelEntity | null;
 
   @Property({ nullable: true })
   hotelStars?: number;

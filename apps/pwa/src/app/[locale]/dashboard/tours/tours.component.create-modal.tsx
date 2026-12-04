@@ -1,24 +1,21 @@
 'use client';
 
 import { CitySelect } from '@/components/locations/locations.component.city-select';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 import { LocationCity } from '@/libs/locations/locations.types';
 import { Button, Input } from '@/ui/atoms';
 import { Modal } from '@/ui/atoms/ui.modal';
-import { IconPlus, IconTrash, IconX } from '@tabler/icons-react';
+import { IconPlus, IconX } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useAgencies, useCreateTour } from './tours.api';
 import {
-  CreateTourDto,
-  CreateTourVariantDto,
-  TourCapacityStatus,
-} from './tours.types';
-
-interface VariantDraft extends CreateTourVariantDto {
-  key: number;
-}
-
-let variantKeySeq = 0;
+  emptyVariantDraft,
+  toVariantDtos,
+  VariantDraft,
+  VariantRowFields,
+} from './tours.component.variant-row';
+import { CreateTourDto, TourCapacityStatus } from './tours.types';
 
 interface CreateTourModalProps {
   isOpen: boolean;
@@ -40,14 +37,13 @@ export function CreateTourModal({
   const tCapacity = useTranslations('dashboard.tours.capacity');
   const { data: agencies } = useAgencies();
   const createTour = useCreateTour();
+  const errorMessage = useApiErrorMessage();
 
   const [agencyId, setAgencyId] = useState('');
   const [title, setTitle] = useState('');
   const [destinationCity, setDestinationCity] = useState<LocationCity | null>(
     null,
   );
-  const [hotelName, setHotelName] = useState('');
-  const [hotelStars, setHotelStars] = useState('');
   const [nights, setNights] = useState('');
   const [departureDate, setDepartureDate] = useState('');
   const [returnDate, setReturnDate] = useState('');
@@ -57,28 +53,35 @@ export function CreateTourModal({
   const [variants, setVariants] = useState<VariantDraft[]>([]);
   const [hint, setHint] = useState<string | undefined>();
 
-  const addVariant = () =>
-    setVariants((v) => [...v, { key: variantKeySeq++ }]);
+  const addVariant = () => setVariants((v) => [...v, emptyVariantDraft()]);
   const removeVariant = (key: number) =>
     setVariants((v) => v.filter((row) => row.key !== key));
-  const updateVariant = (key: number, patch: Partial<CreateTourVariantDto>) =>
+  const updateVariant = (key: number, patch: Partial<VariantDraft>) =>
     setVariants((v) =>
       v.map((row) => (row.key === key ? { ...row, ...patch } : row)),
     );
+
+  /**
+   * A pending proposal is selectable only on its own agency's tours, so
+   * choosing another agency drops it from the options that held it.
+   */
+  const chooseAgency = (next: string) => {
+    setAgencyId(next);
+    setVariants((rows) =>
+      rows.map((row) =>
+        row.hotel?.status === 'pending'
+          ? { ...row, hotel: null, hotelName: '' }
+          : row,
+      ),
+    );
+  };
 
   const submit = async () => {
     if (!agencyId) {
       setHint(t('agencyRequired'));
       return;
     }
-    const variantDtos: CreateTourVariantDto[] = variants
-      .filter((v) => v.hotelName?.trim())
-      .map((row) => ({
-        hotelName: row.hotelName?.trim(),
-        hotelStars: row.hotelStars ? Number(row.hotelStars) : undefined,
-        roomBasis: row.roomBasis?.trim() || undefined,
-        priceAmount: row.priceAmount ? Number(row.priceAmount) : undefined,
-      }));
+    const variantDtos = toVariantDtos(variants);
     const dto: CreateTourDto = {
       agencyId: Number(agencyId),
       title: title.trim() || undefined,
@@ -88,8 +91,6 @@ export function CreateTourModal({
       destination: destinationCity
         ? (destinationCity.nameFa ?? destinationCity.nameEn)
         : undefined,
-      hotelName: hotelName.trim() || undefined,
-      hotelStars: hotelStars ? Number(hotelStars) : undefined,
       nights: nights ? Number(nights) : undefined,
       departureDate: departureDate
         ? new Date(departureDate).toISOString()
@@ -103,8 +104,8 @@ export function CreateTourModal({
       await createTour.submit(dto);
       onCreated?.();
       onClose();
-    } catch {
-      setHint(t('submitError'));
+    } catch (caught) {
+      setHint(errorMessage(caught, t('submitError')));
     }
   };
 
@@ -127,7 +128,7 @@ export function CreateTourModal({
           <select
             className={selectClass}
             value={agencyId}
-            onChange={(e) => setAgencyId(e.target.value)}
+            onChange={(e) => chooseAgency(e.target.value)}
           >
             <option value="">{t('agencyPlaceholder')}</option>
             {agencies?.items?.map((agency) => (
@@ -155,20 +156,6 @@ export function CreateTourModal({
               placeholder={t('destinationPlaceholder')}
             />
           </div>
-          <Input
-            label={variants.length ? t('hotelLabelWithVariants') : t('hotelLabel')}
-            value={hotelName}
-            onChange={(e) => setHotelName(e.target.value)}
-            disabled={variants.length > 0}
-          />
-          <Input
-            label={t('hotelStarsLabel')}
-            type="number"
-            value={hotelStars}
-            onChange={(e) => setHotelStars(e.target.value)}
-            dir="ltr"
-            disabled={variants.length > 0}
-          />
           <Input
             label={t('nightsLabel')}
             type="number"
@@ -219,56 +206,14 @@ export function CreateTourModal({
           </div>
 
           {variants.map((row) => (
-            <div
+            <VariantRowFields
               key={row.key}
-              className="grid grid-cols-1 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] gap-2 items-end"
-            >
-              <Input
-                label={tVariant('hotelName')}
-                value={row.hotelName ?? ''}
-                onChange={(e) =>
-                  updateVariant(row.key, { hotelName: e.target.value })
-                }
-              />
-              <Input
-                label={tVariant('stars')}
-                type="number"
-                dir="ltr"
-                value={row.hotelStars ?? ''}
-                onChange={(e) =>
-                  updateVariant(row.key, {
-                    hotelStars: e.target.value ? Number(e.target.value) : undefined,
-                  })
-                }
-              />
-              <Input
-                label={tVariant('roomType')}
-                value={row.roomBasis ?? ''}
-                onChange={(e) =>
-                  updateVariant(row.key, { roomBasis: e.target.value })
-                }
-                placeholder={tVariant('roomTypePlaceholder')}
-              />
-              <Input
-                label={tVariant('price')}
-                type="number"
-                dir="ltr"
-                value={row.priceAmount ?? ''}
-                onChange={(e) =>
-                  updateVariant(row.key, {
-                    priceAmount: e.target.value ? Number(e.target.value) : undefined,
-                  })
-                }
-              />
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-rose-500 hover:text-rose-600"
-                onClick={() => removeVariant(row.key)}
-              >
-                <IconTrash className="size-4" />
-              </Button>
-            </div>
+              row={row}
+              agencyId={agencyId ? Number(agencyId) : undefined}
+              destinationCityId={destinationCity?.id}
+              onChange={(patch) => updateVariant(row.key, patch)}
+              onRemove={() => removeVariant(row.key)}
+            />
           ))}
         </div>
 

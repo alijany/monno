@@ -181,3 +181,83 @@ migration. Existing stored fingerprints become invalid — see migration below.
 - Surfacing variant choice in the traveler-facing UX — Phase 2, with dedup.
 - Charter-flight or hotel inventory as independent entities ("سنجش مستقل اجزای تور" from
   the MVP doc) — that's a separate sourcing pillar, not this schema.
+
+## 8. Shared hotel catalog
+
+One shared record per hotel property, which tour options point at. It lives in
+`apps/core-api/src/hotel/`; crawl matching against it is brief 048.
+
+- **Identity.** `HotelEntity.id` is the Monno hotel ID: permanent, never reassigned and
+  independent of any source identifier. Hotels cannot be deleted or merged; the one
+  reconciliation is linking a pending proposal (below), which keeps the proposal's row.
+- **City.** Every hotel belongs to one catalog city (`CityEntity`), required. A missing city is
+  added under Cities first ([Managing cities](locations.md#managing-cities)). The admin picker
+  narrows by country and province, because equal city names exist (two `Kish` records in
+  development). The list and duplicate warnings show city · province · country.
+- **Names.** A required display `name`, plus optional Persian `nameFa` and Latin `nameEn`.
+  Every name and every reviewed spelling is a `hotel_aliases` row: `name` rows mirror the
+  name fields; `reviewed` rows are spellings an admin entered. Search and the duplicate check
+  read only this table. `normalizeHotelName` applies the place-name lexical rules and drops a
+  leading or trailing `هتل`/`hotel`, so "هتل ترنج", "Toranj Hotel" and "ترنج" compare equal.
+- **Equal names are never merged.** Saving a name or spelling that another hotel already uses
+  in any city is refused (`409 hotel.possible_duplicate`) unless the request sets
+  `confirmDistinct` after the admin has seen the candidates. An edit checks only names the
+  hotel did not already have, so a duplicate accepted once is not raised again.
+- **Sharing and provenance.** `status` is `approved` (shared with every agency) for every
+  admin-entered hotel; `origin` is `manual`. `adminFields` lists the values an admin supplied
+  at creation or corrected later (`location` stands for the pin pair). A later source import
+  must keep those values.
+- **Agency proposals.** An agency that cannot find a hotel proposes a name and a catalog
+  city from the tour form (`POST /hotels/me/proposals`). The row is `pending`, `origin`
+  `agency`, `proposedBy` that agency, and is selectable by that agency at once. A retry
+  returns the agency's existing pending proposal for the same normalized name and city
+  (serialized with a transaction advisory lock) rather than a second row. Proposals skip the
+  duplicate check: the agency cannot see other agencies' proposals, and the admin decides.
+- **Visibility.** One rule on search, direct read and tour write: `approved` hotels are every
+  agency's; a `pending` one is its proposer's only. Another agency's proposal reads as
+  `404 hotel.not_found` and a tour write naming it is refused with
+  `400 tour.variant.hotel_unavailable`, so an id confirms nothing. The agency projection
+  (`CatalogHotel`) carries id, status, names, stars and city; never proposer, admin
+  corrections or source evidence.
+- **Review.** On `/dashboard/hotels` a platform admin approves a pending proposal
+  (`POST /hotels/admin/:id/approve` → `approved`, shared) or links it to the approved hotel
+  it duplicates (`POST /hotels/admin/:id/link {survivorId}` → `linked`, `linkedTo` set).
+  Linking repoints every variant on the proposal to the survivor in place, in the same
+  transaction, and changes nothing else on the variant. A linked id stays reserved: for its
+  proposer it resolves to the survivor (so a form opened before the review still saves);
+  for anyone else it is not found. Linked rows never count as duplicates. Only `pending`
+  rows can be decided (`409 hotel.not_pending`).
+- **Variant link and identity.** `TourVariantEntity.hotel` is a nullable relation. The agency
+  form and the admin tour form (`/dashboard/tours`) both send `hotelId` per option through
+  the same picker; an option without one has no catalog hotel. `hotelName` stays the option's saved text — what cards,
+  travelers and order snapshots (`variantLabel`) show. Manual writes plan the option set
+  before writing (`planVariants` in `tour.service.ts`):
+  1. a row with a hotel matches the existing option offering that hotel with the same
+     normalized room basis, and keeps its saved text, `variantKey` and id — this is what lets
+     an option survive an admin link to a differently spelled survivor;
+  2. otherwise a row matches by `variantKey` as before; a new selection keys on the catalog's
+     display name, so attaching a hotel to an option of that name keeps the option. Rows with
+     two different catalog hotels never merge;
+  3. an unmatched row is a new option saved under the catalog's display name. When another
+     hotel of the same name already holds the key, `#<hotelId>` is appended so both exist.
+
+  An admin writes a tour on its agency's behalf, so its hotels are checked against what that
+  agency may select: approved hotels and the agency's own proposals, never another agency's.
+  The admin form adds a missing hotel on the Hotels page rather than proposing one. Neither
+  an admin link nor a catalog correction rewrites an option's text, key, id, capacity or
+  order snapshot; changing the offered hotel or room basis in the form follows the existing
+  editing behavior (a new option). A new selection without stated stars takes the hotel's.
+- **Pin.** `latitude`/`longitude` are the property's own point (double precision), optional
+  and set or cleared together. Unknown is empty; the city's representative point is never
+  copied into it.
+- **Admin API.** `GET/POST /hotels/admin` (list filters `q`, `cityId`, `status`),
+  `GET/PATCH /hotels/admin/:id`, the two review actions above and
+  `GET /hotels/admin/duplicates?names=…&excludeId=…`, platform admin only.
+  `GET /hotels/admin/catalog?q=&cityId=&agencyId=` is the admin tour form's picker: the agency
+  search below, as `agencyId` would see it, or approved hotels only without it. `PATCH` changes
+  only the fields sent and records each as an admin correction, so the client sends only
+  what changed. The page is `/dashboard/hotels`.
+- **Agency API.** `GET /hotels/me?q=&cityId=` searches names and reviewed aliases in every
+  city, the given city (the tour's destination) first, then exact, prefix and contained
+  matches; without `q` it lists that city's hotels. `GET /hotels/me/:id` and
+  `POST /hotels/me/proposals`. All three are agency-scoped with `TOUR_WRITE`.

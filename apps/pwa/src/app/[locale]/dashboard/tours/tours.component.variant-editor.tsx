@@ -1,30 +1,19 @@
 'use client';
 
-import { Button, Input } from '@/ui/atoms';
-import { IconDeviceFloppy, IconPlus, IconTrash, IconX } from '@tabler/icons-react';
+import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
+import { Button } from '@/ui/atoms';
+import { IconDeviceFloppy, IconPlus, IconX } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useUpdateTour } from './tours.api';
-import { CreateTourVariantDto, Tour, TourVariant } from './tours.types';
-
-interface EditRow extends CreateTourVariantDto {
-  key: number;
-}
-
-let editRowKeySeq = 0;
-
-function toEditRows(variants: TourVariant[]): EditRow[] {
-  return variants
-    .slice()
-    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-    .map((v) => ({
-      key: editRowKeySeq++,
-      hotelName: v.hotelName,
-      hotelStars: v.hotelStars,
-      roomBasis: v.roomBasis,
-      priceAmount: v.priceAmount,
-    }));
-}
+import {
+  emptyVariantDraft,
+  toVariantDrafts,
+  toVariantDtos,
+  VariantDraft,
+  VariantRowFields,
+} from './tours.component.variant-row';
+import { Tour } from './tours.types';
 
 interface VariantEditorProps {
   tour: Tour;
@@ -36,90 +25,46 @@ interface VariantEditorProps {
  * Full-replace editor for a tour's hotel options (M2.5). The backend has no
  * per-variant PATCH — editing sends the whole variant set back
  * (`useUpdateTour`), so this form always starts from every current row, not
- * just the one being touched.
+ * just the one being touched. Each row carries its hotel link back too, so a
+ * price correction never drops one.
  */
 export function VariantEditor({ tour, onDone }: VariantEditorProps) {
   const t = useTranslations('dashboard.tours.variantEditor');
   const tVariant = useTranslations('dashboard.tours.variantFields');
   const updateTour = useUpdateTour(tour.id);
-  const [rows, setRows] = useState<EditRow[]>(() =>
-    toEditRows(tour.variants ?? []),
+  const errorMessage = useApiErrorMessage();
+  const [rows, setRows] = useState<VariantDraft[]>(() =>
+    toVariantDrafts(tour.variants ?? []),
   );
   const [hint, setHint] = useState<string | undefined>();
 
-  const addRow = () => setRows((r) => [...r, { key: editRowKeySeq++ }]);
+  const addRow = () => setRows((r) => [...r, emptyVariantDraft()]);
   const removeRow = (key: number) =>
     setRows((r) => r.filter((row) => row.key !== key));
-  const updateRow = (key: number, patch: Partial<CreateTourVariantDto>) =>
+  const updateRow = (key: number, patch: Partial<VariantDraft>) =>
     setRows((r) => r.map((row) => (row.key === key ? { ...row, ...patch } : row)));
 
   const save = async () => {
     setHint(undefined);
-    const variants: CreateTourVariantDto[] = rows
-      .filter((r) => r.hotelName?.trim())
-      .map((r) => ({
-        hotelName: r.hotelName?.trim(),
-        hotelStars: r.hotelStars ? Number(r.hotelStars) : undefined,
-        roomBasis: r.roomBasis?.trim() || undefined,
-        priceAmount: r.priceAmount ? Number(r.priceAmount) : undefined,
-      }));
     try {
-      await updateTour.submit({ variants });
+      await updateTour.submit({ variants: toVariantDtos(rows) });
       onDone(true);
-    } catch {
-      setHint(t('saveError'));
+    } catch (caught) {
+      setHint(errorMessage(caught, t('saveError')));
     }
   };
 
   return (
-    <div className="flex flex-col gap-2 p-3">
+    <div className="flex flex-col gap-3 p-3">
       {rows.map((row) => (
-        <div
+        <VariantRowFields
           key={row.key}
-          className="grid grid-cols-1 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] gap-2 items-end"
-        >
-          <Input
-            label={tVariant('hotelName')}
-            value={row.hotelName ?? ''}
-            onChange={(e) => updateRow(row.key, { hotelName: e.target.value })}
-          />
-          <Input
-            label={tVariant('stars')}
-            type="number"
-            dir="ltr"
-            value={row.hotelStars ?? ''}
-            onChange={(e) =>
-              updateRow(row.key, {
-                hotelStars: e.target.value ? Number(e.target.value) : undefined,
-              })
-            }
-          />
-          <Input
-            label={tVariant('roomType')}
-            value={row.roomBasis ?? ''}
-            onChange={(e) => updateRow(row.key, { roomBasis: e.target.value })}
-            placeholder={tVariant('roomTypePlaceholder')}
-          />
-          <Input
-            label={tVariant('price')}
-            type="number"
-            dir="ltr"
-            value={row.priceAmount ?? ''}
-            onChange={(e) =>
-              updateRow(row.key, {
-                priceAmount: e.target.value ? Number(e.target.value) : undefined,
-              })
-            }
-          />
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-rose-500 hover:text-rose-600"
-            onClick={() => removeRow(row.key)}
-          >
-            <IconTrash className="size-4" />
-          </Button>
-        </div>
+          row={row}
+          agencyId={tour.agency.id}
+          destinationCityId={tour.destinationCity?.id}
+          onChange={(patch) => updateRow(row.key, patch)}
+          onRemove={() => removeRow(row.key)}
+        />
       ))}
 
       <div className="flex items-center justify-between pt-1">
