@@ -3,6 +3,7 @@
 import ProtectedRoute from '@/components/auth/auth.component.protected-route';
 import { CancellationPolicy } from '@/components/booking/booking.component.cancellation-policy';
 import { BookingDisclosure } from '@/components/booking/booking.component.disclosure';
+import { PriceConversion } from '@/components/booking/booking.component.price-conversion';
 import { tourOrderTone } from '@/components/booking/booking.constants';
 import { RootLayout } from '@/components/layout/layout.component.root';
 import { useViewerTimeZone } from '@/i18n/i18n.hook.viewer-time-zone';
@@ -171,6 +172,7 @@ function OrderBody({
                 {currencyName(order.currencyCode ?? 'IRT')}
               </span>
             </p>
+            <PriceConversion pricing={order} className="mt-1" />
             {order.paymentDeadline && payable && (
               <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[13px] text-slate-700">
                 <IconClockHour4 className="size-4 text-primary-700" aria-hidden />

@@ -20,6 +20,9 @@ export interface ReferenceTourOption {
   flightType?: string;
   priceAmount?: number;
   priceCurrency: string;
+  /** Mixed-currency price: the "+ 149,900,000 تومان" part, in its own currency. */
+  priceAddOnAmount?: number;
+  priceAddOnCurrency?: string;
   priceBasis: TourPriceBasis;
   capacityStatus: TourCapacityStatus;
   capacityConfirmedAt?: string;
@@ -45,6 +48,9 @@ export interface ReferenceTour {
   priceAmount?: number;
   priceToAmount?: number;
   priceCurrency: string;
+  priceAddOnAmount?: number;
+  priceAddOnCurrency?: string;
+  priceToAddOnAmount?: number;
   priceBasis: TourPriceBasis;
   capacityStatus: TourCapacityStatus;
   capacityConfirmedAt?: string;

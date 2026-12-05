@@ -14,6 +14,7 @@ import {
   Min,
 } from 'class-validator';
 import { PartnerOfferPolicy } from 'src/partner-offer/partner-offer.constants';
+import type { TourOrderExchangeRate } from '../tour-order.entity';
 import {
   TOUR_ORDER_AMOUNT_MAX,
   TOUR_ORDER_DEADLINE_HOURS_MAX,
@@ -208,9 +209,32 @@ export interface TourOrderPayment {
   refundTransferReference: string | null;
 }
 
-export interface TourOrderPreview {
+/**
+ * The price the chosen option (or single-priced tour) listed, on its own
+ * basis and in the agency's own currencies
+ * (docs/engine/tour-variants-and-pricing.md §Mixed-currency prices).
+ */
+export interface TourOrderListedPrice {
+  amount: number;
+  currency: string;
+  /** The "+ 149,900,000 تومان" part of a mixed-currency price. */
+  addOnAmount: number | null;
+  addOnCurrency: string | null;
+}
+
+/** Listed price and the rates the toman amount was converted at. */
+export interface TourOrderPricing {
+  listedPrice: TourOrderListedPrice | null;
+  /** Empty when the listed price is plain toman. */
+  exchangeRates: TourOrderExchangeRate[];
+}
+
+export interface TourOrderPreview extends TourOrderPricing {
   path: TourOrderPath;
-  /** Immediate path only: the server-computed total for this party. */
+  /**
+   * Immediate path only: the server-computed toman total for this party —
+   * a foreign or mixed-currency price converted at `exchangeRates`.
+   */
   amountMinor: number | null;
   currencyCode: string | null;
   /** Null when the agency has not entered a capacity. */
@@ -229,7 +253,7 @@ export interface TourOrderTour {
 }
 
 /** What the traveler sees of their own order. */
-export interface TravelerTourOrder extends TourOrderPayment {
+export interface TravelerTourOrder extends TourOrderPayment, TourOrderPricing {
   reference: string;
   status: TourOrderStatus;
   path: TourOrderPath;
@@ -289,7 +313,8 @@ export interface TourOrderPayoutListResponse {
 
 export interface AgencyTourOrderSummary
   extends TourOrderPayment,
-    TourOrderPayout {
+    TourOrderPayout,
+    TourOrderPricing {
   reference: string;
   status: TourOrderStatus;
   path: TourOrderPath;
@@ -307,7 +332,10 @@ export interface AgencyTourOrderDetail extends AgencyTourOrderSummary {
   travelerName: string | null;
   contactPhone: string;
   travelerNote: string | null;
-  /** Prefill for the confirm form: per-person price × travelers, else null. */
+  /**
+   * Prefill for the confirm form: per-person price × travelers in toman — a
+   * foreign or mixed-currency price at today's rates — else null.
+   */
   suggestedAmountMinor: number | null;
   /** Null when the departure has no entered capacity. */
   remainingSeats: number | null;

@@ -17,9 +17,6 @@ export enum PartnerOfferPolicy {
 export const COMMISSION_BP_MIN = 1;
 export const COMMISSION_BP_MAX = 10000;
 
-/** The only currency an offer can be opened in until conversion terms exist. */
-export const PARTNER_OFFER_CURRENCY = 'IRT';
-
 /** Why a tour cannot be opened to partners, in the order they are checked. */
 export type PartnerOfferIneligibility =
   | 'tour_not_listed'

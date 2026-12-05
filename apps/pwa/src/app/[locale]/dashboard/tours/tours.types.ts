@@ -32,6 +32,9 @@ export interface TourVariant {
   flightType?: string;
   priceAmount?: number;
   priceCurrency: string;
+  /** Mixed-currency price: the "+ 149,900,000 تومان" part, in its own currency. */
+  priceAddOnAmount?: number;
+  priceAddOnCurrency?: string;
   priceBasis: string;
   capacityStatus: TourCapacityStatus;
   sortOrder?: number;
@@ -96,6 +99,10 @@ export interface Tour {
   /** Top of the price range (dearest variant). Absent when no range exists. */
   priceToAmount?: number;
   priceCurrency: string;
+  /** Mixed-currency price; the top of the range's add-on shares its currency. */
+  priceAddOnAmount?: number;
+  priceAddOnCurrency?: string;
+  priceToAddOnAmount?: number;
   priceBasis: string;
   capacityStatus: TourCapacityStatus;
   capacityConfirmedAt?: string;
@@ -141,6 +148,10 @@ export interface CreateTourVariantDto {
   hotelStars?: number;
   roomBasis?: string;
   priceAmount?: number;
+  priceCurrency?: string;
+  /** Mixed-currency price's second part; null clears it. */
+  priceAddOnAmount?: number | null;
+  priceAddOnCurrency?: string | null;
 }
 
 export interface CreateTourDto {
@@ -161,6 +172,10 @@ export interface CreateTourDto {
   departureDate?: string;
   returnDate?: string;
   priceAmount?: number;
+  priceCurrency?: string;
+  /** Mixed-currency price's second part; null clears it. */
+  priceAddOnAmount?: number | null;
+  priceAddOnCurrency?: string | null;
   capacityStatus?: TourCapacityStatus;
   /** When given, the tour's price becomes the min→max range over these. */
   variants?: CreateTourVariantDto[];

@@ -48,6 +48,14 @@ export interface PartnerOfferPrice {
   from?: number;
   to?: number;
   currency: string;
+  /**
+   * Mixed-currency price (docs/engine/tour-variants-and-pricing.md
+   * §Mixed-currency prices): the second component of `from`, and of `to`
+   * when present, in `addOnCurrency`.
+   */
+  addOn?: number;
+  addOnTo?: number;
+  addOnCurrency?: string;
   basis: TourPriceBasis;
 }
 
@@ -64,8 +72,11 @@ export interface PartnerCatalogItem {
   services?: string[];
   cancellationPolicy: PartnerOfferPolicy;
   commissionBasisPoints: number;
-  /** Per traveler; always present, since a listed offer has a toman price. */
-  earnings: PartnerEarningsPreview;
+  /**
+   * Per traveler, in toman. Null only while a foreign or mixed-currency
+   * price has no current exchange rate.
+   */
+  earnings: PartnerEarningsPreview | null;
   selected: boolean;
 }
 

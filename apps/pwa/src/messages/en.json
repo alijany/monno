@@ -123,6 +123,10 @@
       "error": "We could not start the payment. Try again.",
       "unavailable": "Online payment is not available right now. Contact support to continue."
     },
+    "pricing": {
+      "listed": "Agency's listed price: {price}",
+      "rate": "{currency} rate: {rate} toman (updated {when})"
+    },
     "receipt": {
       "booked": "Booking confirmed",
       "awaiting": "Paid, awaiting agency confirmation",
@@ -625,6 +629,8 @@
         "not_found": "The selected city was not found."
       },
       "crawled_read_only": "This tour was read from your website and is refreshed from it on every read. To correct it, update your site.",
+      "price_add_on_incomplete": "A second price amount needs both its amount and its currency.",
+      "price_add_on_same_currency": "The second amount must be in a different currency from the main price.",
       "image": {
         "invalid_type": "Only a JPG, PNG or WebP image can be saved.",
         "limit_reached": "You can save at most {limit} images per tour.",
@@ -1471,6 +1477,7 @@
         "hint": "The traveler is texted this amount and deadline and pays on monno.",
         "amount": "Final total (toman)",
         "prefilled": "Prefilled from the per-person price × travelers. Change it if needed.",
+        "prefilledConverted": "Prefilled from the per-person listed price ({price}) × travelers, converted to toman at today's rate. Change it if needed.",
         "amountRequired": "Enter the final total.",
         "hours": "Hours to pay",
         "hoursHint": "Between {min} and {max} hours.",
@@ -2012,7 +2019,7 @@
         "destinationLabel": "Destination",
         "destinationPlaceholder": "Search a city — e.g. Kish",
         "nightsLabel": "Number of nights",
-        "priceLabel": "Price (Toman)",
+        "priceLabel": "Price",
         "priceLabelWithVariants": "Price (calculated from hotel options)",
         "departureLabel": "Departure date",
         "returnLabel": "Return date",
@@ -2029,7 +2036,7 @@
         "stars": "Stars",
         "roomType": "Room type",
         "roomTypePlaceholder": "Double room",
-        "price": "Price (Toman)",
+        "price": "Price",
         "addHotel": "Add hotel",
         "remove": "Remove this option"
       },
@@ -2749,6 +2756,7 @@
         "hotelOptions": "{count, plural, one {# hotel option} other {# hotel options}}",
         "price": "{amount} {currency}",
         "priceRange": "From {from} to {to} {currency}",
+        "priceRangeMixed": "From {from} to {to}",
         "priceUnknown": "Price not stated",
         "edit": "Edit",
         "duplicate": "Duplicate",
@@ -2821,9 +2829,10 @@
         "hotelStars": "Hotel stars",
         "hotelStarsFromOptions": "Hotel stars (taken from the hotel options)",
         "nights": "Nights",
-        "price": "Price (Toman)",
+        "price": "Price",
         "priceFromOptions": "Price (calculated from the hotel options)",
         "priceDerived": "This tour's price becomes: {value}",
+        "addOnEveryOption": "The second amount is added to every hotel option's price.",
         "priceBasisQuestion": "What is this price for?",
         "packageTitle": "Stay and price",
         "packageHint": "Choose the accommodation model once; the tour price is then built from those options.",
@@ -2842,7 +2851,7 @@
           "stars": "Stars",
           "roomBasis": "Room type",
           "roomBasisPlaceholder": "Double",
-          "price": "Price (Toman)",
+          "price": "Price",
           "remove": "Remove this option"
         },
         "reviewTitle": "Photos and review",
@@ -5195,6 +5204,7 @@
       "dateUnknown": "Dates not stated",
       "amount": "{amount} {currency}",
       "range": "From {from} to {to} {currency}",
+      "rangeMixed": "From {from} to {to}",
       "priceUnknown": "Price not stated",
       "from": "From {origin}",
       "priceBasis": {
@@ -5211,7 +5221,7 @@
       "commission": "{rate} commission",
       "earningsLabel": "You earn per traveler",
       "earningsBasis": "Based on the {basis} price",
-      "earningsUnknown": "Earnings can't be calculated until the tour has a price in toman.",
+      "earningsUnknown": "Earnings can't be calculated until the tour's price can be expressed in toman (its price or today's exchange rate is missing).",
       "inclusions": "Includes"
     },
     "offers": {
@@ -5258,7 +5268,7 @@
         "departed": "the tour has already departed",
         "source-removed": "the tour was removed from the agency's source",
         "agency_inactive": "the agency's account isn't active",
-        "currency_unsupported": "the tour isn't priced in toman",
+        "currency_unsupported": "the tour is priced in a currency that can't be converted to toman",
         "price_unknown": "the tour has no price",
         "not_listed": "the tour isn't listed right now"
       },
@@ -5515,7 +5525,7 @@
       "reasons": {
         "agencyInactive": "your agency isn't active yet",
         "priceMissing": "the tour has no price",
-        "currency": "the tour isn't priced in toman"
+        "currency": "the tour is priced in a currency that can't be converted to toman"
       }
     },
     "modal": {
@@ -5605,6 +5615,14 @@
     "faq": {
       "title": "Frequently asked questions"
     }
+  },
+  "tourPrice": {
+    "currency": "Price currency",
+    "addAddOn": "Add a second amount in another currency",
+    "addOnAmount": "Second amount",
+    "addOnCurrency": "Second amount's currency",
+    "removeAddOn": "Remove the second amount",
+    "addOnHint": "For prices such as \"990 USD + 149,900,000 Toman\". Travelers pay the total in toman at the day's rate."
   },
   "payments": {
     "attempt": {

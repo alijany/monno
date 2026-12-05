@@ -1,6 +1,12 @@
 'use client';
 
 import { HotelPicker } from '@/components/hotels/hotels.component.hotel-picker';
+import {
+  addOnPayload,
+  NO_ADD_ON,
+  PriceAddOn,
+  PriceCurrencyFields,
+} from '@/components/tour-price/tour-price.component.currency-fields';
 import { CatalogHotel } from '@/libs/hotels/hotels.types';
 import { Button, Input } from '@/ui/atoms';
 import { IconTrash } from '@tabler/icons-react';
@@ -17,6 +23,8 @@ export interface VariantDraft {
   hotelStars?: number;
   roomBasis?: string;
   priceAmount?: number;
+  priceCurrency: string;
+  priceAddOn: PriceAddOn;
 }
 
 let draftKeySeq = 0;
@@ -25,6 +33,8 @@ export const emptyVariantDraft = (): VariantDraft => ({
   key: draftKeySeq++,
   hotel: null,
   hotelName: '',
+  priceCurrency: 'IRT',
+  priceAddOn: NO_ADD_ON,
 });
 
 export const toVariantDrafts = (variants: TourVariant[]): VariantDraft[] =>
@@ -38,6 +48,13 @@ export const toVariantDrafts = (variants: TourVariant[]): VariantDraft[] =>
       hotelStars: variant.hotelStars,
       roomBasis: variant.roomBasis,
       priceAmount: variant.priceAmount,
+      priceCurrency: variant.priceCurrency || 'IRT',
+      priceAddOn: variant.priceAddOnCurrency
+        ? {
+            amount: variant.priceAddOnAmount ?? null,
+            currency: variant.priceAddOnCurrency,
+          }
+        : NO_ADD_ON,
     }));
 
 /**
@@ -55,6 +72,9 @@ export const toVariantDtos = (rows: VariantDraft[]): CreateTourVariantDto[] =>
       hotelStars: row.hotelStars,
       roomBasis: row.roomBasis?.trim() || undefined,
       priceAmount: row.priceAmount,
+      priceCurrency: row.priceCurrency,
+      // An add-on without a price to add to would be a price nobody stated.
+      ...addOnPayload(row.priceAmount != null ? row.priceAddOn : NO_ADD_ON),
     }));
 
 /**
@@ -132,6 +152,14 @@ export function VariantRowFields({
           <IconTrash className="size-4" />
         </Button>
       </div>
+      <PriceCurrencyFields
+        idPrefix={`tour-variant-${row.key}-price`}
+        currency={row.priceCurrency}
+        addOn={row.priceAddOn}
+        onChange={({ currency, addOn }) =>
+          onChange({ priceCurrency: currency, priceAddOn: addOn })
+        }
+      />
     </div>
   );
 }

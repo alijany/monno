@@ -10,6 +10,15 @@ import { createHash, randomInt } from 'node:crypto';
 import { AgencyEntity } from 'src/agency/agency.entity';
 import { AgencyNotifier } from 'src/agency/agency.notifier';
 import {
+  PriceParts,
+  RateQuote,
+  RateTable,
+  TomanPrice,
+  isTomanOnly,
+  toToman,
+} from 'src/exchange-rate/exchange-rate.convert';
+import { ExchangeRateService } from 'src/exchange-rate/exchange-rate.service';
+import {
   CodedBadRequestException,
   CodedConflictException,
   CodedNotFoundException,
@@ -39,6 +48,11 @@ import {
 } from 'src/tour/tour.constants';
 import { TourVariantEntity } from 'src/tour/tour-variant.entity';
 import { TourEntity } from 'src/tour/tour.entity';
+import {
+  hasPriceRange,
+  tourPriceParts,
+  variantPriceParts,
+} from 'src/tour/tour.price';
 import { publicVisibilityWhere } from 'src/tour/tour.visibility';
 import { UserEntity } from 'src/user/user.entity';
 import {
@@ -59,8 +73,10 @@ import {
   TourOrderRefundListResponse,
   TourOrderRefundQueueItem,
   TourOrderListQueryDto,
+  TourOrderListedPrice,
   TourOrderPreview,
   TourOrderPreviewQueryDto,
+  TourOrderPricing,
   TourOrderTour,
   TravelerTourOrder,
   TravelerTourOrderListResponse,
@@ -87,6 +103,7 @@ import {
 } from './tour-order.constants';
 import {
   TourOrderEntity,
+  TourOrderExchangeRate,
   TourOrderTransitionEntity,
 } from './tour-order.entity';
 import { heldSeatsForTour } from './tour-order.seats';
@@ -139,6 +156,59 @@ export function orderFingerprint(
 const personName = (user?: UserEntity | null) =>
   user ? user.name || user.phone || null : null;
 
+/**
+ * The price a booking is placed against: the chosen option's, or a
+ * single-priced tour's. A tour whose price is a range across options lists
+ * no one price until an option is chosen.
+ */
+function listedParts(
+  tour: TourEntity,
+  variant: TourVariantEntity | null,
+): PriceParts | null {
+  if (!variant && hasPriceRange(tour)) return null;
+  const parts = variant ? variantPriceParts(variant) : tourPriceParts(tour);
+  return parts.amount == null ? null : parts;
+}
+
+/** The order's listed-price snapshot as price parts. */
+function orderListedParts(order: TourOrderEntity): PriceParts | null {
+  if (order.listedPriceAmount == null || !order.listedPriceCurrency) {
+    return null;
+  }
+  return {
+    amount: order.listedPriceAmount,
+    currency: order.listedPriceCurrency,
+    addOnAmount: order.listedPriceAddOnAmount,
+    addOnCurrency: order.listedPriceAddOnCurrency,
+  };
+}
+
+function toListedPrice(parts: PriceParts | null): TourOrderListedPrice | null {
+  if (parts?.amount == null || !parts.currency) return null;
+  return {
+    amount: parts.amount,
+    currency: parts.currency,
+    addOnAmount: parts.addOnAmount ?? null,
+    addOnCurrency:
+      parts.addOnAmount != null ? parts.addOnCurrency ?? null : null,
+  };
+}
+
+function toOrderRate(quote: RateQuote): TourOrderExchangeRate {
+  return {
+    currency: quote.currency,
+    tomanRate: quote.toman,
+    observedAt: quote.observedAt.toISOString(),
+  };
+}
+
+function toOrderPricing(order: TourOrderEntity): TourOrderPricing {
+  return {
+    listedPrice: toListedPrice(orderListedParts(order)),
+    exchangeRates: order.exchangeRates ?? [],
+  };
+}
+
 /** What a bookable tour offers this party, decided only on the server. */
 interface BookingTerms {
   tour: TourEntity;
@@ -147,6 +217,10 @@ interface BookingTerms {
   path: TourOrderPath;
   /** Immediate path only. */
   amountMinor: number | null;
+  /** The price the chosen option (or single-priced tour) lists, as stated. */
+  listed: PriceParts | null;
+  /** Immediate path only: the foreign rates `amountMinor` was converted at. */
+  rates: RateQuote[];
 }
 
 /**
@@ -172,6 +246,7 @@ export class TourOrderService implements OnModuleInit {
     private readonly payables: PayableService,
     private readonly providers: PaymentProviderRegistry,
     private readonly users: UserResolverService,
+    private readonly exchangeRates: ExchangeRateService,
   ) {}
 
   onModuleInit() {
@@ -194,6 +269,8 @@ export class TourOrderService implements OnModuleInit {
       path: terms.path,
       amountMinor: terms.amountMinor,
       currencyCode: terms.amountMinor == null ? null : TOUR_ORDER_CURRENCY,
+      listedPrice: toListedPrice(terms.listed),
+      exchangeRates: terms.rates.map(toOrderRate),
       remainingSeats: remaining,
       seatsSufficient: remaining == null || remaining >= query.travelerCount,
       checkoutHoldMinutes: CHECKOUT_HOLD_MINUTES,
@@ -270,6 +347,14 @@ export class TourOrderService implements OnModuleInit {
           heldSeats: immediate ? dto.travelerCount : 0,
           amountMinor: immediate ? terms.amountMinor : null,
           currencyCode: immediate ? TOUR_ORDER_CURRENCY : null,
+          listedPriceAmount: terms.listed?.amount ?? null,
+          listedPriceCurrency: terms.listed?.currency ?? null,
+          listedPriceAddOnAmount: terms.listed?.addOnAmount ?? null,
+          listedPriceAddOnCurrency: terms.listed?.addOnCurrency ?? null,
+          exchangeRates:
+            immediate && terms.rates.length
+              ? terms.rates.map(toOrderRate)
+              : null,
           paymentDeadline: immediate
             ? new Date(now.getTime() + CHECKOUT_HOLD_MINUTES * 60_000)
             : null,
@@ -457,7 +542,7 @@ export class TourOrderService implements OnModuleInit {
       travelerName: order.traveler.name || null,
       contactPhone: order.contactPhone,
       travelerNote: order.travelerNote ?? null,
-      suggestedAmountMinor: this.suggestedAmount(order),
+      suggestedAmountMinor: await this.suggestedAmount(order),
       remainingSeats: order.tour
         ? remainingSeats(order.tour.seatCapacity, held)
         : null,
@@ -513,6 +598,7 @@ export class TourOrderService implements OnModuleInit {
       order.heldSeats = remaining == null ? 0 : order.travelerCount;
       order.amountMinor = dto.amountMinor;
       order.currencyCode = TOUR_ORDER_CURRENCY;
+      order.exchangeRates = await this.quoteRates(order);
       order.paymentDeadline = new Date(
         now.getTime() + dto.paymentDeadlineHours * 3600_000,
       );
@@ -1155,58 +1241,77 @@ export class TourOrderService implements OnModuleInit {
 
     // Immediate needs both a final price and an entered capacity; unknown
     // capacity goes to the agency even when the price is final.
-    const unit = this.finalUnitPrice(tour, variant);
+    const rates = await this.exchangeRates.currentRates();
+    const unit = this.finalUnitPrice(tour, variant, rates);
     const immediate = tour.seatCapacity != null && unit != null;
     return {
       tour,
       offer,
       variant,
       path: immediate ? TourOrderPath.IMMEDIATE : TourOrderPath.QUOTE,
-      amountMinor: immediate ? unit * input.travelerCount : null,
+      amountMinor: immediate ? unit.amount * input.travelerCount : null,
+      listed: listedParts(tour, variant),
+      rates: immediate ? unit.rates : [],
     };
   }
 
   /**
    * A per-person toman price the traveler can pay without the agency looking
    * again, or null. A room or total price, a range across options, an unknown
-   * basis or a filled option all need the agency's quote.
+   * basis or a filled option all need the agency's quote. A foreign or
+   * mixed-currency price is converted at `rates`; without a current rate for
+   * every component it needs the quote too
+   * (docs/engine/tour-variants-and-pricing.md §Mixed-currency prices).
    */
   private finalUnitPrice(
     tour: TourEntity,
     variant: TourVariantEntity | null,
-  ): number | null {
+    rates: RateTable,
+  ): TomanPrice | null {
     const source = variant ?? tour;
     if (variant?.capacityStatus === TourCapacityStatus.FILLED) return null;
-    if (
-      !variant &&
-      tour.priceToAmount != null &&
-      tour.priceToAmount !== tour.priceAmount
-    ) {
-      return null;
-    }
-    if (
-      source.priceAmount == null ||
-      source.priceAmount <= 0 ||
-      source.priceCurrency !== TOUR_ORDER_CURRENCY ||
-      source.priceBasis !== TourPriceBasis.PER_PERSON
-    ) {
-      return null;
-    }
-    return source.priceAmount;
+    if (!variant && hasPriceRange(tour)) return null;
+    if (source.priceBasis !== TourPriceBasis.PER_PERSON) return null;
+    return toToman(
+      variant ? variantPriceParts(variant) : tourPriceParts(tour),
+      rates,
+    );
   }
 
-  /** Confirm-form prefill: per-person price × travelers, when the basis says so. */
-  private suggestedAmount(order: TourOrderEntity): number | null {
+  /**
+   * Confirm-form prefill: per-person price × travelers, when the basis says
+   * so — in toman, a foreign or mixed-currency price at today's rates.
+   */
+  private async suggestedAmount(
+    order: TourOrderEntity,
+  ): Promise<number | null> {
     const source = order.variant ?? order.tour;
-    if (
-      !source ||
-      source.priceAmount == null ||
-      source.priceCurrency !== TOUR_ORDER_CURRENCY ||
-      source.priceBasis !== TourPriceBasis.PER_PERSON
-    ) {
+    if (!source || source.priceBasis !== TourPriceBasis.PER_PERSON) {
       return null;
     }
-    return source.priceAmount * order.travelerCount;
+    const parts = order.variant
+      ? variantPriceParts(order.variant)
+      : tourPriceParts(order.tour!);
+    if (parts.amount == null) return null;
+    const rates = isTomanOnly(parts)
+      ? new Map()
+      : await this.exchangeRates.currentRates();
+    const unit = toToman(parts, rates);
+    return unit ? unit.amount * order.travelerCount : null;
+  }
+
+  /**
+   * The rates a quote's amount is recorded against: today's, for the
+   * currencies of the order's listed price — what the confirm form's
+   * suggestion was converted at. Null for a plain toman listing.
+   */
+  private async quoteRates(
+    order: TourOrderEntity,
+  ): Promise<TourOrderExchangeRate[] | null> {
+    const listed = orderListedParts(order);
+    if (!listed || isTomanOnly(listed)) return null;
+    const converted = toToman(listed, await this.exchangeRates.currentRates());
+    return converted?.rates.length ? converted.rates.map(toOrderRate) : null;
   }
 
   /**
@@ -1547,6 +1652,7 @@ export class TourOrderService implements OnModuleInit {
       travelerNote: order.travelerNote ?? null,
       amountMinor: order.amountMinor ?? null,
       currencyCode: order.currencyCode ?? null,
+      ...toOrderPricing(order),
       paymentDeadline: order.paymentDeadline?.toISOString() ?? null,
       declineReason: order.declineReason ?? null,
       declineNote: order.declineNote ?? null,
@@ -1575,6 +1681,7 @@ export class TourOrderService implements OnModuleInit {
       heldSeats: order.heldSeats,
       amountMinor: order.amountMinor ?? null,
       currencyCode: order.currencyCode ?? null,
+      ...toOrderPricing(order),
       paymentDeadline: order.paymentDeadline?.toISOString() ?? null,
       createdAt: order.created_at.toISOString(),
       ...this.toPayment(order),

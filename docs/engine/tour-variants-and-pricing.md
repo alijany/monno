@@ -392,3 +392,57 @@ and a building footprint can describe the same property. Record footprint
 precision for a point taken from the outline. If a reviewed OSM-derived point
 is used externally, retain the attribution and resolve any applicable ODbL
 derivative-database obligations first. [OpenStreetMap copyright and licence](https://www.openstreetmap.org/copyright)
+
+## 9. Mixed-currency prices
+
+**Status: implemented 2026-12-05.** Some agencies state one price in two currencies that
+are paid together: Namigasht's `bali-singapore` lists each hotel as
+`990 دلار + 149,900,000 تومان` (hotel in dollars, flight in toman). Reading only the bold
+amount stored `990 IRT`, a price ~450× too low.
+
+- **Model.** `priceAmount`/`priceCurrency` hold the main amount, the one written first.
+  `priceAddOnAmount`/`priceAddOnCurrency` hold the component after the `+`, on tours and
+  variants. A tour range also stores `priceToAddOnAmount`; `to` always shares `from`'s
+  currencies. A single-amount price has a null add-on.
+- **Extraction.** `detectCurrency` returns the currency written first, not the first in
+  its table, so the mixed text yields `USD`. A recipe reads the add-on with two more
+  fields over the same text, `priceAddOnAmount` (`parsePrice`) and `priceAddOnCurrency`
+  (`detectCurrency`), each with a regex that needs a digit after the `+`
+  (see `namigasht.recipe.json`). `+ نرخ پرواز` therefore stays an absent add-on, not a
+  failure. Whenever the sink reads a price it also decides the add-on: absent means null,
+  so a source that drops the `+` part clears the stored one.
+- **Range.** Options rank by their toman value when every one converts at current rates;
+  otherwise only options in the first option's currencies rank, by main amount then
+  add-on (exact when add-ons are equal, as agencies write them). `deriveTourPriceRange` in
+  `tour.variant.helper.ts`.
+- **Display.** Every surface shows the price as stated, both parts: public cards and tour
+  page, booking options, my-tours, the admin list, lead references and partner offers.
+  Nothing converts for display.
+- **Exchange rates.** `apps/core-api/src/exchange-rate/` stores toman rates for USD, EUR
+  and AED from arzdigital (`GET https://api.arzdigital.com/v1/prices`, header `X-API-Key`
+  from `EXCHANGE_RATE_API_KEY`, `price_irt` is toman). The free plan allows 300 calls a
+  day; one call per 15 minutes (96/day) fetches all three. The spacing is read from the
+  newest stored `checkedAt` under an advisory lock, so restarts and extra processes do not
+  call again. A new provider `updated_at` adds a row; an unchanged one only moves
+  `checkedAt`. Rows are kept for provenance. IRT and IRR (÷10) are fixed.
+- **Selling.** A price is sellable when it converts whole to toman: `toToman` sums every
+  component at rates the provider updated within 24 hours, rounded up to a whole toman,
+  and never returns a partial sum. Without a key or a current rate the tour cannot be
+  opened to partners (`currency_unsupported`) and an open one takes the quote path. The
+  payment, payable and settlement stay in toman; nothing downstream changes.
+- **Order snapshot.** Every order stores the listed price as stated
+  (`listedPriceAmount/Currency/AddOnAmount/AddOnCurrency`) and `exchangeRates`, the
+  `{currency, tomanRate, observedAt}` behind `amountMinor`: the rates checkout converted at,
+  or on the quote path those current when the agency set the amount, which its prefilled
+  suggestion was converted at. Checkout, the traveler's order and the agency's booking show
+  the listed price and rate under the toman amount.
+- **Manual entry.** Both forms take the price currency (IRT, USD, EUR, AED: the
+  convertible set) and an optional second amount in another currency
+  (`PriceCurrencyFields`, `apps/pwa/src/components/tour-price/`). The agency form states one
+  currency and one add-on for the whole tour, and the server applies them to every priced
+  option (`withTourCurrency`); the admin form states them per option. An add-on needs both
+  its amount and currency (`tour.price_add_on_incomplete`) and a currency other than the main
+  one (`tour.price_add_on_same_currency`). Manual writes range options with current rates,
+  as the crawl does.
+- **Not done.** Public listing price filters and sort still compare `priceAmount` across
+  currencies; storefront price bounds keep plain toman prices only.

@@ -10,16 +10,16 @@ import {
 } from 'src/libs/error/error.exception.coded';
 import { PartnerEntity } from 'src/partner/partner.entity';
 import { PartnerService } from 'src/partner/partner.service';
-import {
-  PARTNER_OFFER_CURRENCY,
-  PartnerOfferStatus,
-} from 'src/partner-offer/partner-offer.constants';
+import { CONVERTIBLE_CURRENCIES } from 'src/exchange-rate/exchange-rate.constants';
+import { ExchangeRateService } from 'src/exchange-rate/exchange-rate.service';
+import { PartnerOfferStatus } from 'src/partner-offer/partner-offer.constants';
 import { PartnerOfferEntity } from 'src/partner-offer/partner-offer.entity';
 import {
   listedOfferWhere,
   partnerEarningsRange,
 } from 'src/partner-offer/partner-offer.listing';
 import { TourEntity } from 'src/tour/tour.entity';
+import { hasPriceRange } from 'src/tour/tour.price';
 import { publicTourWhere, toPublicPlace } from 'src/tour/tour.public.service';
 import { tourListingBlocker } from 'src/tour/tour.visibility';
 import { UserEntity } from 'src/user/user.entity';
@@ -52,6 +52,7 @@ export class PartnerSelectionService {
   constructor(
     private readonly em: EntityManager,
     private readonly partners: PartnerService,
+    private readonly exchangeRates: ExchangeRateService,
   ) {}
 
   async catalog(
@@ -94,6 +95,7 @@ export class PartnerSelectionService {
         )
       : new Set<number>();
 
+    const rates = await this.exchangeRates.currentRates();
     return {
       items: offers.map((offer) => ({
         offerId: offer.id,
@@ -104,11 +106,12 @@ export class PartnerSelectionService {
         services: offer.tour.services,
         cancellationPolicy: offer.cancellationPolicy,
         commissionBasisPoints: offer.commissionBasisPoints,
-        // Listed implies a toman price, so this is never null here.
+        // Null only while a foreign price's rate is not current.
         earnings: partnerEarningsRange(
           offer.tour,
           offer.commissionBasisPoints,
-        )!,
+          rates,
+        ),
         selected: selected.has(offer.id),
       })),
       total,
@@ -251,6 +254,7 @@ export class PartnerSelectionService {
       ).map((offer) => offer.id),
     );
 
+    const rates = await this.exchangeRates.currentRates();
     return {
       items: rows.map((row) => {
         const { offer } = row;
@@ -268,6 +272,7 @@ export class PartnerSelectionService {
           earnings: partnerEarningsRange(
             offer.tour,
             offer.commissionBasisPoints,
+            rates,
           ),
         };
       }),
@@ -287,7 +292,7 @@ function unavailableReason(
   const blocker = tourListingBlocker(tour);
   if (blocker) return blocker;
   if (tour.agency.status !== AgencyStatus.ACTIVE) return 'agency_inactive';
-  if (tour.priceCurrency !== PARTNER_OFFER_CURRENCY) {
+  if (!CONVERTIBLE_CURRENCIES.includes(tour.priceCurrency)) {
     return 'currency_unsupported';
   }
   if (tour.priceAmount == null) return 'price_unknown';
@@ -311,13 +316,14 @@ function toTourSummary(tour: TourEntity): PartnerTourSummary {
 }
 
 function toPrice(tour: TourEntity): PartnerOfferPrice {
+  const range = hasPriceRange(tour);
   return {
     from: tour.priceAmount,
-    to:
-      tour.priceToAmount != null && tour.priceToAmount !== tour.priceAmount
-        ? tour.priceToAmount
-        : undefined,
+    to: range ? tour.priceToAmount : undefined,
     currency: tour.priceCurrency,
+    addOn: tour.priceAddOnAmount ?? undefined,
+    addOnTo: range ? tour.priceToAddOnAmount ?? undefined : undefined,
+    addOnCurrency: tour.priceAddOnCurrency ?? undefined,
     basis: tour.priceBasis,
   };
 }

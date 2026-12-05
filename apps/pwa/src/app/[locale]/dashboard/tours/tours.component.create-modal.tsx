@@ -1,6 +1,12 @@
 'use client';
 
 import { CitySelect } from '@/components/locations/locations.component.city-select';
+import {
+  addOnPayload,
+  NO_ADD_ON,
+  PriceAddOn,
+  PriceCurrencyFields,
+} from '@/components/tour-price/tour-price.component.currency-fields';
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 import { LocationCity } from '@/libs/locations/locations.types';
 import { Button, Input } from '@/ui/atoms';
@@ -48,6 +54,8 @@ export function CreateTourModal({
   const [departureDate, setDepartureDate] = useState('');
   const [returnDate, setReturnDate] = useState('');
   const [priceAmount, setPriceAmount] = useState('');
+  const [priceCurrency, setPriceCurrency] = useState('IRT');
+  const [priceAddOn, setPriceAddOn] = useState<PriceAddOn>(NO_ADD_ON);
   const [capacityStatus, setCapacityStatus] =
     useState<TourCapacityStatus>('available');
   const [variants, setVariants] = useState<VariantDraft[]>([]);
@@ -97,6 +105,13 @@ export function CreateTourModal({
         : undefined,
       returnDate: returnDate ? new Date(returnDate).toISOString() : undefined,
       priceAmount: priceAmount ? Number(priceAmount) : undefined,
+      // Options carry their own currencies; the tour's price is derived from them.
+      ...(variantDtos.length
+        ? {}
+        : {
+            priceCurrency,
+            ...addOnPayload(priceAmount ? priceAddOn : NO_ADD_ON),
+          }),
       capacityStatus,
       variants: variantDtos.length ? variantDtos : undefined,
     };
@@ -188,6 +203,18 @@ export function CreateTourModal({
             dir="ltr"
           />
         </div>
+
+        {variants.length === 0 && (
+          <PriceCurrencyFields
+            idPrefix="tour-create-price"
+            currency={priceCurrency}
+            addOn={priceAddOn}
+            onChange={({ currency, addOn }) => {
+              setPriceCurrency(currency);
+              setPriceAddOn(addOn);
+            }}
+          />
+        )}
 
         <div className="rounded-xl border border-slate-100 p-3 flex flex-col gap-3">
           <div className="flex items-center justify-between">

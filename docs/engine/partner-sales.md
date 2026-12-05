@@ -111,7 +111,10 @@ the PWA.
   `rateChangedAt` records when the current rate took effect (on opening and on every
   change). The panel takes a percentage with up to two decimals and sends basis points.
 - **Earnings preview** is computed on the server as `floor(amount × bp / 10000)` per
-  traveler at the tour's price range (`priceAmount`–`priceToAmount`), in whole toman.
+  traveler at the tour's price range (`priceAmount`–`priceToAmount`), in whole toman. A
+  foreign or mixed-currency price is converted at current rates first
+  ([Mixed-currency prices](tour-variants-and-pricing.md#9-mixed-currency-prices)); without
+  a current rate the preview is null.
   `GET …/partner-offer?basisPoints=` previews a rate that is still being typed.
 - **Cancellation policy.** v1 has one policy, `standard_package_v1`: the Article 12 table
   in [Traveler cancels a predefined package](../discovery/partner-tour-sales.md#traveler-cancels-a-predefined-package).
@@ -123,9 +126,11 @@ the PWA.
   to commercial terms. It is not suspension-safe, so a suspended agency is refused.
 - **Eligibility to open or re-rate**, checked in this order: the tour passes the
   public-listing query `publicVisibilityWhere()` (which also requires an active agency),
-  else `partner_offer.tour_not_listed`; it is priced in `IRT`, else
-  `partner_offer.currency_unsupported`; its `priceAmount` is known, else
-  `partner_offer.price_unknown`.
+  else `partner_offer.tour_not_listed`; its `priceAmount` is known, else
+  `partner_offer.price_unknown`; the price converts whole to toman (IRT, or a foreign or
+  mixed-currency price with current rates), else `partner_offer.currency_unsupported`.
+  The partner listing query (`listedOfferWhere`) accepts any convertible currency; whether
+  a rate is current is decided where money is computed.
 - **Listed to partners** means `open` plus that same eligibility. Nothing closes an offer
   automatically: a tour that departs, leaves its source or loses its price keeps its open
   row and simply stops being listed, and the card says why using the listing's own reason.
@@ -191,7 +196,8 @@ An approved partner's storefront (E10-4) lives at `<slug>.<STOREFRONT_PARENT_HOS
     `listedOfferWhere()`, in `position` order — the same rule that marks a row available
     in "My selection". One content language at a time, like `/public/tours`. Filters:
     `departureFrom`, `departureTo`, `originCityId`, and `priceMin`/`priceMax` in toman
-    against the from-price. The response adds `origins`, the origin cities over the whole
+    against the from-price; a bounded search keeps plain toman prices only. The response
+    adds `origins`, the origin cities over the whole
     listing in that language, for the filter's choices.
   - `GET /public/storefronts/:slug/tours/:tourId` returns one listed selection, any
     language, else 404.
@@ -279,11 +285,13 @@ payout (E10-10). Code lives in
   capacity change, first takes the tour row's write lock, so a check and the hold it grants
   are one decision. My-tours items carry `seats: {capacity, held, remaining}`.
 - **Path**, decided on the server and stored as `path`. `immediate` needs an entered
-  capacity and a final price for the party: a per-person IRT price on the chosen option
-  (or on a single-priced tour without options), the option not marked filled. Otherwise it
-  is `quote`. A tour with options requires `variantId`. When entered capacity cannot seat
-  the party, both paths are refused (`tour_order.sold_out` or
-  `tour_order.insufficient_seats`).
+  capacity and a final price for the party: a per-person price on the chosen option (or
+  on a single-priced tour without options) that converts whole to toman, the option not
+  marked filled. A foreign or mixed-currency price converts at current rates; without one
+  the path is `quote`, as it is for anything else. Every order snapshots the listed price
+  and the rates its amount used (`listedPrice*`, `exchangeRates`). A tour with options
+  requires `variantId`. When entered capacity cannot seat the party, both paths are
+  refused (`tour_order.sold_out` or `tour_order.insufficient_seats`).
   - `immediate` starts `awaiting_payment`. It holds `travelerCount` seats and snapshots
     `amountMinor` (unit price × travelers) in `IRT`. `paymentDeadline` is the checkout
     deadline, `CHECKOUT_HOLD_MINUTES` = 30 (an engineering default, not a founder figure).

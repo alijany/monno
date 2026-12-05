@@ -8,7 +8,9 @@ import {
 import { DashboardLayout } from '@/components/dashboard/dashboard.layout';
 import { Link } from '@/i18n/i18n.navigation';
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
+import { PriceConversion } from '@/components/booking/booking.component.price-conversion';
 import { isolate } from '@/libs/format/format.bidi';
+import { priceText } from '@/libs/format/format.tour';
 import { useCurrencyFormatter } from '@/libs/format/format.util';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button, Input, Modal } from '@/ui/atoms';
@@ -239,6 +241,7 @@ function BookingBody({
                   {currencyName(booking.currencyCode ?? 'IRT')}
                 </span>
               </p>
+              <PriceConversion pricing={booking} className="mt-1" />
               {booking.paymentDeadline && (
                 <p className="mt-1 text-[13px] text-slate-600">
                   {t('deadline', { when: when(booking.paymentDeadline) })}
@@ -383,6 +386,16 @@ function ConfirmModal({
 }) {
   const t = useTranslations('dashboard.bookings.confirmModal');
   const format = useFormatter();
+  const currencyName = useCurrencyFormatter();
+  const { listedPrice } = booking;
+  const convertedFrom =
+    listedPrice &&
+    (listedPrice.currency !== 'IRT' || listedPrice.addOnAmount != null)
+      ? priceText(listedPrice, {
+          amount: (value) => format.number(value, 'integer'),
+          currency: currencyName,
+        })
+      : null;
   const range = {
     min: format.number(BOOKING_DEADLINE_HOURS.min),
     max: format.number(BOOKING_DEADLINE_HOURS.max),
@@ -457,7 +470,12 @@ function ConfirmModal({
         autoFocus
       />
       {booking.suggestedAmountMinor != null && (
-        <p className="-mt-2 text-[12px] text-slate-500">{t('prefilled')}</p>
+        <p className="-mt-2 text-[12px] text-slate-500">
+          {/* A foreign or mixed-currency price was converted at today's rate. */}
+          {convertedFrom
+            ? t('prefilledConverted', { price: convertedFrom })
+            : t('prefilled')}
+        </p>
       )}
       <CurrencyInput
         label={t('hours')}

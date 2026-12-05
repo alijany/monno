@@ -5,6 +5,7 @@ import {
   IsArray,
   IsDateString,
   IsEnum,
+  IsIn,
   IsInt,
   IsNumber,
   IsOptional,
@@ -17,6 +18,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { AgencyChannelType, AgencyStatus } from 'src/agency/agency.constants';
+import { CONVERTIBLE_CURRENCIES } from 'src/exchange-rate/exchange-rate.constants';
 import {
   TourCapacityStatus,
   TourPriceBasis,
@@ -76,8 +78,9 @@ export type MyTourSourcePresence = 'seen' | 'missing_once' | 'removed';
  *
  * No capacity field on purpose: capacity has its own endpoint on every tour, and
  * a form that could also set it would let a content edit quietly overwrite a
- * confirmation the agency made yesterday. Currency and price basis are the
- * tour's — four fields per row is the ceiling for a form used on a phone.
+ * confirmation the agency made yesterday. Currency, add-on and price basis
+ * are the tour's — four fields per row is the ceiling for a form used on a
+ * phone.
  */
 export class MyTourVariantDto {
   /**
@@ -178,6 +181,28 @@ export class MyTourFieldsDto {
   @Min(0)
   @IsOptional()
   priceAmount?: number;
+
+  /**
+   * The currency of every amount this form states — the tour's price and each
+   * option's. Absent keeps the stored one (toman for a new tour).
+   */
+  @IsIn(CONVERTIBLE_CURRENCIES)
+  @IsOptional()
+  priceCurrency?: string;
+
+  /**
+   * Mixed-currency price: a second amount paid together with the main one,
+   * in its own currency, shared by the tour and every option ("990 USD + 149,900,000 IRT";
+   * docs/engine/tour-variants-and-pricing.md §9). Null clears it.
+   */
+  @IsNumber()
+  @Min(1)
+  @IsOptional()
+  priceAddOnAmount?: number | null;
+
+  @IsIn(CONVERTIBLE_CURRENCIES)
+  @IsOptional()
+  priceAddOnCurrency?: string | null;
 
   @IsEnum(TourPriceBasis)
   @IsOptional()
@@ -286,6 +311,9 @@ export interface MyTourVariant {
   flightType?: string;
   priceAmount?: number;
   priceCurrency: string;
+  /** Mixed-currency price: the "+ 149,900,000 تومان" part, in its own currency. */
+  priceAddOnAmount?: number;
+  priceAddOnCurrency?: string;
   /** What this option's own price covers — never borrowed from the tour. */
   priceBasis: TourPriceBasis;
   capacityStatus: TourCapacityStatus;
@@ -337,6 +365,10 @@ export interface MyTour {
   priceAmount?: number;
   priceToAmount?: number;
   priceCurrency: string;
+  /** Mixed-currency price; see `PublicTour`. */
+  priceAddOnAmount?: number;
+  priceAddOnCurrency?: string;
+  priceToAddOnAmount?: number;
   priceBasis: TourPriceBasis;
 
   capacityStatus: TourCapacityStatus;
@@ -443,6 +475,9 @@ export function toMyTour(
     priceAmount: tour.priceAmount,
     priceToAmount: tour.priceToAmount,
     priceCurrency: tour.priceCurrency,
+    priceAddOnAmount: tour.priceAddOnAmount ?? undefined,
+    priceAddOnCurrency: tour.priceAddOnCurrency ?? undefined,
+    priceToAddOnAmount: tour.priceToAddOnAmount ?? undefined,
     priceBasis: tour.priceBasis,
 
     capacityStatus: tour.capacityStatus,
@@ -508,6 +543,8 @@ function toMyTourVariant(variant: TourVariantEntity): MyTourVariant {
     flightType: variant.flightType,
     priceAmount: variant.priceAmount,
     priceCurrency: variant.priceCurrency,
+    priceAddOnAmount: variant.priceAddOnAmount ?? undefined,
+    priceAddOnCurrency: variant.priceAddOnCurrency ?? undefined,
     priceBasis: variant.priceBasis,
     capacityStatus: variant.capacityStatus,
     capacityConfirmedAt: variant.capacityConfirmedAt?.toISOString(),

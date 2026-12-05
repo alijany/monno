@@ -4,6 +4,7 @@ import { Link } from '@/i18n/i18n.navigation';
 import {
   capacityTones,
   formatStars,
+  addOnText,
   formatTourPrice,
   needsReconfirmation,
   presentableCapacity,
@@ -506,6 +507,15 @@ function VariantRow({
               <span className="ms-1 text-xs text-slate-600">
                 {currencyName(variant.priceCurrency)}
               </span>
+              {variant.priceAddOnAmount != null &&
+                variant.priceAddOnCurrency && (
+                  <span className="block text-xs font-semibold text-slate-700">
+                    {addOnText({
+                      amount: format.number(variant.priceAddOnAmount, 'integer'),
+                      currency: currencyName(variant.priceAddOnCurrency),
+                    })}
+                  </span>
+                )}
             </>
           ) : (
             <span className="text-[13px] text-slate-600">
@@ -602,7 +612,7 @@ function ContactPanel({
             <span className="text-[13px] text-slate-600">
               {price.upperAmount ? t('priceFrom') : t('price')}
             </span>
-            <div className="mt-0.5 flex items-baseline gap-1.5">
+            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
               <span
                 className={cn(
                   'text-[1.75rem] font-black leading-tight tracking-tight',
@@ -614,6 +624,17 @@ function ContactPanel({
               <span className="text-sm text-slate-600">
                 {price.currency}
               </span>
+              {/* A mixed-currency price is paid as both parts together. */}
+              {price.addOn && (
+                <span
+                  className={cn(
+                    'text-base font-bold',
+                    isFilled ? 'text-slate-500' : 'text-brand-ink',
+                  )}
+                >
+                  {addOnText(price.addOn)}
+                </span>
+              )}
             </div>
             {price.upperAmount && (
               <span className="mt-1 block text-[13px] text-slate-600">
@@ -621,6 +642,7 @@ function ContactPanel({
                   upper: price.upperAmount!,
                   currency: price.currency,
                 })}
+                {price.upperAddOn && ` ${addOnText(price.upperAddOn)}`}
               </span>
             )}
             {basis && (
@@ -857,6 +879,11 @@ function MobileActionBar({
                 <span className="text-xs text-slate-600">
                   {price.currency}
                 </span>
+                {price.addOn && (
+                  <span className="text-xs font-bold">
+                    {addOnText(price.addOn)}
+                  </span>
+                )}
               </span>
             </>
           ) : (

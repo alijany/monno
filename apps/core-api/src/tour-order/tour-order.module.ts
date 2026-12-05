@@ -4,6 +4,7 @@ import { AgencyModule } from 'src/agency/agency.module';
 import { NotificationModule } from 'src/notification/notification.module';
 import { PartnerModule } from 'src/partner/partner.module';
 import { PaymentModule } from 'src/payment/payment.module';
+import { ExchangeRateModule } from 'src/exchange-rate/exchange-rate.module';
 import { TourOrderAdminController } from './tour-order.admin.controller';
 import { TourOrderAgencyController } from './tour-order.agency.controller';
 import { TourOrderController } from './tour-order.controller';
@@ -29,6 +30,8 @@ import { TourOrderService } from './tour-order.service';
     PartnerModule,
     PaymentModule,
     NotificationModule,
+    // Foreign and mixed-currency prices are charged in toman at current rates.
+    ExchangeRateModule,
   ],
   // The agency and admin controllers first, so each prefix is matched as its own.
   controllers: [

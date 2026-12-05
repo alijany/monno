@@ -9,7 +9,10 @@ import {
   CodedConflictException,
   CodedNotFoundException,
 } from 'src/libs/error/error.exception.coded';
+import { RateTable, toToman } from 'src/exchange-rate/exchange-rate.convert';
+import { ExchangeRateService } from 'src/exchange-rate/exchange-rate.service';
 import { TourEntity } from 'src/tour/tour.entity';
+import { tourPriceParts } from 'src/tour/tour.price';
 import { TourService } from 'src/tour/tour.service';
 import { publicVisibilityWhere } from 'src/tour/tour.visibility';
 import { UserEntity } from 'src/user/user.entity';
@@ -19,7 +22,6 @@ import {
   toPartnerOfferView,
 } from './dtos/partner-offer.dto';
 import {
-  PARTNER_OFFER_CURRENCY,
   PartnerOfferIneligibility,
   PartnerOfferPolicy,
   PartnerOfferStatus,
@@ -30,7 +32,8 @@ import { partnerEarningsRange } from './partner-offer.listing';
 const REFUSALS: Record<PartnerOfferIneligibility, string> = {
   tour_not_listed:
     'Only a tour that is listed publicly can be opened to partners.',
-  currency_unsupported: 'Only tours priced in toman can be opened to partners.',
+  currency_unsupported:
+    'Only tours priced in toman, or in a currency with a current exchange rate, can be opened to partners.',
   price_unknown: 'A tour needs a known price to be opened to partners.',
 };
 
@@ -41,6 +44,7 @@ export class PartnerOfferService {
   constructor(
     private readonly em: EntityManager,
     private readonly tours: TourService,
+    private readonly exchangeRates: ExchangeRateService,
   ) {}
 
   async state(
@@ -61,7 +65,10 @@ export class PartnerOfferService {
   ): Promise<PartnerOfferState> {
     const tour = await this.tours.getOwnOrThrow(agency.id, tourId);
 
-    const blocker = await this.ineligibility(tour);
+    const blocker = await this.ineligibility(
+      tour,
+      await this.exchangeRates.currentRates(),
+    );
     if (blocker) {
       throw new CodedBadRequestException(
         `partner_offer.${blocker}`,
@@ -172,16 +179,17 @@ export class PartnerOfferService {
    */
   private async ineligibility(
     tour: TourEntity,
+    rates: RateTable,
   ): Promise<PartnerOfferIneligibility | null> {
     const listed = await this.em.count(TourEntity, {
       id: tour.id,
       ...publicVisibilityWhere(),
     });
     if (!listed) return 'tour_not_listed';
-    if (tour.priceCurrency !== PARTNER_OFFER_CURRENCY) {
-      return 'currency_unsupported';
-    }
     if (tour.priceAmount == null) return 'price_unknown';
+    // A foreign or mixed-currency price is sold in toman at the current rate
+    // (docs/engine/tour-variants-and-pricing.md §Mixed-currency prices).
+    if (!toToman(tourPriceParts(tour), rates)) return 'currency_unsupported';
     return null;
   }
 
@@ -190,7 +198,8 @@ export class PartnerOfferService {
     offer: PartnerOfferEntity | null,
     previewBasisPoints?: number,
   ): Promise<PartnerOfferState> {
-    const reason = await this.ineligibility(tour);
+    const rates = await this.exchangeRates.currentRates();
+    const reason = await this.ineligibility(tour, rates);
     const basisPoints = previewBasisPoints ?? offer?.commissionBasisPoints;
 
     return {
@@ -198,7 +207,9 @@ export class PartnerOfferService {
       eligibility: reason ? { eligible: false, reason } : { eligible: true },
       listedToPartners: offer?.status === PartnerOfferStatus.OPEN && !reason,
       preview:
-        basisPoints != null ? partnerEarningsRange(tour, basisPoints) : null,
+        basisPoints != null
+          ? partnerEarningsRange(tour, basisPoints, rates)
+          : null,
     };
   }
 }

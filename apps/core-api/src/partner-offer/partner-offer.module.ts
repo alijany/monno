@@ -1,6 +1,7 @@
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
 import { AgencyModule } from 'src/agency/agency.module';
+import { ExchangeRateModule } from 'src/exchange-rate/exchange-rate.module';
 import { TourModule } from 'src/tour/tour.module';
 import { PartnerOfferController } from './partner-offer.controller';
 import { PartnerOfferEntity } from './partner-offer.entity';
@@ -17,6 +18,8 @@ import { PartnerOfferService } from './partner-offer.service';
     // For `AgencyService`, which the agency-scoped guards inject.
     AgencyModule,
     TourModule,
+    // A foreign or mixed-currency price is eligible while it converts to toman.
+    ExchangeRateModule,
   ],
   controllers: [PartnerOfferController],
   providers: [PartnerOfferService],

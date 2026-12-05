@@ -4,14 +4,17 @@ import {
   IsBoolean,
   IsDateString,
   IsEnum,
+  IsIn,
   IsInt,
   IsNumber,
   IsOptional,
   IsString,
   IsUrl,
   MaxLength,
+  Min,
   ValidateNested,
 } from 'class-validator';
+import { CONVERTIBLE_CURRENCIES } from 'src/exchange-rate/exchange-rate.constants';
 import {
   TourCapacityStatus,
   TourLocationResolution,
@@ -53,6 +56,20 @@ export class TourVariantDto {
   @IsString()
   @IsOptional()
   priceCurrency?: string;
+
+  /**
+   * Mixed-currency price: a second amount paid together with the main one,
+   * in its own currency ("990 USD + 149,900,000 IRT";
+   * docs/engine/tour-variants-and-pricing.md §9). Null clears it.
+   */
+  @IsNumber()
+  @Min(1)
+  @IsOptional()
+  priceAddOnAmount?: number | null;
+
+  @IsIn(CONVERTIBLE_CURRENCIES)
+  @IsOptional()
+  priceAddOnCurrency?: string | null;
 
   @IsEnum(TourPriceBasis)
   @IsOptional()
@@ -135,6 +152,20 @@ class TourFieldsDto {
   @IsString()
   @IsOptional()
   priceCurrency?: string;
+
+  /**
+   * Mixed-currency price: a second amount paid together with the main one,
+   * in its own currency ("990 USD + 149,900,000 IRT";
+   * docs/engine/tour-variants-and-pricing.md §9). Null clears it.
+   */
+  @IsNumber()
+  @Min(1)
+  @IsOptional()
+  priceAddOnAmount?: number | null;
+
+  @IsIn(CONVERTIBLE_CURRENCIES)
+  @IsOptional()
+  priceAddOnCurrency?: string | null;
 
   @IsEnum(TourPriceBasis)
   @IsOptional()

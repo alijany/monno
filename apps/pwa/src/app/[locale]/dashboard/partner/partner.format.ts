@@ -1,5 +1,6 @@
 'use client';
 
+import { priceText } from '@/libs/format/format.tour';
 import { useCurrencyFormatter } from '@/libs/format/format.util';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import {
@@ -67,10 +68,27 @@ export function usePartnerTourFormat() {
     nights: (nights?: number | null) =>
       nights == null ? undefined : t('nights', { count: nights }),
 
-    price: (price: PartnerOfferPrice) =>
-      price.from == null
-        ? t('priceUnknown')
-        : range(price.from, price.to, price.currency),
+    price: (price: PartnerOfferPrice) => {
+      if (price.from == null) return t('priceUnknown');
+      if (price.addOn == null || !price.addOnCurrency) {
+        return range(price.from, price.to, price.currency);
+      }
+      // Mixed-currency price: each end is "amount currency + add-on".
+      const text = (amount: number, addOnAmount?: number | null) =>
+        priceText(
+          {
+            amount,
+            currency: price.currency,
+            addOnAmount,
+            addOnCurrency: price.addOnCurrency,
+          },
+          { amount: (value) => format.number(value, 'integer'), currency: currencyName },
+        );
+      const from = text(price.from, price.addOn);
+      return price.to == null
+        ? from
+        : t('rangeMixed', { from, to: text(price.to, price.addOnTo) });
+    },
 
     earnings: (earnings: PartnerEarnings) =>
       range(earnings.from, earnings.to, earnings.currency),

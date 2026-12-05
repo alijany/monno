@@ -3,8 +3,10 @@
 import ProtectedRoute from '@/components/auth/auth.component.protected-route';
 import { CancellationPolicy } from '@/components/booking/booking.component.cancellation-policy';
 import { BookingDisclosure } from '@/components/booking/booking.component.disclosure';
+import { PriceConversion } from '@/components/booking/booking.component.price-conversion';
 import { Link, useRouter } from '@/i18n/i18n.navigation';
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
+import { priceText } from '@/libs/format/format.tour';
 import { useCurrencyFormatter } from '@/libs/format/format.util';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button, Input } from '@/ui/atoms';
@@ -200,7 +202,18 @@ function BookingFormBody({ tour }: { tour: PublicTour }) {
                   </span>
                   <span className="shrink-0 text-[12px] text-slate-600">
                     {variant.priceAmount != null
-                      ? `${format.number(variant.priceAmount, 'integer')} ${currencyName(variant.priceCurrency)}`
+                      ? priceText(
+                          {
+                            amount: variant.priceAmount,
+                            currency: variant.priceCurrency,
+                            addOnAmount: variant.priceAddOnAmount,
+                            addOnCurrency: variant.priceAddOnCurrency,
+                          },
+                          {
+                            amount: (value) => format.number(value, 'integer'),
+                            currency: currencyName,
+                          },
+                        )
                       : t('priceByAgency')}
                   </span>
                 </label>
@@ -366,6 +379,7 @@ function TermsPanel({
             {currencyName(terms.currencyCode ?? 'IRT')}
           </span>
         </p>
+        <PriceConversion pricing={terms} className="mt-1" />
         <p className="mt-2 flex items-start gap-1.5 text-slate-600">
           <IconClockHour4 className="mt-0.5 size-4 shrink-0 text-primary-700" aria-hidden />
           {t('immediate', { minutes: format.number(terms.checkoutHoldMinutes) })}

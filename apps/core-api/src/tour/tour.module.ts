@@ -5,6 +5,7 @@ import { AgencyChannelEntity } from 'src/agency/agency-channel.entity';
 import { AgencyEntity } from 'src/agency/agency.entity';
 import { AgencyModule } from 'src/agency/agency.module';
 import { CrawlerModule } from 'src/crawler/crawler.module';
+import { ExchangeRateModule } from 'src/exchange-rate/exchange-rate.module';
 import { HotelModule } from 'src/hotel/hotel.module';
 import { LocationsModule } from 'src/locations/locations.module';
 import { S3StorageModule } from 'src/storage/s3-storage.module';
@@ -48,6 +49,9 @@ import { TourSink } from './tour.sink';
     // Photos on hand-entered tours (E4-4) — the same object store the publish
     // path uses, a different folder and a different set of accepted types.
     S3StorageModule,
+    // Ranks mixed-currency hotel options when the sink and manual entry
+    // derive a tour's price range.
+    ExchangeRateModule,
   ],
   providers: [
     TourService,

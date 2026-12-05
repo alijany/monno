@@ -109,6 +109,7 @@ describe('TourSink source-removal reconciliation', () => {
       { mirror: jest.fn(), discard: jest.fn() } as never,
       { notifyOwner: jest.fn(async () => undefined) } as never,
       hotelMatcher as never,
+      { currentRates: jest.fn(async () => new Map()) } as never,
     );
 
     const consume = (
@@ -288,6 +289,71 @@ describe('TourSink source-removal reconciliation', () => {
     const variants = persisted.filter((entity) => entity.variantKey);
     expect(variants).toHaveLength(1);
     expect(variants[0]).toMatchObject(option);
+  });
+
+  it('keeps both parts of a mixed-currency price on options and the tour', async () => {
+    const { consume, persisted } = build([]);
+    const option = (hotelName: string, usd: number) => ({
+      hotelName,
+      roomBasis: 'دو تخته',
+      priceAmount: usd,
+      priceCurrency: 'USD',
+      priceAddOnAmount: '149900000',
+      priceAddOnCurrency: 'IRT',
+    });
+
+    await consume(['bali-singapore'], completeRun(), {}, [
+      option('THE EDEN HOTEL', 990),
+      option('SAMABE RESORT', 1_955),
+    ]);
+
+    const variants = persisted.filter((entity) => entity.variantKey);
+    expect(variants[0]).toMatchObject({
+      priceAmount: 990,
+      priceCurrency: 'USD',
+      priceAddOnAmount: 149_900_000,
+      priceAddOnCurrency: 'IRT',
+    });
+    const tour = persisted.find((entity) => entity.externalId);
+    expect(tour).toMatchObject({
+      priceAmount: 990,
+      priceToAmount: 1_955,
+      priceCurrency: 'USD',
+      priceAddOnAmount: 149_900_000,
+      priceAddOnCurrency: 'IRT',
+      priceToAddOnAmount: 149_900_000,
+    });
+  });
+
+  it('clears a stored add-on once the source prices the option without one', async () => {
+    const stored = {
+      id: 7,
+      variantKey: 'eden|دو تخته',
+      hotelName: 'Eden',
+      hotel: { id: 3 },
+      priceAmount: 990,
+      priceCurrency: 'USD',
+      priceAddOnAmount: 149_900_000,
+      priceAddOnCurrency: 'IRT',
+      sourceStatus: TourSourceStatus.ACTIVE,
+    };
+    const { consume } = build([storedTour()], [], [stored]);
+
+    await consume(['kish-1'], completeRun(), {}, [
+      {
+        hotelName: 'Eden',
+        roomBasis: 'دو تخته',
+        priceAmount: 300_000_000,
+        priceCurrency: 'IRT',
+      },
+    ]);
+
+    expect(stored).toMatchObject({
+      priceAmount: 300_000_000,
+      priceCurrency: 'IRT',
+      priceAddOnAmount: null,
+      priceAddOnCurrency: null,
+    });
   });
 
   it('never re-judges an option the catalog already links', async () => {

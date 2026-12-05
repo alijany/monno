@@ -1,8 +1,16 @@
 'use client';
 
 import { HotelPicker } from '@/components/hotels/hotels.component.hotel-picker';
+import {
+  addOnPayload,
+  NO_ADD_ON,
+  PriceAddOn,
+  PriceCurrencyFields,
+} from '@/components/tour-price/tour-price.component.currency-fields';
 import { CitySelect } from '@/components/locations/locations.component.city-select';
 import { BUSINESS_TIME_ZONE } from '@/i18n/i18n.config';
+import { addOnText } from '@/libs/format/format.tour';
+import { useCurrencyFormatter } from '@/libs/format/format.util';
 import { LocationCity } from '@/libs/locations/locations.types';
 import { locationDisplayName } from '@/libs/locations/locations.util';
 import { cn } from '@/libs/style/style.util.helpers';
@@ -67,6 +75,9 @@ interface FormState {
   departureDate?: Date;
   returnDate?: Date;
   priceAmount: number | null;
+  /** One currency and one add-on for the whole tour, every option included. */
+  priceCurrency: string;
+  priceAddOn: PriceAddOn;
   priceBasis: TourPriceBasis;
 }
 
@@ -124,6 +135,8 @@ const emptyForm: FormState = {
   departureDate: undefined,
   returnDate: undefined,
   priceAmount: null,
+  priceCurrency: 'IRT',
+  priceAddOn: NO_ADD_ON,
   priceBasis: 'per_person',
 };
 
@@ -142,6 +155,10 @@ const fromTour = (tour: MyTour): FormState => ({
   departureDate: toDate(tour.departureDate),
   returnDate: toDate(tour.returnDate),
   priceAmount: tour.priceAmount ?? null,
+  priceCurrency: tour.priceCurrency || 'IRT',
+  priceAddOn: tour.priceAddOnCurrency
+    ? { amount: tour.priceAddOnAmount ?? null, currency: tour.priceAddOnCurrency }
+    : NO_ADD_ON,
   priceBasis: tour.priceBasis,
 });
 
@@ -263,6 +280,8 @@ export function MyTourFormModal({
   const errorMessage = useApiErrorMessage();
   const locale = useLocale();
   const fmt = useMyTourFormat();
+  const format = useFormatter();
+  const currencyName = useCurrencyFormatter();
   const [form, setForm] = useState<FormState>(emptyForm);
   const [city, setCity] = useState<LocationCity | null>(null);
   const [problem, setProblem] = useState<Problem>();
@@ -290,11 +309,22 @@ export function MyTourFormModal({
       accommodation !== 'none' && isRealVariant(row) && row.priceAmount != null,
   );
   const priceIsDerived = pricedVariants.length > 0;
+  const hasPrice =
+    priceIsDerived || (accommodation === 'none' && form.priceAmount != null);
+  /** "+ ۱۴۹٬۹۰۰٬۰۰۰ تومان" after the main amount, when the price is mixed. */
+  const addOnSuffix =
+    form.priceAddOn.amount != null && form.priceAddOn.currency
+      ? ` ${addOnText({
+          amount: format.number(form.priceAddOn.amount, 'integer'),
+          currency: currencyName(form.priceAddOn.currency),
+        })}`
+      : '';
   const derivedPrice = priceIsDerived
     ? fmt.range(
         Math.min(...pricedVariants.map((row) => row.priceAmount!)),
         Math.max(...pricedVariants.map((row) => row.priceAmount!)),
-      )
+        form.priceCurrency,
+      ) + addOnSuffix
     : undefined;
 
   const create = useCreateMyTour();
@@ -548,10 +578,11 @@ export function MyTourFormModal({
         accommodation === 'none' && form.priceAmount != null
           ? form.priceAmount
           : undefined,
-      priceBasis:
-        (accommodation === 'none' && form.priceAmount != null) || priceIsDerived
-          ? form.priceBasis
-          : undefined,
+      priceBasis: hasPrice ? form.priceBasis : undefined,
+      // The options are priced in these too (`withTourCurrency` server-side).
+      // An add-on without a price to add to would be a price nobody stated.
+      priceCurrency: form.priceCurrency,
+      ...addOnPayload(hasPrice ? form.priceAddOn : NO_ADD_ON),
       hotelName: undefined,
       hotelStars: undefined,
       // A tour the agency just described is a tour they are confirming.
@@ -594,12 +625,9 @@ export function MyTourFormModal({
   const fieldError = (id: string) =>
     problem?.fieldId === id ? problem.message : undefined;
 
-  const format = useFormatter();
   const sourceTour = tour ?? template;
   const visibleVariants =
     accommodation === 'single' ? variants.slice(0, 1) : variants;
-  const hasPrice =
-    priceIsDerived || (accommodation === 'none' && form.priceAmount != null);
 
   const nextStep = () => {
     setProblem(undefined);
@@ -842,6 +870,18 @@ export function MyTourFormModal({
                 />
               )}
 
+              <PriceCurrencyFields
+                idPrefix="tour-price"
+                currency={form.priceCurrency}
+                addOn={form.priceAddOn}
+                onChange={({ currency, addOn }) =>
+                  set({ priceCurrency: currency, priceAddOn: addOn })
+                }
+                addOnHint={
+                  accommodation === 'none' ? undefined : t('addOnEveryOption')
+                }
+              />
+
               {hasPrice && (
                 <div>
                   <label
@@ -921,7 +961,8 @@ export function MyTourFormModal({
                 <ReviewFact label={t('review.price')}>
                   {derivedPrice ??
                     (form.priceAmount != null
-                      ? fmt.amount(form.priceAmount, 'IRT')
+                      ? fmt.amount(form.priceAmount, form.priceCurrency) +
+                        addOnSuffix
                       : t('review.notStated'))}
                 </ReviewFact>
               </div>

@@ -10,6 +10,7 @@ import {
   CrawlSinkResult,
 } from 'src/crawler/sink/crawl-sink.interface';
 import { CrawlFieldHealth } from 'src/crawler/jobs/crawl-health.types';
+import { ExchangeRateService } from 'src/exchange-rate/exchange-rate.service';
 import { normalizeNumbers } from 'src/libs/utils/pipe.normalizeNumbers';
 import { NotificationEvent } from 'src/notification/notification.constants';
 import {
@@ -42,6 +43,9 @@ export interface TourVariantData {
   flightType?: string;
   priceAmount?: number | string;
   priceCurrency?: string;
+  /** The "+ 149,900,000 تومان" of a mixed-currency price. */
+  priceAddOnAmount?: number | string;
+  priceAddOnCurrency?: string;
   priceBasis?: string;
   capacityStatus?: string;
   sortOrder?: number;
@@ -68,6 +72,9 @@ export interface TourItemData {
   returnDateRaw?: string;
   priceAmount?: number | string;
   priceCurrency?: string;
+  /** The "+ 149,900,000 تومان" of a mixed-currency price. */
+  priceAddOnAmount?: number | string;
+  priceAddOnCurrency?: string;
   priceBasis?: string;
   capacityStatus?: string;
   images?: string[];
@@ -91,6 +98,9 @@ interface MappedVariant {
   /** `null` = a price was extracted that the whole-unit column cannot hold. */
   priceAmount?: number | null;
   priceCurrency: string;
+  /** Null when a price was read without an add-on; undefined when no price was read. */
+  priceAddOnAmount?: number | null;
+  priceAddOnCurrency?: string | null;
   priceBasis: TourPriceBasis;
   capacityStatus: TourCapacityStatus;
   sortOrder?: number;
@@ -137,6 +147,8 @@ export class TourSink implements CrawlResultSink {
      */
     private readonly notifier: AgencyNotifier,
     private readonly hotelMatcher: TourHotelMatchService,
+    /** Ranks mixed-currency hotel options by their toman value. */
+    private readonly exchangeRates: ExchangeRateService,
   ) {}
 
   async consume(
@@ -190,6 +202,7 @@ export class TourSink implements CrawlResultSink {
     // without one has observed now, under no known schedule.
     const seenAt = ctx.observedAt ?? new Date();
     const freshUntil = ctx.freshUntil ?? null;
+    const rates = await this.exchangeRates.currentRates(seenAt);
     /**
      * The `(tour, kind)` events this job already recorded, so a re-processed
      * job adds nothing twice — the in-memory half of the unique constraint on
@@ -220,7 +233,7 @@ export class TourSink implements CrawlResultSink {
         const sourceImages = asStringArray(
           ((item.data ?? {}) as TourItemData).images,
         );
-        applyTourPricing(fields, variants);
+        applyTourPricing(fields, variants, rates);
         await this.resolveLocations(fields, resolutionHealth);
 
         const existing = await this.tourRepository.findOne(
@@ -587,6 +600,7 @@ export class TourSink implements CrawlResultSink {
       // the stored one instead of leaving a stale amount looking current.
       priceAmount: asAmount(data.priceAmount) as number | undefined,
       priceCurrency: asString(data.priceCurrency) ?? 'IRT',
+      ...mapAddOn(data),
       priceBasis: asEnum(data.priceBasis, TourPriceBasis),
       capacityStatus: asEnum(data.capacityStatus, TourCapacityStatus),
       sourceUrl: asString(item.sourceUrl),
@@ -608,6 +622,7 @@ export class TourSink implements CrawlResultSink {
         flightType: asString(variant.flightType),
         priceAmount: asAmount(variant.priceAmount),
         priceCurrency: asString(variant.priceCurrency) ?? 'IRT',
+        ...mapAddOn(variant),
         priceBasis:
           asEnum(variant.priceBasis, TourPriceBasis) ?? TourPriceBasis.UNKNOWN,
         capacityStatus:
@@ -667,6 +682,8 @@ export class TourSink implements CrawlResultSink {
           flightType: mapped.flightType,
           priceAmount: mapped.priceAmount ?? undefined,
           priceCurrency: mapped.priceCurrency,
+          priceAddOnAmount: mapped.priceAddOnAmount ?? null,
+          priceAddOnCurrency: mapped.priceAddOnCurrency ?? null,
           priceBasis: mapped.priceBasis,
           capacityStatus: mapped.capacityStatus,
           sortOrder: mapped.sortOrder,
@@ -712,6 +729,10 @@ export class TourSink implements CrawlResultSink {
     }
     if (mapped.priceCurrency !== undefined) {
       prev.priceCurrency = mapped.priceCurrency;
+    }
+    if (mapped.priceAddOnAmount !== undefined) {
+      prev.priceAddOnAmount = mapped.priceAddOnAmount;
+      prev.priceAddOnCurrency = mapped.priceAddOnCurrency ?? null;
     }
     if (mapped.priceBasis !== undefined) prev.priceBasis = mapped.priceBasis;
     // Same rule as the tour's own capacity: a human's confirmation is not
@@ -760,6 +781,27 @@ function stripUndefined<T extends Record<string, unknown>>(obj: T): T {
   return Object.fromEntries(
     Object.entries(obj).filter(([, v]) => v !== undefined),
   ) as T;
+}
+
+/**
+ * The add-on of a mixed-currency price ("990 دلار + 149,900,000 تومان").
+ * Whenever a price was read, its add-on is decided with it: absent from the
+ * page means null, so a source that drops the "+ …" part clears the stored
+ * one rather than leaving it to inflate the new price. When no price was
+ * read, nothing is said about the add-on either. An add-on without a
+ * currency, or one the column cannot hold, is not kept.
+ */
+function mapAddOn(data: {
+  priceAmount?: unknown;
+  priceAddOnAmount?: unknown;
+  priceAddOnCurrency?: unknown;
+}): { priceAddOnAmount?: number | null; priceAddOnCurrency?: string | null } {
+  if (data.priceAmount === undefined) return {};
+  const amount = asAmount(data.priceAddOnAmount) ?? null;
+  const currency = asString(data.priceAddOnCurrency) ?? null;
+  return amount != null && currency
+    ? { priceAddOnAmount: amount, priceAddOnCurrency: currency }
+    : { priceAddOnAmount: null, priceAddOnCurrency: null };
 }
 
 function asString(value: unknown): string | undefined {

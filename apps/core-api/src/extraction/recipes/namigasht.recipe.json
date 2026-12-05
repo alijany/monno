@@ -1,5 +1,5 @@
 {
-  "$comment": "Hand-written pilot recipe — namigasht.com (custom SSR site). Graph: /tours index and every category page share the `listing` shape (article.package cards + a category menu linking all other categories), details live at /tour/<slug>. Every detail page's #hotels-list holds a `ul > li.hotel` per selectable hotel (ordered ascending by price); each li carries `.hotel__title` (name), `.hotel__rate` (stars as N filled `<i class=fill>` — a COUNT with no numeric attr, so hotelStars is left unfilled rather than guessed), and several `.hotel__price` blocks, one per occupancy (`span:first-child` = دو/یک تخته/کودک, `span:nth-child(2)` = '<b>amount</b> currency'). M2.5: hotels are extracted as a `variants` repeated-group scoped to `#hotels-list .hotel` — one SKU per hotel priced at its FIRST .hotel__price (دو تخته / double occupancy, the market 'از قیمت' basis; roomBasis records this). The occupancy matrix (single/child prices) is deferred (engine doc §7), kept in the variant `raw`. The sink derives the tour price *range* from the variant prices (priceAmount = cheapest hotel, priceToAmount = dearest); top-level priceAmount/priceCurrency stay as a fallback when the group matches nothing. ~10-15% of tours (hard-currency hotel-only packages, e.g. some Antalya tours) price in دلار and exclude the flight ('+ نرخ پرواز') instead of تومان — priceCurrency is read off each price text itself (detectCurrency), never assumed. Selectors verified against the live DOM 2026-07-13 (4-days-armenia: 14 hotels, 43.69M–82.9M تومان). insecureTls: the site serves an incomplete certificate chain (missing LE intermediate) that fails standard trust-store verification.",
+  "$comment": "Hand-written pilot recipe — namigasht.com (custom SSR site). Graph: /tours index and every category page share the `listing` shape (article.package cards + a category menu linking all other categories), details live at /tour/<slug>. Every detail page's #hotels-list holds a `ul > li.hotel` per selectable hotel (ordered ascending by price); each li carries `.hotel__title` (name), `.hotel__rate` (stars as N filled `<i class=fill>` — a COUNT with no numeric attr, so hotelStars is left unfilled rather than guessed), and several `.hotel__price` blocks, one per occupancy (`span:first-child` = دو/یک تخته/کودک, `span:nth-child(2)` = '<b>amount</b> currency'). M2.5: hotels are extracted as a `variants` repeated-group scoped to `#hotels-list .hotel` — one SKU per hotel priced at its FIRST .hotel__price (دو تخته / double occupancy, the market 'از قیمت' basis; roomBasis records this). The occupancy matrix (single/child prices) is deferred (engine doc §7), kept in the variant `raw`. The sink derives the tour price *range* from the variant prices (priceAmount = cheapest hotel, priceToAmount = dearest); top-level priceAmount/priceCurrency stay as a fallback when the group matches nothing. ~10-15% of tours (hard-currency hotel-only packages, e.g. some Antalya tours) price in دلار and exclude the flight ('+ نرخ پرواز') instead of تومان — priceCurrency is read off each price text itself (detectCurrency), never assumed. Mixed-currency prices (e.g. bali-singapore, 2026-12-05: '<b>990</b> دلار + 149,900,000 تومان') keep the bold amount and the first-written currency as priceAmount/priceCurrency, and the component after the '+' as priceAddOnAmount/priceAddOnCurrency; the regex needs a digit after the '+', so '+ نرخ پرواز' (flight excluded) stays an absent add-on, not a failed one. Selectors verified against the live DOM 2026-07-13 (4-days-armenia: 14 hotels, 43.69M–82.9M تومان). insecureTls: the site serves an incomplete certificate chain (missing LE intermediate) that fails standard trust-store verification.",
   "engineVersion": 1,
   "engine": "http",
   "http": { "insecureTls": true },
@@ -44,6 +44,25 @@
           "rules": [
             {
               "selector": ".hotel__price span:nth-child(2)",
+              "transform": ["detectCurrency"]
+            }
+          ]
+        },
+        "priceAddOnAmount": {
+          "rules": [
+            {
+              "selector": ".hotel__price span:nth-child(2)",
+              "regex": "\\+\\s*([\\d۰-۹][^+]*)",
+              "transform": ["parsePrice"]
+            }
+          ],
+          "type": "number"
+        },
+        "priceAddOnCurrency": {
+          "rules": [
+            {
+              "selector": ".hotel__price span:nth-child(2)",
+              "regex": "\\+\\s*([\\d۰-۹][^+]*)",
               "transform": ["detectCurrency"]
             }
           ]
@@ -129,6 +148,25 @@
             "rules": [
               {
                 "selector": ".hotel__price span:nth-child(2)",
+                "transform": ["detectCurrency"]
+              }
+            ]
+          },
+          "priceAddOnAmount": {
+            "rules": [
+              {
+                "selector": ".hotel__price span:nth-child(2)",
+                "regex": "\\+\\s*([\\d۰-۹][^+]*)",
+                "transform": ["parsePrice"]
+              }
+            ],
+            "type": "number"
+          },
+          "priceAddOnCurrency": {
+            "rules": [
+              {
+                "selector": ".hotel__price span:nth-child(2)",
+                "regex": "\\+\\s*([\\d۰-۹][^+]*)",
                 "transform": ["detectCurrency"]
               }
             ]

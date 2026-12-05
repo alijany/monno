@@ -1,5 +1,6 @@
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Module } from '@nestjs/common';
+import { ExchangeRateModule } from 'src/exchange-rate/exchange-rate.module';
 import { PartnerModule } from 'src/partner/partner.module';
 import { PartnerSelectionController } from './partner-selection.controller';
 import { PartnerSelectionEntity } from './partner-selection.entity';
@@ -11,7 +12,12 @@ import { PartnerSelectionService } from './partner-selection.service';
  * listing rule from `partner-offer.listing.ts`, so no module depends back.
  */
 @Module({
-  imports: [MikroOrmModule.forFeature([PartnerSelectionEntity]), PartnerModule],
+  imports: [
+    MikroOrmModule.forFeature([PartnerSelectionEntity]),
+    PartnerModule,
+    // Partner earnings on foreign and mixed-currency prices are in toman.
+    ExchangeRateModule,
+  ],
   controllers: [PartnerSelectionController],
   providers: [PartnerSelectionService],
 })

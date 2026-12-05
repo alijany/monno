@@ -1,6 +1,7 @@
 "use client";
 
 import { Link } from "@/i18n/i18n.navigation";
+import { priceText } from "@/libs/format/format.tour";
 import { useCurrencyFormatter } from "@/libs/format/format.util";
 import { cn } from "@/libs/style/style.util.helpers";
 import { Button } from "@/ui/atoms";
@@ -84,10 +85,18 @@ function VariantRow({
           <span>{variant.roomBasis ?? t("notRecorded")}</span>
           <span>
             {variant.priceAmount != null
-              ? `${format.number(
-                  variant.priceAmount,
-                  "integer"
-                )} ${currencyName(variant.priceCurrency)}`
+              ? priceText(
+                  {
+                    amount: variant.priceAmount,
+                    currency: variant.priceCurrency,
+                    addOnAmount: variant.priceAddOnAmount,
+                    addOnCurrency: variant.priceAddOnCurrency,
+                  },
+                  {
+                    amount: (value) => format.number(value, "integer"),
+                    currency: currencyName,
+                  }
+                )
               : t("unknown")}
           </span>
         </div>
@@ -226,21 +235,31 @@ export function TourRow({
     });
     onChanged?.();
   };
+  const priceFormatters = {
+    amount: (value: number) => format.number(value, "integer"),
+    currency: currencyName,
+  };
+  const priceAt = (amount: number, addOnAmount?: number) =>
+    priceText(
+      {
+        amount,
+        currency: tour.priceCurrency,
+        addOnAmount,
+        addOnCurrency: tour.priceAddOnCurrency,
+      },
+      priceFormatters
+    );
   const price =
     tour.priceAmount == null
       ? t("unknown")
-      : tour.priceToAmount != null && tour.priceToAmount !== tour.priceAmount
+      : tour.priceToAmount != null &&
+        (tour.priceToAmount !== tour.priceAmount ||
+          tour.priceToAddOnAmount !== tour.priceAddOnAmount)
       ? t("priceRange", {
-          from: `${format.number(tour.priceAmount, "integer")} ${currencyName(
-            tour.priceCurrency
-          )}`,
-          to: `${format.number(tour.priceToAmount, "integer")} ${currencyName(
-            tour.priceCurrency
-          )}`,
+          from: priceAt(tour.priceAmount, tour.priceAddOnAmount),
+          to: priceAt(tour.priceToAmount, tour.priceToAddOnAmount),
         })
-      : `${format.number(tour.priceAmount, "integer")} ${currencyName(
-          tour.priceCurrency
-        )}`;
+      : priceAt(tour.priceAmount, tour.priceAddOnAmount);
   return (
     <article className="space-y-3 rounded-2xl border border-slate-100 px-4 py-3">
       <div className="flex flex-wrap items-start justify-between gap-3">

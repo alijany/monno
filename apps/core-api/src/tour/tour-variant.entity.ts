@@ -86,6 +86,18 @@ export class TourVariantEntity extends BaseEntity {
   @Property({ default: 'IRT' })
   priceCurrency: string = 'IRT';
 
+  /**
+   * A second price component the source adds on top of {@link priceAmount},
+   * in its own currency: the toman in "990 دلار + 149,900,000 تومان". Null
+   * when the price is a single amount. docs/engine/tour-variants-and-pricing.md
+   * §Mixed-currency prices.
+   */
+  @Property({ type: new BigIntType('number'), nullable: true })
+  priceAddOnAmount?: number | null;
+
+  @Property({ length: 3, nullable: true })
+  priceAddOnCurrency?: string | null;
+
   @Enum({ items: () => TourPriceBasis, default: TourPriceBasis.UNKNOWN })
   priceBasis: TourPriceBasis = TourPriceBasis.UNKNOWN;
 

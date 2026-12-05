@@ -121,6 +121,10 @@ export interface PartnerOfferPrice {
   from?: number | null;
   to?: number | null;
   currency: string;
+  /** Mixed-currency price: the second component of `from` and of `to`. */
+  addOn?: number | null;
+  addOnTo?: number | null;
+  addOnCurrency?: string | null;
   basis: PartnerTourPriceBasis;
 }
 
@@ -141,7 +145,8 @@ export interface PartnerCatalogItem {
   services?: string[] | null;
   cancellationPolicy: PartnerOfferPolicy;
   commissionBasisPoints: number;
-  earnings: PartnerEarnings;
+  /** In toman; null while a foreign or mixed-currency price has no current rate. */
+  earnings: PartnerEarnings | null;
   selected: boolean;
 }
 

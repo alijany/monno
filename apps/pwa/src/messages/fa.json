@@ -123,6 +123,10 @@
       "error": "شروع پرداخت ممکن نشد. دوباره تلاش کنید.",
       "unavailable": "پرداخت آنلاین الان در دسترس نیست. برای ادامه با پشتیبانی تماس بگیرید."
     },
+    "pricing": {
+      "listed": "قیمت اعلام‌شدهٔ آژانس: {price}",
+      "rate": "نرخ {currency}: {rate} تومان (به‌روزرسانی {when})"
+    },
     "receipt": {
       "booked": "رزرو قطعی شد",
       "awaiting": "پرداخت‌شده، در انتظار تأیید آژانس",
@@ -625,6 +629,8 @@
         "not_found": "شهر انتخاب‌شده یافت نشد."
       },
       "crawled_read_only": "این تور از وب‌سایت شما خوانده شده و در هر خوانش دوباره از روی سایت به‌روز می‌شود. برای اصلاح آن، سایت خود را به‌روز کنید.",
+      "price_add_on_incomplete": "مبلغ دوم قیمت هم عدد و هم ارز لازم دارد.",
+      "price_add_on_same_currency": "مبلغ دوم باید به ارزی غیر از ارز قیمت اصلی باشد.",
       "image": {
         "invalid_type": "فقط تصویر JPG، PNG یا WebP قابل ثبت است.",
         "limit_reached": "برای هر تور حداکثر {limit} تصویر می‌توانید ثبت کنید.",
@@ -1471,6 +1477,7 @@
         "hint": "این مبلغ و مهلت برای مسافر پیامک می‌شود و او در مونو پرداخت می‌کند.",
         "amount": "مبلغ نهایی (تومان)",
         "prefilled": "از قیمت هر نفر × تعداد مسافران پر شده است؛ در صورت نیاز تغییرش دهید.",
+        "prefilledConverted": "از قیمت اعلام‌شدهٔ هر نفر ({price}) × تعداد مسافران، با نرخ روز به تومان پر شده است؛ در صورت نیاز تغییرش دهید.",
         "amountRequired": "مبلغ نهایی را وارد کنید.",
         "hours": "مهلت پرداخت (ساعت)",
         "hoursHint": "بین {min} تا {max} ساعت.",
@@ -2012,7 +2019,7 @@
         "destinationLabel": "مقصد",
         "destinationPlaceholder": "جستجوی شهر — مثلاً کیش",
         "nightsLabel": "تعداد شب",
-        "priceLabel": "قیمت (تومان)",
+        "priceLabel": "قیمت",
         "priceLabelWithVariants": "قیمت (از روی هتل‌ها محاسبه می‌شود)",
         "departureLabel": "تاریخ رفت",
         "returnLabel": "تاریخ برگشت",
@@ -2029,7 +2036,7 @@
         "stars": "ستاره",
         "roomType": "نوع اتاق",
         "roomTypePlaceholder": "دو تخته",
-        "price": "قیمت (تومان)",
+        "price": "قیمت",
         "addHotel": "افزودن هتل",
         "remove": "حذف این گزینه"
       },
@@ -2749,6 +2756,7 @@
         "hotelOptions": "{count, plural, other {# گزینه هتل}}",
         "price": "{amount} {currency}",
         "priceRange": "از {from} تا {to} {currency}",
+        "priceRangeMixed": "از {from} تا {to}",
         "priceUnknown": "قیمت نامشخص",
         "edit": "ویرایش",
         "duplicate": "ثبت مشابه",
@@ -2821,9 +2829,10 @@
         "hotelStars": "ستارهٔ هتل",
         "hotelStarsFromOptions": "ستارهٔ هتل (از گزینه‌های هتل خوانده می‌شود)",
         "nights": "تعداد شب",
-        "price": "قیمت (تومان)",
+        "price": "قیمت",
         "priceFromOptions": "قیمت (از گزینه‌های هتل محاسبه می‌شود)",
         "priceDerived": "قیمت این تور می‌شود: {value}",
+        "addOnEveryOption": "مبلغ دوم به قیمت همهٔ گزینه‌های هتل افزوده می‌شود.",
         "priceBasisQuestion": "این قیمت برای چیست؟",
         "packageTitle": "اقامت و قیمت",
         "packageHint": "نوع اقامت را یک‌بار انتخاب کنید؛ قیمت تور از همان گزینه‌ها ساخته می‌شود.",
@@ -2842,7 +2851,7 @@
           "stars": "ستاره",
           "roomBasis": "نوع اتاق",
           "roomBasisPlaceholder": "دو تخته",
-          "price": "قیمت (تومان)",
+          "price": "قیمت",
           "remove": "حذف این گزینه"
         },
         "reviewTitle": "تصویر و بازبینی",
@@ -5196,6 +5205,7 @@
       "amount": "{amount} {currency}",
       "range": "از {from} تا {to} {currency}",
       "priceUnknown": "قیمت نامشخص",
+      "rangeMixed": "از {from} تا {to}",
       "from": "از {origin}",
       "priceBasis": {
         "per_person": "هر نفر",
@@ -5211,7 +5221,7 @@
       "commission": "کمیسیون {rate}",
       "earningsLabel": "درآمد شما برای هر مسافر",
       "earningsBasis": "بر پایهٔ قیمت {basis}",
-      "earningsUnknown": "تا وقتی قیمت تور به تومان مشخص نباشد، درآمد محاسبه نمی‌شود.",
+      "earningsUnknown": "تا وقتی قیمت تور به تومان قابل محاسبه نباشد (قیمت یا نرخ روز ارز در دسترس نیست)، درآمد محاسبه نمی‌شود.",
       "inclusions": "خدمات"
     },
     "offers": {
@@ -5258,7 +5268,7 @@
         "departed": "تاریخ حرکت تور گذشته است",
         "source-removed": "تور از منبع آژانس حذف شده است",
         "agency_inactive": "حساب آژانس فعال نیست",
-        "currency_unsupported": "قیمت تور به تومان نیست",
+        "currency_unsupported": "قیمت تور به ارزی است که به تومان تبدیل نمی‌شود",
         "price_unknown": "قیمت تور مشخص نیست",
         "not_listed": "تور در حال حاضر فهرست نشده است"
       },
@@ -5515,7 +5525,7 @@
       "reasons": {
         "agencyInactive": "آژانس هنوز فعال نیست",
         "priceMissing": "قیمت تور مشخص نیست",
-        "currency": "قیمت تور به تومان نیست"
+        "currency": "قیمت تور به ارزی است که به تومان تبدیل نمی‌شود"
       }
     },
     "modal": {
@@ -5605,6 +5615,14 @@
     "faq": {
       "title": "پرسش‌های پرتکرار"
     }
+  },
+  "tourPrice": {
+    "currency": "ارز قیمت",
+    "addAddOn": "افزودن مبلغ دوم به ارز دیگر",
+    "addOnAmount": "مبلغ دوم",
+    "addOnCurrency": "ارز مبلغ دوم",
+    "removeAddOn": "حذف مبلغ دوم",
+    "addOnHint": "برای قیمت‌هایی مثل «۹۹۰ دلار + ۱۴۹٬۹۰۰٬۰۰۰ تومان». مسافر جمع آن را به تومان، با نرخ روز، می‌پردازد."
   },
   "payments": {
     "attempt": {

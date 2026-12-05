@@ -75,7 +75,8 @@ export interface StorefrontToursResponse {
 
 /**
  * Storefront browse filters. Prices are toman and compare against the tour's
- * from-price; every listed offer is priced in toman (`listedOfferWhere`).
+ * from-price; a bounded search therefore keeps plain toman prices only, since
+ * a listed offer may be priced in a foreign or mixed currency (`listedOfferWhere`).
  */
 export class StorefrontToursQueryDto {
   /** Same one-language rule as `GET /public/tours`; absent means `fa`. */

@@ -95,6 +95,9 @@ export interface PublicTourVariant {
   flightType?: string;
   priceAmount?: number;
   priceCurrency: string;
+  /** Mixed-currency price: the "+ 149,900,000 تومان" part, in its own currency. */
+  priceAddOnAmount?: number;
+  priceAddOnCurrency?: string;
   priceBasis: TourPriceBasis;
   capacityStatus: TourCapacityStatus;
 }
@@ -167,6 +170,13 @@ export interface PublicTour {
   /** Top of the range — absent when the tour has a single price. */
   priceToAmount?: number;
   priceCurrency: string;
+  /**
+   * Mixed-currency price: the starting price's second component, in
+   * `priceAddOnCurrency`, and the top of the range's (same currency).
+   */
+  priceAddOnAmount?: number;
+  priceAddOnCurrency?: string;
+  priceToAddOnAmount?: number;
   priceBasis: TourPriceBasis;
 
   /**

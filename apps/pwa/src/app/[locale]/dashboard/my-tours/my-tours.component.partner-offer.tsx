@@ -22,8 +22,8 @@ import {
 import { useMyTourFormat } from './my-tours.format';
 import {
   MyTour,
-  PARTNER_OFFER_CURRENCY,
   partnerOfferVisible,
+  priceConvertsToToman,
 } from './my-tours.types';
 
 const POLICY_ROWS = ['month', 'days21', 'hours72', 'late'] as const;
@@ -80,7 +80,7 @@ export function PartnerOfferSummary({ tour }: { tour: MyTour }) {
       ? t('reasons.agencyInactive')
       : tour.priceAmount == null
         ? t('reasons.priceMissing')
-        : tour.priceCurrency !== PARTNER_OFFER_CURRENCY
+        : !priceConvertsToToman(tour)
           ? t('reasons.currency')
           : undefined;
 

@@ -87,6 +87,11 @@ export class StorefrontService {
     // Price bounds join the open `$and`: `listedOfferWhere` sets its own
     // `priceAmount` condition on the tour, which a sibling key would replace.
     const and = tourWhere.$and as Record<string, unknown>[];
+    // Bounds are toman; a foreign or mixed-currency amount cannot be compared
+    // with them, so a bounded search keeps plain toman prices only.
+    if (query.priceMin != null || query.priceMax != null) {
+      and.push({ priceCurrency: 'IRT', priceAddOnAmount: null });
+    }
     if (query.priceMin != null) {
       and.push({ priceAmount: { $gte: query.priceMin } });
     }

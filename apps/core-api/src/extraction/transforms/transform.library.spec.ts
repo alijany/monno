@@ -49,6 +49,26 @@ describe('transform library', () => {
     });
   });
 
+  describe('detectCurrency', () => {
+    const currency = (value: string) =>
+      applyTransforms(value, ['detectCurrency'], ctx);
+
+    it.each([
+      ['۱۸,۹۸۰,۰۰۰ تومان', 'IRT'],
+      ['200 دلار + نرخ پرواز', 'USD'],
+      // Mixed price: the main amount's currency is the one written first.
+      ['990 دلار + 149,900,000 تومان', 'USD'],
+      ['149,900,000 تومان + 990 دلار', 'IRT'],
+      ['€2,150 + ۵۰,۰۰۰,۰۰۰ تومان', 'EUR'],
+    ])('reads %p as %p', (input, expected) => {
+      expect(currency(input)).toBe(expected);
+    });
+
+    it('refuses text without a currency', () => {
+      expect(currency('تماس بگیرید')).toBeNull();
+    });
+  });
+
   describe('parseDate', () => {
     it.each([
       ['۱۴۰۵/۰۴/۲۳', '2026-07-14T00:00:00.000Z'],

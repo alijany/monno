@@ -4,6 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { AgencyEntity } from 'src/agency/agency.entity';
 import { AgencyChannelType } from 'src/agency/agency.constants';
 import { BaseRepositoryService } from 'src/libs/orm/orm.repository.service.base';
+import { ExchangeRateService } from 'src/exchange-rate/exchange-rate.service';
 import { HotelCatalogService } from 'src/hotel/hotel-catalog.service';
 import { HotelEntity } from 'src/hotel/hotel.entity';
 import { CityEntity } from 'src/locations/city.entity';
@@ -48,6 +49,7 @@ import {
 } from './tour.variant.helper';
 import { SOURCE_PRESENT_STATUSES, startOfToday } from './tour.visibility';
 import {
+  CodedBadRequestException,
   CodedConflictException,
   CodedNotFoundException,
 } from 'src/libs/error/error.exception.coded';
@@ -122,6 +124,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     private readonly variantRepository: EntityRepository<TourVariantEntity>,
     private readonly locationResolver: LocationResolverService,
     private readonly hotelCatalog: HotelCatalogService,
+    private readonly exchangeRates: ExchangeRateService,
   ) {
     super(repository);
   }
@@ -324,7 +327,10 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     agencyId: number,
     dto: CreateMyTourDto,
   ): Promise<TourEntity> {
-    const variants = await this.withHotels(agencyId, dto.variants);
+    const variants = await this.withHotels(
+      agencyId,
+      withTourCurrency(dto, dto.variants),
+    );
     return this.createManual({ ...dto, agencyId, variants });
   }
 
@@ -356,8 +362,24 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     id: number,
     dto: UpdateMyTourDto,
   ): Promise<TourEntity> {
-    await this.getOwnEditableOrThrow(agencyId, id);
-    const variants = await this.withHotels(agencyId, dto.variants);
+    const tour = await this.getOwnEditableOrThrow(agencyId, id);
+    const variants = await this.withHotels(
+      agencyId,
+      withTourCurrency(
+        {
+          priceCurrency: dto.priceCurrency ?? tour.priceCurrency,
+          priceAddOnAmount:
+            dto.priceAddOnAmount !== undefined
+              ? dto.priceAddOnAmount
+              : tour.priceAddOnAmount,
+          priceAddOnCurrency:
+            dto.priceAddOnCurrency !== undefined
+              ? dto.priceAddOnCurrency
+              : tour.priceAddOnCurrency,
+        },
+        dto.variants,
+      ),
+    );
     return this.updateTour(id, { ...dto, variants });
   }
 
@@ -386,8 +408,9 @@ export class TourService extends BaseRepositoryService<TourEntity> {
    */
   private async withHotels(
     agencyId: number,
-    variants?: (TourVariantDto | MyTourVariantDto)[],
+    variants?: (TourVariantDto | (MyTourVariantDto & AddOnFields))[],
   ): Promise<VariantInput[] | undefined> {
+    for (const variant of variants ?? []) assertAddOn(variant);
     if (!variants) return undefined;
     const hotels = await this.hotelCatalog.resolveSelectable(
       agencyId,
@@ -492,10 +515,15 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     dto: Omit<CreateTourDto, 'variants'> & { variants?: VariantInput[] },
   ): Promise<TourEntity> {
     const { agencyId, variants, ...fields } = dto;
+    assertAddOn(fields);
     const mapped = this.mapDtoFields(fields);
     const plan = planVariants([], variants ?? []);
     // Same tour-from-variants pricing rule as the crawl sink (M2.5).
-    applyTourPricing(mapped, plan.pricing);
+    applyTourPricing(
+      mapped,
+      plan.pricing,
+      await this.exchangeRates.currentRates(),
+    );
     await this.applyDestination(mapped, fields);
     const tour = this.repository.create({
       agency: this.em.getReference(AgencyEntity, agencyId),
@@ -518,6 +546,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     dto: Omit<UpdateTourDto, 'variants'> & { variants?: VariantInput[] },
   ): Promise<TourEntity> {
     const { variants, ...fields } = dto;
+    assertAddOn(fields);
     const tour = await this.getByIdOrThrow(id);
     const existing = tour.variants.getItems();
     const mapped = this.mapDtoFields(fields);
@@ -532,8 +561,15 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       tour.hotelStars = undefined;
       tour.priceAmount = undefined;
       tour.priceToAmount = undefined;
+      tour.priceAddOnAmount = null;
+      tour.priceAddOnCurrency = null;
+      tour.priceToAddOnAmount = null;
       plan = planVariants(existing, variants);
-      applyTourPricing(mapped, plan.pricing);
+      applyTourPricing(
+        mapped,
+        plan.pricing,
+        await this.exchangeRates.currentRates(),
+      );
     }
     await this.applyDestination(mapped, fields);
     this.em.assign(tour, mapped);
@@ -589,6 +625,18 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     // the `destinationCity` relation, so it must not spread onto the entity.
     delete rest.destinationCityId;
     const mapped: Partial<TourEntity> = { ...rest };
+    if (rest.priceAddOnAmount === null || rest.priceAddOnCurrency === null) {
+      mapped.priceAddOnAmount = null;
+      mapped.priceAddOnCurrency = null;
+    }
+    // A hand-entered range states one add-on for both ends.
+    if (
+      rest.priceAddOnAmount !== undefined ||
+      rest.priceToAmount !== undefined
+    ) {
+      mapped.priceToAddOnAmount =
+        rest.priceToAmount != null ? mapped.priceAddOnAmount ?? null : null;
+    }
     if (departureDate !== undefined) {
       mapped.departureDate = new Date(departureDate);
     }
@@ -682,6 +730,12 @@ export class TourService extends BaseRepositoryService<TourEntity> {
         flightType: input.flightType,
         priceAmount: input.priceAmount,
         priceCurrency: input.priceCurrency ?? previous.priceCurrency,
+        // The option set is a complete statement: no add-on sent, none kept.
+        priceAddOnAmount: input.priceAddOnAmount ?? null,
+        priceAddOnCurrency:
+          input.priceAddOnAmount != null
+            ? input.priceAddOnCurrency ?? null
+            : null,
         priceBasis: input.priceBasis ?? previous.priceBasis,
         sortOrder: option.sortOrder,
         fingerprint: this.variantFingerprint(tour, option),
@@ -715,6 +769,11 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       flightType: input.flightType,
       priceAmount: input.priceAmount,
       priceCurrency: input.priceCurrency ?? 'IRT',
+      priceAddOnAmount: input.priceAddOnAmount ?? null,
+      priceAddOnCurrency:
+        input.priceAddOnAmount != null
+          ? input.priceAddOnCurrency ?? null
+          : null,
       priceBasis: input.priceBasis ?? TourPriceBasis.UNKNOWN,
       capacityStatus,
       capacityConfirmedAt:
@@ -738,6 +797,57 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       hotelName: option.hotelName,
     });
   }
+}
+
+/** The add-on fields a tour or option carries on manual entry. */
+interface AddOnFields {
+  priceCurrency?: string;
+  priceAddOnAmount?: number | null;
+  priceAddOnCurrency?: string | null;
+}
+
+/**
+ * An add-on is a second amount in another currency
+ * (docs/engine/tour-variants-and-pricing.md §9): it needs both its amount and
+ * its currency, and a second amount in the main currency is just a bigger
+ * price, so it is refused rather than stored as two parts.
+ */
+function assertAddOn(fields: AddOnFields): void {
+  const hasAmount = fields.priceAddOnAmount != null;
+  const hasCurrency = fields.priceAddOnCurrency != null;
+  if (hasAmount !== hasCurrency) {
+    throw new CodedBadRequestException(
+      'tour.price_add_on_incomplete',
+      'An add-on price needs both its amount and its currency.',
+    );
+  }
+  if (
+    hasCurrency &&
+    fields.priceAddOnCurrency === (fields.priceCurrency ?? 'IRT')
+  ) {
+    throw new CodedBadRequestException(
+      'tour.price_add_on_same_currency',
+      'An add-on price must be in a different currency from the main price.',
+    );
+  }
+}
+
+/**
+ * The agency form states one currency and one add-on for the whole tour, so
+ * every option it sends is in them (my-tour.dto.ts, `MyTourVariantDto`).
+ */
+function withTourCurrency(
+  tour: AddOnFields,
+  variants: MyTourVariantDto[] | undefined,
+): (MyTourVariantDto & AddOnFields)[] | undefined {
+  return variants?.map((variant) => ({
+    ...variant,
+    priceCurrency: tour.priceCurrency,
+    priceAddOnAmount:
+      variant.priceAmount != null ? tour.priceAddOnAmount : null,
+    priceAddOnCurrency:
+      variant.priceAmount != null ? tour.priceAddOnCurrency : null,
+  }));
 }
 
 /**
@@ -841,6 +951,11 @@ function planVariants(
       hotelStars: input.hotelStars,
       roomBasis: input.roomBasis,
       priceAmount: input.priceAmount,
+      // As the row will be stored (applyVariantPlan), so the range's unit is too.
+      priceCurrency:
+        input.priceCurrency ?? planned[index]?.existing?.priceCurrency ?? 'IRT',
+      priceAddOnAmount: input.priceAddOnAmount ?? null,
+      priceAddOnCurrency: input.priceAddOnCurrency ?? null,
     })),
   };
 }

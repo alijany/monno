@@ -246,6 +246,9 @@ export function toPublicTour(
     priceAmount: tour.priceAmount,
     priceToAmount: tour.priceToAmount,
     priceCurrency: tour.priceCurrency,
+    priceAddOnAmount: tour.priceAddOnAmount ?? undefined,
+    priceAddOnCurrency: tour.priceAddOnCurrency ?? undefined,
+    priceToAddOnAmount: tour.priceToAddOnAmount ?? undefined,
     priceBasis: tour.priceBasis,
 
     capacityStatus: tour.capacityStatus,
@@ -337,6 +340,8 @@ function toPublicVariant(variant: TourVariantEntity): PublicTourVariant {
     flightType: variant.flightType,
     priceAmount: variant.priceAmount,
     priceCurrency: variant.priceCurrency,
+    priceAddOnAmount: variant.priceAddOnAmount ?? undefined,
+    priceAddOnCurrency: variant.priceAddOnCurrency ?? undefined,
     priceBasis: variant.priceBasis,
     capacityStatus: variant.capacityStatus,
   };

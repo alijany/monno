@@ -1,3 +1,4 @@
+import type { TourOrderPricing } from '@/components/booking/booking.types';
 import type { TourFreshness } from '@/libs/format/format.tour';
 
 /**
@@ -31,6 +32,9 @@ export interface PublicTourVariant {
   flightType?: string;
   priceAmount?: number;
   priceCurrency: string;
+  /** Mixed-currency price: the "+ 149,900,000 تومان" part, in its own currency. */
+  priceAddOnAmount?: number;
+  priceAddOnCurrency?: string;
   priceBasis: string;
   capacityStatus: PublicTourCapacity;
 }
@@ -82,6 +86,10 @@ export interface PublicTour {
   priceAmount?: number;
   priceToAmount?: number;
   priceCurrency: string;
+  /** Mixed-currency price; the top of the range's add-on shares its currency. */
+  priceAddOnAmount?: number;
+  priceAddOnCurrency?: string;
+  priceToAddOnAmount?: number;
   priceBasis: string;
 
   /** As recorded; {@link freshness} decides whether it may read as current. */
@@ -172,8 +180,12 @@ export const TOUR_REQUEST_LIMITS = { name: 100, message: 1000 } as const;
 export const TOUR_ORDER_TRAVELERS_MAX = 9;
 export const TOUR_ORDER_NOTE_MAX = 1000;
 
-/** What the form asks before submit. The server decides path and money. */
-export interface TourOrderPreview {
+/**
+ * What the form asks before submit. The server decides path and money; a
+ * foreign or mixed-currency price arrives already converted, with the listed
+ * price and rates it was converted at.
+ */
+export interface TourOrderPreview extends TourOrderPricing {
   path: 'immediate' | 'quote';
   /** Immediate path only: the total for this party, in whole toman. */
   amountMinor: number | null;

@@ -202,14 +202,23 @@ const TRANSFORMS: Record<string, TransformDef> = {
    * minority of tours (foreign-currency hotel-only packages, visa-required
    * destinations) in USD/EUR/AED next to a majority priced in تومان — never
    * assume the dominant currency; read it off the same text as the price.
+   *
+   * When several currencies appear, the one written *first* wins: a mixed
+   * price "990 دلار + 149,900,000 تومان" states its main amount in dollars,
+   * and the toman add-on is read separately (`priceAddOn*` fields, with a
+   * regex on the text after the `+`).
    */
   detectCurrency: {
     fn: (value) => {
       const text = String(value);
+      let first: { index: number; code: string } | null = null;
       for (const [pattern, code] of CURRENCY_WORDS) {
-        if (pattern.test(text)) return code;
+        const index = text.search(pattern);
+        if (index >= 0 && (!first || index < first.index)) {
+          first = { index, code };
+        }
       }
-      return null;
+      return first?.code ?? null;
     },
   },
 

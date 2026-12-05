@@ -196,6 +196,10 @@ source-onboarding or maintenance needs, not prerequisites for the no-Instagram l
 
 - Detect currency from the same price text at tour and variant level. Pilot sites mix
   Toman with USD/EUR/AED; a constant currency silently corrupts data.
+- Some prices are two amounts paid together (`990 دلار + 149,900,000 تومان`). Read the
+  `+` part as `priceAddOnAmount`/`priceAddOnCurrency`; a recipe without those fields
+  stores only the first amount. A stored recipe version must be re-authored to gain them
+  (`engine/tour-variants-and-pricing.md` §9).
 - Prefer the most specific capacity signal. Generic “available” badges can coexist with a
   sold-out banner.
 - A human capacity confirmation permanently outranks later crawls. Check

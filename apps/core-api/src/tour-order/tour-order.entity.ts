@@ -27,6 +27,18 @@ import {
 } from './tour-order.constants';
 
 /**
+ * One foreign rate an order's toman amount was converted at, as the provider
+ * reported it (docs/engine/tour-variants-and-pricing.md §Mixed-currency prices).
+ */
+export interface TourOrderExchangeRate {
+  currency: string;
+  /** Toman for one unit of `currency`. */
+  tomanRate: number;
+  /** When the provider last updated the rate (ISO 8601). */
+  observedAt: string;
+}
+
+/**
  * One traveler's booking of one bookable tour (E10-7,
  * docs/engine/partner-sales.md §Bookings).
  *
@@ -117,6 +129,37 @@ export class TourOrderEntity extends BaseEntity<
 
   @Property({ length: 3, nullable: true })
   currencyCode?: string | null;
+
+  // --- listed price snapshot (docs/engine/tour-variants-and-pricing.md
+  // §Mixed-currency prices) ---
+
+  /**
+   * The price the chosen option (or single-priced tour) listed when the order
+   * was placed, on its own basis and in the currencies the agency stated it:
+   * "990 USD + 149,900,000 IRT" keeps 990/USD here and the toman part as the
+   * add-on. Null when no single price was listed. Never recomputed;
+   * {@link amountMinor} is what is paid.
+   */
+  @Property({ type: new BigIntType('number'), nullable: true })
+  listedPriceAmount?: number | null;
+
+  @Property({ length: 3, nullable: true })
+  listedPriceCurrency?: string | null;
+
+  @Property({ type: new BigIntType('number'), nullable: true })
+  listedPriceAddOnAmount?: number | null;
+
+  @Property({ length: 3, nullable: true })
+  listedPriceAddOnCurrency?: string | null;
+
+  /**
+   * The foreign rates behind {@link amountMinor}: the ones checkout converted
+   * the listed price at, or, on the quote path, the ones current when the
+   * agency set the amount (its suggestion was converted at them). Empty or
+   * null when the listed price is plain toman.
+   */
+  @Property({ type: 'json', nullable: true })
+  exchangeRates?: TourOrderExchangeRate[] | null;
 
   /** Checkout deadline on the immediate path; the quote's payment deadline. */
   @Property({ type: 'timestamp', nullable: true })

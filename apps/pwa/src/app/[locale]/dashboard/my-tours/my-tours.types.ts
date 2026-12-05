@@ -42,6 +42,9 @@ export interface MyTourVariant {
   roomBasis?: string;
   priceAmount?: number;
   priceCurrency: string;
+  /** Mixed-currency price: the "+ 149,900,000 تومان" part, in its own currency. */
+  priceAddOnAmount?: number;
+  priceAddOnCurrency?: string;
   capacityStatus: TourCapacity;
   /** Set once a human has stated this option's capacity; the crawl then leaves it alone. */
   capacityConfirmedAt?: string;
@@ -81,6 +84,10 @@ export interface MyTour {
   priceAmount?: number;
   priceToAmount?: number;
   priceCurrency: string;
+  /** Mixed-currency price; the top of the range's add-on shares its currency. */
+  priceAddOnAmount?: number;
+  priceAddOnCurrency?: string;
+  priceToAddOnAmount?: number;
   priceBasis: TourPriceBasis;
 
   capacityStatus: TourCapacity;
@@ -166,18 +173,28 @@ export interface PutPartnerOfferPayload {
   acceptPolicy?: boolean;
 }
 
-/** The only currency an offer can be opened in (core-api `PARTNER_OFFER_CURRENCY`). */
-export const PARTNER_OFFER_CURRENCY = 'IRT';
+/**
+ * The currencies an offer's price may be stated in: those the server converts
+ * to toman (core-api `CONVERTIBLE_CURRENCIES`).
+ */
+export const PARTNER_OFFER_CURRENCIES = ['IRT', 'IRR', 'USD', 'EUR', 'AED'];
+
+/** Whether every part of the tour's price converts to toman. */
+export const priceConvertsToToman = (tour: MyTour) =>
+  PARTNER_OFFER_CURRENCIES.includes(tour.priceCurrency) &&
+  (!tour.priceAddOnCurrency ||
+    PARTNER_OFFER_CURRENCIES.includes(tour.priceAddOnCurrency));
 
 /**
  * Whether partners can see an open offer, from what the card already holds:
- * the same public-listing answer travelers get, plus a known toman price.
+ * the same public-listing answer travelers get, plus a known price the server
+ * can convert to toman.
  */
 export const partnerOfferVisible = (tour: MyTour) =>
   tour.partnerOffer?.status === 'open' &&
   tour.listedPublicly &&
   tour.priceAmount != null &&
-  tour.priceCurrency === PARTNER_OFFER_CURRENCY;
+  priceConvertsToToman(tour);
 
 export interface MyToursResponse {
   /** `null` before the agency is registered — an ordinary setup state. */
@@ -201,6 +218,11 @@ export interface MyTourPayload {
   departureDate?: string;
   returnDate?: string;
   priceAmount?: number;
+  /** The tour's currency; every option is priced in it too. */
+  priceCurrency?: string;
+  /** Mixed-currency price's second part, for the tour and every option. Null clears it. */
+  priceAddOnAmount?: number | null;
+  priceAddOnCurrency?: string | null;
   priceBasis?: TourPriceBasis;
   capacityStatus?: TourCapacity;
   /**

@@ -10,6 +10,7 @@ import { AgencyModule } from './agency/agency.module';
 import { AiModule } from './ai/ai.module';
 import { AuthModule } from './auth/auth.module';
 import { CrawlerModule } from './crawler/crawler.module';
+import { ExchangeRateModule } from './exchange-rate/exchange-rate.module';
 import { ExtractionModule } from './extraction/extraction.module';
 import { EngagementModule } from './engagement/engagement.module';
 import { HealthModule } from './health/health.module';
@@ -74,6 +75,7 @@ import { S3StorageModule } from './storage/s3-storage.module';
     S3StorageModule,
     CrawlerModule,
     AiModule,
+    ExchangeRateModule,
     ExtractionModule,
     AgencyModule,
     AgencyInquiryModule,

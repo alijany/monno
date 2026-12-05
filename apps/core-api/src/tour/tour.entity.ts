@@ -196,6 +196,25 @@ export class TourEntity extends BaseEntity {
   @Property({ default: 'IRT' })
   priceCurrency: string = 'IRT';
 
+  /**
+   * The starting price's second component, in {@link priceAddOnCurrency}:
+   * the toman in "990 دلار + 149,900,000 تومان". Null for a single-amount
+   * price. docs/engine/tour-variants-and-pricing.md §Mixed-currency prices.
+   */
+  @Property({ type: new BigIntType('number'), nullable: true })
+  priceAddOnAmount?: number | null;
+
+  @Property({ length: 3, nullable: true })
+  priceAddOnCurrency?: string | null;
+
+  /**
+   * The add-on of the top of the range ({@link priceToAmount}). A range is
+   * only stored between options stated in the same currencies, so it shares
+   * {@link priceAddOnCurrency}.
+   */
+  @Property({ type: new BigIntType('number'), nullable: true })
+  priceToAddOnAmount?: number | null;
+
   @Enum({ items: () => TourPriceBasis, default: TourPriceBasis.UNKNOWN })
   priceBasis: TourPriceBasis = TourPriceBasis.UNKNOWN;
 

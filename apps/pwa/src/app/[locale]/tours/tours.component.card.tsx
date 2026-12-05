@@ -3,6 +3,7 @@
 import {
   capacityTones,
   formatStars,
+  addOnText,
   formatTourPrice,
   needsReconfirmation,
   presentableCapacity,
@@ -225,8 +226,18 @@ export function TourCard({
                   </span>
                   <span className="text-[12px] font-medium text-slate-600">
                     {price.currency}
-                    {priceBasis && ` · ${priceBasis}`}
                   </span>
+                  {/* A mixed-currency price is paid as both parts together. */}
+                  {price.addOn && (
+                    <span className="text-[12px] font-bold">
+                      {addOnText(price.addOn)}
+                    </span>
+                  )}
+                  {priceBasis && (
+                    <span className="text-[12px] font-medium text-slate-600">
+                      · {priceBasis}
+                    </span>
+                  )}
                 </p>
               ) : (
                 // A missing price is stated, never filled in with a number.

@@ -580,6 +580,7 @@ describe('agency-site pipeline on the reference corpus', () => {
         new TourImageMirrorService(http, config, assets as never),
         { notifyOwner: jest.fn(async () => undefined) } as never,
         { matchOptions: jest.fn(async () => undefined) } as never,
+        { currentRates: async () => new Map() } as never,
       );
       let job = 0;
       const run = async (

@@ -2,7 +2,7 @@
 
 import { Link } from '@/i18n/i18n.navigation';
 import type { ApiError } from '@/libs/api/api.types.error';
-import { needsReconfirmation } from '@/libs/format/format.tour';
+import { addOnText, needsReconfirmation } from '@/libs/format/format.tour';
 import { useCurrencyFormatter } from '@/libs/format/format.util';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button, Modal } from '@/ui/atoms';
@@ -25,7 +25,11 @@ import {
 } from 'react';
 import { useLeadTime } from './leads.component.follow-up';
 import { useReferenceTour, useReferenceTours } from './leads.tour.api';
-import { summarizeTourPrice, TourPriceSummary } from './leads.tour.price';
+import {
+  summarizeTourPrice,
+  TourPriceAddOn,
+  TourPriceSummary,
+} from './leads.tour.price';
 import {
   CAPACITY_TONES,
   INITIAL_TOUR_REFERENCE,
@@ -636,6 +640,13 @@ function OptionCard({
           kind: 'amount',
           amount: option.priceAmount,
           currency: option.priceCurrency,
+          addOn:
+            option.priceAddOnAmount != null && option.priceAddOnCurrency
+              ? {
+                  amount: option.priceAddOnAmount,
+                  currency: option.priceAddOnCurrency,
+                }
+              : undefined,
           basis: option.priceBasis,
         }
       : { kind: 'unstated' };
@@ -761,6 +772,10 @@ function usePriceText() {
   const currency = useCurrencyFormatter();
   const amount = (value: number) => format.number(value, 'integer');
   const basis = (value: TourPriceBasis) => t(`basis.${value}`);
+  const addOn = (value?: TourPriceAddOn) =>
+    value
+      ? ` ${addOnText({ amount: amount(value.amount), currency: currency(value.currency) })}`
+      : '';
 
   return (summary: TourPriceSummary): string => {
     switch (summary.kind) {
@@ -773,7 +788,7 @@ function usePriceText() {
           min: amount(summary.min),
           max: amount(summary.max),
           currency: currency(summary.currency),
-        })} · ${basis(summary.basis)}`;
+        })}${addOn(summary.addOn)} · ${basis(summary.basis)}`;
       case 'amount':
         return `${
           summary.to != null
@@ -786,7 +801,7 @@ function usePriceText() {
                 amount: amount(summary.amount),
                 currency: currency(summary.currency),
               })
-        } · ${basis(summary.basis)}`;
+        }${addOn(summary.addOn)} · ${basis(summary.basis)}`;
     }
   };
 }

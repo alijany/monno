@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  addOnText,
   capacityTones,
   formatStars,
   needsReconfirmation,
@@ -230,7 +231,17 @@ export function MyTourCard({
         <div>
           {price.known ? (
             <p className="font-bold text-slate-900">
-              {price.upperAmount
+              {price.addOn
+                ? // Mixed-currency: each end is "amount currency + add-on".
+                  price.upperAmount
+                  ? t('priceRangeMixed', {
+                      from: `${price.amount} ${price.currency} ${addOnText(price.addOn)}`,
+                      to: `${price.upperAmount} ${price.currency}${
+                        price.upperAddOn ? ` ${addOnText(price.upperAddOn)}` : ''
+                      }`,
+                    })
+                  : `${price.amount} ${price.currency} ${addOnText(price.addOn)}`
+                : price.upperAmount
                 ? t('priceRange', {
                     from: price.amount,
                     to: price.upperAmount,
@@ -566,6 +577,9 @@ function VariantRow({
           {variant.priceAmount != null
             ? fmt.amount(variant.priceAmount, variant.priceCurrency)
             : fmt.unknown}
+          {variant.priceAmount != null &&
+            variant.priceAddOnAmount != null &&
+            ` + ${fmt.amount(variant.priceAddOnAmount, variant.priceAddOnCurrency)}`}
         </span>
         <span
           className={cn(

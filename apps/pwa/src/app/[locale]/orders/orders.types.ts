@@ -4,9 +4,12 @@ import type {
   TourOrderPayment,
   TourOrderStatus,
 } from '@/components/booking/booking.constants';
+import type { TourOrderPricing } from '@/components/booking/booking.types';
 
 /** Mirrors core-api `TravelerTourOrder`: the traveler's own view of one order. */
-export interface TravelerTourOrder extends TourOrderPayment {
+export interface TravelerTourOrder
+  extends TourOrderPayment,
+    TourOrderPricing {
   reference: string;
   status: TourOrderStatus;
   path: TourOrderPath;
