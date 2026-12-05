@@ -207,7 +207,10 @@ export function TourCard({
           </dl>
 
           {/* ── Footer: price (loud) and who's selling (quiet) ── */}
-          <div className="mt-auto flex items-end justify-between gap-3 border-t border-line pt-3">
+          {/* Wraps rather than squeezes: a long price (a mixed-currency one
+              above all) takes the row and the agency moves under it, instead
+              of the price breaking one word per line. */}
+          <div className="mt-auto flex flex-wrap items-end justify-between gap-x-3 gap-y-2 border-t border-line pt-3">
             <div className="min-w-0">
               {price.known ? (
                 <p
@@ -217,19 +220,21 @@ export function TourCard({
                   )}
                 >
                   {price.upperAmount && (
-                    <span className="text-[12px] text-slate-600">
+                    <span className="whitespace-nowrap text-[12px] text-slate-600">
                       {t('startsFrom')}
                     </span>
                   )}
-                  <span className="text-[16px] font-extrabold tracking-tight">
-                    {price.amount}
-                  </span>
-                  <span className="text-[12px] font-medium text-slate-600">
-                    {price.currency}
+                  <span className="whitespace-nowrap">
+                    <span className="text-[16px] font-extrabold tracking-tight">
+                      {price.amount}
+                    </span>{' '}
+                    <span className="text-[12px] font-medium text-slate-600">
+                      {price.currency}
+                    </span>
                   </span>
                   {/* A mixed-currency price is paid as both parts together. */}
                   {price.addOn && (
-                    <span className="text-[12px] font-bold">
+                    <span className="whitespace-nowrap text-[12px] font-bold">
                       {addOnText(price.addOn)}
                     </span>
                   )}

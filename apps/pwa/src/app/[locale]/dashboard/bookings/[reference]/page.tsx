@@ -388,13 +388,16 @@ function ConfirmModal({
   const format = useFormatter();
   const currencyName = useCurrencyFormatter();
   const { listedPrice } = booking;
+  const listedText = listedPrice
+    ? priceText(listedPrice, {
+        amount: (value) => format.number(value, 'integer'),
+        currency: currencyName,
+      })
+    : null;
   const convertedFrom =
     listedPrice &&
     (listedPrice.currency !== 'IRT' || listedPrice.addOnAmount != null)
-      ? priceText(listedPrice, {
-          amount: (value) => format.number(value, 'integer'),
-          currency: currencyName,
-        })
+      ? listedText
       : null;
   const range = {
     min: format.number(BOOKING_DEADLINE_HOURS.min),
@@ -469,13 +472,21 @@ function ConfirmModal({
         error={errors.amount}
         autoFocus
       />
-      {booking.suggestedAmountMinor != null && (
+      {booking.suggestedAmountMinor != null ? (
         <p className="-mt-2 text-[12px] text-slate-500">
           {/* A foreign or mixed-currency price was converted at today's rate. */}
           {convertedFrom
             ? t('prefilledConverted', { price: convertedFrom })
             : t('prefilled')}
         </p>
+      ) : (
+        // No prefill (a room or unknown basis): still say what the option
+        // listed, so a mixed price isn't converted from memory.
+        listedText && (
+          <p className="-mt-2 text-[12px] text-slate-500">
+            {t('listed', { price: listedText })}
+          </p>
+        )
       )}
       <CurrencyInput
         label={t('hours')}

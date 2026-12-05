@@ -1478,6 +1478,7 @@
         "amount": "Final total (toman)",
         "prefilled": "Prefilled from the per-person price × travelers. Change it if needed.",
         "prefilledConverted": "Prefilled from the per-person listed price ({price}) × travelers, converted to toman at today's rate. Change it if needed.",
+        "listed": "This option's listed price: {price}",
         "amountRequired": "Enter the final total.",
         "hours": "Hours to pay",
         "hoursHint": "Between {min} and {max} hours.",

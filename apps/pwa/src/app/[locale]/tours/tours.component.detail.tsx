@@ -640,9 +640,11 @@ function ContactPanel({
               <span className="mt-1 block text-[13px] text-slate-600">
                 {t('priceRange', {
                   upper: price.upperAmount!,
-                  currency: price.currency,
+                  // The add-on belongs to the amount, before "depending on the hotel".
+                  currency: price.upperAddOn
+                    ? `${price.currency} ${addOnText(price.upperAddOn)}`
+                    : price.currency,
                 })}
-                {price.upperAddOn && ` ${addOnText(price.upperAddOn)}`}
               </span>
             )}
             {basis && (
