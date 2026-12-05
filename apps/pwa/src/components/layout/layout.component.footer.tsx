@@ -10,6 +10,11 @@ import React from 'react';
 const enamadCode = '7h8XiT8Q3xqawQKvHVNwVM4LH1iDrCqG';
 const enamadQuery = `id=676364&Code=${enamadCode}`;
 
+const contactPhones = [
+  { number: brand.contact.supportPhone, display: brand.contact.supportPhoneDisplay },
+  { number: brand.contact.landlinePhone, display: brand.contact.landlinePhoneDisplay },
+];
+
 const siteLinks = [
   { href: '/', label: 'searchTours' },
   { href: '/about', label: 'about' },
@@ -48,13 +53,16 @@ export const Footer: React.FC = () => {
             {t('brandDescription')}
           </p>
           <address className="mt-4 flex flex-col items-start text-xs leading-6 text-slate-600 not-italic">
-            <a
-              href={`tel:${brand.contact.supportPhone}`}
-              className="inline-flex min-h-11 items-center gap-2 rounded font-medium transition-colors hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              <IconPhone size={16} className="shrink-0 text-primary-700" aria-hidden />
-              <span dir="ltr">{brand.contact.supportPhoneDisplay}</span>
-            </a>
+            {contactPhones.map(({ number, display }) => (
+              <a
+                key={number}
+                href={`tel:${number}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded font-medium transition-colors hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <IconPhone size={16} className="shrink-0 text-primary-700" aria-hidden />
+                <span dir="ltr">{display}</span>
+              </a>
+            ))}
             <div className="flex items-start gap-2">
               <IconMapPin size={16} className="mt-1 shrink-0 text-primary-700" aria-hidden />
               <span>{t('address')}</span>

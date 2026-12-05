@@ -21,6 +21,8 @@ export const brand = {
     supportPhone: '+989104007068',
     /** Grouped for reading; always rendered `dir="ltr"`. */
     supportPhoneDisplay: '0910 400 7068',
+    landlinePhone: '+981333352174',
+    landlinePhoneDisplay: '013 3335 2174',
     entity: 'monno',
   },
 } as const;
