@@ -363,7 +363,8 @@
       "identity_conflict": "Choose an existing user or enter a new person, not both.",
       "identity_required": "A mobile number or an email address is required.",
       "phone_disabled": "Mobile sign-in is not available on this deployment. Use an email address instead.",
-      "phone_taken": "Another account already uses this mobile number."
+      "phone_taken": "Another account already uses this mobile number.",
+      "staff_not_editable": "This manager is a staff account and cannot be edited here. Change the agency manager instead."
     },
     "agency": {
       "already_registered": "An agency is already registered to this account.",
@@ -2259,6 +2260,24 @@
         "managerName": "Name",
         "managerPhone": "Mobile",
         "managerEmail": "Email",
+        "staffManagerHint": "This agency was set up under a staff account. Use “Change manager” to hand it to the agency; editing this account’s details would change the staff member’s own sign-in.",
+        "changeManager": {
+          "open": "Change manager",
+          "openAssign": "Assign manager",
+          "title": "Change the agency manager",
+          "titleAssign": "Assign an agency manager",
+          "intro": "Hand the agency to its real manager. They get access to the agency panel by signing in with this phone number or email, and the agency’s tours, website and settings stay as they are.",
+          "close": "Close",
+          "keepPrevious": "Keep {name} as a member",
+          "keepPreviousOff": "The current manager is removed from the agency and loses access to its leads, bookings and panel. Leads assigned to them show as “unavailable” in the lead list.",
+          "keepPreviousOn": "The current manager becomes a regular member: they keep access to leads and bookings but can no longer change members, the website or the agency’s details.",
+          "notice": "This does not change anyone’s account; it only sets who manages this agency. The new manager is notified by SMS or email.",
+          "save": "Save manager",
+          "saving": "Saving…",
+          "cancel": "Cancel",
+          "saved": "Agency manager saved",
+          "error": "The agency manager could not be saved"
+        },
         "sections": {
           "details": "Details",
           "manager": "Agency manager",

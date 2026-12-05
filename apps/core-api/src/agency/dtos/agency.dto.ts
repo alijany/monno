@@ -66,6 +66,17 @@ export class CreateAgencyDto {
   owner?: ManagedAccountDto;
 }
 
+/**
+ * Staff naming the agency's owner (detail page «تغییر مدیر»): an existing
+ * account by id, or a person by phone or email, as at creation. The previous
+ * owner is removed unless `keepPreviousOwner` is set.
+ */
+export class ChangeAgencyOwnerDto extends ManagedAccountDto {
+  @IsBoolean()
+  @IsOptional()
+  keepPreviousOwner?: boolean;
+}
+
 export class UpdateAgencyDto {
   @IsString()
   @IsOptional()

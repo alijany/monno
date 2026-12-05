@@ -9,12 +9,14 @@ import {
   patchFetcher,
   postFetcher,
 } from '@/libs/api/api.util.fetcher';
+import type { ManagerAccount } from '@/components/manager/manager.types';
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
 import {
   AgenciesReviewResponse,
   AgencyAdminDetail,
   AgencyReviewItem,
+  ChangeOwnerPayload,
   ChangeStatusPayload,
   CrawlSetupPayload,
   CreateAgencyPayload,
@@ -52,6 +54,19 @@ export function useAgencyDetail(agencyId?: number) {
 export function useCreateAgency() {
   return useSwrMutationHelper(
     useSWRMutation('/agencies', postFetcher<CreateAgencyPayload, CreatedAgency>),
+  );
+}
+
+/**
+ * Name who owns the agency. Changes the membership, never an account — the
+ * handover for an agency staff onboarded under their own sign-in.
+ */
+export function useChangeAgencyOwner(agencyId: number) {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      `/agencies/${agencyId}/ownership`,
+      postFetcher<ChangeOwnerPayload, { owner: ManagerAccount }>,
+    ),
   );
 }
 

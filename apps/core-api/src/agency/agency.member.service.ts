@@ -456,6 +456,111 @@ export class AgencyMemberService {
     return target;
   }
 
+  /**
+   * Staff naming who owns the agency: the handover after staff onboarded it
+   * under their own account, a replacement for a manager who left, or the
+   * first owner of an agency created without one.
+   *
+   * Unlike {@link transferOwnership}, the new owner need not be a member yet:
+   * staff can name anyone, the same way they name a manager at creation, and
+   * the account is claimed by signing in with its phone or email. The previous
+   * owner is removed unless `keepPrevious` is set. Removing is the default
+   * because a handover that silently leaves the old owner with access to leads
+   * and bookings is the outcome this action exists to prevent.
+   *
+   * The user may be new and unflushed; everything is written in one flush,
+   * which MikroORM runs in a single transaction.
+   */
+  async assignOwner(
+    agency: AgencyEntity,
+    user: UserEntity,
+    keepPrevious: boolean,
+    actor: UserEntity,
+  ): Promise<{ previous: UserEntity | null }> {
+    const current = await this.roles.findOne(
+      { agency: agency.id, role: Role.AGENCY_OWNER },
+      { populate: ['user'] },
+    );
+
+    if (current && user.id && current.user.id === user.id) {
+      throw new CodedConflictException(
+        'agency.member.already_owner',
+        'This member is already the agency owner.',
+      );
+    }
+
+    const existing = user.id
+      ? await this.roles.findOne({
+          user: user.id,
+          agency: agency.id,
+          role: { $in: [...AGENCY_ROLES] },
+        })
+      : null;
+
+    // A new row is added unless the person already holds one; the previous
+    // owner's row is freed unless they are kept.
+    if (!existing) {
+      const count = await this.roles.count({
+        agency: agency.id,
+        role: { $in: [...AGENCY_ROLES] },
+      });
+      const freed = current && !keepPrevious ? 1 : 0;
+      if (count + 1 - freed > AGENCY_MEMBER_LIMIT) {
+        throw new CodedConflictException(
+          'agency.member.limit_reached',
+          `An agency can have at most ${AGENCY_MEMBER_LIMIT} members.`,
+          { limit: AGENCY_MEMBER_LIMIT },
+        );
+      }
+    }
+
+    if (current) {
+      if (keepPrevious) current.role = Role.AGENCY_MEMBER;
+      else this.em.remove(current);
+    }
+
+    if (existing) {
+      // A member or an open invitation becomes the owner. Accepted now, as at
+      // staff-side creation: signing in with the identity is the only way in.
+      existing.role = Role.AGENCY_OWNER;
+      existing.invitationStatus = InvitationStatus.ACCEPTED;
+    } else {
+      this.createOwnership(agency, user);
+    }
+
+    await this.em.flush();
+
+    const previous = current?.user ?? null;
+    this.logger.log(
+      `Agency ${agency.id}: owner set to user ${user.id} by staff user ${
+        actor.id
+      }${
+        previous
+          ? `; previous owner user ${previous.id} ${
+              keepPrevious ? 'kept as member' : 'removed'
+            }`
+          : ''
+      }`,
+    );
+
+    await this.notifier.notifyUser(
+      user,
+      NotificationEvent.AGENCY_OWNERSHIP_TRANSFERRED,
+      {
+        message: `Ownership of the “${agency.name}” agency has been transferred to you.`,
+        link: '/dashboard',
+        escalate: true,
+        sms: {
+          template: SmsTemplate.AGENCY_OWNERSHIP_TRANSFERRED,
+          params: { agencyName: agency.name },
+        },
+        metadata: { agencyId: agency.id, agencyName: agency.name },
+      },
+    );
+
+    return { previous };
+  }
+
   private async getMembershipOrThrow(
     agencyId: number,
     membershipId: number,

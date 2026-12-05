@@ -31,6 +31,7 @@ import {
 } from './dtos/agency-review.dto';
 import {
   CreateAgencyChannelDto,
+  ChangeAgencyOwnerDto,
   CreateAgencyDto,
   UpdateAgencyChannelDto,
 } from './dtos/agency.dto';
@@ -599,6 +600,22 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
       );
     }
     return this.accounts.updateContact(owner.id, dto, actor);
+  }
+
+  /**
+   * Staff naming who owns the agency (detail page). The account is resolved the
+   * way creation resolves it; the membership change is the member service's.
+   */
+  async changeOwnerByAdmin(
+    agencyId: number,
+    dto: ChangeAgencyOwnerDto,
+    actor: UserEntity,
+  ): Promise<UserEntity> {
+    const agency = await this.getByIdOrThrow(agencyId);
+    const { keepPreviousOwner, ...account } = dto;
+    const owner = await this.accounts.resolve(account);
+    await this.members.assignOwner(agency, owner, !!keepPreviousOwner, actor);
+    return owner;
   }
 
   /** Identity only — the website has its own door, and so does membership. */

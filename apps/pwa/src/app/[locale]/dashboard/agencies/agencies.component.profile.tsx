@@ -16,6 +16,7 @@ import {
 import { useFormatter, useTranslations } from 'next-intl';
 import { isPending, memberIdentity } from '../agency/members/members.types';
 import { websiteSyncTone } from '../dashboard.types';
+import { ChangeManagerButton } from './agencies.component.change-manager';
 import { DetailPanel, Field, StateChip } from './agencies.component.parts';
 import { AgencyAdminDetail } from './agencies.types';
 
@@ -58,9 +59,13 @@ export function AgencyDetailsPanel({ detail }: { detail: AgencyAdminDetail }) {
 }
 
 /**
- * Who manages the agency, with the way to correct their name, phone or email.
- * The edit changes the person's account, so it is offered only here — beside
- * the facts it changes — and never from the list.
+ * Who manages the agency, with two separate acts: correct the person's name,
+ * phone or email (their *account*), or change who the manager is (the
+ * *membership*). Both are offered only here — beside the facts they change —
+ * and never from the list.
+ *
+ * A staff account as manager means staff onboarded the agency themselves.
+ * Editing it would rename the staff sign-in, so only the handover is offered.
  */
 export function AgencyManagerPanel({
   detail,
@@ -77,17 +82,25 @@ export function AgencyManagerPanel({
     <DetailPanel
       title={t('detail.sections.manager')}
       action={
-        account && (
-          <ManagerEditButton
-            account={account}
-            endpoint={`/agencies/${detail.agency.id}/owner`}
-            onSaved={onSaved}
-          />
-        )
+        <div className="flex flex-wrap gap-2">
+          {account && !detail.ownerIsStaff && (
+            <ManagerEditButton
+              account={account}
+              endpoint={`/agencies/${detail.agency.id}/owner`}
+              onSaved={onSaved}
+            />
+          )}
+          <ChangeManagerButton detail={detail} onSaved={onSaved} />
+        </div>
       }
     >
       {account ? (
         <div className="space-y-2.5">
+          {detail.ownerIsStaff && (
+            <p className="rounded-xl bg-amber-50 px-3 py-2.5 text-[12px] leading-6 text-amber-800">
+              {t('detail.staffManagerHint')}
+            </p>
+          )}
           <Field
             icon={<IconUser className="size-4" />}
             label={t('detail.managerName')}

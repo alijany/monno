@@ -223,6 +223,28 @@ one brand in the current product.
   by id. Account resolution and the contact edit live in
   `apps/core-api/src/managed-account/`, which is shared with partners and marked as an
   extraction candidate for the boilerplate.
+  A manager who holds the platform `admin` role is refused (`account.staff_not_editable`,
+  2026-12-05): staff who onboard an agency under their own account would otherwise rename
+  their staff sign-in to the agency's address and hand that sign-in, admin role included,
+  to the agency. The detail response carries `ownerIsStaff`, and the panel offers only the
+  manager change below for such an agency.
+- **Staff can change who the manager is (2026-12-05).** `POST /agencies/:id/ownership`
+  (admin) takes the same account shape as creation (`userId`, or phone/email with names)
+  plus `keepPreviousOwner`. It changes the *membership*, never an account: the named
+  person's existing row (member or open invitation) becomes an accepted `agency_owner`,
+  otherwise an accepted row is created, and the previous owner is removed unless
+  `keepPreviousOwner` demotes them to `agency_member`. Removal is the default because the
+  main use is handing over an agency staff onboarded themselves, and a demoted staff
+  account would keep lead and booking access. Unlike the agency-side transfer the new
+  owner need not already be a member, and the route also gives a member-less agency its
+  first owner. The member limit is checked against the result; naming the current owner is
+  refused (`agency.member.already_owner`). One flush, then the new owner gets the
+  ownership-transferred notification (SMS/email escalated). The previous owner is not
+  notified: no event exists for removal. Data stays with the agency; only user-attributed
+  records keep pointing at the previous owner, as history (`openedBy`, `publishedBy`,
+  `decidedBy`, lead activity). Leads still assigned to a removed owner fall under the lead
+  list's existing "unavailable" responsibility filter, and agency notifications follow the
+  membership rows, so they reach the new owner without further changes.
 
 ### 2.6 Website review as a state (E4-10)
 
@@ -742,7 +764,7 @@ can see what they are starting. A paused schedule may equally be an operator's o
 | `/dashboard/profile` | The signed-in operator's personal name, avatar, and sign-in phone. It never collects agency or legal-entity identity; that belongs to `/dashboard/agency`. Same form as the public `/profile`. |
 | `/dashboard/my-tours` | «تورهای من» — operational views over crawled + hand-entered tours; capacity, add/edit/duplicate, and website correction (E4-4) |
 | `/dashboard/agencies` (admin) | «آژانس‌ها» — the agency directory: every agency, searchable by name, phone, owner or website, defaulting to «همه». The two queues (awaiting activation; unreviewed websites) are filters on it. Rows open the detail page; filter and search travel on the link and back. «افزودن آژانس» creates one with its manager (§2.5) and opens its detail page |
-| `/dashboard/agencies/:id` (admin) | One agency (`GET /agencies/:id`): details, manager (with «ویرایش مدیر»), tour counts and website sync (the agency's own overview read model), team, Instagram — beside the two decisions, each with its own footer. Replaced the review modal |
+| `/dashboard/agencies/:id` (admin) | One agency (`GET /agencies/:id`): details, manager (with «ویرایش مدیر», hidden for a staff-account manager, and «تغییر مدیر» / «تعیین مدیر»), tour counts and website sync (the agency's own overview read model), team, Instagram — beside the two decisions, each with its own footer. Replaced the review modal |
 | `/dashboard/inquiries` (admin) | Demo/contact requests from `/for-agencies`, with reversible follow-up status and one internal note (E7-6) |
 
 **One destination, three tabs (E4-11).** Identity, Instagram and the website channel are a

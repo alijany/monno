@@ -5,6 +5,7 @@ import parsePhoneNumberFromString from 'libphonenumber-js';
 import {
   CodedBadRequestException,
   CodedConflictException,
+  CodedForbiddenException,
   CodedNotFoundException,
 } from 'src/libs/error/error.exception.coded';
 import { Role } from 'src/roles/roles.constants';
@@ -129,6 +130,17 @@ export class ManagedAccountService {
       throw new CodedNotFoundException('user.not_found', 'User not found');
     }
 
+    // Staff who onboard an agency under their own account are its manager until
+    // they hand it over. Typing the agency's address into this form would then
+    // rename the *staff* account — giving whoever owns that address a staff
+    // sign-in and locking the staff member out. A manager change is the handover.
+    if (await this.isStaff(user.id)) {
+      throw new CodedForbiddenException(
+        'account.staff_not_editable',
+        'This manager is a staff account and cannot be edited here. Change the manager instead.',
+      );
+    }
+
     const phone =
       dto.phone === undefined
         ? user.phone
@@ -181,6 +193,17 @@ export class ManagedAccountService {
       `User ${user.id} contact details edited by user ${actor.id}`,
     );
     return user;
+  }
+
+  /** Whether this account holds a platform admin role. */
+  async isStaff(userId: number): Promise<boolean> {
+    const count = await this.roles.count({
+      user: userId,
+      agency: null,
+      role: Role.ADMIN,
+      invitationStatus: InvitationStatus.ACCEPTED,
+    });
+    return count > 0;
   }
 
   /**

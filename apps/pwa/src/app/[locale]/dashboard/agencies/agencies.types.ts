@@ -94,6 +94,8 @@ export interface AgencyAdminDetail {
   agency: AgencyReviewItem;
   /** The manager's account, for the edit form; absent when nobody owns it. */
   ownerAccount?: ManagerAccount;
+  /** The manager is a staff account: hand over by changing the manager, not by editing it. */
+  ownerIsStaff: boolean;
   /** When the agency told us it has no website; absent = never asked. */
   websiteDeclinedAt?: string;
   members: AgencyMember[];
@@ -274,3 +276,11 @@ export function hasOpenDecision(agency: AgencyReviewItem) {
     agency.status === 'pending' || agency.website?.reviewStatus === 'pending'
   );
 }
+
+/**
+ * Staff naming the agency's owner. Mirrors `ChangeAgencyOwnerDto`: the manager
+ * as at creation, and whether the previous owner stays on as a member.
+ */
+export type ChangeOwnerPayload = ManagerPayload & {
+  keepPreviousOwner?: boolean;
+};

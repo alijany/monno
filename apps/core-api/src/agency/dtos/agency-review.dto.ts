@@ -161,6 +161,12 @@ export interface AgencyAdminDetailResponse {
   agency: AgencyReviewItem;
   /** The manager's account, for the edit form; absent when nobody owns it. */
   ownerAccount?: ManagedAccountResponse;
+  /**
+   * The manager is a staff account — staff onboarded the agency under their
+   * own sign-in. Its contact details are not editable; the agency is handed
+   * over by changing the manager.
+   */
+  ownerIsStaff: boolean;
   /** When the agency told us it has no website (E4-11); absent = never asked. */
   websiteDeclinedAt?: Date;
   /** Everyone attached, pending invitations included. */

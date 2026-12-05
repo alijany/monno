@@ -28,6 +28,7 @@ import {
   toAgencyReviewItem,
 } from './dtos/agency-review.dto';
 import {
+  ChangeAgencyOwnerDto,
   CreateAgencyChannelDto,
   CreateAgencyDto,
   UpdateAgencyChannelDto,
@@ -43,6 +44,7 @@ import {
   toManagedAccountResponse,
   UpdateManagedAccountDto,
 } from 'src/managed-account/dtos/managed-account.dto';
+import { ManagedAccountService } from 'src/managed-account/managed-account.service';
 
 @Controller('agencies')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -54,6 +56,8 @@ export class AgencyController {
     private readonly members: AgencyMemberService,
     /** The agency's own dashboard numbers, reused for the admin detail page. */
     private readonly overview: AgencyOverviewService,
+    /** Whether the manager is a staff account, for the detail page. */
+    private readonly accounts: ManagedAccountService,
   ) {}
 
   /**
@@ -163,6 +167,7 @@ export class AgencyController {
     return {
       agency: toAgencyReviewItem(agency, channels, account, owner),
       ownerAccount: owner ? toManagedAccountResponse(owner) : undefined,
+      ownerIsStaff: owner ? await this.accounts.isStaff(owner.id) : false,
       websiteDeclinedAt: agency.websiteDeclinedAt,
       members: memberships.map((membership) =>
         toAgencyMemberResponse(membership, user.id),
@@ -183,6 +188,22 @@ export class AgencyController {
     @CurrentUser() user: UserEntity,
   ): Promise<{ owner: ManagedAccountResponse }> {
     const owner = await this.agencyService.updateOwnerContact(id, dto, user);
+    return { owner: toManagedAccountResponse(owner) };
+  }
+
+  /**
+   * Name who owns the agency: hand over an agency staff onboarded under their
+   * own account, replace a manager, or give an ownerless agency its first.
+   * Changes the *membership*, never an account — the safe counterpart to
+   * `PATCH :id/owner`, which edits the manager's sign-in identity.
+   */
+  @Post(':id/ownership')
+  async changeOwner(
+    @Param('id', ParseIntPipe) id: number,
+    @Body(...formPipes) dto: ChangeAgencyOwnerDto,
+    @CurrentUser() user: UserEntity,
+  ): Promise<{ owner: ManagedAccountResponse }> {
+    const owner = await this.agencyService.changeOwnerByAdmin(id, dto, user);
     return { owner: toManagedAccountResponse(owner) };
   }
 
