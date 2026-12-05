@@ -2,16 +2,13 @@
 
 import { brand } from '@/config/brand.config';
 import { Link } from '@/i18n/i18n.navigation';
-import { IconMail } from '@tabler/icons-react';
+import { IconMail, IconMapPin, IconPhone } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import React from 'react';
 
-/**
- * Public footer. Besides navigation it carries the **legal block** — the
- * privacy policy, terms and data-deletion pages are hard Meta App Review
- * prerequisites and a reviewer looks for them here (E7-5).
- */
+const enamadCode = '7h8XiT8Q3xqawQKvHVNwVM4LH1iDrCqG';
+const enamadQuery = `id=676364&Code=${enamadCode}`;
 
 const siteLinks = [
   { href: '/', label: 'searchTours' },
@@ -50,12 +47,45 @@ export const Footer: React.FC = () => {
           <p className="max-w-md text-[12px] leading-6 text-slate-500">
             {t('brandDescription')}
           </p>
+          <address className="mt-4 flex flex-col items-start text-xs leading-6 text-slate-600 not-italic">
+            <a
+              href={`tel:${brand.contact.supportPhone}`}
+              className="inline-flex min-h-11 items-center gap-2 rounded font-medium transition-colors hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <IconPhone size={16} className="shrink-0 text-primary-700" aria-hidden />
+              <span dir="ltr">{brand.contact.supportPhoneDisplay}</span>
+            </a>
+            <div className="flex items-start gap-2">
+              <IconMapPin size={16} className="mt-1 shrink-0 text-primary-700" aria-hidden />
+              <span>{t('address')}</span>
+            </div>
+            <a
+              href={`mailto:${brand.contact.email}`}
+              className="inline-flex min-h-11 items-center gap-2 rounded font-medium transition-colors hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <IconMail size={16} className="shrink-0 text-primary-700" aria-hidden />
+              <span dir="ltr">{brand.contact.email}</span>
+            </a>
+          </address>
           <a
-            href={`mailto:${brand.contact.email}`}
-            className="mt-4 inline-flex items-center gap-2 text-[12px] font-medium text-slate-600 transition-colors hover:text-primary-700"
+            href={`https://trustseal.enamad.ir/?${enamadQuery}`}
+            target="_blank"
+            rel="noopener"
+            referrerPolicy="origin"
+            className="mt-2 inline-flex rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <IconMail size={16} className="text-primary-700" />
-            <span dir="ltr">{brand.contact.email}</span>
+            {/* The browser requests the official seal with the site's origin as referrer. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`https://trustseal.enamad.ir/logo.aspx?${enamadQuery}`}
+              referrerPolicy="origin"
+              alt={t('enamad')}
+              width={125}
+              height={136}
+              loading="lazy"
+              className="h-auto w-24 cursor-pointer"
+              {...{ code: enamadCode }}
+            />
           </a>
         </div>
 

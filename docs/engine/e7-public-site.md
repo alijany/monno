@@ -199,7 +199,7 @@ its status. The menu is navigation only; the API enforces access.
 | `/for-partners` | Public entry to the tour sales partner program | Localized, shareable page linked from the public header and footer and listed in the sitemap. Explains who can apply, application review, and agency-set commission on completed sales. "Apply" opens `/for-partners/apply` (application first, sign-in last; §Sign-in and landing); "check status" opens `/dashboard/partner`, which sends an account without an application back to the form. |
 | `/profile` | A signed-in person's own profile | Name, picture and sign-in phone in the public shell, `noindex`. The account menu links here for everyone, so a traveler never enters the panel. The panel's `/dashboard/profile` renders the same form (`src/components/profile/`). |
 | `/dashboard/inquiries` | Admin follow-up inbox | Filter by new/contacted/closed/all, call the submitted number, read the request, keep one internal note, and move the request through reversible follow-up states. Carries public demo/contact requests and panel-raised `support` requests in one oldest-first list, separated by the kind badge's tone rather than by a filter axis. |
-| `/privacy`, `/terms`, `/data-deletion` | Compliance | Stable URLs registered in the Meta app settings; shared shell in `src/components/legal/`. |
+| `/privacy`, `/terms`, `/data-deletion` | Compliance | Stable URLs shared by the public footer, with `/terms` also linked from booking checkout and the data deletion instructions available for Meta review. Shared shell in `src/components/legal/`. |
 
 **Rendering invariant (same rule as the DM agent, third home):** a null price or capacity
 renders as `نامشخص` / `برای قیمت تماس بگیرید` — never a guessed number, never a
@@ -286,6 +286,9 @@ retains stable detail URLs. Async states render through `DataView`.
    admin-only queue records follow-up without introducing a CRM.
 5. ✅ **E7-5 compliance pages** at stable URLs: `/privacy`, `/terms`, `/data-deletion`,
    shared shell in `src/components/legal/`, linked from the footer and from each other.
+   Both languages cover the online booking and payment flow, including the same
+   cancellation table travelers see in checkout. The public footer displays the
+   support phone, email, business address and official eNamad verification link.
 6. ✅ **Tour URLs follow live inventory (E7-7 lifecycle half / E7-8).** Server-rendered
    `/tours/[id]` with route metadata and a true localized 404, the slim
    `/public/tours/sitemap` feed, `sitemap.ts`, `robots.ts`, and the `PUBLIC_SITE_URL`

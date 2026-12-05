@@ -8,11 +8,8 @@ import { DataDeletionContentFa } from './data-deletion.content.fa';
 /**
  * Data deletion instructions (E7-5).
  *
- * Meta accepts **either** a "Data Deletion Instructions URL" (this page) or a
- * signed-request deletion callback endpoint. The instructions URL is what we
- * submit: the callback would have to delete conversation/message records that
- * don't exist yet (E2-M1), so implementing it now would be a stub that lies.
- * Revisit when the conversation store lands — see docs/engine/e7-public-site.md.
+ * This stable URL documents verified requests handled by Monno support.
+ * It also serves as the Meta data deletion instructions URL.
  *
  * The response window promised in both languages is an operational commitment;
  * keep both versions aligned if it changes.
@@ -41,13 +38,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return locale === 'en'
     ? {
         title: `Data Deletion | ${brand.name}`,
-        description: `How to request deletion of your information from ${brand.name} and revoke Instagram access.`,
+        description: `How to request deletion of account, booking, or other personal information from ${brand.name}.`,
         alternates: localeAlternates,
       }
     : {
         title: `حذف اطلاعات | ${brand.nameFa}`,
         description:
-          'چطور حذف اطلاعات خود را از مونو درخواست کنید و دسترسی اینستاگرام را قطع کنید.',
+          'چطور حذف اطلاعات حساب، سوابق رزرو یا سایر اطلاعات شخصی خود را از مونو درخواست کنید.',
         alternates: localeAlternates,
       };
 }

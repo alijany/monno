@@ -6,10 +6,8 @@ import { TermsContentEn } from './terms.content.en';
 import { TermsContentFa } from './terms.content.fa';
 
 /**
- * Terms of use (E7-5) — Meta App Review prerequisite; stable URL.
- *
- * Keep both language versions aligned, especially §3 (we are not a party to
- * the sale) and §5 (agency obligations around Instagram platform rules).
+ * Stable terms URL linked from the public footer and booking checkout.
+ * Keep both language versions aligned as purchase terms change.
  *
  * `getLocale()` is safe here without breaking static rendering — see the note
  * in `privacy/page.tsx`.
@@ -36,13 +34,13 @@ export async function generateMetadata(): Promise<Metadata> {
     ? {
         title: `Terms of Use | ${brand.name}`,
         description:
-          'Terms of use for the tour listing service and the agency Instagram tools.',
+          'Terms for browsing, booking and paying for tours on Monno, including cancellations, refunds and support.',
         alternates: localeAlternates,
       }
     : {
         title: `شرایط استفاده | ${brand.nameFa}`,
         description:
-          'شرایط استفاده از سرویس نمایش تورها و ابزارهای اینستاگرام آژانس‌ها.',
+          'شرایط جست‌وجو، رزرو و خرید تور در مونو، به‌همراه راهنمای لغو، بازپرداخت و پشتیبانی.',
         alternates: localeAlternates,
       };
 }

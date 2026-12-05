@@ -9,11 +9,10 @@ import { getFormatter, getTranslations } from 'next-intl/server';
  *
  * A plain `Date` rather than a formatted string: `LegalDocument` below renders
  * it through `getFormatter()`, which resolves the calendar from the locale the
- * same way every other date in the app does — Jalali under `fa`
- * (۱۳ مرداد ۱۴۰۵), Gregorian under `en` (August 4, 2026). One instant, no
- * duplicated date arithmetic between languages.
+ * same way every other date in the app does: Jalali under `fa` and Gregorian
+ * under `en`.
  */
-export const LEGAL_UPDATED_AT = new Date('2026-12-04T00:00:00Z');
+export const LEGAL_UPDATED_AT = new Date('2026-12-05T00:00:00Z');
 
 /**
  * Shared shell for the legal documents (E7-5): privacy policy, terms and data

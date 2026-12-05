@@ -1,10 +1,8 @@
 'use client';
 
 import ProtectedRoute from '@/components/auth/auth.component.protected-route';
-import {
-  BookingDisclosure,
-  CancellationPolicy,
-} from '@/components/booking/booking.component.disclosure';
+import { CancellationPolicy } from '@/components/booking/booking.component.cancellation-policy';
+import { BookingDisclosure } from '@/components/booking/booking.component.disclosure';
 import { tourOrderTone } from '@/components/booking/booking.constants';
 import { RootLayout } from '@/components/layout/layout.component.root';
 import { useViewerTimeZone } from '@/i18n/i18n.hook.viewer-time-zone';

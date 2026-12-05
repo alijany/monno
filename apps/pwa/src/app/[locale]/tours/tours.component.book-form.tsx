@@ -1,10 +1,8 @@
 'use client';
 
 import ProtectedRoute from '@/components/auth/auth.component.protected-route';
-import {
-  BookingDisclosure,
-  CancellationPolicy,
-} from '@/components/booking/booking.component.disclosure';
+import { CancellationPolicy } from '@/components/booking/booking.component.cancellation-policy';
+import { BookingDisclosure } from '@/components/booking/booking.component.disclosure';
 import { Link, useRouter } from '@/i18n/i18n.navigation';
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 import { useCurrencyFormatter } from '@/libs/format/format.util';

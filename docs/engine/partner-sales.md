@@ -380,8 +380,12 @@ payout (E10-10). Code lives in
   confirmed", "Refund pending" or "Refunded" with the transfer reference.
 - **Not yet.** A real gateway (035), agency payouts (039), partner-facing order and
   commission states (E10-9), cancellation penalties and refunds after final confirmation
-  (E10-11), a payment-core `Refund` record, traveler purchase terms, several departures per
+  (E10-11), a payment-core `Refund` record, several departures per
   tour and passenger identity details.
+
+The public traveler terms at `/terms` describe agency and Monno responsibilities,
+checkout with the gateway active, and cancellation and refund support. The terms
+reuse the booking cancellation table. Launch gates are tracked in `product/mvp.md`.
 
 ## Storefront page documents
 

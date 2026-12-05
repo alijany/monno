@@ -670,3 +670,13 @@ update status instead of deleting history when a hypothesis is rejected.
 - Resolution during task: Touched `apps/pwa/next.config.ts` and reran the check.
 - Task outcome: `succeeded`.
 - Status: `resolved`.
+
+### FR-20261205-001 — Host API port reservation recurred during legal page checks
+
+- Observed friction: `pnpm dev:back` compiled but failed with `listen EACCES` on
+  port 4000, which falls in the Windows excluded range 3990–4089.
+- Impact: `low` — The local API smoke request failed after startup and was repeated
+  against the public tours endpoint on `monno.ir`, which returned HTTP 200.
+- Related artifacts: `apps/core-api/src/main.ts`, `SETUP.md` Option B.
+- Recurrence key: `windows-reserved-port-4000-hardcoded-listen`.
+- Status: `observed`.

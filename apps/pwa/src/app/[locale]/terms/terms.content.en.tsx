@@ -1,3 +1,4 @@
+import { CancellationPolicy } from '@/components/booking/booking.component.cancellation-policy';
 import {
   LegalDocument,
   LEGAL_UPDATED_AT,
@@ -6,99 +7,96 @@ import {
 } from '@/components/legal/legal.component.document';
 import { brand } from '@/config/brand.config';
 import { Link } from '@/i18n/i18n.navigation';
+import { getTranslations } from 'next-intl/server';
 
-/** English counterpart of `terms.content.fa.tsx`; keep both in sync. */
-export function TermsContentEn() {
+export async function TermsContentEn() {
+  const t = await getTranslations('footer');
+
   return (
     <LegalDocument
       title="Terms of Use"
-      intro={`By using ${brand.name} you accept these terms. If you disagree with any part of them, please do not use the service.`}
+      intro="These terms explain how to use Monno, book and pay for a tour, and request a change, cancellation, or refund."
       updatedAt={LEGAL_UPDATED_AT}
     >
-      <LegalSection title="1. What the service is">
+      <LegalSection title="1. The roles of Monno and the agency">
         <p>
-          {brand.name} does two things: it displays partner agencies&rsquo;
-          tours in a public listing, and it gives agencies tools to plan and
-          publish Instagram content and to respond to messages and comments.
+          Monno lists tours from travel agencies. Searching and browsing tours is
+          free and requires no account. Tour details, including prices and seat
+          availability, can change. For tours without online booking, confirm
+          details and arrange payment directly with the agency.
+        </p>
+        <p>
+          The agency named on the booking page is your contracting party for the
+          trip and is responsible for running the tour and providing the listed
+          services. For purchases on Monno, Monno manages booking, payment,
+          support, and refunds on that agency’s behalf. The same agency operates
+          the tour when you arrive through a sales partner’s storefront.
         </p>
       </LegalSection>
 
-      <LegalSection title="2. For travelers">
+      <LegalSection title="2. Booking, payment, and confirmation">
         <LegalList
           items={[
-            'Using the site is free and requires no account.',
-            'The price, date, capacity, and terms of each tour are declared by the operating agency. We display them as declared, and write "unspecified" for anything not declared.',
-            'Information may change. Confirm price and capacity directly with the agency before making any payment.',
+            'To book, sign in and provide a valid contact number. Before paying, review the agency name, booking details, final total in toman, payment deadline, and cancellation terms.',
+            'For immediate payment, seats are held until the displayed deadline. After payment, the agency must finalize the booking at the same price within the confirmation window shown before you pay.',
+            'If the booking requires a quote, the agency first confirms availability and the final total. The booking becomes final when payment within the stated deadline is verified.',
+            'Pay through the payment gateway. Monno records the transaction after verification. Open My Bookings to find its status, receipt, and booking reference.',
           ]}
         />
       </LegalSection>
 
-      <LegalSection title="3. We are not a party to the transaction">
+      <LegalSection title="3. Changes, cancellations, and refunds">
         <p>
-          The contract to purchase a tour is formed between you and the
-          operating agency. {brand.name} is not a sales intermediary, does
-          not receive payment, and does not take a commission from the
-          traveler or from the sale.
+          Before payment, you can cancel the booking from its page without a
+          penalty. Held seats are released when an unpaid booking expires. If the
+          agency declines an immediately paid booking or misses its confirmation
+          deadline, Monno will refund the full amount paid.
         </p>
         <p>
-          Responsibility for delivering the tour, refunds, visas, flights,
-          and any other obligation rests with the agency. Disputes are
-          resolved between you and the agency. You can report inaccurate
-          pricing or availability through the contact address below.
+          To request a change or cancellation after payment, or to follow up on a
+          refund, contact Monno support with your booking reference. If you cancel
+          a final booking, the refund is calculated according to the policy shown
+          at booking and the time we receive your request. The booking page shows
+          the status of refunds recorded in Monno.
         </p>
+        <p>Travelers retain their rights under applicable law.</p>
       </LegalSection>
 
-      <LegalSection title="4. Being listed">
-        <p>
-          Appearing in the public listing is free and cannot be purchased.
-          Listing order is based on product criteria such as departure date
-          and capacity status, not payment.
-        </p>
-      </LegalSection>
+      <CancellationPolicy />
 
-      <LegalSection title="5. For agencies">
+      <LegalSection title="4. Agency terms">
         <LegalList
           items={[
-            'You confirm that you are authorized to provide travel services, and that the tour data you submit is accurate and current.',
-            "Connecting your Instagram account happens through Meta's own official login; our use of that account is limited to the permissions you grant, and you can revoke them at any time.",
-            'Adding your website address in the panel is optional, and adding it means you allow us to read the public pages of that site in order to find and keep your tours up to date—the same pages any visitor sees. We never ask for a login or admin access, and we do not touch non-public parts of the site.',
-            'You can turn this permission off at any time in the panel, on your agency website page; reading stops immediately. Automatic reading also does not begin on its own: our team first reviews the structure of the site and coordinates the setup with you.',
-            "Use of the service must comply with Meta's platform rules. Sending unsolicited promotional messages, impersonation, or content that violates those rules is not permitted.",
-            'In the current version, generated replies must be approved by an operator before they are sent. Content published or sent under the agency\'s name remains the agency\'s ultimate responsibility.',
-            'Access may be limited or terminated if these terms or platform rules are violated.',
+            'Agencies must hold the licenses needed to provide travel services and keep tour details, prices, and availability current. Payment or sales partner commission does not determine the order of public listings.',
+            'By registering and enabling its website in the dashboard, an agency authorizes Monno to read its public pages to find and update tours. We coordinate setup with the agency, which can withdraw permission from the dashboard.',
+            'Where Instagram features are enabled for an agency, connection uses Meta’s authorization and the agency can revoke it. The agency is responsible for content sent or published in its name and must follow Meta’s rules.',
+            'Impersonation, unsolicited promotional messages, or unlawful content can lead to access restrictions or suspension.',
           ]}
         />
       </LegalSection>
 
-      <LegalSection title="6. Limitation of liability">
+      <LegalSection title="5. Privacy and changes to these terms">
         <p>
-          The service is provided &ldquo;as is.&rdquo; We work to keep data
-          accurate and current, but we do not guarantee it is error-free or
-          that the service is always available, and we are not liable for
-          indirect damages arising from use of the service.
-        </p>
-      </LegalSection>
-
-      <LegalSection title="7. Privacy and changes to these terms">
-        <p>
-          How information is handled is described in the{' '}
+          Read the{' '}
           <Link href="/privacy" className="text-primary-700 hover:underline">
             Privacy Policy
-          </Link>
-          . These terms may be updated; the current version is always at this
-          same address.
+          </Link>{' '}
+          for details on how we use your information. We publish revised terms and
+          their revision date on this page.
         </p>
-        <p>
-          For any questions, write to{' '}
-          <a
-            href={`mailto:${brand.contact.email}`}
-            className="text-primary-700 hover:underline"
-            dir="ltr"
-          >
+      </LegalSection>
+
+      <LegalSection title="6. Support and complaints">
+        <p>Contact Monno to follow up on a booking, report a discrepancy, or file a complaint.</p>
+        <address className="flex flex-col items-start not-italic">
+          <a href={`tel:${brand.contact.supportPhone}`} className="text-primary-700 hover:underline">
+            {brand.contact.supportPhoneDisplay}
+          </a>
+          <a href={`mailto:${brand.contact.email}`} className="text-primary-700 hover:underline">
             {brand.contact.email}
           </a>
-          .
-        </p>
+          <span>{t('address')}</span>
+        </address>
       </LegalSection>
     </LegalDocument>
   );

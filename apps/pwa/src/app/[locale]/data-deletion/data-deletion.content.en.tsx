@@ -30,24 +30,43 @@ export function DataDeletionContentEn() {
         <LegalList
           items={[
             'Subject line: "Data deletion request."',
-            'The agency name or Instagram username the data belongs to.',
-            "If you're a traveler who has messaged one of the agencies, your Instagram username and that agency's name.",
+            'Specify what you would like deleted. For a Monno account, include its registered phone number or email address. For a booking, also include its reference.',
             'If you sent an agency a request about a tour on this site, the phone number you entered and the tour or agency name.',
+            'For an agency account, include the agency name. For an Instagram conversation, also include the relevant Instagram username and the agency name.',
           ]}
         />
         <p>
-          To prevent someone else from deleting your data, we may need to
-          verify account ownership. Requests are handled within 30 days at
-          the latest, and you will be notified of the outcome.
+          We may verify account ownership or your connection to the request
+          before deleting data. Do not send passwords, sign-in codes, or card
+          details by email. We will notify you of the outcome within 30 days.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="If you have a Monno account or booking">
+        <p>
+          You can use the same process to request deletion of account, booking,
+          or support information. After reviewing your request, we delete the
+          information eligible for removal. We may keep the parts of a booking,
+          payment, or refund record needed to complete an ongoing process,
+          comply with financial and legal obligations, or resolve a dispute. If
+          we retain any of these records, we explain why in our reply.
+        </p>
+        <p>
+          To change or cancel a booking or follow up on a refund, contact Monno
+          support using the details on the booking page or in the{' '}
+          <Link href="/terms" className="text-primary-700 hover:underline">
+            Terms of Use
+          </Link>
+          .
         </p>
       </LegalSection>
 
       <LegalSection title="If you are an agency">
-        <p>Deleting your account removes:</p>
+        <p>In your agency account deletion request, you can specify:</p>
         <LegalList
           items={[
             'Your agency information and panel users.',
-            "Your tour data, and consequently its removal from the site's public listing.",
+            'Your tour data that appears in the public listing.',
             'The Instagram access token and stored conversations tied to your account.',
           ]}
         />
@@ -76,7 +95,7 @@ export function DataDeletionContentEn() {
         </p>
       </LegalSection>
 
-      <LegalSection title="If you are a traveler">
+      <LegalSection title="If you sent a tour information request">
         <p>
           Viewing tours requires no account, and we do not build a visitor
           profile. Standard technical logs and usage data may still be
