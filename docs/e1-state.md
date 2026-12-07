@@ -158,9 +158,12 @@ resolution.
 Multiple departures are built; `namigasht.recipe.json` reads them. A deployed environment
 gets them only after that recipe version is published (`POST /extraction/recipes`, then
 activate) and the target is crawled again. The version published in local development
-has not been through the validation gate. Until
-[brief 051](tasks/051-book-a-departure.md) lands, a booking does not record which date the
-traveler wants, so release the two together for any multi-date tour that is bookable.
+has not been through the validation gate.
+
+Bookings choose a departure date and count seats per date (`partner-sales.md` §Bookings).
+Release this together with the departures recipe for any bookable multi-date tour. A
+tour-level seat count entered earlier no longer applies once a tour has departure rows, so
+the agency enters it again per date.
 
 The validation surface in `apps/pwa/src/app/[locale]/dashboard/crawler/` is built (gate
 status and per-field accuracy, the validate action with its `VALIDATING → DRAFT/REJECTED`

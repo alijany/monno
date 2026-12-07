@@ -103,6 +103,11 @@ export interface MyTour {
   variants: MyTourVariant[];
   /** Upcoming dates on a multi-date tour; `departureDate` is the next one. */
   departureCount: number;
+  /** Seat counts per upcoming date; empty for a tour without departures. */
+  departureSeats: (MyTourSeats & {
+    departureId: number;
+    departureDate: string;
+  })[];
 
   /**
    * Whether the agency owns this tour's **content** — fields, hotel options and
@@ -138,6 +143,8 @@ export const MY_TOUR_SEATS_MAX = 10_000;
 
 export interface SetSeatsPayload {
   capacity: number | null;
+  /** Absent edits the count of a tour without departures. */
+  departureId?: number;
 }
 
 // --- partner offers (E10-2; mirrors core-api `partner-offer`) ---

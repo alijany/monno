@@ -35,7 +35,6 @@ region. Merely touching the same translation file is not a conflict when keys ar
 
 | # | Brief | Status | Blocked on | Conflicts with |
 |---|---|---|---|---|
-| 051 | [Let travelers choose a departure when booking](051-book-a-departure.md) | ready | — | — |
 | 035 | [Connect the first real payment gateway](035-first-payment-gateway.md) | blocked | Gateway and merchant account choice (§5) | — |
 
 When closing work, delete its queue row without replacing it with a completion summary.

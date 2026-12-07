@@ -1,5 +1,5 @@
 import { TourDepartureEntity } from './tour-departure.entity';
-import { TourSourceStatus } from './tour.constants';
+import { TourCapacityStatus, TourSourceStatus } from './tour.constants';
 import { isUpcomingDeparture } from './tour.visibility';
 
 type DepartureRow = Pick<
@@ -14,6 +14,15 @@ type DepartureRow = Pick<
 /** The departures a traveler can still take, soonest first. */
 export function upcomingDepartures<T extends DepartureRow>(rows: T[]): T[] {
   return byDate(rows.filter((row) => isUpcomingDeparture(row)));
+}
+
+/** The departures a traveler can choose when booking, soonest first. */
+export function bookableDepartures<
+  T extends DepartureRow & Pick<TourDepartureEntity, 'capacityStatus'>,
+>(rows: T[]): T[] {
+  return upcomingDepartures(rows).filter(
+    (row) => row.capacityStatus !== TourCapacityStatus.FILLED,
+  );
 }
 
 /**

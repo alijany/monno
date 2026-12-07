@@ -15,6 +15,7 @@ import { PartnerEntity } from 'src/partner/partner.entity';
 import { PartnerOfferPolicy } from 'src/partner-offer/partner-offer.constants';
 import { PartnerOfferEntity } from 'src/partner-offer/partner-offer.entity';
 import { PayableEntity } from 'src/payment/entities/payable.entity';
+import { TourDepartureEntity } from 'src/tour/tour-departure.entity';
 import { TourVariantEntity } from 'src/tour/tour-variant.entity';
 import { TourEntity } from 'src/tour/tour.entity';
 import { UserEntity } from 'src/user/user.entity';
@@ -88,6 +89,27 @@ export class TourOrderEntity extends BaseEntity<
 
   @Property({ nullable: true })
   tourTitle?: string | null;
+
+  /**
+   * The date the traveler chose, whose seats this order counts against. Null
+   * on a tour without departure rows.
+   */
+  @ManyToOne(() => TourDepartureEntity, {
+    nullable: true,
+    deleteRule: 'set null',
+  })
+  @Index()
+  departure?: TourDepartureEntity | null;
+
+  /**
+   * The booked dates, copied at creation from the chosen departure (or from a
+   * tour without departure rows). A later crawl never changes them.
+   */
+  @Property({ type: 'timestamp', nullable: true })
+  departureDate?: Date | null;
+
+  @Property({ type: 'timestamp', nullable: true })
+  returnDate?: Date | null;
 
   @ManyToOne(() => TourVariantEntity, {
     nullable: true,

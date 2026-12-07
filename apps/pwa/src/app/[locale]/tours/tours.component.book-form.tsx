@@ -31,7 +31,7 @@ import {
  * Booking a tour on Monno (E10-7). Signed-in only: `ProtectedRoute` sends a
  * visitor through OTP login and back to this address.
  *
- * The form states the party and option; the server decides everything that
+ * The form states the date, party and option; the server decides everything that
  * costs money — whether the departure can be paid now (final per-person price,
  * the agency's instant checkout, any entered seats) or the agency must quote
  * first, and the total. Before
@@ -89,7 +89,15 @@ function BookingFormBody({ tour }: { tour: PublicTour }) {
   const errorMessage = useApiErrorMessage();
   const router = useRouter();
   const id = useId();
+  const tDetail = useTranslations('tours.detail');
   const variants = tour.variants;
+  // A filled date is not offered; the server refuses it too.
+  const departures = tour.departures.filter(
+    (departure) => departure.capacityStatus !== 'filled',
+  );
+  const [departureId, setDepartureId] = useState<number | undefined>(
+    departures.length === 1 ? departures[0].id : undefined,
+  );
   const [variantId, setVariantId] = useState<number | undefined>(
     variants.length === 1 ? variants[0].id : undefined,
   );
@@ -100,18 +108,23 @@ function BookingFormBody({ tour }: { tour: PublicTour }) {
   // change makes it a different booking with a key of its own.
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
   const [errors, setErrors] = useState<{
+    departure?: string;
     variant?: string;
     accept?: string;
     note?: string;
     form?: string;
   }>({});
 
+  const needsDeparture = departures.length > 0;
   const needsVariant = variants.length > 0;
+  const missingDeparture = needsDeparture && !departureId;
+  const missingVariant = needsVariant && !variantId;
   const preview = useTourOrderPreview(
     tour.id,
+    departureId,
     variantId,
     count,
-    !needsVariant || !!variantId,
+    !missingDeparture && !missingVariant,
   );
   const create = useCreateTourOrder();
   const changed = () => {
@@ -125,7 +138,8 @@ function BookingFormBody({ tour }: { tour: PublicTour }) {
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const next = {
-      variant: needsVariant && !variantId ? t('variantRequired') : undefined,
+      departure: missingDeparture ? t('departureRequired') : undefined,
+      variant: missingVariant ? t('variantRequired') : undefined,
       accept: accepted ? undefined : t('acceptRequired'),
       note:
         note.trim().length > TOUR_ORDER_NOTE_MAX
@@ -133,11 +147,14 @@ function BookingFormBody({ tour }: { tour: PublicTour }) {
           : undefined,
     };
     setErrors(next);
-    if (next.variant || next.accept || next.note || blocked) return;
+    if (next.departure || next.variant || next.accept || next.note || blocked) {
+      return;
+    }
 
     try {
       const order = await create.submit({
         tourId: tour.id,
+        departureId,
         variantId,
         travelerCount: count,
         travelerNote: note.trim() || undefined,
@@ -156,9 +173,82 @@ function BookingFormBody({ tour }: { tour: PublicTour }) {
     <form onSubmit={onSubmit} noValidate className="mt-6 flex flex-col gap-4">
       <fieldset
         disabled={create.isLoading}
-        className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-4 lg:p-5"
+        className="flex min-w-0 flex-col gap-5 rounded-2xl border border-line bg-white p-4 lg:p-5"
       >
         <legend className="sr-only">{t('choiceLegend')}</legend>
+
+        {needsDeparture && (
+          <div
+            role="radiogroup"
+            aria-labelledby={`${id}-departure`}
+            aria-invalid={!!errors.departure}
+          >
+            <p id={`${id}-departure`} className="mb-2 text-[13px] font-semibold text-slate-800">
+              {t('departure')}
+            </p>
+            <div className="flex flex-col gap-2">
+              {departures.map((departure) => {
+                const from = format.dateTime(new Date(departure.departureDate), 'full');
+                const to = departure.returnDate
+                  ? format.dateTime(new Date(departure.returnDate), 'full')
+                  : departure.returnDateRaw;
+                return (
+                  <label
+                    key={departure.id}
+                    className={cn(
+                      'flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border px-3 py-2.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary',
+                      departureId === departure.id
+                        ? 'border-primary bg-primary-50'
+                        : 'border-line hover:bg-canvas',
+                    )}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <input
+                        type="radio"
+                        name={`${id}-departure`}
+                        checked={departureId === departure.id}
+                        onChange={() => {
+                          setDepartureId(departure.id);
+                          setErrors((current) => ({ ...current, departure: undefined }));
+                          changed();
+                        }}
+                        className="accent-primary"
+                      />
+                      <span className="font-medium text-slate-800">
+                        {to ? tDetail('departureSpan', { from, to }) : from}
+                      </span>
+                    </span>
+                    {/* With hotel options the option's price is charged. */}
+                    {!needsVariant && departure.priceAmount != null && (
+                      <span className="ms-auto text-[12px] text-slate-600">
+                        {priceText(
+                          {
+                            amount: departure.priceAmount,
+                            currency: departure.priceCurrency,
+                            addOnAmount: departure.priceAddOnAmount,
+                            addOnCurrency: departure.priceAddOnCurrency,
+                          },
+                          {
+                            amount: (value) => format.number(value, 'integer'),
+                            currency: currencyName,
+                          },
+                        )}
+                      </span>
+                    )}
+                  </label>
+                );
+              })}
+            </div>
+            {errors.departure && (
+              <p role="alert" className="mt-1 text-sm text-red-600">
+                {errors.departure}
+              </p>
+            )}
+          </div>
+        )}
+        {!needsDeparture && tour.departures.length > 0 && (
+          <p className="text-[13px] leading-6 text-slate-600">{t('noOpenDates')}</p>
+        )}
 
         {needsVariant && (
           <div
@@ -174,7 +264,7 @@ function BookingFormBody({ tour }: { tour: PublicTour }) {
                 <label
                   key={variant.id}
                   className={cn(
-                    'flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary',
+                    'flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border px-3 py-2.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary',
                     variantId === variant.id
                       ? 'border-primary bg-primary-50'
                       : 'border-line hover:bg-canvas',
@@ -201,7 +291,7 @@ function BookingFormBody({ tour }: { tour: PublicTour }) {
                       </span>
                     )}
                   </span>
-                  <span className="shrink-0 text-[12px] text-slate-600">
+                  <span className="ms-auto text-[12px] text-slate-600">
                     {variant.priceAmount != null
                       ? priceText(
                           {
@@ -285,7 +375,15 @@ function BookingFormBody({ tour }: { tour: PublicTour }) {
         terms={terms}
         loading={preview.isLoading || preview.isValidating}
         error={preview.error}
-        needsVariant={needsVariant && !variantId}
+        missing={
+          missingDeparture && missingVariant
+            ? 'chooseBoth'
+            : missingDeparture
+              ? 'chooseDeparture'
+              : missingVariant
+                ? 'chooseVariant'
+                : undefined
+        }
         count={count}
         errorText={preview.error ? errorMessage(preview.error, t('previewError')) : undefined}
       />
@@ -341,14 +439,15 @@ function TermsPanel({
   loading,
   error,
   errorText,
-  needsVariant,
+  missing,
   count,
 }: {
   terms: ReturnType<typeof useTourOrderPreview>['data'];
   loading: boolean;
   error: unknown;
   errorText?: string;
-  needsVariant: boolean;
+  /** The choice still to be made before the server can answer. */
+  missing?: 'chooseBoth' | 'chooseDeparture' | 'chooseVariant';
   count: number;
 }) {
   const t = useTranslations('booking.form.terms');
@@ -356,8 +455,8 @@ function TermsPanel({
   const currencyName = useCurrencyFormatter();
 
   let body: React.ReactNode;
-  if (needsVariant) {
-    body = <p className="text-slate-500">{t('chooseVariant')}</p>;
+  if (missing) {
+    body = <p className="text-slate-500">{t(missing)}</p>;
   } else if (error && !terms) {
     body = <p role="alert" className="text-red-600">{errorText}</p>;
   } else if (!terms) {

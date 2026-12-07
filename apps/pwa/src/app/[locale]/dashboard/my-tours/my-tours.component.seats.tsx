@@ -7,14 +7,15 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { FormEvent, useId, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useSetMyTourSeats } from './my-tours.api';
-import { MY_TOUR_SEATS_MAX, MyTour } from './my-tours.types';
+import { MY_TOUR_SEATS_MAX, MyTour, MyTourSeats } from './my-tours.types';
 
 /**
- * The departure's seat count for Monno bookings (E10-7), edited in place.
- * Seats, not an allotment: the agency still sells elsewhere and revises the
- * count as availability changes. An empty field saves "unknown", which sends
- * bookings to the agency for a quote; zero means sold out. Existing holds are
- * never affected by a change, so remaining is shown beside the count.
+ * Seat counts for Monno bookings (E10-7), edited in place: one per upcoming
+ * date on a tour with departures, else one for the tour. Seats, not an
+ * allotment: the agency still sells elsewhere and revises the count as
+ * availability changes. An empty field saves "unknown", which leaves bookings
+ * unlimited by a seat count; zero means sold out. Existing holds are never
+ * affected by a change, so remaining is shown beside the count.
  */
 export function MyTourSeatsField({
   tour,
@@ -25,10 +26,67 @@ export function MyTourSeatsField({
 }) {
   const t = useTranslations('dashboard.myTours.seats');
   const format = useFormatter();
+  const panel = 'mt-3 rounded-2xl border border-line bg-canvas/60 p-3';
+
+  if (!tour.departureSeats.length) {
+    return (
+      <div className={panel}>
+        <SeatsForm
+          tourId={tour.id}
+          seats={tour.seats}
+          label={t('label')}
+          unknownText={t('unknown')}
+          onChanged={onChanged}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className={panel}>
+      <p className="text-[13px] font-semibold text-slate-800">{t('departuresTitle')}</p>
+      <p className="mt-0.5 text-[12px] leading-5 text-slate-500">{t('departuresHelp')}</p>
+      <ul className="mt-2 divide-y divide-line">
+        {tour.departureSeats.map((departure) => (
+          <li key={departure.departureId} className="py-2 last:pb-0">
+            <SeatsForm
+              tourId={tour.id}
+              departureId={departure.departureId}
+              seats={departure}
+              label={t('forDate', {
+                date: format.dateTime(new Date(departure.departureDate), 'full'),
+              })}
+              unknownText={t('notSet')}
+              onChanged={onChanged}
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function SeatsForm({
+  tourId,
+  departureId,
+  seats,
+  label,
+  unknownText,
+  onChanged,
+}: {
+  tourId: number;
+  departureId?: number;
+  seats: MyTourSeats;
+  label: string;
+  unknownText: string;
+  onChanged: () => void;
+}) {
+  const t = useTranslations('dashboard.myTours.seats');
+  const format = useFormatter();
   const errorMessage = useApiErrorMessage();
   const id = useId();
-  const { submit, isLoading } = useSetMyTourSeats(tour.id);
-  const saved = tour.seats.capacity;
+  const { submit, isLoading } = useSetMyTourSeats(tourId);
+  const saved = seats.capacity;
   const [value, setValue] = useState<number | null>(saved);
   const [error, setError] = useState<string | null>(null);
   const [from, setFrom] = useState(saved);
@@ -47,7 +105,7 @@ export function MyTourSeatsField({
     }
     setError(null);
     try {
-      await submit({ capacity: value });
+      await submit({ capacity: value, departureId });
       onChanged();
       toast.success(value == null ? t('cleared') : t('saved'));
     } catch (cause) {
@@ -55,10 +113,10 @@ export function MyTourSeatsField({
     }
   };
 
-  const { remaining, held } = tour.seats;
+  const { remaining, held } = seats;
   const status =
     saved == null
-      ? t('unknown')
+      ? unknownText
       : remaining === 0
         ? t('soldOut', { held: format.number(held) })
         : t('remaining', {
@@ -70,11 +128,11 @@ export function MyTourSeatsField({
     <form
       onSubmit={onSubmit}
       noValidate
-      className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-2 rounded-2xl border border-line bg-canvas/60 p-3"
+      className="flex flex-wrap items-end gap-x-3 gap-y-2"
     >
-      <div className="w-32">
+      <div className={departureId ? 'w-52' : 'w-32'}>
         <CurrencyInput
-          label={t('label')}
+          label={label}
           packageId={`${id}-seats`}
           value={value}
           onValueChange={(next) => {

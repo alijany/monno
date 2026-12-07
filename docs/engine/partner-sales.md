@@ -277,17 +277,26 @@ payout (E10-10). Code lives in
   the tour page leads with "Book on monno". Any other tour keeps only the information
   request and agency contacts. A non-bookable tour is refused as
   `tour_order.not_bookable`, whatever the reason.
-- **Capacity.** `TourEntity.seatCapacity` is one seat count per departure, shared by every
-  hotel option and set only by the agency (`PUT tours/me/:id/seats {capacity}`,
-  `TOUR_WRITE`; null clears it). Null is unknown and zero is sold out. Remaining seats are
-  capacity less the sum of `heldSeats` across the tour's orders, floored at zero. A capacity
-  change never touches existing holds. Every write that can raise held seats, and every
-  capacity change, first takes the tour row's write lock, so a check and the hold it grants
-  are one decision. My-tours items carry `seats: {capacity, held, remaining}`.
+- **Departure.** Preview and create take `departureId`. It is required while the tour has a
+  bookable departure: active, today or later and not `filled`. A missing one is
+  `tour_order.departure_required`; any other id, including one sent for a tour without
+  departure rows, is `tour_order.departure_invalid`. When every upcoming date is `filled`
+  there is nothing to choose: the order takes the `quote` path, records no date and is
+  limited by no seat count, so the agency answers before any money moves.
+- **Capacity** is one seat count per departure, shared by every hotel option and set only by
+  the agency (`PUT tours/me/:id/seats {capacity, departureId?}`, `TOUR_WRITE`; null clears
+  it). It lives on `TourDepartureEntity.seatCapacity`; `TourEntity.seatCapacity` counts only
+  a tour without departure rows. Null is unknown and zero is sold out. Remaining seats are
+  capacity less the sum of `heldSeats` across the orders of that departure (or tour),
+  floored at zero. A capacity change never touches existing holds. Every write that can
+  raise held seats, and every capacity change, first takes the tour row's write lock, so a
+  check and the hold it grants are one decision. My-tours items carry
+  `seats: {capacity, held, remaining}` and, per upcoming date, `departureSeats`.
 - **Path**, decided on the server and stored as `path`. `immediate` needs the agency's
   `instantCheckout` on, a final price for the party, and any entered capacity to seat it.
-  A final price is a per-person price on the chosen option (or on a single-priced tour
-  without options) that converts whole to toman, the option not marked filled; per-person
+  A final price is a per-person price on the chosen option (or, without options, the price
+  the chosen departure states, else a single-priced tour's) that converts whole to toman,
+  the option not marked filled; with options a departure price is display-only. Per-person
   is the effective basis (`tour-variants-and-pricing.md` §10). A foreign or
   mixed-currency price converts at current rates; without one the path is `quote`, as it
   is for anything else. An unknown seat count does not block `immediate` (founder,
@@ -359,7 +368,10 @@ payout (E10-10). Code lives in
 - **Snapshots** taken once at creation and never recomputed: price (`amountMinor`,
   `currencyCode`) when set, `cancellationPolicy` from the offer plus `policyAcceptedAt`
   (the form requires `acceptPolicy: true`), `contactPhone` from the account (an account
-  without a phone gets `tour_order.phone_required`), and attribution. Attribution comes from
+  without a phone gets `tour_order.phone_required`), the booked `departureDate`/`returnDate`
+  (copied from the chosen departure, or from a tour without departure rows; every order
+  view reads these, so a re-crawl that moves or removes a date changes no order), and
+  attribution. Attribution comes from
   `resolveForOrder` with the request's `vv_partner_attr` cookie. It stores `partner`,
   `partnerAttribution` (the winning claim, whose `previous` chain is its history) and
   `commissionBasisPoints`. With the ordered tour and `created_at`, these explain the
@@ -392,8 +404,8 @@ payout (E10-10). Code lives in
   confirmed", "Refund pending" or "Refunded" with the transfer reference.
 - **Not yet.** A real gateway (035), agency payouts (039), partner-facing order and
   commission states (E10-9), cancellation penalties and refunds after final confirmation
-  (E10-11), a payment-core `Refund` record, several departures per
-  tour and passenger identity details.
+  (E10-11), a payment-core `Refund` record, moving a booking to another departure and
+  passenger identity details.
 
 The public traveler terms at `/terms` describe agency and Monno responsibilities,
 checkout with the gateway active, and cancellation and refund support. The terms

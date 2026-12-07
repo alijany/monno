@@ -46,14 +46,17 @@ import {
   TourPriceBasis,
   TourSourceStatus,
 } from 'src/tour/tour.constants';
+import { TourDepartureEntity } from 'src/tour/tour-departure.entity';
 import { TourVariantEntity } from 'src/tour/tour-variant.entity';
 import { TourEntity } from 'src/tour/tour.entity';
 import {
+  departurePriceParts,
   effectivePriceBasis,
   hasPriceRange,
   tourPriceParts,
   variantPriceParts,
 } from 'src/tour/tour.price';
+import { bookableDepartures } from 'src/tour/tour.departure';
 import { publicVisibilityWhere } from 'src/tour/tour.visibility';
 import { UserEntity } from 'src/user/user.entity';
 import {
@@ -107,7 +110,7 @@ import {
   TourOrderExchangeRate,
   TourOrderTransitionEntity,
 } from './tour-order.entity';
-import { heldSeatsForTour } from './tour-order.seats';
+import { heldSeatsForDeparture, heldSeatsForTour } from './tour-order.seats';
 
 const payoutDue: FilterQuery<TourOrderEntity> = {
   status: TourOrderStatus.PAID,
@@ -138,7 +141,7 @@ export function orderFingerprint(
   travelerId: number,
   dto: Pick<
     CreateTourOrderDto,
-    'tourId' | 'variantId' | 'travelerCount' | 'travelerNote'
+    'tourId' | 'variantId' | 'departureId' | 'travelerCount' | 'travelerNote'
   >,
 ): string {
   return createHash('sha256')
@@ -149,6 +152,8 @@ export function orderFingerprint(
         dto.variantId ?? null,
         dto.travelerCount,
         dto.travelerNote || null,
+        // Appended only when sent, so stored fingerprints still replay.
+        ...(dto.departureId ? [dto.departureId] : []),
       ]),
     )
     .digest('hex');
@@ -158,16 +163,26 @@ const personName = (user?: UserEntity | null) =>
   user ? user.name || user.phone || null : null;
 
 /**
- * The price a booking is placed against: the chosen option's, or a
- * single-priced tour's. A tour whose price is a range across options lists
- * no one price until an option is chosen.
+ * The price a booking is placed against: the chosen option's; without options
+ * the chosen departure's own stated price, else a single-priced tour's. A tour
+ * whose price is a range lists no one price. With options a departure price is
+ * display-only.
  */
 function listedParts(
   tour: TourEntity,
   variant: TourVariantEntity | null,
+  departure: TourDepartureEntity | null | undefined,
 ): PriceParts | null {
-  if (!variant && hasPriceRange(tour)) return null;
-  const parts = variant ? variantPriceParts(variant) : tourPriceParts(tour);
+  let parts: PriceParts;
+  if (variant) {
+    parts = variantPriceParts(variant);
+  } else if (departure?.priceAmount != null) {
+    parts = departurePriceParts(departure);
+  } else if (hasPriceRange(tour)) {
+    return null;
+  } else {
+    parts = tourPriceParts(tour);
+  }
   return parts.amount == null ? null : parts;
 }
 
@@ -215,6 +230,9 @@ interface BookingTerms {
   tour: TourEntity;
   offer: PartnerOfferEntity;
   variant: TourVariantEntity | null;
+  departure: TourDepartureEntity | null;
+  /** Entered seats for the chosen date, or the tour's without departures. */
+  seatCapacity: number | null;
   path: TourOrderPath;
   /** Immediate path only. */
   amountMinor: number | null;
@@ -263,8 +281,10 @@ export class TourOrderService implements OnModuleInit {
     const em = this.em.fork();
     const terms = await this.terms(em, query);
     const remaining = remainingSeats(
-      terms.tour.seatCapacity,
-      await heldSeatsForTour(em, terms.tour.id),
+      terms.seatCapacity,
+      terms.departure
+        ? await heldSeatsForDeparture(em, terms.departure.id)
+        : await heldSeatsForTour(em, terms.tour.id),
     );
     return {
       path: terms.path,
@@ -316,10 +336,7 @@ export class TourOrderService implements OnModuleInit {
     try {
       order = await em.transactional(async (tx) => {
         const tour = await this.lockTour(tx, terms.tour.id);
-        const remaining = remainingSeats(
-          tour.seatCapacity,
-          await heldSeatsForTour(tx, tour.id),
-        );
+        const remaining = await this.seatsLeft(tx, tour, terms.departure?.id);
         if (remaining != null && remaining < dto.travelerCount) {
           throw this.insufficientSeats(remaining);
         }
@@ -333,6 +350,10 @@ export class TourOrderService implements OnModuleInit {
           contactPhone: traveler.phone!,
           tour,
           tourTitle: tour.title ?? null,
+          departure: terms.departure
+            ? tx.getReference(TourDepartureEntity, terms.departure.id)
+            : null,
+          ...this.bookedDates(terms),
           variant: terms.variant
             ? tx.getReference(TourVariantEntity, terms.variant.id)
             : null,
@@ -529,6 +550,7 @@ export class TourOrderService implements OnModuleInit {
         populate: [
           'tour',
           'tour.agency',
+          'departure',
           'variant',
           'traveler',
           'decidedBy',
@@ -538,13 +560,15 @@ export class TourOrderService implements OnModuleInit {
     );
     if (!order) throw this.notFound(reference);
 
-    const [transitions, held] = await Promise.all([
+    const [transitions, remaining] = await Promise.all([
       em.find(
         TourOrderTransitionEntity,
         { order: order.id },
         { populate: ['actor'], orderBy: { created_at: 'ASC', id: 'ASC' } },
       ),
-      order.tour ? heldSeatsForTour(em, order.tour.id) : Promise.resolve(0),
+      order.tour
+        ? this.seatsLeft(em, order.tour, order.departure?.id)
+        : Promise.resolve(null),
     ]);
 
     return {
@@ -553,9 +577,7 @@ export class TourOrderService implements OnModuleInit {
       contactPhone: order.contactPhone,
       travelerNote: order.travelerNote ?? null,
       suggestedAmountMinor: await this.suggestedAmount(order),
-      remainingSeats: order.tour
-        ? remainingSeats(order.tour.seatCapacity, held)
-        : null,
+      remainingSeats: remaining,
       declineReason: order.declineReason ?? null,
       declineNote: order.declineNote ?? null,
       cancellationPolicy: order.cancellationPolicy,
@@ -595,10 +617,7 @@ export class TourOrderService implements OnModuleInit {
         );
       }
       const tour = await this.lockTour(em, order.tour.id);
-      const remaining = remainingSeats(
-        tour.seatCapacity,
-        await heldSeatsForTour(em, tour.id),
-      );
+      const remaining = await this.seatsLeft(em, tour, order.departure?.id);
       if (remaining != null && remaining < order.travelerCount) {
         throw this.insufficientSeats(remaining);
       }
@@ -1195,14 +1214,17 @@ export class TourOrderService implements OnModuleInit {
   // --- helpers ---
 
   /**
-   * The bookable tour, the chosen option and the path. Bookable means the
+   * The bookable tour, the chosen date and option, and the path. Bookable means the
    * public-listing rule plus an `open` offer; anything else is refused as
    * `tour_order.not_bookable` whatever the reason, so the answer does not
    * reveal which.
    */
   private async terms(
     em: EntityManager,
-    input: Pick<CreateTourOrderDto, 'tourId' | 'variantId' | 'travelerCount'>,
+    input: Pick<
+      CreateTourOrderDto,
+      'tourId' | 'variantId' | 'departureId' | 'travelerCount'
+    >,
   ): Promise<BookingTerms> {
     const tour = await em.findOne(
       TourEntity,
@@ -1210,7 +1232,7 @@ export class TourOrderService implements OnModuleInit {
         ...publicVisibilityWhere(),
         id: input.tourId,
       } as FilterQuery<TourEntity>,
-      { populate: ['agency', 'variants'] },
+      { populate: ['agency', 'variants', 'departures'] },
     );
     const offer = tour
       ? await em.findOne(PartnerOfferEntity, {
@@ -1223,6 +1245,23 @@ export class TourOrderService implements OnModuleInit {
         'tour_order.not_bookable',
         'This tour cannot be booked on monno right now.',
         { tourId: input.tourId },
+      );
+    }
+
+    const dated = tour.departures.getItems();
+    const departures = bookableDepartures(dated);
+    const departure =
+      departures.find((item) => item.id === input.departureId) ?? null;
+    if (departures.length && !input.departureId) {
+      throw new CodedBadRequestException(
+        'tour_order.departure_required',
+        'Choose a departure date to book.',
+      );
+    }
+    if (input.departureId && !departure) {
+      throw new CodedBadRequestException(
+        'tour_order.departure_invalid',
+        'That date can no longer be booked on this tour.',
       );
     }
 
@@ -1249,30 +1288,78 @@ export class TourOrderService implements OnModuleInit {
       );
     }
 
+    // A dated tour whose upcoming dates are all filled has no date to choose:
+    // the agency answers, and its tour-level seat count no longer applies.
+    const noDate = dated.length > 0 && !departure;
+    const seatCapacity =
+      (dated.length ? departure?.seatCapacity : tour.seatCapacity) ?? null;
+
     // Immediate needs the agency's instant checkout and a final price. An
     // unknown seat count does not block it: the agency still decides after
     // payment. An entered one has to seat the party.
     const rates = await this.exchangeRates.currentRates();
-    const unit = this.finalUnitPrice(tour, variant, rates);
+    const listed = listedParts(tour, variant, departure);
+    const unit = noDate
+      ? null
+      : this.finalUnitPrice(tour, variant, listed, rates);
     const immediate =
       tour.agency.instantCheckout &&
       unit != null &&
-      (tour.seatCapacity == null || tour.seatCapacity >= input.travelerCount);
+      (seatCapacity == null || seatCapacity >= input.travelerCount);
     return {
       tour,
       offer,
       variant,
+      departure,
+      seatCapacity,
       path: immediate ? TourOrderPath.IMMEDIATE : TourOrderPath.QUOTE,
       amountMinor: immediate ? unit.amount * input.travelerCount : null,
-      listed: listedParts(tour, variant),
+      listed,
       rates: immediate ? unit.rates : [],
     };
   }
 
+  /** The dates the order records; a dateless order on a dated tour has none. */
+  private bookedDates({ tour, departure }: BookingTerms) {
+    const source = departure ?? (tour.departures.length ? null : tour);
+    return {
+      departureDate: source?.departureDate ?? null,
+      returnDate: source?.returnDate ?? null,
+    };
+  }
+
+  /**
+   * Remaining seats for the order's date, or for a tour without departure
+   * rows. Null when no count applies. A caller that decides on the answer must
+   * hold the tour row's write lock in `em`'s transaction.
+   */
+  private async seatsLeft(
+    em: EntityManager,
+    tour: TourEntity,
+    departureId: number | undefined,
+  ): Promise<number | null> {
+    if (departureId != null) {
+      const departure = await em.findOneOrFail(
+        TourDepartureEntity,
+        { id: departureId },
+        { refresh: true },
+      );
+      return remainingSeats(
+        departure.seatCapacity,
+        await heldSeatsForDeparture(em, departureId),
+      );
+    }
+    if (await em.count(TourDepartureEntity, { tour: tour.id })) return null;
+    return remainingSeats(
+      tour.seatCapacity,
+      await heldSeatsForTour(em, tour.id),
+    );
+  }
+
   /**
    * A per-person toman price the traveler can pay without the agency looking
-   * again, or null. A room or total price, a range across options, an unknown
-   * basis or a filled option all need the agency's quote. A foreign or
+   * again, or null. A room or total price, a price range (nothing listed), an
+   * unknown basis or a filled option all need the agency's quote. A foreign or
    * mixed-currency price is converted at `rates`; without a current rate for
    * every component it needs the quote too
    * (docs/engine/tour-variants-and-pricing.md §Mixed-currency prices).
@@ -1280,18 +1367,18 @@ export class TourOrderService implements OnModuleInit {
   private finalUnitPrice(
     tour: TourEntity,
     variant: TourVariantEntity | null,
+    listed: PriceParts | null,
     rates: RateTable,
   ): TomanPrice | null {
     const source = variant ?? tour;
     if (variant?.capacityStatus === TourCapacityStatus.FILLED) return null;
-    if (!variant && hasPriceRange(tour)) return null;
-    if (effectivePriceBasis(source, tour) !== TourPriceBasis.PER_PERSON) {
+    if (
+      !listed ||
+      effectivePriceBasis(source, tour) !== TourPriceBasis.PER_PERSON
+    ) {
       return null;
     }
-    return toToman(
-      variant ? variantPriceParts(variant) : tourPriceParts(tour),
-      rates,
-    );
+    return toToman(listed, rates);
   }
 
   /**
@@ -1301,14 +1388,17 @@ export class TourOrderService implements OnModuleInit {
   private async suggestedAmount(
     order: TourOrderEntity,
   ): Promise<number | null> {
-    const { tour, variant } = order;
+    const { tour, variant, departure } = order;
     if (
       !tour ||
       effectivePriceBasis(variant ?? tour, tour) !== TourPriceBasis.PER_PERSON
     ) {
       return null;
     }
-    const parts = variant ? variantPriceParts(variant) : tourPriceParts(tour);
+    let parts = variant ? variantPriceParts(variant) : tourPriceParts(tour);
+    if (!variant && departure?.priceAmount != null) {
+      parts = departurePriceParts(departure);
+    }
     if (parts.amount == null) return null;
     const rates = isTomanOnly(parts)
       ? new Map()
@@ -1627,7 +1717,7 @@ export class TourOrderService implements OnModuleInit {
     return {
       id: order.tour?.id ?? null,
       title: order.tour?.title ?? order.tourTitle ?? null,
-      departureDate: order.tour?.departureDate?.toISOString() ?? null,
+      departureDate: order.departureDate?.toISOString() ?? null,
     };
   }
 

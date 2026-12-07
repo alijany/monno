@@ -16,6 +16,7 @@ import {
 /** Null key until the form has what the server needs to answer. */
 export function useTourOrderPreview(
   tourId: number,
+  departureId: number | undefined,
   variantId: number | undefined,
   travelerCount: number,
   enabled: boolean,
@@ -24,6 +25,7 @@ export function useTourOrderPreview(
     tourId: String(tourId),
     travelerCount: String(travelerCount),
   });
+  if (departureId) query.set('departureId', String(departureId));
   if (variantId) query.set('variantId', String(variantId));
   const swr = useSWR<TourOrderPreview>(
     enabled ? `/tour-orders/preview?${query}` : null,

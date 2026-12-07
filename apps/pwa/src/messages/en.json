@@ -35,6 +35,9 @@
       "notBookable": "This tour can’t be booked on monno right now. You can still ask the agency about it from the tour page.",
       "notBookableAction": "Back to the tour",
       "choiceLegend": "Your booking",
+      "departure": "Departure date",
+      "departureRequired": "Choose a departure date.",
+      "noOpenDates": "Every listed date is full. Send a request and the agency will tell you which date is possible.",
       "variant": "Hotel option",
       "unknownHotel": "Hotel not stated",
       "priceByAgency": "Price from the agency",
@@ -56,6 +59,8 @@
       "terms": {
         "title": "What happens next",
         "chooseVariant": "Choose a hotel option to see the price and availability.",
+        "chooseDeparture": "Choose a departure date to see the price and availability.",
+        "chooseBoth": "Choose a departure date and a hotel option to see the price and availability.",
         "loading": "Checking the price and seats…",
         "soldOut": "This departure is sold out.",
         "notEnough": "Only {remaining} seats are left. Choose fewer than {count} travelers.",
@@ -231,6 +236,8 @@
       "not_bookable": "This tour can’t be booked on monno right now.",
       "variant_required": "Choose a hotel option.",
       "variant_invalid": "That hotel option is no longer offered for this tour.",
+      "departure_required": "Choose a departure date.",
+      "departure_invalid": "That date can no longer be booked on this tour.",
       "insufficient_seats": "Only {remaining} seats are left on this departure.",
       "sold_out": "This departure is sold out.",
       "key_conflict": "This booking was already sent with different details. Reload the page and try again.",
@@ -646,6 +653,9 @@
       "variant": {
         "not_found": "That departure date was not found for this tour.",
         "hotel_unavailable": "The selected hotel is no longer available. Choose the hotel from the list again."
+      },
+      "departure": {
+        "not_found": "That departure date was not found for this tour."
       }
     },
     "user": {
@@ -1451,6 +1461,8 @@
       "phone": "Phone",
       "party": "Travelers",
       "hotel": "Hotel option",
+      "departure": "Departure date",
+      "departs": "Departs {date}",
       "path": "Booking type",
       "seats": "Seats on this departure",
       "seatsUnknown": "Capacity not entered",
@@ -2694,7 +2706,11 @@
         "tooMany": "Enter at most {max} seats.",
         "unknown": "How many seats can this departure sell on monno? Left empty, bookings are not limited by a seat count.",
         "soldOut": "Sold out on monno ({held} seats held by bookings).",
-        "remaining": "{remaining} seats remaining ({held} held by bookings)."
+        "remaining": "{remaining} seats remaining ({held} held by bookings).",
+        "departuresTitle": "Capacity by departure date",
+        "departuresHelp": "Seats you can sell on monno. Left empty, bookings are not limited by a seat count.",
+        "forDate": "Capacity for {date}",
+        "notSet": "No limit set"
       },
       "title": "My tours",
       "intro": "The tours we read from your website, together with the ones you add here.",

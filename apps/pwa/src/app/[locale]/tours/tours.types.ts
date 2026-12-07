@@ -222,6 +222,7 @@ export interface TourOrderPreview extends TourOrderPricing {
 export interface CreateTourOrderPayload {
   tourId: number;
   variantId?: number;
+  departureId?: number;
   travelerCount: number;
   travelerNote?: string;
   requestKey: string;

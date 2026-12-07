@@ -487,12 +487,14 @@ group have no rows and keep the tour's own dates.
   run removes nothing. A page yielding no parsed date at all also removes nothing: that is
   an extraction gap, such as a redesigned date picker.
 - **Price and capacity.** A departure price is stored only when the source states one on
-  the departure itself, and is display-only: hotel options and their prices are shared by
-  all dates, because no source has proven date-specific hotel prices. A departure's
-  `capacityStatus` is the source's alone (no stated marker means `unknown`); the agency has
-  no per-date override.
+  the departure itself. Hotel options and their prices are shared by all dates, because no
+  source has proven date-specific hotel prices, so with options a departure price is
+  display-only; without options it is what a booking of that date charges. A departure's
+  `capacityStatus` is the source's alone (no stated marker means `unknown`). The agency's
+  per-date `seatCapacity` is a separate seat count for Monno bookings, which the crawl never
+  writes.
 - **Display.** The public payload carries upcoming active departures, soonest first. The
   tour page lists them, the card adds «+N تاریخ دیگر», and my-tours and the admin list show
   the count.
-- **Booking** does not choose a departure yet: orders, seats and holds are per tour
-  ([brief 051](../tasks/051-book-a-departure.md)).
+- **Booking** chooses a departure, counts seats per date and snapshots the booked dates
+  ([partner-sales.md](partner-sales.md) §Bookings).

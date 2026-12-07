@@ -92,7 +92,7 @@ export function useSetMyTourCapacity(tourId: number) {
   );
 }
 
-/** The departure's seat count for Monno bookings; null clears it (E10-7). */
+/** A seat count for Monno bookings; null clears it (E10-7). */
 export function useSetMyTourSeats(tourId: number) {
   return useSwrMutationHelper(
     useSWRMutation(

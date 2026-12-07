@@ -680,3 +680,15 @@ update status instead of deleting history when a hypothesis is rejected.
 - Related artifacts: `apps/core-api/src/main.ts`, `SETUP.md` Option B.
 - Recurrence key: `windows-reserved-port-4000-hardcoded-listen`.
 - Status: `observed`.
+
+### FR-20261207-001 — Departure booking browser checks on the Windows host
+
+- Observed friction: The `playwright` MCP server closed its connection at session start,
+  and the Chrome DevTools server found no debuggable Chrome.
+- Impact: `low` — The rendered checks needed a one-off script around the installed
+  `playwright-core` and Chrome.
+- Related artifacts: `.mcp.json`, `.devcontainer/playwright-mcp.sh`.
+- Recurrence key: `host-playwright-mcp-devcontainer-only`.
+- Resolution during task: Drove headless Chrome from the script.
+- Task outcome: `succeeded`.
+- Status: `observed`.

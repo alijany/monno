@@ -1,5 +1,6 @@
 import type { PriceParts } from 'src/exchange-rate/exchange-rate.convert';
 import { TourPriceBasis } from './tour.constants';
+import type { TourDepartureEntity } from './tour-departure.entity';
 import type { TourVariantEntity } from './tour-variant.entity';
 import type { TourEntity } from './tour.entity';
 
@@ -53,6 +54,21 @@ export function variantPriceParts(variant: VariantPrice): PriceParts {
     currency: variant.priceCurrency,
     addOnAmount: variant.priceAddOnAmount,
     addOnCurrency: variant.priceAddOnCurrency,
+  };
+}
+
+/** The price a source states on one departure itself. */
+export function departurePriceParts(
+  departure: Pick<
+    TourDepartureEntity,
+    'priceAmount' | 'priceCurrency' | 'priceAddOnAmount' | 'priceAddOnCurrency'
+  >,
+): PriceParts {
+  return {
+    amount: departure.priceAmount,
+    currency: departure.priceCurrency,
+    addOnAmount: departure.priceAddOnAmount,
+    addOnCurrency: departure.priceAddOnCurrency,
   };
 }
 

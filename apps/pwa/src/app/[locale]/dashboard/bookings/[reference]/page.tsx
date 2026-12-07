@@ -213,6 +213,12 @@ function BookingBody({
                 }
               />
               <Fact label={t('party')} value={tBooking('orders.travelers', { count: booking.travelerCount })} />
+              {booking.tour.departureDate && (
+                <Fact
+                  label={t('departure')}
+                  value={format.dateTime(new Date(booking.tour.departureDate), 'full')}
+                />
+              )}
               {booking.variantLabel && <Fact label={t('hotel')} value={<bdi>{booking.variantLabel}</bdi>} />}
               <Fact label={t('path')} value={tBooking(`path.${booking.path}`)} />
               <Fact

@@ -87,13 +87,13 @@ export class TourMeController {
     const ids = items.map((tour) => tour.id);
     const [offers, held] = await Promise.all([
       this.tourService.partnerOffersFor(ids),
-      this.tourService.heldSeatsFor(ids),
+      this.tourService.heldSeatsFor(items),
     ]);
 
     return {
       agencyStatus: agency.status,
       items: items.map((tour) =>
-        toMyTour(tour, isActive, offers.get(tour.id), held.get(tour.id)),
+        toMyTour(tour, isActive, offers.get(tour.id), held),
       ),
       total,
     };
@@ -158,9 +158,10 @@ export class TourMeController {
   }
 
   /**
-   * The departure's seat count for Monno bookings (E10-7); null clears it.
-   * A member's job like the status flip, on crawled and hand-entered tours
-   * alike: the crawl never writes it.
+   * A seat count for Monno bookings (E10-7); null clears it. With
+   * `departureId` it is that date's; without, the count of a tour that has no
+   * departures. A member's job like the status flip, on crawled and
+   * hand-entered tours alike: the crawl never writes it.
    */
   @Put(':id/seats')
   async setSeats(
@@ -168,7 +169,12 @@ export class TourMeController {
     @Param('id', ParseIntPipe) id: number,
     @Body(...formPipes) dto: SetMyTourSeatsDto,
   ): Promise<{ tour: MyTour }> {
-    await this.tourService.setOwnSeatCapacity(agency.id, id, dto.capacity);
+    await this.tourService.setOwnSeatCapacity(
+      agency.id,
+      id,
+      dto.capacity,
+      dto.departureId,
+    );
     return this.present(agency, id);
   }
 
@@ -271,7 +277,7 @@ export class TourMeController {
     const loaded = await this.tourService.getOwnOrThrow(agency.id, tourId);
     const [offers, held] = await Promise.all([
       this.tourService.partnerOffersFor([loaded.id]),
-      this.tourService.heldSeatsFor([loaded.id]),
+      this.tourService.heldSeatsFor([loaded]),
     ]);
 
     return {
@@ -279,7 +285,7 @@ export class TourMeController {
         loaded,
         agency.status === AgencyStatus.ACTIVE,
         offers.get(loaded.id),
-        held.get(loaded.id),
+        held,
       ),
     };
   }

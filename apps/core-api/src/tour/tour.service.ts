@@ -34,7 +34,12 @@ import {
   TourSourceStatus,
 } from './tour.constants';
 import { PartnerOfferEntity } from 'src/partner-offer/partner-offer.entity';
-import { heldSeatsByTour } from 'src/tour-order/tour-order.seats';
+import {
+  HeldSeats,
+  heldSeatsByDeparture,
+  heldSeatsByTour,
+} from 'src/tour-order/tour-order.seats';
+import { TourDepartureEntity } from './tour-departure.entity';
 import { TourEntity } from './tour.entity';
 import { TourVariantEntity } from './tour-variant.entity';
 import {
@@ -474,7 +479,8 @@ export class TourService extends BaseRepositoryService<TourEntity> {
   }
 
   /**
-   * The departure's seat count for Monno bookings (E10-7), or null for
+   * A departure's seat count for Monno bookings (E10-7), or, without
+   * `departureId`, the count of a tour that has no departures; null is
    * unknown. Taken under the tour row's write lock — the lock every seat hold
    * takes — so a change never interleaves with a hold being granted. Existing
    * holds are never touched: lowering the count below them only leaves zero
@@ -484,6 +490,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     agencyId: number,
     id: number,
     capacity: number | null,
+    departureId?: number,
   ): Promise<void> {
     await this.getOwnOrThrow(agencyId, id);
     await this.em.transactional(async (em) => {
@@ -492,13 +499,41 @@ export class TourService extends BaseRepositoryService<TourEntity> {
         { id, agency: agencyId },
         { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true },
       );
-      tour.seatCapacity = capacity;
+      if (departureId == null) {
+        tour.seatCapacity = capacity;
+        return;
+      }
+      const departure = await em.findOne(
+        TourDepartureEntity,
+        { id: departureId, tour: id },
+        { refresh: true },
+      );
+      if (!departure) {
+        throw new CodedNotFoundException(
+          'tour.departure.not_found',
+          `Departure ${departureId} not found on tour ${id}`,
+          { departureId },
+        );
+      }
+      departure.seatCapacity = capacity;
     });
   }
 
-  /** Seats currently held by orders, by tour id (see `tour-order.seats.ts`). */
-  heldSeatsFor(tourIds: number[]): Promise<Map<number, number>> {
-    return heldSeatsByTour(this.em, tourIds);
+  /** Seats currently held by orders (see `tour-order.seats.ts`). */
+  async heldSeatsFor(tours: TourEntity[]): Promise<HeldSeats> {
+    const [byTour, byDeparture] = await Promise.all([
+      heldSeatsByTour(
+        this.em,
+        tours.map((tour) => tour.id),
+      ),
+      heldSeatsByDeparture(
+        this.em,
+        tours.flatMap((tour) =>
+          tour.departures.getItems().map((departure) => departure.id),
+        ),
+      ),
+    ]);
+    return { byTour, byDeparture };
   }
 
   /** The same, one hotel option deep — and on both kinds for the same reason. */

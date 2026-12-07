@@ -15094,6 +15094,22 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "integer"
+        },
+        "seat_capacity": {
+          "name": "seat_capacity",
+          "type": "int4",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": 32,
+          "scale": 0,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "integer"
         }
       },
       "name": "tour_departure_entity",
@@ -16908,6 +16924,54 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "json"
+        },
+        "departure_id": {
+          "name": "departure_id",
+          "type": "int4",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": 32,
+          "scale": 0,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
+        "departure_date": {
+          "name": "departure_date",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "return_date": {
+          "name": "return_date",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "datetime"
         }
       },
       "name": "tour_order_entity",
@@ -16922,6 +16986,16 @@
           "composite": true,
           "constraint": false,
           "keyName": "tour_order_entity_agency_id_status_created_at_index",
+          "unique": false,
+          "primary": false
+        },
+        {
+          "columnNames": [
+            "departure_id"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "tour_order_entity_departure_id_index",
           "unique": false,
           "primary": false
         },
@@ -17031,6 +17105,19 @@
           "constraintName": "tour_order_entity_decided_by_id_foreign",
           "localTableName": "public.tour_order_entity",
           "referencedTableName": "public.user_entity",
+          "referencedColumnNames": [
+            "id"
+          ],
+          "updateRule": "cascade",
+          "deleteRule": "set null"
+        },
+        "tour_order_entity_departure_id_foreign": {
+          "columnNames": [
+            "departure_id"
+          ],
+          "constraintName": "tour_order_entity_departure_id_foreign",
+          "localTableName": "public.tour_order_entity",
+          "referencedTableName": "public.tour_departure_entity",
           "referencedColumnNames": [
             "id"
           ],

@@ -59,6 +59,13 @@ export class TourDepartureEntity extends BaseEntity {
   @Enum({ items: () => TourSourceStatus, default: TourSourceStatus.ACTIVE })
   sourceStatus: TourSourceStatus = TourSourceStatus.ACTIVE;
 
+  /**
+   * Seats Monno can sell on this date (docs/engine/partner-sales.md §Bookings
+   * **Capacity**). Set only by the agency; the crawl never writes it.
+   */
+  @Property({ nullable: true })
+  seatCapacity?: number | null;
+
   /** Source page order. */
   @Property({ nullable: true })
   sortOrder?: number;

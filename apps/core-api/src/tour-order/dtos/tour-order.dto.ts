@@ -52,6 +52,13 @@ export class CreateTourOrderDto {
   @Min(1)
   variantId?: number;
 
+  /** Required on a tour with bookable departures. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  departureId?: number;
+
   @Type(() => Number)
   @IsInt()
   @Min(TOUR_ORDER_TRAVELERS_MIN)
@@ -86,6 +93,13 @@ export class TourOrderPreviewQueryDto {
   @IsInt()
   @Min(1)
   variantId?: number;
+
+  /** Required on a tour with bookable departures. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  departureId?: number;
 
   @Type(() => Number)
   @IsInt()
@@ -249,6 +263,7 @@ export interface TourOrderPreview extends TourOrderPricing {
 export interface TourOrderTour {
   id: number | null;
   title: string | null;
+  /** The order's own snapshot of the booked date, not the tour's next one. */
   departureDate: string | null;
 }
 

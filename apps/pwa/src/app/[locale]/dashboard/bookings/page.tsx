@@ -169,6 +169,16 @@ function BookingRow({ booking }: { booking: AgencyBookingSummary }) {
             <span dir="ltr" className="font-mono">{booking.reference}</span>
             <span aria-hidden>·</span>
             <span>{tBooking('orders.travelers', { count: booking.travelerCount })}</span>
+            {booking.tour.departureDate && (
+              <>
+                <span aria-hidden>·</span>
+                <span className="whitespace-nowrap">
+                  {t('departs', {
+                    date: format.dateTime(new Date(booking.tour.departureDate), 'full'),
+                  })}
+                </span>
+              </>
+            )}
             {booking.variantLabel && (
               <>
                 <span aria-hidden>·</span>

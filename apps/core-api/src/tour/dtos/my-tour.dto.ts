@@ -31,6 +31,7 @@ import { TourListingBlocker, tourListingBlocker } from '../tour.visibility';
 import { TourFreshness, tourFreshnessOf } from '../tour.freshness';
 import { effectivePriceBasis } from '../tour.price';
 import { remainingSeats } from 'src/tour-order/tour-order.constants';
+import type { HeldSeats } from 'src/tour-order/tour-order.seats';
 import type { CatalogHotel } from 'src/hotel/dtos/hotel-catalog.dto';
 import { toCatalogHotel } from 'src/hotel/hotel-catalog.service';
 
@@ -248,6 +249,12 @@ export class SetMyTourSeatsDto {
   @Min(0)
   @Max(MY_TOUR_SEATS_MAX)
   capacity: number | null;
+
+  /** The date counted; absent edits the count of a tour without departures. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  departureId?: number;
 }
 
 /**
@@ -384,6 +391,14 @@ export interface MyTour {
    * `departureDate` is the next of them. Zero for a manual tour.
    */
   departureCount: number;
+  /**
+   * Those dates with their seat counts for Monno bookings, soonest first.
+   * Empty for a tour without departures, which uses `seats`.
+   */
+  departureSeats: (MyTourSeats & {
+    departureId: number;
+    departureDate: string;
+  })[];
 
   /**
    * Whether the agency owns this tour's **content** — its fields, its hotel
@@ -448,7 +463,7 @@ export function toMyTour(
   tour: TourEntity,
   agencyActive: boolean,
   partnerOffer?: PartnerOfferEntity | null,
-  heldSeats = 0,
+  held?: HeldSeats,
 ): MyTour {
   const blocker = tourListingBlocker(tour);
   const qualityIssues: MyTourQualityIssue[] = [];
@@ -457,6 +472,13 @@ export function toMyTour(
   }
   if (tour.priceAmount == null) qualityIssues.push('missing-price');
   if (!(tour.images?.length ?? 0)) qualityIssues.push('missing-image');
+
+  const departures = upcomingDepartures(tour.departures.getItems());
+  const seats = (capacity: number | null | undefined, heldSeats = 0) => ({
+    capacity: capacity ?? null,
+    held: heldSeats,
+    remaining: remainingSeats(capacity, heldSeats),
+  });
 
   return {
     id: tour.id,
@@ -495,18 +517,19 @@ export function toMyTour(
       .getItems()
       .filter((variant) => variant.sourceStatus === TourSourceStatus.ACTIVE)
       .map((variant) => toMyTourVariant(variant, tour)),
-    departureCount: upcomingDepartures(tour.departures.getItems()).length,
+    departureCount: departures.length,
+    departureSeats: departures.map((departure) => ({
+      departureId: departure.id,
+      departureDate: departure.departureDate.toISOString(),
+      ...seats(departure.seatCapacity, held?.byDeparture.get(departure.id)),
+    })),
 
     canEditContent: isAgencyOwned(tour),
     listedPublicly: agencyActive && blocker === null,
     listingBlocker: blocker ?? undefined,
     sourcePresence: isAgencyOwned(tour) ? undefined : toSourcePresence(tour),
     qualityIssues,
-    seats: {
-      capacity: tour.seatCapacity ?? null,
-      held: heldSeats,
-      remaining: remainingSeats(tour.seatCapacity, heldSeats),
-    },
+    seats: seats(tour.seatCapacity, held?.byTour.get(tour.id)),
     partnerOffer: partnerOffer
       ? {
           status: partnerOffer.status,
