@@ -54,6 +54,21 @@ requirements and references.
      links sit outside the editable area.
    - **Tour data:** the tour grid reads live offer data when the page renders, so a saved
      page never stores prices or capacity.
+7. **Commission base (2026-12-07).** Partner commission is the order's rate applied to
+   what the traveler actually pays for the tour, not to a listed price, so departures,
+   hotel options and agency quotes with different prices all earn the same percentage.
+   - **Base:** the toman collected for the tour on that order, all payments together
+     (deposit and balance), less refunds. It is computed once per order and floored to
+     whole toman.
+   - **Excluded:** anything that is not the agency's tour price, such as a Monno service
+     or gateway fee charged to the traveler and pass-through charges like a per-traveler
+     issuance fee.
+   - **Cancellation:** a booking the traveler cancels earns no commission, even when the
+     agency keeps a penalty (see [Effect on commission and fees](#effect-on-commission-and-fees)).
+   - **Disclosure:** the agency's rate field states that the percentage applies to the
+     price the traveler pays. A partner sees the catalog's per-traveler range as an
+     estimate and the actual figure once an attributed order is paid; a quoted order can
+     fall outside that range.
 
 ### Puck spike findings (2026-11-27)
 
