@@ -7,8 +7,10 @@ import {
   IsPhoneNumber,
   IsString,
   Length,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { TourPriceBasis } from 'src/tour/tour.constants';
 import { AgencyChannelType, AgencyStatus } from '../agency.constants';
 import { IsWebsiteUrl } from '../agency.website-url';
 import { ManagedAccountDto } from 'src/managed-account/dtos/managed-account.dto';
@@ -97,6 +99,15 @@ export class UpdateAgencyDto {
   @IsString()
   @IsOptional()
   notes?: string;
+
+  // `ValidateIf`, not `IsOptional`: absent keeps the value, null is refused.
+  @ValidateIf((_, value) => value !== undefined)
+  @IsEnum(TourPriceBasis)
+  defaultPriceBasis?: TourPriceBasis;
+
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  instantCheckout?: boolean;
 }
 
 export class CreateAgencyChannelDto {

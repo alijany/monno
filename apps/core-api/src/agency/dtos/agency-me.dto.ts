@@ -1,11 +1,13 @@
 import { Transform } from 'class-transformer';
 import {
   IsBoolean,
+  IsEnum,
   IsOptional,
   IsPhoneNumber,
   IsString,
   Length,
 } from 'class-validator';
+import { TourPriceBasis } from 'src/tour/tour.constants';
 import { AgencyChannelEntity } from '../agency-channel.entity';
 import {
   AgencyChannelType,
@@ -74,6 +76,15 @@ export class SetWebsiteDeclinedDto {
   declined: boolean;
 }
 
+/** How the agency's prices are read and booked; both are stated together. */
+export class SetPricingSettingsDto {
+  @IsEnum(TourPriceBasis)
+  defaultPriceBasis: TourPriceBasis;
+
+  @IsBoolean()
+  instantCheckout: boolean;
+}
+
 /** The agency's website channel, as the owning agency sees it. */
 export interface MyAgencyWebsite {
   url: string;
@@ -123,6 +134,8 @@ export interface MyAgencyResponse {
    * know whether it may stop asking.
    */
   websiteDeclined: boolean;
+  defaultPriceBasis: TourPriceBasis;
+  instantCheckout: boolean;
   createdAt: Date;
 }
 
@@ -158,6 +171,8 @@ export function toMyAgencyResponse(
     // A recorded site outranks the flag: `setWebsiteChannel` clears it, so the
     // two can only disagree if a channel was written by some other path.
     websiteDeclined: !website && !!agency.websiteDeclinedAt,
+    defaultPriceBasis: agency.defaultPriceBasis,
+    instantCheckout: agency.instantCheckout,
     createdAt: agency.created_at,
   };
 }

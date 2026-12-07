@@ -212,7 +212,7 @@ export class TravelerRequestService {
 
     const [[rows, total], counts] = await Promise.all([
       em.findAndCount(TravelerRequestEntity, where, {
-        populate: ['tour', 'tour.agency'],
+        populate: ['tour', 'tour.agency', 'tour.departures'],
         orderBy: { created_at: 'DESC', id: 'DESC' },
         limit: query.limit ?? TRAVELER_REQUEST_PAGE_SIZE,
         offset: query.offset ?? 0,
@@ -231,7 +231,7 @@ export class TravelerRequestService {
     const request = await em.findOne(
       TravelerRequestEntity,
       { id: requestId, agency: agencyId, erasedAt: null },
-      { populate: ['tour', 'tour.agency', 'decidedBy'] },
+      { populate: ['tour', 'tour.agency', 'tour.departures', 'decidedBy'] },
     );
     if (!request) throw this.notFound(requestId);
 

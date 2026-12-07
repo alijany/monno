@@ -1,6 +1,7 @@
 import { AgencyStatus } from 'src/agency/agency.constants';
 import { TourSourceStatus } from './tour.constants';
 import { TourEntity } from './tour.entity';
+import { nextDepartureDates, upcomingDepartures } from './tour.departure';
 import { publicVisibilityWhere, tourListingBlocker } from './tour.visibility';
 
 /**
@@ -10,14 +11,29 @@ import { publicVisibilityWhere, tourListingBlocker } from './tour.visibility';
  * with itself is the bug this suite exists to catch.
  */
 describe('tour visibility across the removal lifecycle', () => {
-  const tour = (sourceStatus: TourSourceStatus, departureDate?: Date) =>
-    ({ sourceStatus, departureDate } as TourEntity);
+  const tour = (
+    sourceStatus: TourSourceStatus,
+    departureDate?: Date,
+    departures: ReturnType<typeof departure>[] = [],
+  ) =>
+    ({
+      sourceStatus,
+      departureDate,
+      departures: { getItems: () => departures },
+    } as unknown as TourEntity);
 
-  const yesterday = () => {
+  const daysFromNow = (days: number) => {
     const date = new Date();
-    date.setDate(date.getDate() - 1);
+    date.setDate(date.getDate() + days);
     return date;
   };
+  const yesterday = () => daysFromNow(-1);
+
+  const departure = (
+    days: number,
+    sourceStatus = TourSourceStatus.ACTIVE,
+    returnDateRaw?: string,
+  ) => ({ departureDate: daysFromNow(days), sourceStatus, returnDateRaw });
 
   it('selects source-present tours only, agency active, not departed', () => {
     const where = publicVisibilityWhere();
@@ -47,5 +63,52 @@ describe('tour visibility across the removal lifecycle', () => {
     expect(
       tourListingBlocker(tour(TourSourceStatus.CANDIDATE_REMOVED, yesterday())),
     ).toBe('departed');
+  });
+
+  it('lists a multi-date tour until its last active departure passes', () => {
+    const listed = tour(TourSourceStatus.ACTIVE, yesterday(), [
+      departure(-1),
+      departure(7),
+    ]);
+    expect(tourListingBlocker(listed)).toBeNull();
+
+    const over = tour(TourSourceStatus.ACTIVE, yesterday(), [
+      departure(-8),
+      departure(-1),
+      departure(7, TourSourceStatus.REMOVED),
+    ]);
+    expect(tourListingBlocker(over)).toBe('departed');
+  });
+
+  it('judges rows, not the tour date, once a tour has any', () => {
+    // A stored future date cannot keep a tour whose every date was dropped.
+    const dropped = tour(TourSourceStatus.ACTIVE, daysFromNow(7), [
+      departure(7, TourSourceStatus.REMOVED),
+    ]);
+    expect(tourListingBlocker(dropped)).toBe('departed');
+  });
+
+  it('derives the next departure, else the latest one', () => {
+    const rows = [
+      departure(14, TourSourceStatus.ACTIVE, 'second'),
+      departure(-1),
+      departure(3, TourSourceStatus.REMOVED),
+      departure(7),
+    ];
+    expect(upcomingDepartures(rows)).toEqual([rows[3], rows[0]]);
+    expect(nextDepartureDates(rows)).toEqual({
+      departureDate: rows[3].departureDate,
+      returnDate: undefined,
+      departureDateRaw: undefined,
+      returnDateRaw: undefined,
+    });
+
+    const past = [
+      departure(-8),
+      departure(-1),
+      departure(5, TourSourceStatus.REMOVED),
+    ];
+    expect(nextDepartureDates(past)?.departureDate).toBe(past[1].departureDate);
+    expect(nextDepartureDates([])).toBeUndefined();
   });
 });

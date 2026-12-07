@@ -1,5 +1,6 @@
 import { Entity, Enum, ManyToOne, Property } from '@mikro-orm/core';
 import { BaseEntity } from 'src/libs/orm/orm.entity.base';
+import { TourPriceBasis } from 'src/tour/tour.constants';
 import { UserEntity } from 'src/user/user.entity';
 import { AgencyStatus } from './agency.constants';
 
@@ -60,4 +61,15 @@ export class AgencyEntity extends BaseEntity {
    */
   @Property({ type: 'timestamp', nullable: true })
   websiteDeclinedAt?: Date;
+
+  /**
+   * What a crawled price means when the page does not say (E10-12). Applied
+   * when a tour is read (`effectivePriceBasis`), never written into the tour.
+   */
+  @Enum({ items: () => TourPriceBasis, default: TourPriceBasis.PER_PERSON })
+  defaultPriceBasis: TourPriceBasis = TourPriceBasis.PER_PERSON;
+
+  /** Whether a booking with a final price may be paid without a quote. */
+  @Property({ default: true })
+  instantCheckout: boolean = true;
 }

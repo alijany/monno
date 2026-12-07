@@ -25,6 +25,8 @@ import {
   TourSourceStatus,
 } from './tour.constants';
 import { TourChangeEntity } from './tour-change.entity';
+import { TourDepartureEntity } from './tour-departure.entity';
+import { nextDepartureDates } from './tour.departure';
 import { TourEntity } from './tour.entity';
 import { TourHotelMatchService } from './tour.hotel-match.service';
 import { TourImageMirrorService } from './tour.image-mirror.service';
@@ -47,6 +49,20 @@ export interface TourVariantData {
   priceAddOnAmount?: number | string;
   priceAddOnCurrency?: string;
   priceBasis?: string;
+  capacityStatus?: string;
+  sortOrder?: number;
+}
+
+/** One date the source offers the tour on, as the extractor emits it. */
+export interface TourDepartureData {
+  departureDate?: string;
+  returnDate?: string;
+  departureDateRaw?: string;
+  returnDateRaw?: string;
+  priceAmount?: number | string;
+  priceCurrency?: string;
+  priceAddOnAmount?: number | string;
+  priceAddOnCurrency?: string;
   capacityStatus?: string;
   sortOrder?: number;
 }
@@ -80,6 +96,8 @@ export interface TourItemData {
   images?: string[];
   /** Sellable variants (hotel options), when the recipe extracts them (M2.5). */
   variants?: TourVariantData[];
+  /** Every date offered, when the recipe has a `departures` group. */
+  departures?: TourDepartureData[];
 }
 
 /** Every outcome of one run, before the legacy `skipped` total is derived. */
@@ -106,6 +124,21 @@ interface MappedVariant {
   sortOrder?: number;
   raw: Record<string, unknown>;
 }
+
+/** A departure coerced into typed fields; its date is its identity. */
+type MappedDeparture = Pick<
+  TourDepartureEntity,
+  | 'departureDate'
+  | 'returnDate'
+  | 'departureDateRaw'
+  | 'returnDateRaw'
+  | 'priceAmount'
+  | 'priceCurrency'
+  | 'priceAddOnAmount'
+  | 'priceAddOnCurrency'
+  | 'capacityStatus'
+  | 'sortOrder'
+>;
 
 /**
  * Persists crawled tours (E1-9 → E1-1). Resolves the owning agency through
@@ -149,6 +182,8 @@ export class TourSink implements CrawlResultSink {
     private readonly hotelMatcher: TourHotelMatchService,
     /** Ranks mixed-currency hotel options by their toman value. */
     private readonly exchangeRates: ExchangeRateService,
+    @InjectRepository(TourDepartureEntity)
+    private readonly departureRepository: EntityRepository<TourDepartureEntity>,
   ) {}
 
   async consume(
@@ -247,6 +282,15 @@ export class TourSink implements CrawlResultSink {
           { populate: ['destinationCity', 'destinationCountry'] },
         );
 
+        // Before the tour is written: its own dates, and so its fingerprint,
+        // follow the departure rows.
+        const departures = await this.mergeDepartures(
+          existing,
+          item,
+          ctx.health?.traversal?.complete === true,
+        );
+        Object.assign(fields, departures.tourDates);
+
         if (sourceImages) {
           const mirrored = await this.imageMirror.mirror(
             sourceImages,
@@ -299,7 +343,9 @@ export class TourSink implements CrawlResultSink {
             );
           }
           existing.sourceStatus = TourSourceStatus.ACTIVE;
-          if (this.applyChanges(existing, fields, item)) {
+          const fieldsChanged = this.applyChanges(existing, fields, item);
+          if (departures.changed) existing.raw = this.rawPayload(item);
+          if (fieldsChanged || departures.changed) {
             counts.updated += 1;
             // A restored tour whose content also moved is two facts, and the
             // timeline says both: it came back, and it came back different.
@@ -311,6 +357,11 @@ export class TourSink implements CrawlResultSink {
           tour = existing;
         }
 
+        for (const departure of departures.added) {
+          this.em().persist(
+            this.departureRepository.create({ ...departure, tour }),
+          );
+        }
         await this.upsertVariants(tour, variants, seenAt);
       }
 
@@ -507,6 +558,107 @@ export class TourSink implements CrawlResultSink {
           ? resolved.city
           : undefined;
     }
+  }
+
+  /**
+   * Upsert a tour's departures by date, and derive the tour's own dates from
+   * the result. Rows the page no longer lists become `removed` — but only on a
+   * complete run, and only when the page listed some date at all: no parsed
+   * date is an extraction gap (a recipe without the group, a redesigned date
+   * picker), which removes nothing. New rows are returned for the caller to
+   * persist once the tour exists.
+   */
+  private async mergeDepartures(
+    tour: TourEntity | null,
+    item: RawCrawlItem,
+    completeRun: boolean,
+  ): Promise<{
+    added: MappedDeparture[];
+    changed: boolean;
+    tourDates: ReturnType<typeof nextDepartureDates>;
+  }> {
+    const mapped = this.mapDepartures(item);
+    const existing = tour
+      ? await this.departureRepository.find({ tour: tour.id })
+      : [];
+    const unseen = new Map(
+      existing.map((row) => [row.departureDate.getTime(), row]),
+    );
+    const added: MappedDeparture[] = [];
+    let changed = false;
+
+    for (const departure of mapped) {
+      const key = departure.departureDate.getTime();
+      const row = unseen.get(key);
+      if (!row) {
+        added.push(departure);
+        continue;
+      }
+      unseen.delete(key);
+      const next = stripUndefined({
+        ...departure,
+        sourceStatus: TourSourceStatus.ACTIVE,
+      });
+      for (const [field, value] of Object.entries(next) as [
+        keyof TourDepartureEntity,
+        unknown,
+      ][]) {
+        if (isSameValue(row[field], value)) continue;
+        Object.assign(row, { [field]: value });
+        // Reordering the page's date picker is not a change to the tour.
+        if (field !== 'sortOrder') changed = true;
+      }
+    }
+
+    if (completeRun && mapped.length) {
+      for (const row of unseen.values()) {
+        if (row.sourceStatus === TourSourceStatus.REMOVED) continue;
+        row.sourceStatus = TourSourceStatus.REMOVED;
+        changed = true;
+      }
+    }
+
+    return {
+      added,
+      changed: changed || added.length > 0,
+      tourDates: nextDepartureDates([
+        ...existing,
+        ...added.map((departure) => ({
+          ...departure,
+          sourceStatus: TourSourceStatus.ACTIVE,
+        })),
+      ]),
+    };
+  }
+
+  /** Coerce the executor's departure bags; one without a date is not one. */
+  private mapDepartures(item: RawCrawlItem): MappedDeparture[] {
+    const data = (item.data ?? {}) as TourItemData;
+    const raw = Array.isArray(data.departures) ? data.departures : [];
+    const byDate = new Map<number, MappedDeparture>();
+    raw.forEach((departure, index) => {
+      const departureDate = asDate(departure.departureDate);
+      if (!departureDate || byDate.has(departureDate.getTime())) return;
+      const priceAmount = asAmount(departure.priceAmount);
+      byDate.set(departureDate.getTime(), {
+        departureDate,
+        returnDate: asDate(departure.returnDate),
+        departureDateRaw: asString(departure.departureDateRaw),
+        returnDateRaw: asString(departure.returnDateRaw),
+        priceAmount,
+        priceCurrency:
+          priceAmount === undefined
+            ? undefined
+            : priceAmount && (asString(departure.priceCurrency) ?? 'IRT'),
+        ...mapAddOn(departure),
+        capacityStatus:
+          asEnum(departure.capacityStatus, TourCapacityStatus) ??
+          TourCapacityStatus.UNKNOWN,
+        sortOrder:
+          typeof departure.sortOrder === 'number' ? departure.sortOrder : index,
+      });
+    });
+    return [...byDate.values()];
   }
 
   /**

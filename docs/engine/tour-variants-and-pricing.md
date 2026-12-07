@@ -446,3 +446,53 @@ amount stored `990 IRT`, a price ~450× too low.
   as the crawl does.
 - **Not done.** Public listing price filters and sort still compare `priceAmount` across
   currencies; storefront price bounds keep plain toman prices only.
+
+## 10. Price basis default
+
+Many sites never say what a price is for, though by Iranian industry convention a
+«دو تخته» column is per person. `AgencyEntity.defaultPriceBasis` (default `per_person`)
+answers for them (founder, 2026-12-05).
+
+- `effectivePriceBasis(source, tour)` in `tour.price.ts` returns the variant's or tour's
+  stored basis. Only `unknown` on a crawled tour (`sourceChannel` set) becomes the agency's
+  default: a basis the page stated wins, and a manual tour's «نامشخص» was a choice.
+- It is resolved on read and never written to `priceBasis`, so a stored value always means
+  "stated" and changing the setting takes effect at once, with no backfill or crawl.
+- Public tour and storefront payloads, my-tours, partner offers, the booking path and the
+  quote prefill all read it; each must have `tour.agency` loaded. The admin tour list shows
+  the stored value.
+
+## 11. Departures
+
+A source that offers one tour on several dates is still one tour (identity stays
+`(agency, channel, externalId)`; dates never create tours). Its dates are
+`TourDepartureEntity` rows, unique per `(tour, departureDate)`, each with its raw date
+texts, an optional return date, an optional price (mixed prices as in §9), a
+`capacityStatus` and a `sourceStatus`. Manual tours and recipes without a `departures`
+group have no rows and keep the tour's own dates.
+
+- **Next departure.** When a tour has rows, its `departureDate`/`returnDate` (and raw
+  texts) are derived, never extracted: the earliest active departure today or later, else
+  the latest active one, else the latest of all. Sorting, cards and both fingerprints (§4)
+  use it. The sink derives it on each crawl; `TourDepartureService` also moves it at
+  midnight and at startup, so a tour does not advertise a past date while it waits for the
+  next crawl.
+- **Listing and filters.** A tour with rows is listed while one active departure is today or
+  later. `departureFrom`/`departureTo` match any such departure in the range. A tour without
+  rows follows its own date, and an unknown date stays listed. The query and predicate
+  forms are in `tour.visibility.ts`; a caller of `tourListingBlocker` must load
+  `departures`.
+- **Removal.** A date the page no longer lists becomes `removed` on the first complete run
+  (no `candidate_removed` step), and returns to `active` when listed again. An incomplete
+  run removes nothing. A page yielding no parsed date at all also removes nothing: that is
+  an extraction gap, such as a redesigned date picker.
+- **Price and capacity.** A departure price is stored only when the source states one on
+  the departure itself, and is display-only: hotel options and their prices are shared by
+  all dates, because no source has proven date-specific hotel prices. A departure's
+  `capacityStatus` is the source's alone (no stated marker means `unknown`); the agency has
+  no per-date override.
+- **Display.** The public payload carries upcoming active departures, soonest first. The
+  tour page lists them, the card adds «+N تاریخ دیگر», and my-tours and the admin list show
+  the count.
+- **Booking** does not choose a departure yet: orders, seats and holds are per tour
+  ([brief 051](../tasks/051-book-a-departure.md)).

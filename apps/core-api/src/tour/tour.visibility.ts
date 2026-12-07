@@ -42,6 +42,79 @@ export function startOfToday(): Date {
   return today;
 }
 
+/** A departure a traveler can still take: on the source and not yet past. */
+export function isUpcomingDeparture(departure: {
+  sourceStatus: TourSourceStatus;
+  departureDate: Date;
+}): boolean {
+  return (
+    departure.sourceStatus === TourSourceStatus.ACTIVE &&
+    departure.departureDate >= startOfToday()
+  );
+}
+
+/**
+ * "The tour departs within this range": one of its active departure rows does,
+ * or — for a tour without rows — its own date does.
+ */
+export function departsWithin(range: {
+  $gte: Date;
+  $lte?: Date;
+}): Record<string, unknown> {
+  return {
+    $or: [
+      {
+        departures: {
+          $some: {
+            sourceStatus: TourSourceStatus.ACTIVE,
+            departureDate: range,
+          },
+        },
+      },
+      { departures: { $none: {} }, departureDate: range },
+    ],
+  };
+}
+
+/**
+ * Not departed: an upcoming departure row, or — for a tour without rows — a
+ * date that is today, later or unknown. Unknown is not "past": such a tour
+ * stays listed rather than being inferred into the past (Invariant 4).
+ */
+export function notDepartedWhere(): Record<string, unknown> {
+  const today = startOfToday();
+  return {
+    $or: [
+      {
+        departures: {
+          $some: {
+            sourceStatus: TourSourceStatus.ACTIVE,
+            departureDate: { $gte: today },
+          },
+        },
+      },
+      {
+        departures: { $none: {} },
+        $or: [{ departureDate: null }, { departureDate: { $gte: today } }],
+      },
+    ],
+  };
+}
+
+/** The exact complement of {@link notDepartedWhere}. */
+export function departedWhere(): Record<string, unknown> {
+  const today = startOfToday();
+  return {
+    departures: {
+      $none: {
+        sourceStatus: TourSourceStatus.ACTIVE,
+        departureDate: { $gte: today },
+      },
+    },
+    $or: [{ departures: { $some: {} } }, { departureDate: { $lt: today } }],
+  };
+}
+
 /**
  * Query form. The `$and` array is returned open so date filters can be added
  * to it — several conditions constrain `departureDate`, and sibling keys would
@@ -55,26 +128,21 @@ export function publicVisibilityWhere(): {
   return {
     sourceStatus: { $in: SOURCE_PRESENT_STATUSES },
     agency: { status: AgencyStatus.ACTIVE },
-    $and: [
-      {
-        $or: [
-          // Unknown is not "past": a tour with no departure date stays listed
-          // rather than being inferred into the past (Invariant 4).
-          { departureDate: null },
-          { departureDate: { $gte: startOfToday() } },
-        ],
-      },
-    ],
+    $and: [notDepartedWhere()],
   };
 }
 
-/** Predicate form. `null` means nothing about the tour itself blocks listing. */
+/**
+ * Predicate form. `null` means nothing about the tour itself blocks listing.
+ * The tour's `departures` must be loaded.
+ */
 export function tourListingBlocker(
   tour: TourEntity,
 ): TourListingBlocker | null {
   if (tour.sourceStatus === TourSourceStatus.REMOVED) return 'source-removed';
-  if (tour.departureDate && tour.departureDate < startOfToday()) {
-    return 'departed';
-  }
-  return null;
+  const departures = tour.departures.getItems();
+  const departed = departures.length
+    ? !departures.some(isUpcomingDeparture)
+    : !!tour.departureDate && tour.departureDate < startOfToday();
+  return departed ? 'departed' : null;
 }

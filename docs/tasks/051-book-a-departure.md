@@ -1,7 +1,7 @@
 # Task — Let travelers choose a departure when booking
 
 **Written:** 2026-12-05 · **Product backlog:** E10-7, E10-12 (`docs/product/mvp.md`)
-**Depends on:** 050 (departures exist); 049 should land first (same path code)
+**Depends on:** nothing — departures exist (`tour-variants-and-pricing.md` §11)
 **Lands in:** this repository — see `AGENTS.md` §Boilerplate and derived projects
 **Source:** founder requirements 2026-12-05 (multiple departure dates: travelers select
 their date; preserve departure-specific pricing and availability).
@@ -13,9 +13,9 @@ unresolved choices make it `blocked`.
 ## 0. Working set
 
 **Read:** `apps/core-api/AGENTS.md`, `apps/pwa/AGENTS.md`,
-`docs/engine/partner-sales.md` §Bookings, the departures section 050 adds to
-`docs/engine/tour-variants-and-pricing.md`.
-**Do not read:** the extraction DSL and sink (settled by 050), payment-provider code.
+`docs/engine/partner-sales.md` §Bookings, `docs/engine/tour-variants-and-pricing.md`
+§11 Departures.
+**Do not read:** the extraction DSL and sink (settled), payment-provider code.
 
 **Files and precedents.**
 
@@ -71,7 +71,8 @@ agency sees which date was booked and keeps a separate seat count per date.
   comes from the departure's own stated price, else the tour's price.
 - With options, a departure price is display-only (050 keeps hotel prices shared across
   dates).
-- Conversion, the effective basis and the instant-checkout rule are exactly 049's.
+- Conversion, the effective basis and the instant-checkout rule are the current ones
+  (`partner-sales.md` §Bookings **Path**; `tour-variants-and-pricing.md` §10).
 
 **Seats.**
 - `TourDepartureEntity.seatCapacity` (nullable, agency-set) and remaining seats are counted
@@ -122,7 +123,7 @@ date × hotel matrix exists.
 - **Preview with a date:** on the crawled namigasht Bali tour with departures,
   `GET tour-orders/preview` without `departureId` returns
   `tour_order.departure_required`. With the 1405-10-12 departure, 2 travelers and a hotel,
-  it returns a toman amount, and `path` follows 049.
+  it returns a toman amount, and `path` follows the §Bookings **Path** rule.
 - **Snapshot survives a re-crawl:** the created order shows «۱۲ دی ۱۴۰۵» on
   `/orders/<ref>` and `/dashboard/bookings/<ref>`. Removing that departure by a re-crawl
   does not change the order's date.

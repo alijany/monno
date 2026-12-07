@@ -222,6 +222,13 @@ export function TourRow({
   const [expanded, setExpanded] = useState(false);
   const variants = activeTourVariants(tour);
   const destination = tourDestinationLabel(tour, locale);
+  // Departure dates are UTC midnights of a calendar day.
+  const today = new Date().setHours(0, 0, 0, 0);
+  const departureCount = (tour.departures ?? []).filter(
+    (departure) =>
+      departure.sourceStatus === "active" &&
+      Date.parse(departure.departureDate) >= today
+  ).length;
   const resolution =
     tour.destinationResolution === "ambiguous" ||
     tour.destinationResolution === "unmatched"
@@ -321,6 +328,9 @@ export function TourRow({
               : t("unknown"),
           })}
         </span>
+        {departureCount > 0 && (
+          <span>{t("fields.departureCount", { count: departureCount })}</span>
+        )}
         {tour.nights != null && (
           <span>{t("fields.nights", { count: tour.nights })}</span>
         )}

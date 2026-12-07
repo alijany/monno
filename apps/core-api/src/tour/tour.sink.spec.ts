@@ -5,7 +5,7 @@ import {
 } from 'src/crawler/jobs/crawl-health.types';
 import { TourChangeKind, TourSourceStatus } from './tour.constants';
 import { TourEntity } from './tour.entity';
-import { TourSink, TourVariantData } from './tour.sink';
+import { TourDepartureData, TourSink, TourVariantData } from './tour.sink';
 
 /**
  * Retiring a tour nobody asked us to retire is the expensive failure here, so
@@ -48,6 +48,7 @@ describe('TourSink source-removal reconciliation', () => {
     stored: TourEntity[],
     recordedChanges: unknown[] = [],
     storedVariants: Record<string, unknown>[] = [],
+    storedDepartures: Record<string, unknown>[] = [],
   ) {
     const findCalls: Record<string, unknown>[] = [];
     const flush = jest.fn(async () => undefined);
@@ -110,6 +111,10 @@ describe('TourSink source-removal reconciliation', () => {
       { notifyOwner: jest.fn(async () => undefined) } as never,
       hotelMatcher as never,
       { currentRates: jest.fn(async () => new Map()) } as never,
+      {
+        find: jest.fn(async () => storedDepartures),
+        create: jest.fn((data: Record<string, unknown>) => ({ ...data })),
+      } as never,
     );
 
     const consume = (
@@ -117,11 +122,12 @@ describe('TourSink source-removal reconciliation', () => {
       health: CrawlRunHealthReport | null = completeRun(),
       extra: { observedAt?: Date; freshUntil?: Date } = {},
       variants?: TourVariantData[],
+      departures?: TourDepartureData[],
     ) =>
       sink.consume(
         externalIds.map((externalId) => ({
           externalId,
-          data: { title: 'Kish 3 nights', variants },
+          data: { title: 'Kish 3 nights', variants, departures },
         })),
         {
           target: { id: 9, name: 'agency site' },
@@ -473,6 +479,126 @@ describe('TourSink source-removal reconciliation', () => {
 
     expect(flush).toHaveBeenCalledTimes(1);
   });
+  describe('departures', () => {
+    const day = (offset: number) => {
+      const date = new Date();
+      date.setUTCHours(0, 0, 0, 0);
+      date.setUTCDate(date.getUTCDate() + offset);
+      return date;
+    };
+    const row = (offset: number, over: Record<string, unknown> = {}) => ({
+      departureDate: day(offset),
+      capacityStatus: 'unknown',
+      sourceStatus: TourSourceStatus.ACTIVE,
+      sortOrder: 0,
+      ...over,
+    });
+    const emitted = (...offsets: number[]): TourDepartureData[] =>
+      offsets.map((offset, sortOrder) => ({
+        departureDate: day(offset).toISOString(),
+        sortOrder,
+      }));
+    const run = (
+      stored: ReturnType<typeof row>[],
+      departures: TourDepartureData[] | undefined,
+      health = completeRun(),
+    ) => {
+      const tour = storedTour({ departureDate: stored[0]?.departureDate });
+      const harness = build([tour], [], [], stored);
+      return {
+        ...harness,
+        tour,
+        result: harness.consume(['kish-1'], health, {}, undefined, departures),
+      };
+    };
+
+    it('keeps one tour with a row per date, named after the next one', async () => {
+      const { consume, persisted } = build([]);
+
+      await consume(
+        ['bali'],
+        completeRun(),
+        {},
+        undefined,
+        emitted(14, 7, 7, 21),
+      );
+
+      const tours = persisted.filter((entity) => entity.externalId);
+      expect(tours).toHaveLength(1);
+      expect(tours[0].departureDate).toEqual(day(7));
+      expect(
+        persisted
+          .filter((entity) => entity.capacityStatus && !entity.externalId)
+          .map((departure) => departure.departureDate),
+      ).toEqual([day(14), day(7), day(21)]);
+    });
+
+    it('adds nothing when the same dates come again', async () => {
+      const { result, persisted } = run([row(7), row(14)], emitted(7, 14));
+
+      expect((await result).unchanged).toBe(1);
+      expect(persisted).toHaveLength(0);
+    });
+
+    it('removes a date the page dropped and moves the tour on', async () => {
+      const stored = [row(7), row(14)];
+      const { result, tour } = run(stored, emitted(14));
+
+      expect((await result).updated).toBe(1);
+      expect(stored[0].sourceStatus).toBe(TourSourceStatus.REMOVED);
+      expect(stored[1].sourceStatus).toBe(TourSourceStatus.ACTIVE);
+      expect(tour.departureDate).toEqual(day(14));
+    });
+
+    it.each([
+      [
+        'an incomplete run',
+        emitted(14),
+        {
+          ...completeRun(),
+          traversal: {
+            complete: false,
+            reasons: [CrawlIncompleteReason.PAGE_FAILED],
+          },
+        },
+      ],
+      ['a page with no parsed date', undefined, completeRun()],
+    ])('removes nothing after %s', async (_label, departures, health) => {
+      const stored = [row(7), row(14)];
+      const { result, tour } = run(stored, departures, health);
+      await result;
+
+      expect(stored.map((departure) => departure.sourceStatus)).toEqual([
+        TourSourceStatus.ACTIVE,
+        TourSourceStatus.ACTIVE,
+      ]);
+      expect(tour.departureDate).toEqual(day(7));
+    });
+
+    it('records a departure the source marks full and prices', async () => {
+      const stored = [row(7)];
+      const { result } = run(stored, [
+        {
+          departureDate: day(7).toISOString(),
+          capacityStatus: 'filled',
+          priceAmount: 990,
+          priceCurrency: 'USD',
+          priceAddOnAmount: 149_900_000,
+          priceAddOnCurrency: 'IRT',
+        },
+      ]);
+
+      expect((await result).updated).toBe(1);
+      expect(stored[0]).toMatchObject({
+        capacityStatus: 'filled',
+        priceAmount: 990,
+        priceCurrency: 'USD',
+        priceAddOnAmount: 149_900_000,
+        priceAddOnCurrency: 'IRT',
+      });
+    });
+  });
+
   /**
    * The change history (E1-13). What matters is not that rows appear, but
    * that they appear for exactly the outcomes an operator can act on, carry

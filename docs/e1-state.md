@@ -100,8 +100,10 @@ snapshot is available for loading and coverage measurement. See the
   the GeoNames alias index; ambiguous or unmatched values remain nullable and surface as
   `destination.resolution` health.
 - Public visibility is defined once in `tour.visibility.ts`: active agency, source-present
-  tour (`active` or `candidate_removed`), and departure not in the past. Keep the query and
-  per-tour predicate aligned.
+  tour (`active` or `candidate_removed`), and not departed. A tour with departure rows needs
+  one active departure today or later; a tour without rows needs its own date to be unknown
+  or not past ([Departures](engine/tour-variants-and-pricing.md#11-departures)). Keep the
+  query and per-tour predicate aligned.
 - Agency-facing `GET /tours/me` exposes crawled and manual tours without internal raw,
   fingerprint, external-id, or resolution fields. Crawled rows also carry a bounded
   `sourcePresence` (`seen` / `missing_once` / `removed`). Crawled content is read-only; manual
@@ -152,6 +154,13 @@ in Shiraz, Qeshm, Mashhad and Chabahar. The two Kish tours had ambiguous city
 resolution.
 
 ## Next E1 work
+
+Multiple departures are built; `namigasht.recipe.json` reads them. A deployed environment
+gets them only after that recipe version is published (`POST /extraction/recipes`, then
+activate) and the target is crawled again. The version published in local development
+has not been through the validation gate. Until
+[brief 051](tasks/051-book-a-departure.md) lands, a booking does not record which date the
+traveler wants, so release the two together for any multi-date tour that is bookable.
 
 The validation surface in `apps/pwa/src/app/[locale]/dashboard/crawler/` is built (gate
 status and per-field accuracy, the validate action with its `VALIDATING → DRAFT/REJECTED`

@@ -35,6 +35,7 @@ import { TourImage } from './tours.component.image';
 import { TourRequestButton } from './tours.component.request-form';
 import {
   PublicTour,
+  PublicTourDeparture,
   PublicTourVariant,
   tourDestinationLabel,
   tourDestinationToneKey,
@@ -169,6 +170,10 @@ export function TourDetail({
           <Gallery tour={tour} />
 
           <QuickFacts tour={tour} departure={departure} returning={returning} />
+
+          {tour.departures.length > 0 && (
+            <Departures departures={tour.departures} />
+          )}
 
           {tour.variants.length > 0 && (
             <HotelOptions tour={tour} reconfirmLabel={copy.reconfirmShort} />
@@ -401,6 +406,114 @@ function QuickFacts({
   );
 }
 
+/** Every date the tour can still be taken on, soonest first. */
+function Departures({ departures }: { departures: PublicTourDeparture[] }) {
+  const t = useTranslations('tours.detail');
+  const format = useFormatter();
+
+  return (
+    <Section
+      title={t('departuresTitle')}
+      hint={t('departureCount', { count: departures.length })}
+    >
+      <ul className="divide-y divide-line rounded-3xl border border-line bg-white px-5">
+        {departures.map((departure) => {
+          const from = format.dateTime(
+            new Date(departure.departureDate),
+            'full',
+          );
+          const to = formatLocalizedDate(
+            departure.returnDate,
+            departure.returnDateRaw,
+            format,
+          );
+          const isFilled = departure.capacityStatus === 'filled';
+          return (
+            <li
+              key={departure.id}
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-4"
+            >
+              <span
+                className={cn(
+                  'text-sm font-bold',
+                  isFilled ? 'text-slate-500' : 'text-brand-ink',
+                )}
+              >
+                {to ? t('departureSpan', { from, to }) : from}
+              </span>
+              {(isFilled || departure.priceAmount != null) && (
+                <div className="ms-auto flex items-center gap-3">
+                  {isFilled && (
+                    <span
+                      className={cn(
+                        'rounded-full px-2.5 py-0.5 text-xs ring-1',
+                        capacityTones.filled,
+                      )}
+                    >
+                      {t('capacity.filledShort')}
+                    </span>
+                  )}
+                  {departure.priceAmount != null && (
+                    <RowPrice
+                      amount={departure.priceAmount}
+                      currency={departure.priceCurrency}
+                      addOnAmount={departure.priceAddOnAmount}
+                      addOnCurrency={departure.priceAddOnCurrency}
+                      muted={isFilled}
+                    />
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  );
+}
+
+/** A row's own price, with both parts of a mixed-currency one. */
+function RowPrice({
+  amount,
+  currency,
+  addOnAmount,
+  addOnCurrency,
+  muted,
+}: {
+  amount: number;
+  currency?: string;
+  addOnAmount?: number;
+  addOnCurrency?: string;
+  muted: boolean;
+}) {
+  const format = useFormatter();
+  const currencyName = useCurrencyFormatter();
+
+  return (
+    <div className="text-end">
+      <span
+        className={cn(
+          'text-base font-extrabold',
+          muted ? 'text-slate-500' : 'text-brand-ink',
+        )}
+      >
+        {format.number(amount, 'integer')}
+      </span>
+      <span className="ms-1 text-xs text-slate-600">
+        {currencyName(currency)}
+      </span>
+      {addOnAmount != null && addOnCurrency && (
+        <span className="block text-xs font-semibold text-slate-700">
+          {addOnText({
+            amount: format.number(addOnAmount, 'integer'),
+            currency: currencyName(addOnCurrency),
+          })}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /**
  * The hotel options behind the price range — the thing a traveler actually
  * compares, and the reason the tour shows "از X تا Y" rather than one number.
@@ -444,8 +557,6 @@ function VariantRow({
   reconfirmLabel: string;
 }) {
   const t = useTranslations('tours.detail');
-  const format = useFormatter();
-  const currencyName = useCurrencyFormatter();
   const stars = formatStars(variant.hotelStars);
   const isFilled = variant.capacityStatus === 'filled';
   const capacity =
@@ -493,36 +604,19 @@ function VariantRow({
         >
           {capacityLabel}
         </span>
-        <div className="text-end">
-          {variant.priceAmount != null ? (
-            <>
-              <span
-                className={cn(
-                  'text-base font-extrabold',
-                  isFilled ? 'text-slate-500' : 'text-brand-ink',
-                )}
-              >
-                {format.number(variant.priceAmount, 'integer')}
-              </span>
-              <span className="ms-1 text-xs text-slate-600">
-                {currencyName(variant.priceCurrency)}
-              </span>
-              {variant.priceAddOnAmount != null &&
-                variant.priceAddOnCurrency && (
-                  <span className="block text-xs font-semibold text-slate-700">
-                    {addOnText({
-                      amount: format.number(variant.priceAddOnAmount, 'integer'),
-                      currency: currencyName(variant.priceAddOnCurrency),
-                    })}
-                  </span>
-                )}
-            </>
-          ) : (
-            <span className="text-[13px] text-slate-600">
-              {t('unknownPrice')}
-            </span>
-          )}
-        </div>
+        {variant.priceAmount != null ? (
+          <RowPrice
+            amount={variant.priceAmount}
+            currency={variant.priceCurrency}
+            addOnAmount={variant.priceAddOnAmount}
+            addOnCurrency={variant.priceAddOnCurrency}
+            muted={isFilled}
+          />
+        ) : (
+          <span className="text-end text-[13px] text-slate-600">
+            {t('unknownPrice')}
+          </span>
+        )}
       </div>
     </li>
   );

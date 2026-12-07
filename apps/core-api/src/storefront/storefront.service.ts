@@ -29,6 +29,7 @@ const TOUR_POPULATE = [
   'offer.tour',
   'offer.tour.agency',
   'offer.tour.variants',
+  'offer.tour.departures',
   'offer.tour.destinationCity',
   'offer.tour.destinationCountry',
 ] as const;

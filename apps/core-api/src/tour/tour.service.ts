@@ -47,7 +47,11 @@ import {
   computeVariantKey,
   VariantPricingInput,
 } from './tour.variant.helper';
-import { SOURCE_PRESENT_STATUSES, startOfToday } from './tour.visibility';
+import {
+  departedWhere,
+  notDepartedWhere,
+  SOURCE_PRESENT_STATUSES,
+} from './tour.visibility';
 import {
   CodedBadRequestException,
   CodedConflictException,
@@ -91,7 +95,10 @@ const VARIANT_HOTEL_POPULATE = [
 ] as const;
 
 const MY_TOUR_POPULATE = [
+  // The projection reads the agency's default price basis.
+  'agency',
   'variants',
+  'departures',
   ...VARIANT_HOTEL_POPULATE,
   'destinationCity',
   'destinationCountry',
@@ -101,6 +108,7 @@ const MY_TOUR_POPULATE = [
 const ADMIN_TOUR_POPULATE = [
   'agency',
   'variants',
+  'departures',
   ...VARIANT_HOTEL_POPULATE,
   'destinationCity',
   'destinationCountry',
@@ -222,10 +230,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     // make (`tour.visibility.ts`).
     const activeWindow = {
       sourceStatus: { $in: SOURCE_PRESENT_STATUSES },
-      $or: [
-        { departureDate: null },
-        { departureDate: { $gte: startOfToday() } },
-      ],
+      ...notDepartedWhere(),
     };
 
     switch (query.view) {
@@ -252,10 +257,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
         break;
       case MyToursView.CLOSED:
         and.push({
-          $or: [
-            { sourceStatus: TourSourceStatus.REMOVED },
-            { departureDate: { $lt: startOfToday() } },
-          ],
+          $or: [{ sourceStatus: TourSourceStatus.REMOVED }, departedWhere()],
         });
         break;
       case MyToursView.ACTIVE:

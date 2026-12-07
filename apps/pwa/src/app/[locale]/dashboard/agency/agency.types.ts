@@ -1,3 +1,4 @@
+import type { PricingSettings } from '@/components/pricing-settings/pricing-settings.types';
 import { AgencyRole } from './members/members.types';
 
 export type AgencyStatus = 'pending' | 'active' | 'suspended';
@@ -21,7 +22,7 @@ export interface AgencyWebsite {
   tourCount: number;
 }
 
-export interface MyAgency {
+export interface MyAgency extends PricingSettings {
   id: number;
   name: string;
   status: AgencyStatus;

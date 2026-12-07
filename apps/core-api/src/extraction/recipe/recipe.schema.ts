@@ -128,15 +128,24 @@ const fieldAssertionSchema = z.object({
  * (scope-safe by construction). `required` on a variant field is ignored — a
  * group node where no field matches is dropped, others keep explicit nulls.
  */
-const variantsGroupSchema = z
-  .object({
-    scope: z.string().min(1),
-    fields: z.record(fieldSpecSchema),
-  })
-  .refine((group) => Object.keys(group.fields).length > 0, {
-    message: 'A variants group needs at least one field',
+const repeatedGroupSchema = z.object({
+  scope: z.string().min(1),
+  fields: z.record(fieldSpecSchema),
+});
+
+const variantsGroupSchema = repeatedGroupSchema.refine(
+  (group) => Object.keys(group.fields).length > 0,
+  { message: 'A variants group needs at least one field', path: ['fields'] },
+);
+
+/** The same construct for the dates one tour is offered on. */
+const departuresGroupSchema = repeatedGroupSchema.refine(
+  (group) => !!group.fields.departureDate,
+  {
+    message: 'A departures group needs a `departureDate` field',
     path: ['fields'],
-  });
+  },
+);
 
 const pageTypeSchema = z.object({
   /** All rules must hold, else the page is DETECT_FAILED and skipped. */
@@ -148,6 +157,8 @@ const pageTypeSchema = z.object({
   fields: z.record(fieldSpecSchema).optional(),
   /** Repeated per-variant group (M2.5); only meaningful on item pages. */
   variants: variantsGroupSchema.optional(),
+  /** Repeated per-date group; only meaningful on item pages. */
+  departures: departuresGroupSchema.optional(),
   assertions: z.array(fieldAssertionSchema).default([]),
 });
 
@@ -223,13 +234,14 @@ export const recipeSchema = z
           });
         }
       }
-      if (pageType.variants && !hasFields) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['pageTypes', name, 'variants'],
-          message:
-            'A `variants` group only belongs on an item-emitting page type (one with `fields`)',
-        });
+      for (const group of ['variants', 'departures'] as const) {
+        if (pageType[group] && !hasFields) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['pageTypes', name, group],
+            message: `A \`${group}\` group only belongs on an item-emitting page type (one with \`fields\`)`,
+          });
+        }
       }
       pageType.assertions.forEach((assertion, i) => {
         if (!pageType.fields?.[assertion.field]) {

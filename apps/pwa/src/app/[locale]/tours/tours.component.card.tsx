@@ -91,6 +91,8 @@ export function TourCard({
       ? formatConfirmedAt(tour.freshness.lastObservedAt, format, now)
       : undefined;
   const optionCount = tour.variants.length;
+  // The date line is the next departure; the rest are counted beside it.
+  const moreDates = tour.departures.length - 1;
   const { hotelName } = tour;
   const stars = formatStars(tour.hotelStars);
   const priceBasis =
@@ -178,9 +180,18 @@ export function TourCard({
                 className="shrink-0 text-slate-400"
               />
               <dd>
-                {dates ?? (
+                {dates ? (
+                  // Isolated: unparsed source text must not reorder the count
+                  // beside it.
+                  <bdi>{dates}</bdi>
+                ) : (
                   // Explicit unknown — a date is never inferred.
                   <span className="text-slate-500">{t('unknownDate')}</span>
+                )}
+                {moreDates > 0 && (
+                  <span className="ms-1.5 whitespace-nowrap font-semibold text-slate-600">
+                    {t('moreDates', { count: moreDates })}
+                  </span>
                 )}
               </dd>
             </div>

@@ -39,6 +39,21 @@ export interface PublicTourVariant {
   capacityStatus: PublicTourCapacity;
 }
 
+/** One date a multi-date tour can still be taken on. */
+export interface PublicTourDeparture {
+  id: number;
+  departureDate: string;
+  returnDate?: string;
+  departureDateRaw?: string;
+  returnDateRaw?: string;
+  /** Only when the source states a price on the departure itself. */
+  priceAmount?: number;
+  priceCurrency?: string;
+  priceAddOnAmount?: number;
+  priceAddOnCurrency?: string;
+  capacityStatus: PublicTourCapacity;
+}
+
 /**
  * The tour's destination as a resolved place, when the backend could map the
  * source's wording onto a real one (docs/engine/tour-destination-resolution.md).
@@ -99,6 +114,11 @@ export interface PublicTour {
   freshness: TourFreshness;
 
   variants: PublicTourVariant[];
+  /**
+   * Upcoming departures, soonest first; `departureDate` is the first of them.
+   * Empty for a tour with one stated date.
+   */
+  departures: PublicTourDeparture[];
   agency: PublicTourAgency;
 }
 

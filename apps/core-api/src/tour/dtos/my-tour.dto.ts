@@ -26,8 +26,10 @@ import {
 } from '../tour.constants';
 import { TourEntity } from '../tour.entity';
 import { TourVariantEntity } from '../tour-variant.entity';
+import { upcomingDepartures } from '../tour.departure';
 import { TourListingBlocker, tourListingBlocker } from '../tour.visibility';
 import { TourFreshness, tourFreshnessOf } from '../tour.freshness';
+import { effectivePriceBasis } from '../tour.price';
 import { remainingSeats } from 'src/tour-order/tour-order.constants';
 import type { CatalogHotel } from 'src/hotel/dtos/hotel-catalog.dto';
 import { toCatalogHotel } from 'src/hotel/hotel-catalog.service';
@@ -377,6 +379,11 @@ export interface MyTour {
   freshness: TourFreshness;
 
   variants: MyTourVariant[];
+  /**
+   * How many dates can still be taken, on a tour whose source lists several;
+   * `departureDate` is the next of them. Zero for a manual tour.
+   */
+  departureCount: number;
 
   /**
    * Whether the agency owns this tour's **content** — its fields, its hotel
@@ -478,7 +485,7 @@ export function toMyTour(
     priceAddOnAmount: tour.priceAddOnAmount ?? undefined,
     priceAddOnCurrency: tour.priceAddOnCurrency ?? undefined,
     priceToAddOnAmount: tour.priceToAddOnAmount ?? undefined,
-    priceBasis: tour.priceBasis,
+    priceBasis: effectivePriceBasis(tour, tour),
 
     capacityStatus: tour.capacityStatus,
     capacityConfirmedAt: tour.capacityConfirmedAt?.toISOString(),
@@ -487,7 +494,8 @@ export function toMyTour(
     variants: tour.variants
       .getItems()
       .filter((variant) => variant.sourceStatus === TourSourceStatus.ACTIVE)
-      .map(toMyTourVariant),
+      .map((variant) => toMyTourVariant(variant, tour)),
+    departureCount: upcomingDepartures(tour.departures.getItems()).length,
 
     canEditContent: isAgencyOwned(tour),
     listedPublicly: agencyActive && blocker === null,
@@ -533,7 +541,10 @@ function toSource(channel: AgencyChannelType): MyTour['source'] {
   return 'other';
 }
 
-function toMyTourVariant(variant: TourVariantEntity): MyTourVariant {
+function toMyTourVariant(
+  variant: TourVariantEntity,
+  tour: TourEntity,
+): MyTourVariant {
   return {
     id: variant.id,
     hotelName: variant.hotelName,
@@ -545,7 +556,7 @@ function toMyTourVariant(variant: TourVariantEntity): MyTourVariant {
     priceCurrency: variant.priceCurrency,
     priceAddOnAmount: variant.priceAddOnAmount ?? undefined,
     priceAddOnCurrency: variant.priceAddOnCurrency ?? undefined,
-    priceBasis: variant.priceBasis,
+    priceBasis: effectivePriceBasis(variant, tour),
     capacityStatus: variant.capacityStatus,
     capacityConfirmedAt: variant.capacityConfirmedAt?.toISOString(),
   };

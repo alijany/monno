@@ -32,8 +32,9 @@ import {
  * visitor through OTP login and back to this address.
  *
  * The form states the party and option; the server decides everything that
- * costs money — whether the departure can be paid now (final per-person price
- * and entered seats) or the agency must quote first, and the total. Before
+ * costs money — whether the departure can be paid now (final per-person price,
+ * the agency's instant checkout, any entered seats) or the agency must quote
+ * first, and the total. Before
  * submit it shows the agency, Monno's role, the support route and the
  * cancellation policy, which the traveler accepts explicitly.
  */

@@ -82,11 +82,16 @@ export interface RecipeFieldAssertion {
  * options) from one detail page. Field selectors resolve **relative to each
  * `scope` node only** — the mahbantour related-cards scoping lesson applied
  * preemptively. Optional; absent ⇒ v1 behavior byte-for-byte.
+ *
+ * `departures` (the dates one tour is offered on) is the same construct.
  */
-export interface RecipeVariantsGroup {
-  /** CSS selector matching the N variant nodes (e.g. hotel table rows). */
+export interface RecipeRepeatedGroup {
+  /** CSS selector matching the N nodes (e.g. hotel table rows, date cards). */
   scope: string;
-  /** Same ranked-rules shape as top-level fields, resolved within a scope node. */
+  /**
+   * Same ranked-rules shape as top-level fields, resolved within a scope node.
+   * A selector that matches no descendant may match the scope node itself.
+   */
   fields: Record<string, RecipeFieldSpec>;
 }
 
@@ -98,7 +103,9 @@ export interface RecipePageType {
   /** Field extraction rules — presence marks an item-emitting page type. */
   fields?: Record<string, RecipeFieldSpec>;
   /** Repeated per-variant group (M2.5); only meaningful on item pages. */
-  variants?: RecipeVariantsGroup;
+  variants?: RecipeRepeatedGroup;
+  /** Repeated per-date group; needs a `departureDate` field. */
+  departures?: RecipeRepeatedGroup;
   assertions: RecipeFieldAssertion[];
 }
 

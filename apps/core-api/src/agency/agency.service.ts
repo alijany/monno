@@ -811,6 +811,15 @@ export class AgencyService extends BaseRepositoryService<AgencyEntity> {
     return agency;
   }
 
+  async setPricingSettings(
+    agency: AgencyEntity,
+    settings: Pick<AgencyEntity, 'defaultPriceBasis' | 'instantCheckout'>,
+  ): Promise<void> {
+    agency.defaultPriceBasis = settings.defaultPriceBasis;
+    agency.instantCheckout = settings.instantCheckout;
+    await this.em.persistAndFlush(agency);
+  }
+
   listChannels(agencyId: number) {
     return this.channelRepository.find(
       { agency: agencyId },

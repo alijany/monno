@@ -13,6 +13,7 @@ import {
 import { InstagramAccountEntity } from 'src/instagram/instagram-account.entity';
 import { AppLocale, SUPPORTED_LOCALES } from 'src/libs/i18n/i18n.constants';
 import { InstagramAccountStatus } from 'src/instagram/instagram.constants';
+import { TourPriceBasis } from 'src/tour/tour.constants';
 import { UserEntity } from 'src/user/user.entity';
 import { AgencyChannelEntity } from '../agency-channel.entity';
 import {
@@ -144,6 +145,8 @@ export interface AgencyReviewItem {
   statusReason?: string;
   statusChangedAt?: Date;
   statusChangedBy?: string;
+  defaultPriceBasis: TourPriceBasis;
+  instantCheckout: boolean;
   website?: AgencyReviewWebsite;
   instagram?: AgencyReviewInstagram;
 }
@@ -192,6 +195,8 @@ export function toAgencyReviewItem(
     phone: agency.phone,
     licenseNumber: agency.licenseNumber,
     notes: agency.notes,
+    defaultPriceBasis: agency.defaultPriceBasis,
+    instantCheckout: agency.instantCheckout,
     // E1 created agencies admin-side before self-signup; those have no account
     // behind them, and reviewing one means something different. Read from the
     // owning membership row now — the `owner` FK is gone.

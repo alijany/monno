@@ -267,6 +267,7 @@ function toTour(seed: Seed): PublicTour {
     images: seed.images,
     departureDate: departure,
     returnDate: returning,
+    departures: [],
     priceAmount: seed.price,
     priceToAmount: seed.priceTo,
     priceCurrency: 'IRT',

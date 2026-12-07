@@ -24,6 +24,7 @@ import {
   CreateMyAgencyDto,
   MyAgencyResponse,
   SetMyWebsiteDto,
+  SetPricingSettingsDto,
   SetWebsiteDeclinedDto,
   toMyAgencyResponse,
   UpsertMyAgencyDto,
@@ -164,6 +165,22 @@ export class AgencyMeController {
     @Body(...formPipes) dto: SetWebsiteDeclinedDto,
   ): Promise<{ agency: MyAgencyResponse }> {
     await this.agencyService.setWebsiteDeclined(agency, dto.declined);
+
+    return { agency: await this.present(agency) };
+  }
+
+  /**
+   * Price basis default and instant checkout (E10-12). Edited on the website
+   * surface, but held by the agency: a channel row is replaced when its URL
+   * changes, and instant checkout covers hand-entered tours too.
+   */
+  @Put('website/settings')
+  @RequireAgencyPermission(AgencyPermission.CHANNEL_MANAGE)
+  async setPricingSettings(
+    @CurrentAgency() agency: AgencyEntity,
+    @Body(...formPipes) dto: SetPricingSettingsDto,
+  ): Promise<{ agency: MyAgencyResponse }> {
+    await this.agencyService.setPricingSettings(agency, dto);
 
     return { agency: await this.present(agency) };
   }

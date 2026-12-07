@@ -13,6 +13,8 @@ import { TourAssetService } from './tour.asset.service';
 import { TourImageMirrorService } from './tour.image-mirror.service';
 import { TourController } from './tour.controller';
 import { TourChangeEntity } from './tour-change.entity';
+import { TourDepartureEntity } from './tour-departure.entity';
+import { TourDepartureService } from './tour.departure.service';
 import { TourEntity } from './tour.entity';
 import { TourHotelMatchService } from './tour.hotel-match.service';
 import { TourVariantEntity } from './tour-variant.entity';
@@ -34,6 +36,7 @@ import { TourSink } from './tour.sink';
     MikroOrmModule.forFeature([
       TourEntity,
       TourVariantEntity,
+      TourDepartureEntity,
       TourChangeEntity,
       AgencyEntity,
       AgencyChannelEntity,
@@ -61,6 +64,7 @@ import { TourSink } from './tour.sink';
     TourCrawlRegistration,
     TourAssetService,
     TourImageMirrorService,
+    TourDepartureService,
   ],
   // TourMeController first: `/tours/me` must match before `/tours/:id`.
   controllers: [TourMeController, TourController, TourPublicController],

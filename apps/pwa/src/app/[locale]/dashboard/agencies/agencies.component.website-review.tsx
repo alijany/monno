@@ -1,5 +1,6 @@
 'use client';
 
+import { PricingSettingsFields } from '@/components/pricing-settings/pricing-settings.component.fields';
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button, Input, RadioChoose } from '@/ui/atoms';
@@ -12,7 +13,10 @@ import {
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'react-toastify';
-import { useReviewWebsite } from './agencies.api';
+import {
+  useReviewWebsite,
+  useSetAgencyPricingSettings,
+} from './agencies.api';
 import { WebsiteCrawlSetupSection } from './agencies.component.crawl-setup';
 import { DetailPanel, StateChip } from './agencies.component.parts';
 import {
@@ -79,7 +83,25 @@ export function AgencyWebsiteReview({
           </p>
         </div>
       )}
+      <PricingSettings agency={agency} />
     </DetailPanel>
+  );
+}
+
+/** The agency's own settings, not the address's: shown with or without a site. */
+function PricingSettings({ agency }: { agency: AgencyReviewItem }) {
+  const t = useTranslations('dashboard.pricingSettings');
+  const { submit, isLoading } = useSetAgencyPricingSettings(agency.id);
+
+  return (
+    <div className="space-y-3 border-t border-line pt-3">
+      <h3 className="text-[13px] font-bold text-slate-700">{t('title')}</h3>
+      <PricingSettingsFields
+        value={agency}
+        onSave={submit}
+        isSaving={isLoading}
+      />
+    </div>
   );
 }
 

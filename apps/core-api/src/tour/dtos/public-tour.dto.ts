@@ -102,6 +102,21 @@ export interface PublicTourVariant {
   capacityStatus: TourCapacityStatus;
 }
 
+/** One date a multi-date tour can still be taken on. */
+export interface PublicTourDeparture {
+  id: number;
+  departureDate: string;
+  returnDate?: string;
+  departureDateRaw?: string;
+  returnDateRaw?: string;
+  /** Only when the source states a price on the departure itself. */
+  priceAmount?: number;
+  priceCurrency?: string;
+  priceAddOnAmount?: number;
+  priceAddOnCurrency?: string;
+  capacityStatus: TourCapacityStatus;
+}
+
 /**
  * The public projection of a tour — an explicit whitelist, never the entity
  * (docs/engine/e7-public-site.md §2).
@@ -195,6 +210,11 @@ export interface PublicTour {
   freshness: TourFreshness;
 
   variants: PublicTourVariant[];
+  /**
+   * Upcoming departures, soonest first. Empty for a tour with one stated date,
+   * which is `departureDate` above.
+   */
+  departures: PublicTourDeparture[];
   agency: PublicTourAgency;
 }
 

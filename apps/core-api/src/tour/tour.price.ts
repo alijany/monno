@@ -1,4 +1,5 @@
 import type { PriceParts } from 'src/exchange-rate/exchange-rate.convert';
+import { TourPriceBasis } from './tour.constants';
 import type { TourVariantEntity } from './tour-variant.entity';
 import type { TourEntity } from './tour.entity';
 
@@ -53,4 +54,20 @@ export function variantPriceParts(variant: VariantPrice): PriceParts {
     addOnAmount: variant.priceAddOnAmount,
     addOnCurrency: variant.priceAddOnCurrency,
   };
+}
+
+/**
+ * What `source`'s price is for. A basis the page or the agency stated wins; an
+ * unknown one on a crawled tour reads as the agency's default (E10-12). A
+ * hand-entered tour's «نامشخص» was a choice and stays. `tour.agency` must be
+ * loaded.
+ */
+export function effectivePriceBasis(
+  source: { priceBasis: TourPriceBasis },
+  tour: Pick<TourEntity, 'sourceChannel' | 'agency'>,
+): TourPriceBasis {
+  if (source.priceBasis !== TourPriceBasis.UNKNOWN || !tour.sourceChannel) {
+    return source.priceBasis;
+  }
+  return tour.agency.defaultPriceBasis;
 }

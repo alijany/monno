@@ -786,6 +786,7 @@
       "imageAlt": "Tour in {destination}",
       "flightFrom": "Flight from {origin}",
       "dateRange": "{departure} to {returning}",
+      "moreDates": "+{count, plural, one {# more date} other {# more dates}}",
       "unknownDate": "Date unknown",
       "nights": "{count, plural, one {# night} other {# nights}}",
       "hotelOptions": "{count, plural, one {# hotel option} other {# hotel options}}",
@@ -853,6 +854,9 @@
       "nights": "{count, plural, one {# night} other {# nights}}",
       "optionCount": "{count, plural, one {# option} other {# options}}",
       "hotelOptionsTitle": "Hotel options",
+      "departuresTitle": "Departure dates",
+      "departureCount": "{count, plural, one {# date} other {# dates}}",
+      "departureSpan": "{from} to {to}",
       "unknownHotel": "Unknown hotel",
       "unknownPrice": "Price unknown",
       "price": "Price",
@@ -1996,6 +2000,7 @@
       "fields": {
         "destination": "Destination: {value}",
         "departure": "Departure date: {value}",
+        "departureCount": "{count, plural, one {# upcoming departure} other {# upcoming departures}}",
         "price": "Price: {value}",
         "capacity": "Capacity: {value}",
         "nights": "{count} nights"
@@ -2622,6 +2627,17 @@
         "invalidUrl": "Enter the full address—for example example.com"
       }
     },
+    "pricingSettings": {
+      "title": "Pricing and booking settings",
+      "basisLabel": "Default price basis",
+      "basisHint": "For tours read from the website whose page does not say what the price is for.",
+      "instantTitle": "Instant checkout",
+      "instantOn": "On: travelers pay a final per-person price straight away, then the agency confirms or declines. A decline is refunded.",
+      "instantOff": "Off: every booking goes to the agency for a price first, and the traveler pays after that.",
+      "ownerOnly": "Only the agency owner can change these settings.",
+      "saved": "Settings saved.",
+      "saveError": "Could not save the settings."
+    },
     "members": {
       "title": "Agency members",
       "intro": "Invite colleagues to your agency panel so they can help with tours and the publishing calendar.",
@@ -2673,10 +2689,10 @@
         "save": "Save",
         "saving": "Saving…",
         "saved": "Capacity saved.",
-        "cleared": "Capacity cleared. Bookings now come to you for a quote.",
+        "cleared": "Capacity cleared. Bookings are no longer limited by a seat count.",
         "saveError": "We could not save the capacity.",
         "tooMany": "Enter at most {max} seats.",
-        "unknown": "How many seats can this departure sell on monno? Left empty, every booking comes to you for a quote.",
+        "unknown": "How many seats can this departure sell on monno? Left empty, bookings are not limited by a seat count.",
         "soldOut": "Sold out on monno ({held} seats held by bookings).",
         "remaining": "{remaining} seats remaining ({held} held by bookings)."
       },
@@ -2748,6 +2764,7 @@
       },
       "card": {
         "when": "Dates",
+        "departureCount": "{count, plural, one {# departure date} other {# departure dates}}",
         "hotel": "Hotel",
         "transport": "Travel",
         "route": "{origin} to {destination}",

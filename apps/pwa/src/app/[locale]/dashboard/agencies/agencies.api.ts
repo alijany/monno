@@ -10,6 +10,7 @@ import {
   postFetcher,
 } from '@/libs/api/api.util.fetcher';
 import type { ManagerAccount } from '@/components/manager/manager.types';
+import type { PricingSettings } from '@/components/pricing-settings/pricing-settings.types';
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
 import {
@@ -79,6 +80,16 @@ export function useChangeAgencyStatus(agencyId: number) {
     useSWRMutation(
       `/agencies/${agencyId}/status`,
       patchFetcher<ChangeStatusPayload, { agency: AgencyReviewItem }>,
+    ),
+  );
+}
+
+/** Keyed on the detail read, so saving re-reads the agency. */
+export function useSetAgencyPricingSettings(agencyId: number) {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      `/agencies/${agencyId}`,
+      patchFetcher<PricingSettings, unknown>,
     ),
   );
 }

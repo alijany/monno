@@ -49,6 +49,7 @@ import {
 import { TourVariantEntity } from 'src/tour/tour-variant.entity';
 import { TourEntity } from 'src/tour/tour.entity';
 import {
+  effectivePriceBasis,
   hasPriceRange,
   tourPriceParts,
   variantPriceParts,
@@ -524,7 +525,16 @@ export class TourOrderService implements OnModuleInit {
     const order = await em.findOne(
       TourOrderEntity,
       { reference: this.validReference(reference), agency: agencyId },
-      { populate: ['tour', 'variant', 'traveler', 'decidedBy', 'payable'] },
+      {
+        populate: [
+          'tour',
+          'tour.agency',
+          'variant',
+          'traveler',
+          'decidedBy',
+          'payable',
+        ],
+      },
     );
     if (!order) throw this.notFound(reference);
 
@@ -1239,11 +1249,15 @@ export class TourOrderService implements OnModuleInit {
       );
     }
 
-    // Immediate needs both a final price and an entered capacity; unknown
-    // capacity goes to the agency even when the price is final.
+    // Immediate needs the agency's instant checkout and a final price. An
+    // unknown seat count does not block it: the agency still decides after
+    // payment. An entered one has to seat the party.
     const rates = await this.exchangeRates.currentRates();
     const unit = this.finalUnitPrice(tour, variant, rates);
-    const immediate = tour.seatCapacity != null && unit != null;
+    const immediate =
+      tour.agency.instantCheckout &&
+      unit != null &&
+      (tour.seatCapacity == null || tour.seatCapacity >= input.travelerCount);
     return {
       tour,
       offer,
@@ -1271,7 +1285,9 @@ export class TourOrderService implements OnModuleInit {
     const source = variant ?? tour;
     if (variant?.capacityStatus === TourCapacityStatus.FILLED) return null;
     if (!variant && hasPriceRange(tour)) return null;
-    if (source.priceBasis !== TourPriceBasis.PER_PERSON) return null;
+    if (effectivePriceBasis(source, tour) !== TourPriceBasis.PER_PERSON) {
+      return null;
+    }
     return toToman(
       variant ? variantPriceParts(variant) : tourPriceParts(tour),
       rates,
@@ -1285,13 +1301,14 @@ export class TourOrderService implements OnModuleInit {
   private async suggestedAmount(
     order: TourOrderEntity,
   ): Promise<number | null> {
-    const source = order.variant ?? order.tour;
-    if (!source || source.priceBasis !== TourPriceBasis.PER_PERSON) {
+    const { tour, variant } = order;
+    if (
+      !tour ||
+      effectivePriceBasis(variant ?? tour, tour) !== TourPriceBasis.PER_PERSON
+    ) {
       return null;
     }
-    const parts = order.variant
-      ? variantPriceParts(order.variant)
-      : tourPriceParts(order.tour!);
+    const parts = variant ? variantPriceParts(variant) : tourPriceParts(tour);
     if (parts.amount == null) return null;
     const rates = isTomanOnly(parts)
       ? new Map()

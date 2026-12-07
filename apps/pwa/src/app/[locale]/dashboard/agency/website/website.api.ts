@@ -1,5 +1,6 @@
 'use client';
 
+import type { PricingSettings } from '@/components/pricing-settings/pricing-settings.types';
 import { useSwrMutationHelper } from '@/libs/api/api.hook.use-swr-helper';
 import { deleteFetcher, putFetcher } from '@/libs/api/api.util.fetcher';
 import useSWRMutation from 'swr/mutation';
@@ -44,6 +45,20 @@ export function useSetWebsiteDeclined() {
       (_key: string, options: { arg: SetWebsiteDeclinedPayload }) =>
         putFetcher<SetWebsiteDeclinedPayload, MyAgencyResponse>(
           `${WEBSITE_URL}/declined`,
+          options,
+        ),
+    ),
+  );
+}
+
+/** Price basis default and instant checkout; owner-only on the server. */
+export function useSetPricingSettings() {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      MY_AGENCY_KEY,
+      (_key: string, options: { arg: PricingSettings }) =>
+        putFetcher<PricingSettings, MyAgencyResponse>(
+          `${WEBSITE_URL}/settings`,
           options,
         ),
     ),

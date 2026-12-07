@@ -1,4 +1,5 @@
 import type { ManagerAccount, ManagerPayload } from '@/components/manager/manager.types';
+import type { PricingSettings } from '@/components/pricing-settings/pricing-settings.types';
 import { AgencyStatus } from '../agency/agency.types';
 import { AgencyMember } from '../agency/members/members.types';
 import { AgencyTourCounts, WebsiteSync } from '../dashboard.types';
@@ -62,7 +63,7 @@ export interface AgencyReviewInstagram {
   connectedAt?: string;
 }
 
-export interface AgencyReviewItem {
+export interface AgencyReviewItem extends PricingSettings {
   id: number;
   name: string;
   status: AgencyStatus;

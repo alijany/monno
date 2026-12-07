@@ -130,6 +130,13 @@ Design points, each tied to a requirement:
 - **Explicit unknown, never guess** (Invariant 4, E1-3). A failed optional field yields
   `unknown`; transforms never coerce garbage into a value. A failed *required* field
   drops the item and emits a `FIELD_MISSING`/`FIELD_INVALID` failure record.
+- **Repeated groups.** An item page type may declare `variants` (hotel options,
+  `tour-variants-and-pricing.md` §3) and `departures` (the dates one tour leaves on, §11),
+  each a `scope` selector plus ranked `fields` resolved inside each matched node. A rule's
+  selector reads the node's descendants, or the node itself when no descendant matches, so
+  `[data-date]` can read the scope node's own attribute. A `departures` group must declare
+  `departureDate`; a node without a parsed one is dropped, and repeats of a date collapse
+  into one. Field health is namespaced `variants.*` / `departures.*`.
 - **Identity is a first-class ranked strategy** (E1-8 prerequisite). The source site's
   own ID is preserved verbatim whenever it exists — URL pattern, data attribute, JSON-LD
   `@id` — with a content fingerprint as documented last resort. `(target, externalId)` is

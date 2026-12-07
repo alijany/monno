@@ -93,6 +93,12 @@ const VARIANT_FIELD_MAPPINGS: Record<string, VariantMapping> = {
   priceCurrency: { source: 'priceText', kind: 'currency' },
 };
 
+/**
+ * Tour fields a `departures` group can supply instead of a page-level rule.
+ * The labeler records the first listed date, so the first departure answers.
+ */
+const FIRST_DEPARTURE_FIELDS = ['departureDate', 'departureDateRaw'];
+
 /** Synthetic metric: do the two sides see the same *set* of hotel options? */
 const VARIANTS_PRESENCE = 'variants._presence';
 
@@ -108,6 +114,10 @@ export function comparableRecipeFields(recipe: Recipe): {
   for (const pageType of Object.values(recipe.pageTypes)) {
     for (const name of Object.keys(pageType.fields ?? {})) {
       (FIELD_MAPPINGS[name] ? fields : skipped).add(name);
+    }
+    for (const name of Object.keys(pageType.departures?.fields ?? {})) {
+      if (FIRST_DEPARTURE_FIELDS.includes(name)) fields.add(name);
+      else skipped.add(`departures.${name}`);
     }
     for (const name of Object.keys(pageType.variants?.fields ?? {})) {
       if (VARIANT_FIELD_MAPPINGS[name]) variantFields.add(name);
@@ -144,9 +154,12 @@ export class ValidationComparator {
 
     for (const field of this.fields) {
       const mapping = FIELD_MAPPINGS[field];
+      const firstDeparture = FIRST_DEPARTURE_FIELDS.includes(field)
+        ? (recipeData.departures as Record<string, unknown>[] | undefined)?.[0]
+        : undefined;
       const recipeValue = this.normalizeRecipeValue(
         field,
-        recipeData[field],
+        recipeData[field] ?? firstDeparture?.[field],
         mapping.kind,
       );
       const truthValue = this.normalizeTruthValue(

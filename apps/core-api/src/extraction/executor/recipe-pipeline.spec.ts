@@ -581,6 +581,7 @@ describe('agency-site pipeline on the reference corpus', () => {
         { notifyOwner: jest.fn(async () => undefined) } as never,
         { matchOptions: jest.fn(async () => undefined) } as never,
         { currentRates: async () => new Map() } as never,
+        { find: async () => [], create: (data: object) => data } as never,
       );
       let job = 0;
       const run = async (

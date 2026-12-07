@@ -34,6 +34,7 @@ const tour = (overrides: Record<string, unknown> = {}) =>
     updated_at: new Date('2026-11-10T09:00:00.000Z'),
     images: [],
     variants: { getItems: () => [] },
+    departures: { getItems: () => [] },
     ...overrides,
   } as unknown as TourEntity);
 

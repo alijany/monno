@@ -17,7 +17,7 @@ import {
   RecipeFieldSpec,
   RecipeIdentityStrategy,
   RecipeNavigateRule,
-  RecipeVariantsGroup,
+  RecipeRepeatedGroup,
 } from '../recipe/recipe.types';
 import { applyTransforms } from '../transforms/transform.library';
 import { resolveJsonLdPath } from './json-ld.helper';
@@ -67,7 +67,7 @@ interface FieldOutcome {
   evidence: string;
 }
 
-/** A DOM sub-tree a variant group's field selectors resolve within. */
+/** A DOM sub-tree a repeated group's field selectors resolve within. */
 type ScopeNode = ReturnType<CheerioAPI>;
 
 /**
@@ -397,8 +397,31 @@ export class RecipeExecutor {
     this.seenIds.add(externalId);
 
     if (pageType.variants) {
-      const variants = this.extractVariants($, pageType.variants, pageUrl);
+      const variants = this.extractGroup(
+        $,
+        'variants',
+        pageType.variants,
+        pageUrl,
+      );
       if (variants.length) data.variants = variants;
+    }
+    if (pageType.departures) {
+      // A date is the departure's identity: a node without a parsed one is
+      // dropped, and a page that repeats its date picker (mobile + desktop)
+      // still offers each date once.
+      const dates = new Set<unknown>();
+      const departures = this.extractGroup(
+        $,
+        'departures',
+        pageType.departures,
+        pageUrl,
+        ({ departureDate }) => {
+          if (!departureDate || dates.has(departureDate)) return false;
+          dates.add(departureDate);
+          return true;
+        },
+      );
+      if (departures.length) data.departures = departures;
     }
 
     this.items.push({
@@ -437,18 +460,21 @@ export class RecipeExecutor {
   }
 
   /**
-   * DSL v2 repeated-group extraction (M2.5): a list of variants (hotel
-   * options) from one page. Each `scope` node is extracted independently with
-   * scope-relative selectors; a node where no field matches is a header/spacer
-   * and dropped silently, so its empty cells never pollute fill-rate health.
-   * Per-field health is namespaced `variants.<field>` for M5 drift detection.
+   * DSL v2 repeated-group extraction (M2.5): a list of rows (hotel options,
+   * departure dates) from one page. Each `scope` node is extracted
+   * independently with scope-relative selectors; a node where no field matches
+   * is a header/spacer and dropped silently, so its empty cells never pollute
+   * fill-rate health. Per-field health is namespaced `<group>.<field>` for M5
+   * drift detection, and counts the nodes `keep` then drops.
    */
-  private extractVariants(
+  private extractGroup(
     $: CheerioAPI,
-    group: RecipeVariantsGroup,
+    name: 'variants' | 'departures',
+    group: RecipeRepeatedGroup,
     pageUrl: string,
+    keep: (row: Record<string, unknown>) => boolean = () => true,
   ): Record<string, unknown>[] {
-    const variants: Record<string, unknown>[] = [];
+    const rows: Record<string, unknown>[] = [];
     $(group.scope).each((_i, node) => {
       const scope = $(node);
       const outcomes: { field: string; outcome: FieldOutcome }[] = [];
@@ -460,21 +486,22 @@ export class RecipeExecutor {
       }
       if (!anyMatched) return;
 
-      const variant: Record<string, unknown> = {};
+      const row: Record<string, unknown> = {};
       for (const { field, outcome } of outcomes) {
-        const stats = this.statsFor(`variants.${field}`);
+        const stats = this.statsFor(`${name}.${field}`);
         stats.attempted += 1;
         if (outcome.matched) stats.matched += 1;
         if (outcome.transformFailed) stats.transformFailed += 1;
         if (outcome.value !== undefined) {
           stats.filled += 1;
-          variant[field] = outcome.value;
+          row[field] = outcome.value;
         }
       }
-      variant.sortOrder = variants.length;
-      variants.push(variant);
+      if (!keep(row)) return;
+      row.sortOrder = rows.length;
+      rows.push(row);
     });
-    return variants;
+    return rows;
   }
 
   private applyFieldRule(
@@ -529,9 +556,16 @@ export class RecipeExecutor {
       };
     }
 
-    // Variant groups scope CSS selectors to their node (jsonLd stays page-wide,
-    // since ld+json lives once per page, not per DOM sub-tree).
-    const elements = scope ? scope.find(rule.selector) : $(rule.selector);
+    // Repeated groups scope CSS selectors to their node (jsonLd stays page-wide,
+    // since ld+json lives once per page, not per DOM sub-tree). The node itself
+    // is a candidate only when no descendant matches, so a value carried on the
+    // scope node (a date card's `data-date`) is reachable.
+    const within = scope?.find(rule.selector);
+    const elements = !scope
+      ? $(rule.selector)
+      : within!.length
+      ? within!
+      : scope.filter(rule.selector);
     if (elements.length === 0) {
       return { matched: false, note: `"${rule.selector}": no match` };
     }

@@ -164,6 +164,11 @@ export function MyTourCard({
       <dl className="mt-4 grid gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
         <Fact icon={<IconCalendarEvent className="size-4" />} label={t('when')}>
           {dates ?? fmt.unknown}
+          {tour.departureCount > 0 && (
+            <span className="block text-xs text-slate-500">
+              {t('departureCount', { count: tour.departureCount })}
+            </span>
+          )}
         </Fact>
         <Fact
           icon={<IconBuildingSkyscraper className="size-4" />}

@@ -284,11 +284,15 @@ payout (E10-10). Code lives in
   change never touches existing holds. Every write that can raise held seats, and every
   capacity change, first takes the tour row's write lock, so a check and the hold it grants
   are one decision. My-tours items carry `seats: {capacity, held, remaining}`.
-- **Path**, decided on the server and stored as `path`. `immediate` needs an entered
-  capacity and a final price for the party: a per-person price on the chosen option (or
-  on a single-priced tour without options) that converts whole to toman, the option not
-  marked filled. A foreign or mixed-currency price converts at current rates; without one
-  the path is `quote`, as it is for anything else. Every order snapshots the listed price
+- **Path**, decided on the server and stored as `path`. `immediate` needs the agency's
+  `instantCheckout` on, a final price for the party, and any entered capacity to seat it.
+  A final price is a per-person price on the chosen option (or on a single-priced tour
+  without options) that converts whole to toman, the option not marked filled; per-person
+  is the effective basis (`tour-variants-and-pricing.md` §10). A foreign or
+  mixed-currency price converts at current rates; without one the path is `quote`, as it
+  is for anything else. An unknown seat count does not block `immediate` (founder,
+  2026-12-05): a crawled tour almost never has one entered, and the agency still confirms
+  or declines after payment. Every order snapshots the listed price
   and the rates its amount used (`listedPrice*`, `exchangeRates`). A tour with options
   requires `variantId`. When entered capacity cannot seat the party, both paths are
   refused (`tour_order.sold_out` or `tour_order.insufficient_seats`).

@@ -786,6 +786,7 @@
       "imageAlt": "تصویر تور {destination}",
       "flightFrom": "پرواز از {origin}",
       "dateRange": "{departure} تا {returning}",
+      "moreDates": "+{count, number} تاریخ دیگر",
       "unknownDate": "تاریخ نامشخص",
       "nights": "{count, number} شب",
       "hotelOptions": "{count, number} گزینهٔ هتل",
@@ -853,6 +854,9 @@
       "nights": "{count, number} شب",
       "optionCount": "{count, number} گزینه",
       "hotelOptionsTitle": "گزینه‌های هتل",
+      "departuresTitle": "تاریخ‌های حرکت",
+      "departureCount": "{count, number} تاریخ",
+      "departureSpan": "{from} تا {to}",
       "unknownHotel": "هتل نامشخص",
       "unknownPrice": "قیمت نامشخص",
       "price": "قیمت",
@@ -1996,6 +2000,7 @@
       "fields": {
         "destination": "مقصد: {value}",
         "departure": "تاریخ حرکت: {value}",
+        "departureCount": "{count, number} تاریخ حرکت پیش رو",
         "price": "قیمت: {value}",
         "capacity": "ظرفیت: {value}",
         "nights": "{count} شب"
@@ -2622,6 +2627,17 @@
         "invalidUrl": "آدرس را کامل وارد کنید — مثل example.com"
       }
     },
+    "pricingSettings": {
+      "title": "تنظیمات قیمت و رزرو",
+      "basisLabel": "واحد پیش‌فرض قیمت",
+      "basisHint": "برای تورهایی که از وب‌سایت خوانده می‌شوند و صفحهٔ تور نمی‌گوید قیمت برای چیست.",
+      "instantTitle": "پرداخت فوری",
+      "instantOn": "روشن: مسافر قیمت نهاییِ هر نفر را همان لحظه می‌پردازد و سپس آژانس رزرو را تأیید یا رد می‌کند؛ با رد، پول برمی‌گردد.",
+      "instantOff": "خاموش: هر رزرو اول برای اعلام قیمت به آژانس می‌رسد و مسافر پس از آن می‌پردازد.",
+      "ownerOnly": "فقط مالک آژانس می‌تواند این تنظیمات را تغییر دهد.",
+      "saved": "تنظیمات ذخیره شد.",
+      "saveError": "ذخیرهٔ تنظیمات انجام نشد."
+    },
     "members": {
       "title": "اعضای آژانس",
       "intro": "همکارانتان را به پنل آژانس دعوت کنید تا در ثبت تور و تقویم انتشار کمکتان کنند.",
@@ -2673,10 +2689,10 @@
         "save": "ذخیره",
         "saving": "در حال ذخیره…",
         "saved": "ظرفیت ذخیره شد.",
-        "cleared": "ظرفیت پاک شد. از این پس همهٔ رزروها برای اعلام قیمت به شما می‌رسد.",
+        "cleared": "ظرفیت پاک شد. رزروها دیگر به تعداد صندلی محدود نمی‌شوند.",
         "saveError": "ذخیرهٔ ظرفیت انجام نشد.",
         "tooMany": "حداکثر {max} صندلی وارد کنید.",
-        "unknown": "این حرکت چند صندلی برای فروش در مونو دارد؟ اگر خالی بماند، همهٔ رزروها برای اعلام قیمت به شما می‌رسد.",
+        "unknown": "این حرکت چند صندلی برای فروش در مونو دارد؟ اگر خالی بماند، رزروها به تعداد صندلی محدود نمی‌شوند.",
         "soldOut": "ظرفیت در مونو تکمیل است ({held} صندلی در اختیار رزروها).",
         "remaining": "{remaining} صندلی باقی مانده ({held} صندلی در اختیار رزروها)."
       },
@@ -2748,6 +2764,7 @@
       },
       "card": {
         "when": "زمان",
+        "departureCount": "{count, plural, other {# تاریخ حرکت}}",
         "hotel": "هتل",
         "transport": "پرواز و مبدأ",
         "route": "{origin} به {destination}",

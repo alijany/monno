@@ -5,17 +5,25 @@ import { AgencyChannelEntity } from 'src/agency/agency-channel.entity';
 import { AgencyChannelType } from 'src/agency/agency.constants';
 import {
   PublicTour,
+  PublicTourDeparture,
   PublicTourPlace,
   PublicTourSitemapResponse,
   PublicTourVariant,
   PublicToursQueryDto,
   PublicToursResponse,
 } from './dtos/public-tour.dto';
+import { TourDepartureEntity } from './tour-departure.entity';
 import { TourCapacityStatus, TourSourceStatus } from './tour.constants';
+import { upcomingDepartures } from './tour.departure';
 import { TourEntity } from './tour.entity';
 import { tourFreshnessOf } from './tour.freshness';
+import { effectivePriceBasis } from './tour.price';
 import { TourVariantEntity } from './tour-variant.entity';
-import { publicVisibilityWhere } from './tour.visibility';
+import {
+  departsWithin,
+  publicVisibilityWhere,
+  startOfToday,
+} from './tour.visibility';
 import { CodedNotFoundException } from 'src/libs/error/error.exception.coded';
 import { resolveLocale } from 'src/libs/i18n/i18n.constants';
 import { PartnerOfferStatus } from 'src/partner-offer/partner-offer.constants';
@@ -60,6 +68,7 @@ export class TourPublicService {
         populate: [
           'agency',
           'variants',
+          'departures',
           'destinationCity',
           'destinationCountry',
         ],
@@ -116,6 +125,7 @@ export class TourPublicService {
         populate: [
           'agency',
           'variants',
+          'departures',
           'destinationCity',
           'destinationCountry',
         ],
@@ -249,7 +259,7 @@ export function toPublicTour(
     priceAddOnAmount: tour.priceAddOnAmount ?? undefined,
     priceAddOnCurrency: tour.priceAddOnCurrency ?? undefined,
     priceToAddOnAmount: tour.priceToAddOnAmount ?? undefined,
-    priceBasis: tour.priceBasis,
+    priceBasis: effectivePriceBasis(tour, tour),
 
     capacityStatus: tour.capacityStatus,
     capacityConfirmedAt: tour.capacityConfirmedAt?.toISOString(),
@@ -258,7 +268,10 @@ export function toPublicTour(
     variants: tour.variants
       .getItems()
       .filter((variant) => variant.sourceStatus === TourSourceStatus.ACTIVE)
-      .map(toPublicVariant),
+      .map((variant) => toPublicVariant(variant, tour)),
+    departures: upcomingDepartures(tour.departures.getItems()).map(
+      toPublicDeparture,
+    ),
 
     agency: {
       name: tour.agency.name,
@@ -280,15 +293,19 @@ export function publicTourWhere(
 ): Record<string, unknown> {
   const visibility = publicVisibilityWhere();
 
-  if (query.departureFrom) {
-    visibility.$and.push({
-      departureDate: { $gte: new Date(query.departureFrom) },
-    });
-  }
-  if (query.departureTo) {
-    visibility.$and.push({
-      departureDate: { $lte: new Date(query.departureTo) },
-    });
+  // One range, so a single departure has to satisfy both ends, and never
+  // starting before today: a past date of a tour with later ones is no match.
+  if (query.departureFrom || query.departureTo) {
+    const today = startOfToday();
+    const from = query.departureFrom
+      ? new Date(query.departureFrom)
+      : undefined;
+    visibility.$and.push(
+      departsWithin({
+        $gte: from && from > today ? from : today,
+        ...(query.departureTo && { $lte: new Date(query.departureTo) }),
+      }),
+    );
   }
 
   const where: Record<string, unknown> = { ...visibility };
@@ -331,7 +348,27 @@ export function toPublicPlace(tour: TourEntity): PublicTourPlace | undefined {
   return undefined;
 }
 
-function toPublicVariant(variant: TourVariantEntity): PublicTourVariant {
+function toPublicDeparture(
+  departure: TourDepartureEntity,
+): PublicTourDeparture {
+  return {
+    id: departure.id,
+    departureDate: departure.departureDate.toISOString(),
+    returnDate: departure.returnDate?.toISOString(),
+    departureDateRaw: departure.departureDateRaw ?? undefined,
+    returnDateRaw: departure.returnDateRaw ?? undefined,
+    priceAmount: departure.priceAmount ?? undefined,
+    priceCurrency: departure.priceCurrency ?? undefined,
+    priceAddOnAmount: departure.priceAddOnAmount ?? undefined,
+    priceAddOnCurrency: departure.priceAddOnCurrency ?? undefined,
+    capacityStatus: departure.capacityStatus,
+  };
+}
+
+function toPublicVariant(
+  variant: TourVariantEntity,
+  tour: TourEntity,
+): PublicTourVariant {
   return {
     id: variant.id,
     hotelName: variant.hotelName,
@@ -342,7 +379,7 @@ function toPublicVariant(variant: TourVariantEntity): PublicTourVariant {
     priceCurrency: variant.priceCurrency,
     priceAddOnAmount: variant.priceAddOnAmount ?? undefined,
     priceAddOnCurrency: variant.priceAddOnCurrency ?? undefined,
-    priceBasis: variant.priceBasis,
+    priceBasis: effectivePriceBasis(variant, tour),
     capacityStatus: variant.capacityStatus,
   };
 }

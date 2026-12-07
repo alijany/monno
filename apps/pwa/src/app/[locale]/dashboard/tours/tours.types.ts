@@ -94,6 +94,8 @@ export interface Tour {
   returnDate?: string;
   departureDateRaw?: string;
   returnDateRaw?: string;
+  /** Every date row, past and removed ones included; none on a manual tour. */
+  departures?: { departureDate: string; sourceStatus: TourSourceStatus }[];
   /** Starting price ("از قیمت") — the cheapest variant when variants exist. */
   priceAmount?: number;
   /** Top of the price range (dearest variant). Absent when no range exists. */

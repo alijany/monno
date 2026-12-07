@@ -1,5 +1,12 @@
 import { TourCapacity, TourFreshness } from '@/libs/format/format.tour';
 import type { CatalogHotel } from '@/libs/hotels/hotels.types';
+import {
+  priceBasisValues,
+  TourPriceBasis,
+} from '@/components/pricing-settings/pricing-settings.types';
+
+export { priceBasisValues };
+export type { TourPriceBasis };
 
 export type { CatalogHotel, TourCapacity };
 
@@ -29,8 +36,6 @@ export type MyToursView =
   | 'closed';
 
 export type MyToursSort = 'departure' | 'newest' | 'updated';
-
-export type TourPriceBasis = 'per_person' | 'per_room' | 'total' | 'unknown';
 
 export interface MyTourVariant {
   id: number;
@@ -96,6 +101,8 @@ export interface MyTour {
   freshness: TourFreshness;
 
   variants: MyTourVariant[];
+  /** Upcoming dates on a multi-date tour; `departureDate` is the next one. */
+  departureCount: number;
 
   /**
    * Whether the agency owns this tour's **content** — fields, hotel options and
@@ -236,18 +243,6 @@ export interface MyTourPayload {
 export interface SetCapacityPayload {
   status: TourCapacity;
 }
-
-/**
- * The order the basis choices are offered in. Codes only — the wording is a
- * translated string and lives in the catalog, like every other label on this
- * screen (`my-tours.format.ts`).
- */
-export const priceBasisValues: TourPriceBasis[] = [
-  'per_person',
-  'per_room',
-  'total',
-  'unknown',
-];
 
 /**
  * A blocker that no longer has anything to do with capacity: the tour has

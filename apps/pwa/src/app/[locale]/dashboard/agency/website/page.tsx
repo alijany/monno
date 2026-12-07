@@ -1,9 +1,12 @@
 'use client';
 
+import { PricingSettingsFields } from '@/components/pricing-settings/pricing-settings.component.fields';
 import { DataView } from '@/ui/molecules';
 import { IconShieldLock } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
 import { useMyAgency } from '../agency.api';
+import { can, MyAgency } from '../agency.types';
+import { useSetPricingSettings } from './website.api';
 import { WebsiteCard } from './website.component.card';
 
 /**
@@ -40,10 +43,46 @@ export default function WebsitePage() {
           hasAgency={!!data?.agency}
           onChanged={refresh}
         />
+        {data?.agency && (
+          <PricingSettingsSection
+            agency={data.agency}
+            canManage={can(data.membership, 'channel:manage')}
+          />
+        )}
       </DataView>
 
       <HowItWorksNote />
     </div>
+  );
+}
+
+/**
+ * How the agency's prices are read and booked. Shown with or without a
+ * website, since instant checkout covers hand-entered tours too.
+ */
+function PricingSettingsSection({
+  agency,
+  canManage,
+}: {
+  agency: MyAgency;
+  canManage: boolean;
+}) {
+  const t = useTranslations('dashboard.pricingSettings');
+  const { submit, isLoading } = useSetPricingSettings();
+
+  return (
+    <section className="mt-6 space-y-3 rounded-3xl border border-slate-200/70 bg-white p-5 shadow-sm lg:p-6">
+      <h2 className="font-bold text-slate-900">{t('title')}</h2>
+      {!canManage && (
+        <p className="text-xs leading-5 text-slate-500">{t('ownerOnly')}</p>
+      )}
+      <PricingSettingsFields
+        value={agency}
+        onSave={submit}
+        isSaving={isLoading}
+        readOnly={!canManage}
+      />
+    </section>
   );
 }
 

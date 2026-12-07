@@ -27,6 +27,7 @@ import {
   TourPriceBasis,
   TourSourceStatus,
 } from './tour.constants';
+import { TourDepartureEntity } from './tour-departure.entity';
 import { TourVariantEntity } from './tour-variant.entity';
 
 /** Provenance and change-detection record for one crawled tour image. */
@@ -166,6 +167,11 @@ export class TourEntity extends BaseEntity {
 
   // --- when (ISO + original source string, Jalali round-trip safety) ---
 
+  /**
+   * On a tour with {@link departures}, these four are its *next* departure,
+   * derived from the rows (tour.departure.ts) rather than extracted. Without
+   * rows they are the tour's one stated departure.
+   */
   @Property({ type: 'timestamp', nullable: true })
   departureDate?: Date;
 
@@ -177,6 +183,12 @@ export class TourEntity extends BaseEntity {
 
   @Property({ nullable: true })
   returnDateRaw?: string;
+
+  /** Every date the source offers this tour on; none for a manual tour. */
+  @OneToMany(() => TourDepartureEntity, (departure) => departure.tour, {
+    orderBy: { departureDate: 'ASC' },
+  })
+  departures = new Collection<TourDepartureEntity>(this);
 
   // --- price (a *range* over variants: "از X تا Y") ---
 

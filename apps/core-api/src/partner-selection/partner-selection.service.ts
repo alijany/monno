@@ -19,7 +19,7 @@ import {
   partnerEarningsRange,
 } from 'src/partner-offer/partner-offer.listing';
 import { TourEntity } from 'src/tour/tour.entity';
-import { hasPriceRange } from 'src/tour/tour.price';
+import { effectivePriceBasis, hasPriceRange } from 'src/tour/tour.price';
 import { publicTourWhere, toPublicPlace } from 'src/tour/tour.public.service';
 import { tourListingBlocker } from 'src/tour/tour.visibility';
 import { UserEntity } from 'src/user/user.entity';
@@ -40,6 +40,8 @@ const OFFER_POPULATE = [
   'tour.agency',
   'tour.destinationCity',
   'tour.destinationCountry',
+  // Read by `tourListingBlocker`.
+  'tour.departures',
 ] as const;
 
 /**
@@ -324,6 +326,6 @@ function toPrice(tour: TourEntity): PartnerOfferPrice {
     addOn: tour.priceAddOnAmount ?? undefined,
     addOnTo: range ? tour.priceToAddOnAmount ?? undefined : undefined,
     addOnCurrency: tour.priceAddOnCurrency ?? undefined,
-    basis: tour.priceBasis,
+    basis: effectivePriceBasis(tour, tour),
   };
 }

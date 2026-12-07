@@ -194,3 +194,84 @@ describe('RecipeExecutor traversal completeness', () => {
     expect(health.traversal).toEqual({ complete: true, reasons: [] });
   });
 });
+
+describe('RecipeExecutor departures group', () => {
+  // The shape of a date picker the page repeats for mobile and desktop, with
+  // the date on the card itself and a year-less return day inside it.
+  const card = (date: string, back: string) =>
+    `<a class="date-card" data-date="${date}"><span>badge</span><span><span>x</span></span><span>
+       <span> ${back} </span> <span>آذر</span></span></a>`;
+  const page = `<h1>Bali</h1>
+    <section class="mobile">${card('1405-09-21', '29')}${card(
+    '1405-09-14',
+    '22',
+  )}</section>
+    <section class="desktop">${card('1405-09-21', '29')}${card(
+    'soon',
+    '1',
+  )}</section>`;
+
+  const spec = (fields: Record<string, unknown>) => ({
+    engineVersion: 1,
+    engine: 'http',
+    entrypoints: [{ url: '/tour/bali', pageType: 'detail' }],
+    pageTypes: {
+      detail: {
+        detect: [{ selector: 'h1' }],
+        identity: [{ strategy: 'url-pattern', pattern: '/tour/([^/]+)' }],
+        fields: { title: { rules: [{ selector: 'h1' }] } },
+        departures: { scope: '.date-card[data-date]', fields },
+      },
+    },
+    politeness: { crawlDelayMs: 0 },
+  });
+
+  it('emits each parsed date once, read off the scope node itself', async () => {
+    const { items, health } = await new RecipeExecutor(
+      {
+        fetch: async (url: string) => ({ html: page, status: 200, url }),
+      },
+      parseRecipe(
+        spec({
+          departureDate: {
+            rules: [
+              {
+                selector: '[data-date]',
+                attr: 'data-date',
+                transform: ['parseDate:jalali'],
+              },
+            ],
+          },
+          returnDateRaw: {
+            rules: [{ selector: '> span:last-child', transform: ['trim'] }],
+          },
+        }),
+      ),
+      { baseUrl: 'https://agency.test' },
+    ).run();
+
+    expect(items[0].data?.departures).toEqual([
+      {
+        departureDate: '2026-12-12T00:00:00.000Z',
+        returnDateRaw: '29 آذر',
+        sortOrder: 0,
+      },
+      {
+        departureDate: '2026-12-05T00:00:00.000Z',
+        returnDateRaw: '22 آذر',
+        sortOrder: 1,
+      },
+    ]);
+    // The unparseable card counts against the date's fill rate.
+    expect(health.fields?.['departures.departureDate']).toMatchObject({
+      attempted: 4,
+      filled: 3,
+    });
+  });
+
+  it('refuses a departures group that could never emit a date', () => {
+    expect(() =>
+      parseRecipe(spec({ returnDateRaw: { rules: [{ selector: 'span' }] } })),
+    ).toThrow('departureDate');
+  });
+});
