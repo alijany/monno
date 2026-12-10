@@ -142,13 +142,13 @@ Routes (agency-scoped, the agency resolved from membership; another agency's tou
 ## Partner selection
 
 What an approved partner promotes (E10-3). Code lives in `apps/core-api/src/partner-selection/`
-and the PWA's `dashboard/partner` tabs "Offers", "My selection" and "Application", shown to
-approved partners only.
+and the PWA's `dashboard/partner` tabs "Offers", "My selection", "Orders" (§Partner
+commission) and "Application", shown to approved partners only.
 
 - **Approved only.** Every route resolves the partner from the session user
   (`PartnerService.requireApproved`) and answers 403 `partner.not_approved` to any other
-  status, including never having applied. Commission and earnings leave the API only on
-  these routes, never on a public one.
+  status, including never having applied. Commission and earnings reach a partner only on
+  `partners/me` routes (these and §Partner commission), never on a public one.
 - **Catalog** (`GET /partners/me/offers`) lists exactly the offers listed to partners,
   expressed once as a query in `partner-offer.listing.ts` (`listedOfferWhere`). It browses
   with the public listing's own filter builder (`publicTourWhere`) for `destination`,
@@ -402,14 +402,54 @@ payout (E10-10). Code lives in
   reference, amount, paid time, agency, role, and the support route for change,
   cancellation or refund. It reads "Paid, awaiting agency confirmation", "Booking
   confirmed", "Refund pending" or "Refunded" with the transfer reference.
-- **Not yet.** A real gateway (035), agency payouts (039), partner-facing order and
-  commission states (E10-9), cancellation penalties and refunds after final confirmation
-  (E10-11), a payment-core `Refund` record, moving a booking to another departure and
-  passenger identity details.
+- **Partner commission.** What an attributed order earns is derived on read; see
+  §Partner commission.
+- **Not yet.** A real gateway (035), agency payouts (039), partner commission
+  `paid`/`adjusted` states and partner payouts (E10-9), cancellation penalties and refunds
+  after final confirmation (E10-11), a payment-core `Refund` record, moving a booking to
+  another departure and passenger identity details.
 
 The public traveler terms at `/terms` describe agency and Monno responsibilities,
 checkout with the gateway active, and cancellation and refund support. The terms
 reuse the booking cancellation table. Launch gates are tracked in `product/mvp.md`.
+
+## Partner commission
+
+What a partner earns on an attributed order (E10-9; decision 7, Commission base, in
+`discovery/partner-tour-sales.md`). `partnerCommission(order, today)` in
+`apps/core-api/src/tour-order/tour-order.commission.ts` is the one rule.
+
+- **Derived, never stored.** It reads the order's own snapshots: `partner`,
+  `commissionBasisPoints`, `status`, `amountMinor`, `refundAmountMinor`,
+  `departureDate`/`returnDate` and `finalConfirmedAt`. A stored figure would need a second
+  write on every refund and could drift from the order. An order without `partner` has no
+  commission (`null`).
+- **Base.** What the traveler pays for the tour: `amountMinor` less `refundAmountMinor`,
+  floored once per order with `partnerEarnings` (never per traveler and summed). The
+  listed price and the offer's current rate are never used. The catalog's per-traveler
+  range (§Partner selection) is an estimate only, and a quote can fall outside it.
+
+| Order status | State | Amount |
+|---|---|---|
+| `requested` | `awaiting_price` | null |
+| `confirmed`, `awaiting_payment` | `unpaid` | expected, on `amountMinor` |
+| `paid`, tour not run (including awaiting the agency's final decision) | `pending` | on the base |
+| `paid`, `finalConfirmedAt` set and the tour has run | `payable` | on the base |
+| `canceled`, `expired`, `declined`, `refund_pending`, `refunded` | `none` | 0 |
+
+- **Has run** means `returnDate`, else `departureDate`, is before `startOfToday()`, the
+  boundary that makes a departure bookable "today or later". An order with neither date
+  stays `pending`. A traveler cancellation earns nothing even if a penalty is kept (E10-11
+  must keep this rule).
+- **Routes.** `GET /partners/me/orders` (approved partners, else 403
+  `partner.not_approved`) lists the caller's attributed orders newest first, paged with
+  `limit`/`offset`: `reference`, tour `{id, title}`, `createdAt`, `departureDate`,
+  `travelerCount`, `status`, `commissionBasisPoints` and `commission: {state, amountMinor,
+  currencyCode}`, plus `totals.pending` and `totals.payable` over all of the partner's
+  orders. Nothing identifies the traveler. The agency booking detail and the admin payout
+  queue carry the same `commission` object beside `commissionBasisPoints`.
+- **Not yet.** `paid` and `adjusted` states, recording partner payouts and partner bank
+  details (a later E10-9 brief).
 
 ## Storefront page documents
 

@@ -24,8 +24,9 @@ export type PartnerOfferIneligibility =
   | 'price_unknown';
 
 /**
- * What a partner earns per traveler on `amount` at `basisPoints`, floored to
- * whole currency units. BigInt so a large toman amount times 10 000 cannot
+ * What a partner earns on `amount` at `basisPoints`, floored to whole currency
+ * units: a traveler's listed price in the catalog estimate, an order's paid
+ * total in its commission (`tour-order.commission.ts`). BigInt so a large toman amount times 10 000 cannot
  * lose precision; IRT has exponent 0, so units are whole toman.
  */
 export function partnerEarnings(amount: number, basisPoints: number): number {

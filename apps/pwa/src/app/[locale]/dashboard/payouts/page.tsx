@@ -179,6 +179,11 @@ function PayoutRow({
             })}
           </Fact>
         )}
+        {item.commission?.amountMinor != null && (
+          <Fact label={t('commissionAmount')}>
+            {money(item.commission.amountMinor)}
+          </Fact>
+        )}
         {item.payoutAmountMinor != null && <Fact label={t('payoutAmount')}>{money(item.payoutAmountMinor)}</Fact>}
         {item.paidOutAt && <Fact label={t('paidOutAt')}>{when(item.paidOutAt)}</Fact>}
         {item.payoutTransferReference && (

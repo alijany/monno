@@ -8,6 +8,7 @@ import { ExchangeRateModule } from 'src/exchange-rate/exchange-rate.module';
 import { TourOrderAdminController } from './tour-order.admin.controller';
 import { TourOrderAgencyController } from './tour-order.agency.controller';
 import { TourOrderController } from './tour-order.controller';
+import { TourOrderPartnerController } from './tour-order.partner.controller';
 import {
   TourOrderEntity,
   TourOrderTransitionEntity,
@@ -18,7 +19,7 @@ import { TourOrderService } from './tour-order.service';
 /**
  * Tour bookings (E10-7, docs/engine/partner-sales.md §Bookings). Depends on
  * the agency module for the scoped guards and the notifier, and on the
- * partner module for `resolveForOrder`, on the payment core for the
+ * partner module for `resolveForOrder` and the approved-partner check, on the payment core for the
  * `tour_order` payable and its settlement handler (brief 034), and on the
  * notification module for the platform admins a refund is sent to. The tour module reads held seats from
  * the table only (`tour-order.seats.ts`), so no module edge points back here.
@@ -37,6 +38,7 @@ import { TourOrderService } from './tour-order.service';
   controllers: [
     TourOrderAgencyController,
     TourOrderAdminController,
+    TourOrderPartnerController,
     TourOrderController,
   ],
   providers: [TourOrderService, TourOrderExpiry],

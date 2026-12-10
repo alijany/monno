@@ -14,6 +14,7 @@ import {
   Min,
 } from 'class-validator';
 import { PartnerOfferPolicy } from 'src/partner-offer/partner-offer.constants';
+import type { PartnerCommission } from '../tour-order.commission';
 import type { TourOrderExchangeRate } from '../tour-order.entity';
 import {
   TOUR_ORDER_AMOUNT_MAX,
@@ -163,7 +164,8 @@ class TourOrderTransferReferenceDto {
 
 export class RecordTourOrderRefundDto extends TourOrderTransferReferenceDto {}
 
-class TourOrderAdminPageQueryDto {
+/** Plain paging, for the admin queues and the partner's orders. */
+export class TourOrderPageQueryDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -178,7 +180,7 @@ class TourOrderAdminPageQueryDto {
   offset?: number = 0;
 }
 
-export class TourOrderRefundListQueryDto extends TourOrderAdminPageQueryDto {
+export class TourOrderRefundListQueryDto extends TourOrderPageQueryDto {
   @IsOptional()
   @IsIn([TourOrderStatus.REFUND_PENDING, TourOrderStatus.REFUNDED])
   status?: TourOrderStatus.REFUND_PENDING | TourOrderStatus.REFUNDED;
@@ -199,7 +201,7 @@ export class RecordTourOrderPayoutDto extends TourOrderTransferReferenceDto {
 const payoutStatuses = ['due', 'paid_out'] as const;
 type TourOrderPayoutStatus = (typeof payoutStatuses)[number];
 
-export class TourOrderPayoutListQueryDto extends TourOrderAdminPageQueryDto {
+export class TourOrderPayoutListQueryDto extends TourOrderPageQueryDto {
   @IsOptional()
   @IsIn(payoutStatuses)
   status?: TourOrderPayoutStatus;
@@ -316,6 +318,7 @@ export interface TourOrderPayoutQueueItem extends TourOrderPayout {
   paidAt: string | null;
   finalConfirmedAt: string | null;
   commissionBasisPoints: number | null;
+  commission: PartnerCommission | null;
   partnerName: string | null;
   paidOutBy: string | null;
 }
@@ -357,6 +360,9 @@ export interface AgencyTourOrderDetail extends AgencyTourOrderSummary {
   declineReason: TourOrderDeclineReason | null;
   declineNote: string | null;
   cancellationPolicy: PartnerOfferPolicy;
+  /** The attributed partner's rate snapshot; null without a partner. */
+  commissionBasisPoints: number | null;
+  commission: PartnerCommission | null;
   decidedBy: string | null;
   transitions: {
     kind: TourOrderTransitionKind;
@@ -398,4 +404,30 @@ export interface TourOrderRefundListResponse {
   items: TourOrderRefundQueueItem[];
   total: number;
   counts: { refund_pending: number; refunded: number };
+}
+
+/**
+ * One order attributed to the calling partner (E10-9). Nothing identifies the
+ * traveler: no name, phone, email or note.
+ */
+export interface PartnerTourOrder {
+  reference: string;
+  tour: { id: number | null; title: string | null };
+  createdAt: string;
+  departureDate: string | null;
+  travelerCount: number;
+  status: TourOrderStatus;
+  commissionBasisPoints: number;
+  commission: PartnerCommission;
+}
+
+export interface PartnerTourOrderListResponse {
+  items: PartnerTourOrder[];
+  total: number;
+  /** Sums over all of the partner's orders, not just this page. */
+  totals: {
+    pending: number;
+    payable: number;
+    currencyCode: PartnerCommission['currencyCode'];
+  };
 }

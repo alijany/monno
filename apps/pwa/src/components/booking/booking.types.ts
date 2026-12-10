@@ -27,3 +27,22 @@ export interface TourOrderPricing {
   /** Empty when the listed price is plain toman. */
   exchangeRates: TourOrderExchangeRate[];
 }
+
+/**
+ * Where an attributed partner's commission on one order stands (core-api
+ * `PartnerCommission`, docs/engine/partner-sales.md §Partner commission). The
+ * server computes the amount; the client only formats it.
+ */
+export type PartnerCommissionState =
+  | 'awaiting_price'
+  | 'unpaid'
+  | 'pending'
+  | 'payable'
+  | 'none';
+
+export interface PartnerCommission {
+  state: PartnerCommissionState;
+  /** Null only while the agency has not priced the order. */
+  amountMinor: number | null;
+  currencyCode: string;
+}

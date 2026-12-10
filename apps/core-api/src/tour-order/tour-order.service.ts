@@ -57,7 +57,7 @@ import {
   variantPriceParts,
 } from 'src/tour/tour.price';
 import { bookableDepartures } from 'src/tour/tour.departure';
-import { publicVisibilityWhere } from 'src/tour/tour.visibility';
+import { publicVisibilityWhere, startOfToday } from 'src/tour/tour.visibility';
 import { UserEntity } from 'src/user/user.entity';
 import {
   AgencyTourOrderDetail,
@@ -66,12 +66,15 @@ import {
   ConfirmTourOrderDto,
   CreateTourOrderDto,
   DeclineTourOrderDto,
+  PartnerTourOrder,
+  PartnerTourOrderListResponse,
   RecordTourOrderPayoutDto,
   RecordTourOrderRefundDto,
   TourOrderPayment,
   TourOrderPayout,
   TourOrderPayoutListQueryDto,
   TourOrderPayoutListResponse,
+  TourOrderPageQueryDto,
   TourOrderPayoutQueueItem,
   TourOrderRefundListQueryDto,
   TourOrderRefundListResponse,
@@ -110,6 +113,7 @@ import {
   TourOrderExchangeRate,
   TourOrderTransitionEntity,
 } from './tour-order.entity';
+import { partnerCommission } from './tour-order.commission';
 import { heldSeatsForDeparture, heldSeatsForTour } from './tour-order.seats';
 
 const payoutDue: FilterQuery<TourOrderEntity> = {
@@ -581,6 +585,10 @@ export class TourOrderService implements OnModuleInit {
       declineReason: order.declineReason ?? null,
       declineNote: order.declineNote ?? null,
       cancellationPolicy: order.cancellationPolicy,
+      commissionBasisPoints: order.partner
+        ? order.commissionBasisPoints ?? null
+        : null,
+      commission: partnerCommission(order),
       decidedBy: personName(order.decidedBy),
       transitions: transitions.map((transition) => ({
         kind: transition.kind,
@@ -593,6 +601,44 @@ export class TourOrderService implements OnModuleInit {
         reason: transition.reason ?? null,
         at: transition.created_at.toISOString(),
       })),
+    };
+  }
+
+  // --- partner ---
+
+  /**
+   * The orders attributed to an approved partner (E10-9), newest first. The
+   * caller resolves `partnerId` from the session, so another partner's order
+   * is simply absent. Totals cover every paid order, since only `paid` earns a
+   * pending or payable commission.
+   */
+  async listForPartner(
+    partnerId: number,
+    query: TourOrderPageQueryDto,
+  ): Promise<PartnerTourOrderListResponse> {
+    const em = this.em.fork();
+    const where: FilterQuery<TourOrderEntity> = { partner: partnerId };
+    const [[rows, total], paid] = await Promise.all([
+      em.findAndCount(TourOrderEntity, where, {
+        populate: ['tour'],
+        orderBy: { created_at: 'DESC', id: 'DESC' },
+        limit: query.limit ?? TOUR_ORDER_PAGE_SIZE,
+        offset: query.offset ?? 0,
+      }),
+      em.find(TourOrderEntity, { ...where, status: TourOrderStatus.PAID }),
+    ]);
+    const totals = { pending: 0, payable: 0 };
+    const today = startOfToday();
+    for (const order of paid) {
+      const commission = partnerCommission(order, today);
+      if (commission?.state === 'pending' || commission?.state === 'payable') {
+        totals[commission.state] += commission.amountMinor ?? 0;
+      }
+    }
+    return {
+      items: rows.map((row) => this.toPartnerOrder(row, today)),
+      total,
+      totals: { ...totals, currencyCode: TOUR_ORDER_CURRENCY },
     };
   }
 
@@ -1816,8 +1862,30 @@ export class TourOrderService implements OnModuleInit {
       paidAt: order.paidAt?.toISOString() ?? null,
       finalConfirmedAt: order.finalConfirmedAt?.toISOString() ?? null,
       commissionBasisPoints: order.commissionBasisPoints ?? null,
+      commission: partnerCommission(order),
       partnerName: order.partner?.displayName ?? null,
       paidOutBy: personName(order.paidOutBy),
+    };
+  }
+
+  /** Deliberately without the traveler: no name, phone, email or note. */
+  private toPartnerOrder(
+    order: TourOrderEntity,
+    today: Date,
+  ): PartnerTourOrder {
+    return {
+      reference: order.reference,
+      tour: {
+        id: order.tour?.id ?? null,
+        title: order.tour?.title ?? order.tourTitle ?? null,
+      },
+      createdAt: order.created_at.toISOString(),
+      departureDate: order.departureDate?.toISOString() ?? null,
+      travelerCount: order.travelerCount,
+      status: order.status,
+      commissionBasisPoints: order.commissionBasisPoints ?? 0,
+      // Every row here has a partner, so this is never null.
+      commission: partnerCommission(order, today)!,
     };
   }
 

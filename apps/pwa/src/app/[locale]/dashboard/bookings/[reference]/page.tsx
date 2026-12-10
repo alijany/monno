@@ -672,6 +672,18 @@ function PaymentStatus({
             value={money(booking.amountMinor)}
           />
         )}
+        {booking.commission?.amountMinor != null && booking.commissionBasisPoints != null && (
+          <Fact
+            label={t('partnerCommission')}
+            value={t('partnerCommissionValue', {
+              amount: money(booking.commission.amountMinor),
+              rate: format.number(booking.commissionBasisPoints / 10_000, {
+                style: 'percent',
+                maximumFractionDigits: 2,
+              }),
+            })}
+          />
+        )}
         {state === 'awaiting' && booking.paymentDeadline && (
           <Fact label={t('dueBy')} value={when(booking.paymentDeadline)} />
         )}

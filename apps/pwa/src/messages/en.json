@@ -1545,7 +1545,9 @@
         "paidOut": "Paid out",
         "payoutAmount": "Payout amount",
         "paidOutAt": "Payout recorded at",
-        "payoutReference": "Transfer reference"
+        "payoutReference": "Transfer reference",
+        "partnerCommission": "Sales partner commission",
+        "partnerCommissionValue": "{amount} ({rate})"
       },
       "finalizeModal": {
         "title": "Confirm paid booking",
@@ -1575,6 +1577,7 @@
       "confirmedAt": "Booking confirmed",
       "partner": "Sales partner",
       "commission": "Partner commission rate at booking",
+      "commissionAmount": "Partner commission",
       "payoutAmount": "Payout amount",
       "paidOutAt": "Payout recorded at",
       "transferReference": "Transfer reference",
@@ -5229,7 +5232,34 @@
       "label": "Partner sections",
       "offers": "Offers",
       "selection": "My selection",
+      "orders": "Orders",
       "application": "Application"
+    },
+    "orders": {
+      "intro": "Bookings travelers made through your links and storefront, with what each earns you. Your commission is a percentage of what the traveler pays for the tour.",
+      "totals": {
+        "pending": "Pending until the tour runs",
+        "pendingHint": "Commission on paid bookings whose tour hasn’t run yet.",
+        "payable": "Payable",
+        "payableHint": "Commission on confirmed bookings whose tour has run."
+      },
+      "errorTitle": "Your orders didn’t load",
+      "empty": "No bookings have come through you yet. Bookings travelers make through your links and storefront appear here.",
+      "tourUnknown": "A tour that is no longer available",
+      "bookedAt": "Booked",
+      "departure": "Departure",
+      "departureUnknown": "Not set",
+      "travelers": "Travelers",
+      "commission": {
+        "label": "{rate} commission",
+        "state": {
+          "awaiting_price": "Awaiting the agency’s price",
+          "unpaid": "Expected {amount}",
+          "pending": "{amount} (pending until the tour runs)",
+          "payable": "{amount} (payable)",
+          "none": "No commission"
+        }
+      }
     },
     "tour": {
       "untitled": "Untitled tour",
@@ -5253,8 +5283,8 @@
         "unknown": "Capacity not stated"
       },
       "commission": "{rate} commission",
-      "earningsLabel": "You earn per traveler",
-      "earningsBasis": "Based on the {basis} price",
+      "earningsLabel": "Estimated earnings per traveler",
+      "earningsBasis": "An estimate from the {basis} price; your commission is calculated on what the traveler pays.",
       "earningsUnknown": "Earnings can't be calculated until the tour's price can be expressed in toman (its price or today's exchange rate is missing).",
       "inclusions": "Includes"
     },
@@ -5576,7 +5606,7 @@
       },
       "rateLabel": "Partner commission (%)",
       "ratePlaceholder": "8.5",
-      "rateHint": "Up to 2 decimals. The partner earns this share of the price of each traveler they bring.",
+      "rateHint": "Up to 2 decimals. The partner receives this percentage of what the traveler pays for the tour on monno, and nothing if the booking is canceled or refunded.",
       "rateInvalid": "Enter a percentage from 0.01 to 100, with at most 2 decimals.",
       "previewLabel": "Partner earnings per traveler",
       "previewEmpty": "Enter a commission to see what a partner earns.",

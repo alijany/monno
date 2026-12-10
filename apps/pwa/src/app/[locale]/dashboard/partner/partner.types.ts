@@ -1,5 +1,7 @@
 import type { StorefrontPageData } from '../../s/storefront.types';
 import { clientStorefrontParentHost } from '@/config/storefront.config';
+import type { TourOrderStatus } from '@/components/booking/booking.constants';
+import type { PartnerCommission } from '@/components/booking/booking.types';
 
 /** Mirrors `PartnerStatus` on the API (`core-api/src/partner/partner.constants.ts`). */
 export type PartnerStatus = 'pending' | 'approved' | 'rejected' | 'suspended';
@@ -189,6 +191,29 @@ export interface PartnerCatalogFilters {
 }
 
 export const PARTNER_CATALOG_PAGE_SIZE = 12;
+
+// --- attributed orders (E10-9) ---------------------------------------------
+
+/** Mirrors core-api `PartnerTourOrder`; nothing in it identifies the traveler. */
+export interface PartnerOrder {
+  reference: string;
+  tour: { id: number | null; title: string | null };
+  createdAt: string;
+  departureDate: string | null;
+  travelerCount: number;
+  status: TourOrderStatus;
+  commissionBasisPoints: number;
+  commission: PartnerCommission;
+}
+
+export interface PartnerOrderListResponse {
+  items: PartnerOrder[];
+  total: number;
+  /** Over all of the partner's orders, not just this page. */
+  totals: { pending: number; payable: number; currencyCode: string };
+}
+
+export const PARTNER_ORDERS_PAGE_SIZE = 20;
 
 // --- storefront page (E10-6) -----------------------------------------------
 

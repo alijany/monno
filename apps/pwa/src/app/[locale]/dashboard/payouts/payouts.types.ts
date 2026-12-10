@@ -1,3 +1,5 @@
+import type { PartnerCommission } from '@/components/booking/booking.types';
+
 export const PAYOUT_FILTERS = ['due', 'paid_out'] as const;
 export type PayoutFilter = (typeof PAYOUT_FILTERS)[number];
 export const PAYOUT_PAGE_SIZE = 20;
@@ -13,6 +15,8 @@ export interface PayoutQueueItem {
   paidAt: string | null;
   finalConfirmedAt: string | null;
   commissionBasisPoints: number | null;
+  /** The server's figure on what the traveler paid; null without a partner. */
+  commission: PartnerCommission | null;
   partnerName: string | null;
   payoutAmountMinor: number | null;
   payoutTransferReference: string | null;

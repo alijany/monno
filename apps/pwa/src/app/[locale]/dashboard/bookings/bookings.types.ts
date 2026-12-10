@@ -4,7 +4,10 @@ import type {
   TourOrderPayment,
   TourOrderStatus,
 } from '@/components/booking/booking.constants';
-import type { TourOrderPricing } from '@/components/booking/booking.types';
+import type {
+  PartnerCommission,
+  TourOrderPricing,
+} from '@/components/booking/booking.types';
 
 /** Mirrors core-api `AgencyTourOrderSummary`. */
 export interface AgencyBookingSummary
@@ -50,6 +53,10 @@ export interface AgencyBookingDetail extends AgencyBookingSummary {
   declineReason: TourOrderDeclineReason | null;
   declineNote: string | null;
   cancellationPolicy: 'standard_package_v1';
+  /** The attributed partner's rate snapshot; null without a partner. */
+  commissionBasisPoints: number | null;
+  /** What the partner earns on what the traveler paid; null without a partner. */
+  commission: PartnerCommission | null;
   decidedBy: string | null;
   transitions: {
     kind: BookingTransitionKind;

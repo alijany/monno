@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { useMyPartner } from './partner.api';
 import { PartnerApplicationForm } from './partner.component.form';
 import { PartnerOffersTab } from './partner.component.offers';
+import { PartnerOrdersTab } from './partner.component.orders';
 import { PartnerSelectionTab } from './partner.component.selection';
 import { PartnerStatusPanel } from './partner.component.status';
 import { StorefrontAddressPanel } from './partner.component.storefront';
@@ -20,7 +21,8 @@ import { MyPartner } from './partner.types';
  * The sales-partner program from the applicant's side (E10-1): the
  * application until there is one, then its status. Partnership is not a role,
  * so what this page shows is decided by the application alone. An approved
- * partner also gets the offer catalog and their selection (E10-3).
+ * partner also gets the offer catalog and their selection (E10-3) and the
+ * bookings attributed to them with their commission (E10-9).
  */
 export default function PartnerPage() {
   return (
@@ -95,8 +97,13 @@ function PartnerProgram() {
   );
 }
 
-type PartnerTab = 'offers' | 'selection' | 'application';
-const PARTNER_TABS: PartnerTab[] = ['offers', 'selection', 'application'];
+type PartnerTab = 'offers' | 'selection' | 'orders' | 'application';
+const PARTNER_TABS: PartnerTab[] = [
+  'offers',
+  'selection',
+  'orders',
+  'application',
+];
 
 /**
  * Only an approved partner reaches the catalog: the API refuses everyone else,
@@ -148,6 +155,7 @@ function ApprovedPartnerTabs({ partner }: { partner: MyPartner }) {
             onBrowseOffers={() => setActive('offers')}
           />
         )}
+        {active === 'orders' && <PartnerOrdersTab />}
         {active === 'application' && (
           // Approved applications are not editable, so there is no edit path.
           <PartnerStatusPanel partner={partner} onEdit={() => undefined} />

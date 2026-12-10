@@ -23,6 +23,8 @@ import {
   PartnerApplicationPayload,
   PartnerCatalogFilters,
   PartnerCatalogResponse,
+  PartnerOrderListResponse,
+  PARTNER_ORDERS_PAGE_SIZE,
   PartnerSelectionResponse,
   SlugAvailability,
   StorefrontTemplateId,
@@ -156,6 +158,21 @@ export function useChangeSelection() {
     }),
   );
   return mutation;
+}
+
+// --- attributed orders (E10-9) ---------------------------------------------
+
+/** `page` counts from 1, as the shared `Pagination` does. */
+export function usePartnerOrders(page: number) {
+  const params = new URLSearchParams({
+    limit: String(PARTNER_ORDERS_PAGE_SIZE),
+    offset: String((page - 1) * PARTNER_ORDERS_PAGE_SIZE),
+  });
+  return useSwrHelper(
+    useSWR<PartnerOrderListResponse>(`/partners/me/orders?${params}`, fetcher, {
+      keepPreviousData: true,
+    }),
+  );
 }
 
 // --- storefront page (E10-6) -----------------------------------------------
