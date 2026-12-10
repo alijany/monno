@@ -28,7 +28,8 @@ RUN --mount=type=cache,id=${PROJECT_NAME}-pnpm,target=/pnpm/store \
 # Production runtime stage
 ###################
 FROM node:22-alpine AS core-api
-RUN apk add --no-cache dumb-init
+RUN sed -i 's|https://cdn.alpinelinux.org/|https://dl-cdn.alpinelinux.org/alpine/|' /etc/apk/repositories \
+    && apk add --no-cache dumb-init
 ENV NODE_ENV=production
 WORKDIR /prod/core-api
 

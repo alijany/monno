@@ -26,7 +26,8 @@ RUN --mount=type=cache,id=${PROJECT_NAME}-nextjs,target=/app/apps/pwa/.next/cach
 # Production runtime stage
 ###################
 FROM node:22-alpine AS runner
-RUN apk add --no-cache dumb-init
+RUN sed -i 's|https://cdn.alpinelinux.org/|https://dl-cdn.alpinelinux.org/alpine/|' /etc/apk/repositories \
+    && apk add --no-cache dumb-init
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=8000
