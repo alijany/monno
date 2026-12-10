@@ -13,7 +13,7 @@ import {
   ComboboxOptions,
 } from '@headlessui/react';
 import { IconSelector } from '@tabler/icons-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 interface CitySelectProps {
@@ -69,7 +69,15 @@ export function CitySelect({
     provinceId,
   });
 
+  const format = useFormatter();
   const displayName = (city: LocationCity) => locationDisplayName(city, locale);
+  /** "Khuzestan, Iran" — what tells two cities of the same name apart. */
+  const context = (city: LocationCity) => {
+    const parts = [city.province, city.country].flatMap((place) =>
+      place ? [locationDisplayName(place, locale)] : [],
+    );
+    return parts.length ? format.list(parts, { type: 'unit', style: 'short' }) : undefined;
+  };
 
   return (
     <div className={cn('w-full', className)}>
@@ -118,13 +126,22 @@ export function CitySelect({
                 value={city}
                 className="cursor-pointer px-4 py-2 text-sm text-slate-700 data-[focus]:bg-slate-100 data-[focus]:text-slate-900"
               >
-                {displayName(city)}
+                <span className="block font-medium">{displayName(city)}</span>
+                {context(city) && (
+                  <span className="block text-xs text-slate-500">
+                    {context(city)}
+                  </span>
+                )}
               </ComboboxOption>
             ))}
           </ComboboxOptions>
         </div>
       </Combobox>
-      {error && <p className="mt-1 text-xs text-rose-500">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-1 text-sm text-red-600">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

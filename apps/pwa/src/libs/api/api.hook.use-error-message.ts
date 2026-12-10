@@ -79,6 +79,13 @@ export function useApiErrorMessage() {
         return t(code, apiError?.params);
       }
 
+      // `fetch` rejects with a TypeError when the request never reached the
+      // API (offline, DNS, CORS). Its message is the browser's English —
+      // "Failed to fetch" — never something to show a reader.
+      if (error instanceof TypeError) {
+        return tCommon('networkError');
+      }
+
       return apiError?.message || fallback || tCommon('unknownError');
     },
     [t, tCommon],

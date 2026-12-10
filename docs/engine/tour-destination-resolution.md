@@ -81,6 +81,11 @@ originCity?          ManyToOne → CityEntity      nullable
 *alone* when only country granularity could be established. That makes country-level
 filtering a single indexed predicate regardless of match depth.
 
+`originCity` is city-only and keeps no resolution status or candidates: a departure point
+is always a city, and an unresolved origin only costs the storefront's origin filter, so it
+has no review queue. The sink and manual entry (§6) set it on an exact match and leave it
+null otherwise; the column is indexed because the storefront filters by it.
+
 `ProvinceEntity` is deliberately **not** referenced — no observed tour destination is
 province-granular, and the root `AGENTS.md` forbids designing for hypothetical futures.
 
@@ -256,9 +261,11 @@ coverage grows — but it is not free on day one.
   `destination` as the fallback when null. Keeps the whitelist discipline of
   `dtos/public-tour.dto.ts` — adding a field there is what publishes it.
 - **`CitySelect`** (`components/locations/locations.component.city-select.tsx`) is the
-  pick-one control: it replaces the free-text مقصد field in dashboard manual entry and
-  is the destination filter in the dashboard bar. Both are places where the operator
-  means one specific city.
+  pick-one control: it replaces the free-text مقصد and مبدأ fields in dashboard manual
+  entry (agency and admin) and is the destination filter in the dashboard bar. Both are
+  places where the operator means one specific city. The create/update DTOs take
+  `destinationCityId`/`originCityId`; a picked id wins over the text, which the form
+  sends alongside as the city's display name.
 - **`DestinationSearch`** (`tours/tours.component.destination-search.tsx`) is the public
   listing's **single** "where" control — typed text and structured place in one box.
   A first attempt put `CitySelect` *beside* the search field; that was worse than either

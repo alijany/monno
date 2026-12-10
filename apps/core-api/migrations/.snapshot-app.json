@@ -15941,6 +15941,16 @@
         },
         {
           "columnNames": [
+            "origin_city_id"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "tour_entity_origin_city_id_index",
+          "unique": false,
+          "primary": false
+        },
+        {
+          "columnNames": [
             "id"
           ],
           "composite": false,

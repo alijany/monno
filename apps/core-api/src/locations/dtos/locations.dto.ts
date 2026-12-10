@@ -164,6 +164,12 @@ export interface LocationProvince {
   nameFa?: string;
 }
 
+/** A related place's names, for context beside a city ("Abadan · Khuzestan, Iran"). */
+export interface LocationName {
+  nameEn: string;
+  nameFa?: string;
+}
+
 export interface LocationCity {
   id: number;
   countryId: number;
@@ -173,6 +179,12 @@ export interface LocationCity {
   latitude: number;
   longitude: number;
   population: number;
+  /**
+   * Present where the endpoint loaded them — the city search does — so two
+   * same-named cities can be told apart without a second request.
+   */
+  province?: LocationName;
+  country?: LocationName;
 }
 
 /** A destination suggestion: a country or a city, never a province. */

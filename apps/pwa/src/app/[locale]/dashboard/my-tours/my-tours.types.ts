@@ -74,6 +74,7 @@ export interface MyTour {
   destination?: string;
   destinationCityId?: number;
   origin?: string;
+  originCityId?: number;
   hotelName?: string;
   hotelStars?: number;
   flightType?: string;
@@ -101,8 +102,10 @@ export interface MyTour {
   freshness: TourFreshness;
 
   variants: MyTourVariant[];
-  /** Upcoming dates on a multi-date tour; `departureDate` is the next one. */
+  /** Upcoming dates on a tour with departure rows; `departureDate` is the next. */
   departureCount: number;
+  /** Those dates, soonest first: what the edit form starts from. */
+  departures: MyTourDeparture[];
   /** Seat counts per upcoming date; empty for a tour without departures. */
   departureSeats: (MyTourSeats & {
     departureId: number;
@@ -217,6 +220,12 @@ export interface MyToursResponse {
   total: number;
 }
 
+/** One date a tour leaves on; ISO instants pinned to the business day. */
+export interface MyTourDeparture {
+  departureDate: string;
+  returnDate?: string;
+}
+
 /** Fields an agency may set on a tour it enters by hand. */
 export interface MyTourPayload {
   /** This tour's own page on the agency website; null removes a previous URL. */
@@ -225,12 +234,16 @@ export interface MyTourPayload {
   destination?: string;
   destinationCityId?: number;
   origin?: string;
+  originCityId?: number;
   flightType?: string;
   hotelName?: string;
   hotelStars?: number;
   nights?: number;
-  departureDate?: string;
-  returnDate?: string;
+  /**
+   * Every date the tour leaves on, as a complete set; the server keeps the
+   * rows of dates still listed, so their seats and bookings survive an edit.
+   */
+  departures?: MyTourDeparture[];
   priceAmount?: number;
   /** The tour's currency; every option is priced in it too. */
   priceCurrency?: string;

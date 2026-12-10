@@ -14,7 +14,8 @@ import { TourEntity } from './tour.entity';
  * One date a tour leaves on (docs/engine/tour-variants-and-pricing.md
  * §Departures). A source that offers one tour on several dates is still one
  * {@link TourEntity}; the tour's own `departureDate`/`returnDate` are derived
- * from these rows. Hand-entered tours have none.
+ * from these rows. An agency's hand-entered tour has one row per date it
+ * lists; an admin-entered tour has none.
  */
 @Entity()
 @Unique({ properties: ['tour', 'departureDate'] })

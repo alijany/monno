@@ -23,12 +23,13 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconInfoCircle,
+  IconPencil,
   IconPlus,
   IconTrash,
   IconX,
 } from '@tabler/icons-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import {
   deleteTourImage,
@@ -55,25 +56,33 @@ const selectClass =
 
 /** Stable ids, so every label points at its own field (see `VariantEditor`). */
 const FIELD = {
-  destination: 'tour-destination',
-  title: 'tour-title',
-  sourceUrl: 'tour-source-url',
   origin: 'tour-origin',
-  flightType: 'tour-flight-type',
-  departureDate: 'tour-departure-date',
-  returnDate: 'tour-return-date',
+  destination: 'tour-destination',
   nights: 'tour-nights',
+  flightType: 'tour-flight-type',
+  departures: 'tour-departures',
+  sourceUrl: 'tour-source-url',
   price: 'tour-price',
+  title: 'tour-title',
 } as const;
+
+const STEPS = ['basics', 'package', 'review'] as const;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface FormState {
   title: string;
+  /**
+   * Whether the agency has typed a title of its own. Until it has, the field
+   * shows a suggestion built from the destination and trip length, so the
+   * title never goes stale while those are still being changed.
+   */
+  titleEdited: boolean;
   sourceUrl: string;
-  origin: string;
   flightType: string;
   nights: string;
-  departureDate?: Date;
-  returnDate?: Date;
+  /** Every day the tour leaves on, soonest first; one per day. */
+  departures: Date[];
   priceAmount: number | null;
   /** One currency and one add-on for the whole tour, every option included. */
   priceCurrency: string;
@@ -128,12 +137,11 @@ const isRealVariant = (row: VariantRow) =>
 
 const emptyForm: FormState = {
   title: '',
+  titleEdited: false,
   sourceUrl: '',
-  origin: '',
   flightType: '',
   nights: '',
-  departureDate: undefined,
-  returnDate: undefined,
+  departures: [],
   priceAmount: null,
   priceCurrency: 'IRT',
   priceAddOn: NO_ADD_ON,
@@ -146,28 +154,50 @@ const toDate = (iso?: string): Date | undefined => {
   return Number.isNaN(date.getTime()) ? undefined : date;
 };
 
-const fromTour = (tour: MyTour): FormState => ({
-  title: tour.title ?? '',
-  sourceUrl: tour.sourceUrl ?? '',
-  origin: tour.origin ?? '',
-  flightType: tour.flightType ?? '',
-  nights: tour.nights != null ? String(tour.nights) : '',
-  departureDate: toDate(tour.departureDate),
-  returnDate: toDate(tour.returnDate),
-  priceAmount: tour.priceAmount ?? null,
-  priceCurrency: tour.priceCurrency || 'IRT',
-  priceAddOn: tour.priceAddOnCurrency
-    ? { amount: tour.priceAddOnAmount ?? null, currency: tour.priceAddOnCurrency }
-    : NO_ADD_ON,
-  priceBasis: tour.priceBasis,
-});
+/** Whole nights between two stored days, for a tour saved without a count. */
+const nightsBetween = (departure?: string, returning?: string) => {
+  const from = toDate(departure);
+  const to = toDate(returning);
+  if (!from || !to) return undefined;
+  const nights = Math.round((to.getTime() - from.getTime()) / DAY_MS);
+  return nights >= 0 ? nights : undefined;
+};
 
-/** A duplicate is a new departure, not a second reference to the old row. */
+const fromTour = (tour: MyTour): FormState => {
+  // A tour saved before it had departure rows still has its one date.
+  const departures = tour.departures.length
+    ? tour.departures
+    : tour.departureDate
+    ? [{ departureDate: tour.departureDate, returnDate: tour.returnDate }]
+    : [];
+  const nights =
+    tour.nights ??
+    nightsBetween(departures[0]?.departureDate, departures[0]?.returnDate);
+
+  return {
+    title: tour.title ?? '',
+    titleEdited: !!tour.title?.trim(),
+    sourceUrl: tour.sourceUrl ?? '',
+    flightType: tour.flightType ?? '',
+    nights: nights != null ? String(nights) : '',
+    departures: departures.flatMap((departure) => {
+      const date = toDate(departure.departureDate);
+      return date ? [date] : [];
+    }),
+    priceAmount: tour.priceAmount ?? null,
+    priceCurrency: tour.priceCurrency || 'IRT',
+    priceAddOn: tour.priceAddOnCurrency
+      ? { amount: tour.priceAddOnAmount ?? null, currency: tour.priceAddOnCurrency }
+      : NO_ADD_ON,
+    priceBasis: tour.priceBasis,
+  };
+};
+
+/** A duplicate is a new run of the same tour, not a second reference to the old row. */
 const fromTemplate = (tour: MyTour): FormState => ({
   ...fromTour(tour),
   sourceUrl: '',
-  departureDate: undefined,
-  returnDate: undefined,
+  departures: [],
 });
 
 const accommodationFor = (tour?: MyTour): AccommodationMode => {
@@ -208,8 +238,23 @@ function toBusinessDayIso(date: Date): string {
 }
 
 /** Same normalisation, for comparing two picked days. */
-const dayValue = (date?: Date) =>
-  date ? new Date(toBusinessDayIso(date)).getTime() : undefined;
+const dayValue = (date: Date) => new Date(toBusinessDayIso(date)).getTime();
+
+/** One entry per day, soonest first — the calendar hands back picking order. */
+const sortedDays = (dates: Date[]) =>
+  [...new Map(dates.map((date) => [dayValue(date), date] as const))]
+    .sort(([a], [b]) => a - b)
+    .map(([, date]) => date);
+
+/**
+ * The return a departure implies: the same business day plus the trip's
+ * nights. Every date of one tour is the same trip, so the length is stated
+ * once rather than a return being picked for each.
+ */
+const returnIso = (departure: Date, nights: number | undefined) =>
+  nights == null
+    ? undefined
+    : new Date(dayValue(departure) + nights * DAY_MS).toISOString();
 
 /**
  * Everything the agency could have changed, in one comparable string. Photos on
@@ -219,17 +264,15 @@ const dayValue = (date?: Date) =>
 const snapshot = (
   form: FormState,
   cityId: number | null,
+  originCityId: number | null,
   accommodation: AccommodationMode,
   variants: VariantRow[],
   pendingCount: number,
 ) =>
   JSON.stringify([
-    {
-      ...form,
-      departureDate: dayValue(form.departureDate),
-      returnDate: dayValue(form.returnDate),
-    },
+    { ...form, departures: form.departures.map(dayValue) },
     cityId,
+    originCityId,
     accommodation,
     variants.map((row) => [
       row.hotel?.id,
@@ -244,10 +287,15 @@ const snapshot = (
 /**
  * Manual tour entry and editing by the agency itself (E1-6 / E4-4).
  *
- * One form for both, because "add" and "fix a typo" are the same act to an
- * agency — the same choice `/dashboard/agency` already makes. Only hand-entered
- * tours reach the edit path: a crawled row is re-derived on every run, so the
- * card offers no edit button for one and the server refuses it besides.
+ * One form for adding, editing and duplicating, because "add" and "fix a typo"
+ * are the same act to an agency. Only hand-entered tours reach the edit path: a
+ * crawled row is re-derived on every run, so the card offers no edit button for
+ * one and the server refuses it besides.
+ *
+ * The three steps follow how an agency describes a tour out loud: where and
+ * when, then where travellers stay and what it costs, then a last look at
+ * exactly what will be published. That last look is built from the request
+ * the save button sends, so it can never show a value the save would drop.
  *
  * Photos behave differently from every other field on purpose: they are their
  * own endpoints, so editing uploads and deletes as it goes, while creating holds
@@ -284,6 +332,7 @@ export function MyTourFormModal({
   const currencyName = useCurrencyFormatter();
   const [form, setForm] = useState<FormState>(emptyForm);
   const [city, setCity] = useState<LocationCity | null>(null);
+  const [originCity, setOriginCity] = useState<LocationCity | null>(null);
   const [problem, setProblem] = useState<Problem>();
   /** Stored photos. Local, so an upload shows immediately without a list refetch. */
   const [images, setImages] = useState<string[]>([]);
@@ -296,36 +345,124 @@ export function MyTourFormModal({
   const [isConfirmingDiscard, setConfirmingDiscard] = useState(false);
   /** What the form looked like when it opened — the baseline "dirty" measures. */
   const [openedWith, setOpenedWith] = useState('');
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  // Each step starts at its top: the body is one scroll container, and its
+  // offset from a long hotel list otherwise opens the review halfway down.
+  // A layout effect, so a field `fail` scrolls to next frame still wins.
+  useLayoutEffect(() => {
+    bodyRef.current?.scrollTo({ top: 0 });
+  }, [step]);
+
+  const sourceTour = tour ?? template;
+  const visibleVariants =
+    accommodation === 'single' ? variants.slice(0, 1) : variants;
+  const realVariants =
+    accommodation === 'none' ? [] : visibleVariants.filter(isRealVariant);
+  const nights = form.nights === '' ? undefined : Number(form.nights);
+
+  // What the tour reads as right now: a fresh pick, else what is saved.
+  const originName = originCity
+    ? locationDisplayName(originCity, locale)
+    : sourceTour?.origin?.trim() || undefined;
+  const destinationName = city
+    ? locationDisplayName(city, locale)
+    : sourceTour?.destination?.trim() || undefined;
+
+  const suggestedTitle = destinationName
+    ? t('suggestedTitle', { destination: destinationName, nights: nights ?? 0 })
+    : '';
+  const title = form.titleEdited ? form.title : suggestedTitle;
 
   /**
    * Once an option carries a price the tour's own price is no longer a field —
    * it is the min→max range over the options, derived server-side by the same
-   * rule the crawl uses. The three inputs it replaces give way to a statement of
+   * rule the crawl uses. The input it replaces gives way to a statement of
    * what the tour will cost, so the substitution is visible rather than being a
-   * row of fields that quietly emptied themselves.
+   * field that quietly emptied itself.
    */
-  const pricedVariants = variants.filter(
-    (row) =>
-      accommodation !== 'none' && isRealVariant(row) && row.priceAmount != null,
+  const optionPrices = realVariants.flatMap((row) =>
+    row.priceAmount != null ? [row.priceAmount] : [],
   );
-  const priceIsDerived = pricedVariants.length > 0;
+  const priceIsDerived = optionPrices.length > 0;
   const hasPrice =
     priceIsDerived || (accommodation === 'none' && form.priceAmount != null);
+
+  /** The request the save button sends — and what the review step shows. */
+  const payload: MyTourPayload = {
+    // Null is deliberate on edit: clearing the input removes an earlier URL.
+    sourceUrl: normalizeTourUrl(form.sourceUrl),
+    title: title.trim() || undefined,
+    // Send the picked city's id *and* its name: the id is the structured
+    // fact, the name keeps the tour readable wherever the raw text is shown.
+    // Unpicked on an edit sends neither, so the saved place stays as it was.
+    destinationCityId:
+      city?.id ?? (!tour ? template?.destinationCityId : undefined),
+    destination: city
+      ? locationDisplayName(city, locale)
+      : !tour
+      ? template?.destination
+      : undefined,
+    originCityId:
+      originCity?.id ?? (!tour ? template?.originCityId : undefined),
+    origin: originCity
+      ? locationDisplayName(originCity, locale)
+      : !tour
+      ? template?.origin
+      : undefined,
+    flightType: form.flightType.trim() || undefined,
+    nights,
+    departures: form.departures.map((departure) => ({
+      departureDate: toBusinessDayIso(departure),
+      returnDate: returnIso(departure, nights),
+    })),
+    // A price the options already decide must not also be sent as a field:
+    // the server would derive it back over the top. Its *basis* goes with it
+    // — "per person" describing an amount nobody stated would be published as
+    // a fact the agency never gave.
+    priceAmount:
+      accommodation === 'none' && form.priceAmount != null
+        ? form.priceAmount
+        : undefined,
+    priceBasis: hasPrice ? form.priceBasis : undefined,
+    // The options are priced in these too (`withTourCurrency` server-side).
+    // An add-on without a price to add to would be a price nobody stated.
+    priceCurrency: form.priceCurrency,
+    ...addOnPayload(hasPrice ? form.priceAddOn : NO_ADD_ON),
+    hotelName: undefined,
+    hotelStars: undefined,
+    // A tour the agency just described is a tour they are confirming.
+    capacityStatus: tour ? undefined : 'available',
+    // Sent as a complete set — including `[]`, which is how the agency
+    // removes the last option and goes back to a single-price tour.
+    variants: realVariants.map((row) => ({
+      hotelId: row.hotel?.id,
+      hotelName: row.hotelName.trim() || undefined,
+      hotelStars: row.hotelStars ? Number(row.hotelStars) : undefined,
+      roomBasis: row.roomBasis.trim() || undefined,
+      priceAmount: row.priceAmount ?? undefined,
+    })),
+  };
+
   /** "+ ۱۴۹٬۹۰۰٬۰۰۰ تومان" after the main amount, when the price is mixed. */
   const addOnSuffix =
-    form.priceAddOn.amount != null && form.priceAddOn.currency
+    payload.priceAddOnAmount != null && payload.priceAddOnCurrency
       ? ` ${addOnText({
-          amount: format.number(form.priceAddOn.amount, 'integer'),
-          currency: currencyName(form.priceAddOn.currency),
+          amount: format.number(payload.priceAddOnAmount, 'integer'),
+          currency: currencyName(payload.priceAddOnCurrency),
         })}`
       : '';
   const derivedPrice = priceIsDerived
     ? fmt.range(
-        Math.min(...pricedVariants.map((row) => row.priceAmount!)),
-        Math.max(...pricedVariants.map((row) => row.priceAmount!)),
+        Math.min(...optionPrices),
+        Math.max(...optionPrices),
         form.priceCurrency,
       ) + addOnSuffix
     : undefined;
+  const statedPrice =
+    payload.priceAmount != null
+      ? fmt.amount(payload.priceAmount, payload.priceCurrency) + addOnSuffix
+      : derivedPrice;
 
   const create = useCreateMyTour();
   const update = useUpdateMyTour(tour?.id ?? 0);
@@ -335,6 +472,7 @@ export function MyTourFormModal({
     snapshot(
       form,
       city?.id ?? null,
+      originCity?.id ?? null,
       accommodation,
       variants,
       pending.length,
@@ -353,6 +491,7 @@ export function MyTourFormModal({
     const nextAccommodation = accommodationFor(source);
     setForm(next);
     setCity(null);
+    setOriginCity(null);
     setProblem(undefined);
     // A duplicate deliberately does not alias the original row's stored or
     // crawled gallery. The agency chooses photos for the new departure.
@@ -363,7 +502,7 @@ export function MyTourFormModal({
     setAccommodation(nextAccommodation);
     setStep(0);
     setConfirmingDiscard(false);
-    setOpenedWith(snapshot(next, null, nextAccommodation, rows, 0));
+    setOpenedWith(snapshot(next, null, null, nextAccommodation, rows, 0));
   }, [isOpen, template, tour]);
 
   /**
@@ -399,17 +538,35 @@ export function MyTourFormModal({
       current.map((row) => (row.key === key ? { ...row, ...patch } : row)),
     );
 
+  /**
+   * Switching how the tour is accommodated keeps the price already typed: a
+   * single price moves into the first option, and the first priced option
+   * becomes the single price on the way back. Dropping it silently was how a
+   * tour came to be published with no price while the review still showed one.
+   */
   const chooseAccommodation = (mode: AccommodationMode) => {
+    if (mode === accommodation) return;
+    let rows = variants;
+    if (mode === 'single' && rows.length === 0) rows = [emptyVariantRow()];
+    if (mode === 'multiple' && rows.length < 2) {
+      rows = [
+        ...rows,
+        ...Array.from({ length: 2 - rows.length }, () => emptyVariantRow()),
+      ];
+    }
+    if (
+      accommodation === 'none' &&
+      form.priceAmount != null &&
+      rows[0]?.priceAmount == null
+    ) {
+      rows = [{ ...rows[0], priceAmount: form.priceAmount }, ...rows.slice(1)];
+    }
+    if (mode === 'none' && form.priceAmount == null) {
+      const priced = visibleVariants.find((row) => row.priceAmount != null);
+      if (priced) set({ priceAmount: priced.priceAmount });
+    }
+    setVariants(rows);
     setAccommodation(mode);
-    if (mode === 'single' && variants.length === 0) {
-      setVariants([emptyVariantRow()]);
-    }
-    if (mode === 'multiple' && variants.length < 2) {
-      setVariants((current) => [
-        ...current,
-        ...Array.from({ length: 2 - current.length }, () => emptyVariantRow()),
-      ]);
-    }
   };
 
   /** Says what is wrong *where* it is wrong, and takes the agency there. */
@@ -421,6 +578,48 @@ export function MyTourFormModal({
       field?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       field?.focus({ preventScroll: true });
     });
+  };
+
+  /** The first thing in a step that stops the save, and the field to fix. */
+  const stepProblem = (index: number): Problem | undefined => {
+    if (
+      index === 0 &&
+      form.sourceUrl.trim() &&
+      !normalizeTourUrl(form.sourceUrl)
+    ) {
+      return { message: t('errors.invalidUrl'), fieldId: FIELD.sourceUrl };
+    }
+    // An accommodation choice with no hotel in it would save as "no hotel"
+    // while the agency believes they listed one.
+    if (index === 1 && accommodation !== 'none' && !realVariants.length) {
+      return {
+        message: t('errors.needHotel'),
+        fieldId: visibleVariants[0]
+          ? `variant-${visibleVariants[0].key}-hotel`
+          : undefined,
+      };
+    }
+    // A tour with neither a destination nor a name is a row nobody can find
+    // again — the one thing worth blocking. Everything else may stay unknown.
+    if (index === 2 && !destinationName && !title.trim()) {
+      return { message: t('errors.needDestinationOrTitle'), fieldId: FIELD.title };
+    }
+    return undefined;
+  };
+
+  const goTo = (index: number) => {
+    setProblem(undefined);
+    setStep(index);
+  };
+
+  const nextStep = () => {
+    setProblem(undefined);
+    const found = stepProblem(step);
+    if (found) {
+      fail(found.message, found.fieldId);
+      return;
+    }
+    setStep((current) => Math.min(current + 1, STEPS.length - 1));
   };
 
   const imageProblemMessage = (code: ReturnType<typeof tourImageProblem>) =>
@@ -507,8 +706,7 @@ export function MyTourFormModal({
         toast.error(
           t('images.pendingFailed', {
             name: item.file.name,
-            reason:
-              errorMessage(caught, t('errors.unknown')),
+            reason: errorMessage(caught, t('errors.unknown')),
           }),
         );
       }
@@ -518,91 +716,14 @@ export function MyTourFormModal({
 
   const submit = async () => {
     setProblem(undefined);
-
-    // A tour with neither a destination nor a name is a row nobody can find
-    // again — the one thing worth blocking. Everything else may stay unknown.
-    if (
-      !city &&
-      !tour?.destination &&
-      !template?.destination &&
-      !form.title.trim()
-    ) {
-      fail(t('errors.needDestinationOrTitle'), FIELD.destination);
-      setStep(0);
-      return;
+    for (const index of STEPS.keys()) {
+      const found = stepProblem(index);
+      if (found) {
+        setStep(index);
+        fail(found.message, found.fieldId);
+        return;
+      }
     }
-
-    const departure = dayValue(form.departureDate);
-    const returning = dayValue(form.returnDate);
-    if (departure && returning && returning < departure) {
-      fail(t('errors.returnBeforeDeparture'), FIELD.returnDate);
-      setStep(0);
-      return;
-    }
-
-    const sourceUrl = normalizeTourUrl(form.sourceUrl);
-    if (form.sourceUrl.trim() && !sourceUrl) {
-      fail(t('errors.invalidUrl'), FIELD.sourceUrl);
-      setStep(0);
-      return;
-    }
-
-    const payload: MyTourPayload = {
-      // Null is deliberate on edit: clearing the input removes an earlier URL.
-      sourceUrl,
-      title: form.title.trim() || undefined,
-      // Send the picked city's id *and* its name: the id is the structured
-      // fact, the name keeps the tour readable wherever the raw text is shown.
-      destinationCityId:
-        city?.id ?? (!tour ? template?.destinationCityId : undefined),
-      destination: city
-        ? locationDisplayName(city, locale)
-        : !tour
-        ? template?.destination
-        : undefined,
-      origin: form.origin.trim() || undefined,
-      flightType: form.flightType.trim() || undefined,
-      nights: form.nights ? Number(form.nights) : undefined,
-      departureDate: form.departureDate
-        ? toBusinessDayIso(form.departureDate)
-        : undefined,
-      returnDate: form.returnDate
-        ? toBusinessDayIso(form.returnDate)
-        : undefined,
-      // A price the options already decide must not also be sent as a field:
-      // the server would derive it back over the top, and a stale number in the
-      // request is a number someone will later swear they saw saved. Its *basis*
-      // goes with it — "per person" describing an amount we just dropped would
-      // be published as a fact the agency never stated.
-      priceAmount:
-        accommodation === 'none' && form.priceAmount != null
-          ? form.priceAmount
-          : undefined,
-      priceBasis: hasPrice ? form.priceBasis : undefined,
-      // The options are priced in these too (`withTourCurrency` server-side).
-      // An add-on without a price to add to would be a price nobody stated.
-      priceCurrency: form.priceCurrency,
-      ...addOnPayload(hasPrice ? form.priceAddOn : NO_ADD_ON),
-      hotelName: undefined,
-      hotelStars: undefined,
-      // A tour the agency just described is a tour they are confirming.
-      capacityStatus: tour ? undefined : 'available',
-      // Sent as a complete set — including `[]`, which is how the agency
-      // removes the last option and goes back to a single-price tour.
-      variants:
-        accommodation === 'none'
-          ? []
-          : variants
-              .slice(0, accommodation === 'single' ? 1 : undefined)
-              .filter(isRealVariant)
-              .map((row) => ({
-                hotelId: row.hotel?.id,
-                hotelName: row.hotelName.trim() || undefined,
-                hotelStars: row.hotelStars ? Number(row.hotelStars) : undefined,
-                roomBasis: row.roomBasis.trim() || undefined,
-                priceAmount: row.priceAmount ?? undefined,
-              })),
-    };
 
     try {
       if (tour) {
@@ -625,38 +746,21 @@ export function MyTourFormModal({
   const fieldError = (id: string) =>
     problem?.fieldId === id ? problem.message : undefined;
 
-  const sourceTour = tour ?? template;
-  const visibleVariants =
-    accommodation === 'single' ? variants.slice(0, 1) : variants;
-
-  const nextStep = () => {
-    setProblem(undefined);
-    if (
-      step === 0 &&
-      !city &&
-      !tour?.destination &&
-      !template?.destination &&
-      !form.title.trim()
-    ) {
-      fail(t('errors.needDestinationOrTitle'), FIELD.destination);
-      return;
-    }
-    const departure = dayValue(form.departureDate);
-    const returning = dayValue(form.returnDate);
-    if (step === 0 && departure && returning && returning < departure) {
-      fail(t('errors.returnBeforeDeparture'), FIELD.returnDate);
-      return;
-    }
-    if (
-      step === 0 &&
-      form.sourceUrl.trim() &&
-      !normalizeTourUrl(form.sourceUrl)
-    ) {
-      fail(t('errors.invalidUrl'), FIELD.sourceUrl);
-      return;
-    }
-    setStep((current) => Math.min(current + 1, 2));
-  };
+  const notStated = t('review.notStated');
+  const reviewDepartures = payload.departures ?? [];
+  const firstDeparture = reviewDepartures[0]
+    ? format.dateTime(
+        new Date(reviewDepartures[0].departureDate),
+        'dayMonthWeekday',
+      )
+    : undefined;
+  const reviewBasis =
+    payload.priceBasis && payload.priceBasis !== 'unknown'
+      ? tBasis(payload.priceBasis)
+      : undefined;
+  const reviewHotels = realVariants.map(
+    (row) => row.hotelName.trim() || row.roomBasis.trim(),
+  );
 
   return (
     <Modal
@@ -665,24 +769,19 @@ export function MyTourFormModal({
       className="bg-white lg:min-w-[680px]"
     >
       <div className="flex max-h-[85vh] flex-col">
-        <header className="flex items-start justify-between border-b border-slate-100 px-5 py-4">
-          <div>
-            <h2 className="font-bold text-slate-900">
-              {tour
-                ? t('editTitle')
-                : template
-                ? t('duplicateTitle')
-                : t('createTitle')}
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              {t('stepCount', { current: step + 1, total: 3 })}
-            </p>
-          </div>
+        <header className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+          <h2 className="font-bold text-slate-900">
+            {tour
+              ? t('editTitle')
+              : template
+              ? t('duplicateTitle')
+              : t('createTitle')}
+          </h2>
           <button
             type="button"
             onClick={requestClose}
             aria-label={t('close')}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-50 hover:text-slate-600"
+            className="flex size-11 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-50 hover:text-slate-600"
           >
             <IconX className="size-5" />
           </button>
@@ -693,23 +792,25 @@ export function MyTourFormModal({
           className="border-b border-slate-100 px-5 py-3"
         >
           <ol className="grid grid-cols-3 gap-2">
-            {(['basics', 'package', 'review'] as const).map((key, index) => (
+            {STEPS.map((key, index) => (
               <li key={key}>
                 <button
                   type="button"
                   aria-current={step === index ? 'step' : undefined}
-                  onClick={() => setStep(index)}
+                  onClick={() => goTo(index)}
                   className={cn(
-                    'flex w-full items-center gap-2 rounded-xl px-2 py-2 text-start text-xs font-medium transition-colors',
+                    'flex min-h-11 w-full items-center gap-2 rounded-xl px-2 py-2 text-start text-xs font-medium transition-colors duration-200',
                     step === index
-                      ? 'bg-slate-900 text-white'
+                      ? 'bg-primary-50 text-primary-700'
                       : 'text-slate-500 hover:bg-slate-50',
                   )}
                 >
                   <span
                     className={cn(
                       'flex size-5 shrink-0 items-center justify-center rounded-full text-[11px]',
-                      step === index ? 'bg-white/20' : 'bg-slate-100',
+                      step === index
+                        ? 'bg-primary text-primary-ink'
+                        : 'bg-slate-100',
                     )}
                   >
                     {format.number(index + 1)}
@@ -721,85 +822,75 @@ export function MyTourFormModal({
           </ol>
         </nav>
 
-        <div className="min-h-[420px] grow space-y-4 overflow-auto px-5 py-4">
+        <div
+          ref={bodyRef}
+          className="min-h-[420px] grow space-y-4 overflow-auto px-5 py-4"
+        >
           {step === 0 && (
             <>
-              <div>
-                <h3 className="font-semibold text-slate-900">
-                  {t('basicsTitle')}
-                </h3>
-                <p className="mt-1 text-xs leading-6 text-slate-500">
-                  {t('requiredHint')}
-                </p>
-              </div>
+              <StepIntro title={t('basicsTitle')} hint={t('requiredHint')} />
 
-              <div>
-                <label
-                  htmlFor={FIELD.destination}
-                  className="mb-2 block font-medium text-slate-700"
-                >
-                  {t('destination')}
-                </label>
-                <CitySelect
-                  inputId={FIELD.destination}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <CityField
+                  id={FIELD.origin}
+                  label={t('origin')}
+                  value={originCity}
+                  onChange={setOriginCity}
+                  placeholder={t('originPlaceholder')}
+                  current={
+                    sourceTour?.origin
+                      ? t('currentOrigin', { name: sourceTour.origin })
+                      : undefined
+                  }
+                />
+                <CityField
+                  id={FIELD.destination}
+                  label={t('destination')}
                   value={city}
                   onChange={setCity}
                   placeholder={t('destinationPlaceholder')}
-                  error={fieldError(FIELD.destination)}
-                />
-                {sourceTour?.destination && (
-                  <p className="mt-1.5 text-xs text-slate-500">
-                    {t('currentDestination', { name: sourceTour.destination })}
-                  </p>
-                )}
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Input
-                  packageId={FIELD.title}
-                  label={t('titleLabel')}
-                  value={form.title}
-                  onChange={(event) => set({ title: event.target.value })}
-                  placeholder={t('titlePlaceholder')}
-                />
-                <Input
-                  packageId={FIELD.origin}
-                  label={t('origin')}
-                  value={form.origin}
-                  onChange={(event) => set({ origin: event.target.value })}
-                  placeholder={t('originPlaceholder')}
+                  current={
+                    sourceTour?.destination
+                      ? t('currentDestination', {
+                          name: sourceTour.destination,
+                        })
+                      : undefined
+                  }
                 />
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <DateField
-                  id={FIELD.departureDate}
-                  label={t('departureDate')}
-                  value={form.departureDate}
-                  minDate={form.departureDate}
-                  onChange={(departureDate) => set({ departureDate })}
+                <Input
+                  packageId={FIELD.nights}
+                  label={t('nights')}
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={365}
+                  dir="ltr"
+                  value={form.nights}
+                  onChange={(event) => set({ nights: event.target.value })}
                 />
-                <DateField
-                  id={FIELD.returnDate}
-                  label={t('returnDate')}
-                  value={form.returnDate}
-                  minDate={form.returnDate ?? form.departureDate}
-                  error={fieldError(FIELD.returnDate)}
-                  onChange={(returnDate) => set({ returnDate })}
+                <Input
+                  packageId={FIELD.flightType}
+                  label={t('flightType')}
+                  value={form.flightType}
+                  onChange={(event) => set({ flightType: event.target.value })}
+                  placeholder={t('flightTypePlaceholder')}
                 />
               </div>
 
-              <Input
-                packageId={FIELD.nights}
-                label={t('nights')}
-                type="number"
-                min={0}
-                dir="ltr"
-                value={form.nights}
-                onChange={(event) => set({ nights: event.target.value })}
+              <DepartureDates
+                id={FIELD.departures}
+                dates={form.departures}
+                nights={nights}
+                onChange={(departures) => set({ departures })}
               />
 
-              <details className="rounded-2xl border border-slate-100 px-4 py-3">
+              <details
+                open={form.sourceUrl ? true : undefined}
+                className="rounded-2xl border border-slate-100 px-4 py-3"
+              >
                 <summary className="cursor-pointer text-sm font-medium text-slate-700">
                   {t('moreDetails')}
                 </summary>
@@ -821,27 +912,48 @@ export function MyTourFormModal({
 
           {step === 1 && (
             <>
-              <div>
-                <h3 className="font-semibold text-slate-900">
-                  {t('packageTitle')}
-                </h3>
-                <p className="mt-1 text-xs leading-6 text-slate-500">
-                  {t('packageHint')}
-                </p>
-              </div>
-
-              <Input
-                packageId={FIELD.flightType}
-                label={t('flightType')}
-                value={form.flightType}
-                onChange={(event) => set({ flightType: event.target.value })}
-                placeholder={t('flightTypePlaceholder')}
-              />
+              <StepIntro title={t('packageTitle')} hint={t('packageHint')} />
 
               <AccommodationPicker
                 value={accommodation}
                 onChange={chooseAccommodation}
               />
+
+              {/* What the amounts are in and for comes before the amounts. */}
+              <PriceCurrencyFields
+                idPrefix="tour-price"
+                currency={form.priceCurrency}
+                addOn={form.priceAddOn}
+                onChange={({ currency, addOn }) =>
+                  set({ priceCurrency: currency, priceAddOn: addOn })
+                }
+                addOnHint={
+                  accommodation === 'none' ? undefined : t('addOnEveryOption')
+                }
+              />
+
+              <div>
+                <label
+                  htmlFor="tour-price-basis"
+                  className="mb-2 block font-medium text-slate-700"
+                >
+                  {t('priceBasisQuestion')}
+                </label>
+                <select
+                  id="tour-price-basis"
+                  className={selectClass}
+                  value={form.priceBasis}
+                  onChange={(event) =>
+                    set({ priceBasis: event.target.value as TourPriceBasis })
+                  }
+                >
+                  {priceBasisValues.map((value) => (
+                    <option key={value} value={value}>
+                      {tBasis(value)}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
               {accommodation === 'none' ? (
                 <CurrencyInput
@@ -858,6 +970,11 @@ export function MyTourFormModal({
                   }
                   destinationCity={city}
                   allowMultiple={accommodation === 'multiple'}
+                  hotelError={
+                    problem?.message === t('errors.needHotel')
+                      ? problem.message
+                      : undefined
+                  }
                   onAdd={() =>
                     setVariants((current) => [...current, emptyVariantRow()])
                   }
@@ -870,44 +987,7 @@ export function MyTourFormModal({
                 />
               )}
 
-              <PriceCurrencyFields
-                idPrefix="tour-price"
-                currency={form.priceCurrency}
-                addOn={form.priceAddOn}
-                onChange={({ currency, addOn }) =>
-                  set({ priceCurrency: currency, priceAddOn: addOn })
-                }
-                addOnHint={
-                  accommodation === 'none' ? undefined : t('addOnEveryOption')
-                }
-              />
-
-              {hasPrice && (
-                <div>
-                  <label
-                    htmlFor="tour-price-basis"
-                    className="mb-2 block font-medium text-slate-700"
-                  >
-                    {t('priceBasisQuestion')}
-                  </label>
-                  <select
-                    id="tour-price-basis"
-                    className={selectClass}
-                    value={form.priceBasis}
-                    onChange={(event) =>
-                      set({ priceBasis: event.target.value as TourPriceBasis })
-                    }
-                  >
-                    {priceBasisValues.map((value) => (
-                      <option key={value} value={value}>
-                        {tBasis(value)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {priceIsDerived && derivedPrice && (
+              {derivedPrice && (
                 <p className="rounded-2xl bg-slate-50 px-4 py-3 text-xs leading-6 text-slate-600">
                   <span className="block text-slate-500">
                     {t('priceFromOptions')}
@@ -922,13 +1002,27 @@ export function MyTourFormModal({
 
           {step === 2 && (
             <>
+              <StepIntro
+                title={t('reviewTitle')}
+                hint={template ? t('duplicatePhotoNote') : t('reviewHint')}
+              />
+
               <div>
-                <h3 className="font-semibold text-slate-900">
-                  {t('reviewTitle')}
-                </h3>
-                <p className="mt-1 text-xs leading-6 text-slate-500">
-                  {template ? t('duplicatePhotoNote') : t('reviewHint')}
-                </p>
+                <Input
+                  packageId={FIELD.title}
+                  label={t('titleLabel')}
+                  value={title}
+                  error={fieldError(FIELD.title)}
+                  onChange={(event) =>
+                    set({ title: event.target.value, titleEdited: true })
+                  }
+                  placeholder={t('titlePlaceholder')}
+                />
+                {!form.titleEdited && suggestedTitle && (
+                  <p className="mt-1.5 text-xs text-slate-500">
+                    {t('titleSuggested')}
+                  </p>
+                )}
               </div>
 
               <TourImageManager
@@ -940,32 +1034,64 @@ export function MyTourFormModal({
                 onRemovePending={removePending}
               />
 
-              <div className="grid gap-2 rounded-2xl border border-slate-100 p-4 text-sm sm:grid-cols-2">
-                <ReviewFact label={t('review.destination')}>
-                  {city
-                    ? locationDisplayName(city, locale)
-                    : sourceTour?.destination || t('review.notStated')}
+              <ReviewGroup
+                title={t('review.trip')}
+                editLabel={t('review.edit')}
+                editAria={t('review.editGroup', { group: t('review.trip') })}
+                onEdit={() => goTo(0)}
+              >
+                <ReviewFact label={t('review.route')}>
+                  {originName && destinationName
+                    ? t('review.routeValue', {
+                        origin: originName,
+                        destination: destinationName,
+                      })
+                    : destinationName ?? originName ?? notStated}
                 </ReviewFact>
-                <ReviewFact label={t('review.departure')}>
-                  {form.departureDate
-                    ? format.dateTime(form.departureDate, 'full')
-                    : t('review.notStated')}
+                <ReviewFact label={t('review.dates')}>
+                  {!firstDeparture
+                    ? notStated
+                    : reviewDepartures.length > 1
+                    ? t('review.moreDates', {
+                        date: firstDeparture,
+                        count: reviewDepartures.length - 1,
+                      })
+                    : firstDeparture}
                 </ReviewFact>
+                <ReviewFact label={t('review.nights')}>
+                  {nights != null
+                    ? t('review.nightsValue', { count: nights })
+                    : notStated}
+                </ReviewFact>
+                <ReviewFact label={t('review.transport')}>
+                  {payload.flightType ?? notStated}
+                </ReviewFact>
+              </ReviewGroup>
+
+              <ReviewGroup
+                title={t('review.package')}
+                editLabel={t('review.edit')}
+                editAria={t('review.editGroup', { group: t('review.package') })}
+                onEdit={() => goTo(1)}
+              >
                 <ReviewFact label={t('review.accommodation')}>
                   {accommodation === 'none'
                     ? t('accommodation.none')
-                    : t('review.hotelCount', {
-                        count: visibleVariants.filter(isRealVariant).length,
-                      })}
+                    : reviewHotels.length
+                    ? format.list(reviewHotels)
+                    : notStated}
                 </ReviewFact>
                 <ReviewFact label={t('review.price')}>
-                  {derivedPrice ??
-                    (form.priceAmount != null
-                      ? fmt.amount(form.priceAmount, form.priceCurrency) +
-                        addOnSuffix
-                      : t('review.notStated'))}
+                  {statedPrice
+                    ? reviewBasis
+                      ? t('review.priceWithBasis', {
+                          price: statedPrice,
+                          basis: reviewBasis,
+                        })
+                      : statedPrice
+                    : notStated}
                 </ReviewFact>
-              </div>
+              </ReviewGroup>
 
               <p className="flex items-start gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-xs leading-6 text-slate-500">
                 <IconInfoCircle className="mt-0.5 size-4 shrink-0 text-slate-400" />
@@ -981,7 +1107,7 @@ export function MyTourFormModal({
         {problem && !problem.fieldId && (
           <p
             role="alert"
-            className="flex items-start gap-2 border-t border-rose-100 bg-rose-50 px-5 py-3 text-sm text-rose-700"
+            className="flex items-start gap-2 border-t border-red-100 bg-red-50 px-5 py-3 text-sm text-red-700"
           >
             <IconAlertTriangle className="mt-0.5 size-4 shrink-0" />
             {problem.message}
@@ -998,7 +1124,6 @@ export function MyTourFormModal({
               <Button
                 variant="outline"
                 onClick={() => setConfirmingDiscard(false)}
-                className="border-slate-200 text-slate-600 hover:bg-white"
               >
                 {t('discard.cancel')}
               </Button>
@@ -1007,25 +1132,21 @@ export function MyTourFormModal({
           </footer>
         ) : (
           <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-5 py-4">
-            <Button
-              variant="outline"
-              onClick={requestClose}
-              className="border-slate-200 text-slate-600 hover:bg-slate-50"
-            >
+            <Button variant="outline" onClick={requestClose}>
               {t('cancel')}
             </Button>
             <div className="flex gap-2">
               {step > 0 && (
                 <Button
                   variant="outline"
-                  onClick={() => setStep((current) => current - 1)}
-                  className="gap-1.5 border-slate-200 text-slate-600 hover:bg-slate-50"
+                  onClick={() => goTo(step - 1)}
+                  className="gap-1.5"
                 >
                   <IconChevronLeft className="size-4 rtl:rotate-180" />
                   {t('back')}
                 </Button>
               )}
-              {step < 2 ? (
+              {step < STEPS.length - 1 ? (
                 <Button onClick={nextStep} className="gap-1.5">
                   {t('continue')}
                   <IconChevronRight className="size-4 rtl:rotate-180" />
@@ -1049,6 +1170,183 @@ export function MyTourFormModal({
   );
 }
 
+function StepIntro({ title, hint }: { title: string; hint: string }) {
+  return (
+    <div>
+      <h3 className="font-semibold text-slate-900">{title}</h3>
+      <p className="mt-1 text-xs leading-6 text-slate-500">{hint}</p>
+    </div>
+  );
+}
+
+/** A city picker with its label, and what is saved now when editing. */
+function CityField({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  current,
+}: {
+  id: string;
+  label: string;
+  value: LocationCity | null;
+  onChange: (city: LocationCity | null) => void;
+  placeholder: string;
+  /** The saved place, shown until the agency picks another. */
+  current?: string;
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-2 block font-medium text-slate-700">
+        {label}
+      </label>
+      <CitySelect
+        inputId={id}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+      />
+      {current && !value && (
+        <p className="mt-1.5 text-xs text-slate-500">{current}</p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Every day the tour leaves on, picked on one calendar.
+ *
+ * Several dates rather than a single from–to range: an agency runs the same
+ * tour on many days, and each date it lists here is a departure travellers can
+ * book on its own, with its own seats (the same rows a crawled multi-date tour
+ * has). The return is not picked per date — the trip length is stated once
+ * above and each return follows from it.
+ *
+ * The calendar expands in place rather than floating: the form is a scrolling
+ * sheet on a phone, and a popover inside one is a clipping problem.
+ */
+function DepartureDates({
+  id,
+  dates,
+  nights,
+  onChange,
+}: {
+  id: string;
+  dates: Date[];
+  nights?: number;
+  onChange: (dates: Date[]) => void;
+}) {
+  const t = useTranslations('dashboard.myTours.form.departures');
+  const format = useFormatter();
+  const [isOpen, setOpen] = useState(false);
+
+  return (
+    <fieldset aria-describedby={`${id}-hint`}>
+      <legend className="font-medium text-slate-700">{t('label')}</legend>
+      <p id={`${id}-hint`} className="mt-1 text-xs leading-6 text-slate-500">
+        {t('hint')}
+      </p>
+
+      {dates.length > 0 && (
+        <ul className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200">
+          {dates.map((date) => {
+            const label = format.dateTime(date, 'dayMonthWeekday');
+            const returning = returnIso(date, nights);
+            return (
+              <li
+                key={dayValue(date)}
+                className="flex items-center gap-3 py-1 pe-1 ps-3"
+              >
+                <IconCalendarEvent className="size-4 shrink-0 text-slate-400" />
+                <div className="min-w-0 grow py-1">
+                  <p className="text-sm font-medium text-slate-700">{label}</p>
+                  {returning && (
+                    <p className="text-xs text-slate-500">
+                      {t('returns', {
+                        date: format.dateTime(new Date(returning), 'dayMonth'),
+                      })}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  aria-label={t('remove', { date: label })}
+                  onClick={() =>
+                    onChange(
+                      dates.filter((other) => dayValue(other) !== dayValue(date)),
+                    )
+                  }
+                  className="flex size-11 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-50 hover:text-slate-600"
+                >
+                  <IconX className="size-4" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {isOpen ? (
+        <div className="mt-2 rounded-2xl border border-slate-200 p-3">
+          <Calendar
+            selectedDates={dates}
+            onSelectDates={(next) => onChange(sortedDays(next))}
+          />
+          <div className="mt-3 flex justify-end">
+            <Button size="sm" onClick={() => setOpen(false)}>
+              {t('done')}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button
+          id={id}
+          size="sm"
+          variant="outline"
+          onClick={() => setOpen(true)}
+          className="mt-2 min-h-11 gap-1.5"
+        >
+          <IconPlus className="size-4" />
+          {dates.length ? t('addMore') : t('add')}
+        </Button>
+      )}
+    </fieldset>
+  );
+}
+
+function ReviewGroup({
+  title,
+  editLabel,
+  editAria,
+  onEdit,
+  children,
+}: {
+  title: string;
+  editLabel: string;
+  editAria: string;
+  onEdit: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-2xl border border-slate-100 p-3">
+      <div className="mb-1 flex items-center justify-between ps-1">
+        <h4 className="text-sm font-semibold text-slate-800">{title}</h4>
+        <button
+          type="button"
+          onClick={onEdit}
+          aria-label={editAria}
+          className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-xs font-medium text-primary-700 transition-colors duration-200 hover:bg-primary-50"
+        >
+          <IconPencil className="size-3.5" />
+          {editLabel}
+        </button>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2">{children}</div>
+    </section>
+  );
+}
+
 function ReviewFact({
   label,
   children,
@@ -1059,7 +1357,7 @@ function ReviewFact({
   return (
     <div className="min-w-0 rounded-xl bg-slate-50 px-3 py-2.5">
       <p className="text-xs text-slate-400">{label}</p>
-      <p className="mt-0.5 truncate font-medium text-slate-700">
+      <p className="mt-0.5 break-words font-medium text-slate-700">
         <bdi>{children}</bdi>
       </p>
     </div>
@@ -1086,9 +1384,9 @@ function AccommodationPicker({
             aria-pressed={value === mode}
             onClick={() => onChange(mode)}
             className={cn(
-              'rounded-xl border px-3 py-3 text-start text-sm font-medium transition-colors',
+              'min-h-11 rounded-xl border px-3 py-3 text-start text-sm font-medium transition-colors duration-200',
               value === mode
-                ? 'border-slate-800 bg-slate-800 text-white'
+                ? 'border-primary bg-primary-50 text-primary-700'
                 : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50',
             )}
           >
@@ -1097,100 +1395,6 @@ function AccommodationPicker({
         ))}
       </div>
     </fieldset>
-  );
-}
-
-/**
- * A trip date, drawn in the agency's own calendar.
- *
- * Deliberately not `<input type="date">`: that control speaks Gregorian
- * `mm/dd/yyyy` whatever the page locale is, so an agency that thinks in
- * «۲۴ مرداد» had to convert every date by hand — and a slip there publishes the
- * wrong departure and then quietly hides the tour as "departed". `Calendar`
- * already draws a Jalali month under `fa` and a Gregorian one under `en`.
- *
- * It expands in place rather than floating: the form is a scrolling sheet on a
- * phone, and a popover inside one is a clipping problem waiting to happen.
- */
-function DateField({
-  id,
-  label,
-  value,
-  minDate,
-  error,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value?: Date;
-  /** Anything earlier is unreachable; `Calendar` defaults this to today. */
-  minDate?: Date;
-  error?: string;
-  onChange: (date?: Date) => void;
-}) {
-  const t = useTranslations('dashboard.myTours.form');
-  const format = useFormatter();
-  const [isOpen, setOpen] = useState(false);
-
-  return (
-    <div>
-      <label htmlFor={id} className="mb-2 block font-medium text-slate-700">
-        {label}
-      </label>
-
-      <div className="flex items-center gap-1.5">
-        <button
-          id={id}
-          type="button"
-          onClick={() => setOpen((open) => !open)}
-          aria-expanded={isOpen}
-          className={cn(
-            'flex grow items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-start text-sm focus:outline-none focus:ring-1',
-            error
-              ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500'
-              : 'border-slate-200 focus:border-slate-500 focus:ring-slate-500',
-            value ? 'text-slate-700' : 'text-slate-400',
-          )}
-        >
-          {value ? format.dateTime(value, 'full') : t('datePlaceholder')}
-          <IconCalendarEvent className="size-4 shrink-0 text-slate-400" />
-        </button>
-
-        {value && (
-          <button
-            type="button"
-            aria-label={t('dateClear')}
-            onClick={() => {
-              onChange(undefined);
-              setOpen(false);
-            }}
-            className="rounded-lg p-2 text-slate-400 hover:bg-slate-50 hover:text-slate-600"
-          >
-            <IconX className="size-4" />
-          </button>
-        )}
-      </div>
-
-      {isOpen && (
-        <div className="mt-2 rounded-2xl border border-slate-100 p-3">
-          <Calendar
-            selectedDates={value ? [value] : []}
-            minSelectableDate={minDate}
-            onSelectDates={(dates) => {
-              // `Calendar` toggles, so tapping the chosen day clears it.
-              onChange(dates[dates.length - 1]);
-              if (dates.length) setOpen(false);
-            }}
-          />
-        </div>
-      )}
-
-      {error && (
-        <p role="alert" className="mt-1 text-sm text-rose-600">
-          {error}
-        </p>
-      )}
-    </div>
   );
 }
 
@@ -1218,11 +1422,12 @@ function normalizeTourUrl(value: string): string | null {
 /**
  * The tour's hotel options.
  *
- * Optional and usually empty: most agencies sell one tour at one price, and a
- * table they had to empty first would make the common case the awkward one.
  * Once a row carries a price, the tour's price becomes the range over these —
  * the same rule the crawl applies, so a hand-entered multi-hotel tour and a
  * crawled one read identically in the listing.
+ *
+ * One row per option, kept short: the hotel, then stars, room and price on one
+ * line, with the search hint said once above rather than under every row.
  *
  * Capacity is deliberately absent here: each option's «پر شد» lives on the tour
  * card, so correcting a price can never overwrite a confirmation.
@@ -1232,6 +1437,7 @@ function VariantEditor({
   destinationCityId,
   destinationCity,
   allowMultiple,
+  hotelError,
   onAdd,
   onChange,
   onRemove,
@@ -1240,25 +1446,32 @@ function VariantEditor({
   destinationCityId?: number;
   destinationCity: LocationCity | null;
   allowMultiple: boolean;
+  /** Shown above the rows when the save found no hotel in any of them. */
+  hotelError?: string;
   onAdd: () => void;
   onChange: (key: number, patch: Partial<VariantRow>) => void;
   onRemove: (key: number) => void;
 }) {
   const t = useTranslations('dashboard.myTours.form.variants');
+  const tPicker = useTranslations('common.hotelPicker');
 
   return (
-    <div className="rounded-2xl border border-slate-100 p-4">
+    <div>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="font-medium text-slate-700">{t('title')}</p>
-          <p className="mt-0.5 text-xs leading-6 text-slate-500">{t('hint')}</p>
+          <p className="font-medium text-slate-700">
+            {allowMultiple ? t('title') : t('singleTitle')}
+          </p>
+          <p className="mt-0.5 text-xs leading-6 text-slate-500">
+            {tPicker('hint')}
+          </p>
         </div>
         {allowMultiple && (
           <Button
             size="sm"
             variant="outline"
             onClick={onAdd}
-            className="shrink-0 gap-1.5 border-slate-200 text-slate-600 hover:bg-slate-50"
+            className="min-h-11 shrink-0 gap-1.5"
           >
             <IconPlus className="size-4" />
             {t('add')}
@@ -1266,28 +1479,35 @@ function VariantEditor({
         )}
       </div>
 
+      {/* Above the rows, not under the first picker: focusing the picker opens
+          its hotel list, which would cover a message placed beneath it. */}
+      {hotelError && (
+        <p role="alert" className="mt-2 text-sm text-red-600">
+          {hotelError}
+        </p>
+      )}
+
       {rows.length > 0 && (
-        <div className="mt-3 space-y-3">
+        <div className="mt-2 divide-y divide-slate-100 rounded-2xl border border-slate-200">
           {rows.map((row, index) => (
-            <div
-              key={row.key}
-              className="border-t border-slate-100 pt-3 first:border-t-0"
-            >
-              <div className="mb-2 flex items-center justify-between">
-                <p className="text-xs font-medium text-slate-500">
-                  {t('rowTitle', { index: index + 1 })}
-                </p>
-                {allowMultiple && rows.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => onRemove(row.key)}
-                    aria-label={t('remove')}
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-500"
-                  >
-                    <IconTrash className="size-4" />
-                  </button>
-                )}
-              </div>
+            <div key={row.key} className="space-y-2 p-3">
+              {allowMultiple && (
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-medium text-slate-500">
+                    {t('rowTitle', { index: index + 1 })}
+                  </p>
+                  {rows.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => onRemove(row.key)}
+                      aria-label={t('remove', { index: index + 1 })}
+                      className="-my-2 flex size-11 items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600"
+                    >
+                      <IconTrash className="size-4" />
+                    </button>
+                  )}
+                </div>
+              )}
 
               <HotelPicker
                 scope={{ kind: 'agency' }}
@@ -1297,6 +1517,7 @@ function VariantEditor({
                 savedName={row.hotelName}
                 destinationCityId={destinationCityId}
                 destinationCity={destinationCity}
+                hideHint
                 onChange={(hotel) =>
                   onChange(row.key, {
                     hotel,
@@ -1312,11 +1533,12 @@ function VariantEditor({
               {/* Every field carries its own id: the `Input` atom falls back to
                   the label text, which made all the labels in every row point
                   at the first row's fields. */}
-              <div className="mt-2 grid grid-cols-2 items-end gap-2 sm:grid-cols-3">
+              <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[5rem_1fr_1fr]">
                 <Input
                   packageId={`variant-${row.key}-stars`}
                   label={t('stars')}
                   type="number"
+                  inputMode="numeric"
                   min={1}
                   max={5}
                   dir="ltr"
@@ -1338,6 +1560,7 @@ function VariantEditor({
                   packageId={`variant-${row.key}-price`}
                   label={t('price')}
                   value={row.priceAmount}
+                  containerClassName="col-span-2 sm:col-span-1"
                   onValueChange={(priceAmount) =>
                     onChange(row.key, { priceAmount })
                   }

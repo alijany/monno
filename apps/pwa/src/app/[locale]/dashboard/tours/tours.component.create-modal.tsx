@@ -50,6 +50,7 @@ export function CreateTourModal({
   const [destinationCity, setDestinationCity] = useState<LocationCity | null>(
     null,
   );
+  const [originCity, setOriginCity] = useState<LocationCity | null>(null);
   const [nights, setNights] = useState('');
   const [departureDate, setDepartureDate] = useState('');
   const [returnDate, setReturnDate] = useState('');
@@ -98,6 +99,10 @@ export function CreateTourModal({
       destinationCityId: destinationCity?.id,
       destination: destinationCity
         ? (destinationCity.nameFa ?? destinationCity.nameEn)
+        : undefined,
+      originCityId: originCity?.id,
+      origin: originCity
+        ? (originCity.nameFa ?? originCity.nameEn)
         : undefined,
       nights: nights ? Number(nights) : undefined,
       departureDate: departureDate
@@ -169,6 +174,16 @@ export function CreateTourModal({
               value={destinationCity}
               onChange={setDestinationCity}
               placeholder={t('destinationPlaceholder')}
+            />
+          </div>
+          <div className="w-full">
+            <label className="mb-2 flex items-center gap-2 font-medium text-slate-700">
+              {t('originLabel')}
+            </label>
+            <CitySelect
+              value={originCity}
+              onChange={setOriginCity}
+              placeholder={t('originPlaceholder')}
             />
           </div>
           <Input

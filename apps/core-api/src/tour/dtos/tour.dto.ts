@@ -104,6 +104,12 @@ class TourFieldsDto {
   @IsOptional()
   origin?: string;
 
+  /** Picked departure city; wins over {@link origin}, like the destination. */
+  @IsInt()
+  @Type(() => Number)
+  @IsOptional()
+  originCityId?: number;
+
   @IsString()
   @IsOptional()
   hotelName?: string;

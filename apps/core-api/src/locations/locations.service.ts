@@ -1,4 +1,4 @@
-import { EntityManager, EntityRepository, raw } from '@mikro-orm/core';
+import { EntityManager, EntityRepository, raw, wrap } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
 import { SqlEntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
@@ -8,6 +8,7 @@ import { CityEntity } from './city.entity';
 import { CountryEntity } from './country.entity';
 import {
   LocationCity,
+  LocationName,
   LocationCountry,
   LocationPlace,
   LocationProvince,
@@ -142,6 +143,7 @@ export class LocationsService {
       const cities = await this.cityRepository.find(where, {
         orderBy: { population: 'DESC' },
         limit,
+        populate: ['country', 'province'],
       });
       return cities.map(toLocationCity);
     }
@@ -305,8 +307,12 @@ export class LocationsService {
       );
   }
 
+  /** With the province and country loaded, so a suggestion can name them. */
   private findCities(ids: number[]): Promise<CityEntity[]> {
-    return this.cityRepository.find({ id: { $in: ids } });
+    return this.cityRepository.find(
+      { id: { $in: ids } },
+      { populate: ['country', 'province'] },
+    );
   }
 
   /** `find` returns rows in whatever order Postgres chose; keep the rank. */
@@ -374,5 +380,15 @@ export function toLocationCity(city: CityEntity): LocationCity {
     latitude: city.latitude,
     longitude: city.longitude,
     population: city.population,
+    province: loadedName(city.province),
+    country: loadedName(city.country),
   };
+}
+
+/** A related place's names, when the caller loaded it; never a lazy query. */
+function loadedName(
+  place: Pick<CountryEntity, 'nameEn' | 'nameFa'> | undefined,
+): LocationName | undefined {
+  if (!place || !wrap(place).isInitialized()) return undefined;
+  return { nameEn: place.nameEn, nameFa: place.nameFa };
 }

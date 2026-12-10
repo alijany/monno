@@ -84,6 +84,8 @@ export interface Tour {
   /** Populated only for `ambiguous` — the colliding places. */
   destinationResolutionCandidates?: TourLocationCandidate[];
   origin?: string;
+  /** Resolved departure city; absent when the origin text did not resolve. */
+  originCity?: TourPlaceRef;
   /** Denormalized only when the tour has exactly one hotel option (M2.5). */
   hotelName?: string;
   hotelStars?: number;
@@ -167,6 +169,8 @@ export interface CreateTourDto {
    */
   destinationCityId?: number;
   origin?: string;
+  /** Picked departure city; wins over `origin`, like the destination. */
+  originCityId?: number;
   hotelName?: string;
   hotelStars?: number;
   flightType?: string;
@@ -213,6 +217,8 @@ export interface UpdateTourDto {
   destination?: string;
   destinationCityId?: number;
   origin?: string;
+  /** Picked departure city; wins over `origin`, like the destination. */
+  originCityId?: number;
   hotelName?: string;
   hotelStars?: number;
   flightType?: string;

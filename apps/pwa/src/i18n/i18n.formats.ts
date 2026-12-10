@@ -32,6 +32,16 @@ export const formats = {
       day: 'numeric',
       month: 'long',
     },
+    /**
+     * `dayMonth` with the weekday — a departure picked on a calendar, which an
+     * agency checks against its schedule by the day of the week
+     * (`یکشنبه ۲۲ آذر` / `Sunday, 13 December`).
+     */
+    dayMonthWeekday: {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    },
     /** Full date, no weekday — document revision dates, timestamps in prose. */
     full: {
       day: 'numeric',

@@ -18,6 +18,7 @@ import {
   MyToursSort,
   MyToursQueryDto,
   MyToursView,
+  MyTourDepartureDto,
   MyTourVariantDto,
   UpdateMyTourDto,
 } from './dtos/my-tour.dto';
@@ -39,7 +40,9 @@ import {
   heldSeatsByDeparture,
   heldSeatsByTour,
 } from 'src/tour-order/tour-order.seats';
+import { TourOrderEntity } from 'src/tour-order/tour-order.entity';
 import { TourDepartureEntity } from './tour-departure.entity';
+import { nextDepartureDates } from './tour.departure';
 import { TourEntity } from './tour.entity';
 import { TourVariantEntity } from './tour-variant.entity';
 import {
@@ -56,6 +59,7 @@ import {
   departedWhere,
   notDepartedWhere,
   SOURCE_PRESENT_STATUSES,
+  startOfToday,
 } from './tour.visibility';
 import {
   CodedBadRequestException,
@@ -107,6 +111,7 @@ const MY_TOUR_POPULATE = [
   ...VARIANT_HOTEL_POPULATE,
   'destinationCity',
   'destinationCountry',
+  'originCity',
 ] as const;
 
 /** The admin surface: the same tour, plus its agency. */
@@ -117,6 +122,7 @@ const ADMIN_TOUR_POPULATE = [
   ...VARIANT_HOTEL_POPULATE,
   'destinationCity',
   'destinationCountry',
+  'originCity',
 ] as const;
 
 const RESOLUTION_BY_STATUS: Record<
@@ -549,9 +555,12 @@ export class TourService extends BaseRepositoryService<TourEntity> {
 
   /** Manual entry; callers resolve hotels first (`withHotels`). */
   private async createManual(
-    dto: Omit<CreateTourDto, 'variants'> & { variants?: VariantInput[] },
+    dto: Omit<CreateTourDto, 'variants'> & {
+      variants?: VariantInput[];
+      departures?: MyTourDepartureDto[];
+    },
   ): Promise<TourEntity> {
-    const { agencyId, variants, ...fields } = dto;
+    const { agencyId, variants, departures, ...fields } = dto;
     assertAddOn(fields);
     const mapped = this.mapDtoFields(fields);
     const plan = planVariants([], variants ?? []);
@@ -561,7 +570,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       plan.pricing,
       await this.exchangeRates.currentRates(),
     );
-    await this.applyDestination(mapped, fields);
+    await this.applyLocations(mapped, fields);
     const tour = this.repository.create({
       agency: this.em.getReference(AgencyEntity, agencyId),
       channel: AgencyChannelType.MANUAL,
@@ -572,6 +581,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     if (tour.capacityStatus !== TourCapacityStatus.UNKNOWN) {
       tour.capacityConfirmedAt = new Date();
     }
+    if (departures !== undefined) await this.applyDepartures(tour, departures);
     this.applyFingerprint(tour);
     this.applyVariantPlan(tour, plan, []);
     await this.persistAndFlush(tour);
@@ -580,9 +590,12 @@ export class TourService extends BaseRepositoryService<TourEntity> {
 
   private async updateTour(
     id: number,
-    dto: Omit<UpdateTourDto, 'variants'> & { variants?: VariantInput[] },
+    dto: Omit<UpdateTourDto, 'variants'> & {
+      variants?: VariantInput[];
+      departures?: MyTourDepartureDto[];
+    },
   ): Promise<TourEntity> {
-    const { variants, ...fields } = dto;
+    const { variants, departures, ...fields } = dto;
     assertAddOn(fields);
     const tour = await this.getByIdOrThrow(id);
     const existing = tour.variants.getItems();
@@ -608,8 +621,9 @@ export class TourService extends BaseRepositoryService<TourEntity> {
         await this.exchangeRates.currentRates(),
       );
     }
-    await this.applyDestination(mapped, fields);
+    await this.applyLocations(mapped, fields);
     this.em.assign(tour, mapped);
+    if (departures !== undefined) await this.applyDepartures(tour, departures);
     this.applyFingerprint(tour);
     if (plan) this.applyVariantPlan(tour, plan, existing);
     await this.persistAndFlush(tour);
@@ -658,9 +672,10 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     dto: Omit<UpdateTourDto, 'variants'>,
   ): Partial<TourEntity> {
     const { departureDate, returnDate, ...rest } = dto;
-    // `destinationCityId` is a DTO-only key — applyDestination turns it into
-    // the `destinationCity` relation, so it must not spread onto the entity.
+    // `destinationCityId`/`originCityId` are DTO-only keys — applyLocations
+    // turns them into relations, so they must not spread onto the entity.
     delete rest.destinationCityId;
+    delete rest.originCityId;
     const mapped: Partial<TourEntity> = { ...rest };
     if (rest.priceAddOnAmount === null || rest.priceAddOnCurrency === null) {
       mapped.priceAddOnAmount = null;
@@ -684,28 +699,30 @@ export class TourService extends BaseRepositoryService<TourEntity> {
   }
 
   /**
-   * Attach the structured destination for manual entry
+   * Attach the structured destination and origin for manual entry
    * (docs/engine/tour-destination-resolution.md §6).
    *
    * An explicitly picked city wins outright — an operator choosing from the
    * list has stated the fact, so there is nothing to infer. Free text still
    * goes through the resolver, with the same never-guess semantics as a crawl.
    */
+  private async applyLocations(
+    mapped: Partial<TourEntity>,
+    fields: Pick<
+      UpdateTourDto,
+      'destination' | 'destinationCityId' | 'origin' | 'originCityId'
+    >,
+  ): Promise<void> {
+    await this.applyDestination(mapped, fields);
+    await this.applyOrigin(mapped, fields);
+  }
+
   private async applyDestination(
     mapped: Partial<TourEntity>,
     fields: Pick<UpdateTourDto, 'destination' | 'destinationCityId'>,
   ): Promise<void> {
     if (fields.destinationCityId !== undefined) {
-      const city = await this.em.findOne(CityEntity, {
-        id: fields.destinationCityId,
-      });
-      if (!city) {
-        throw new CodedNotFoundException(
-          'tour.city.not_found',
-          `City ${fields.destinationCityId} not found`,
-          { cityId: fields.destinationCityId },
-        );
-      }
+      const city = await this.findCityOrThrow(fields.destinationCityId);
       mapped.destinationCity = city;
       mapped.destinationCountry = city.country;
       mapped.destinationResolution = TourLocationResolution.RESOLVED;
@@ -726,6 +743,125 @@ export class TourService extends BaseRepositoryService<TourEntity> {
         : undefined;
     mapped.destinationResolution = RESOLUTION_BY_STATUS[resolved.status];
     mapped.destinationResolutionCandidates = resolved.candidates;
+  }
+
+  /** The origin keeps only a city, set on an exact match — as the crawl does. */
+  private async applyOrigin(
+    mapped: Partial<TourEntity>,
+    fields: Pick<UpdateTourDto, 'origin' | 'originCityId'>,
+  ): Promise<void> {
+    if (fields.originCityId !== undefined) {
+      mapped.originCity = await this.findCityOrThrow(fields.originCityId);
+      return;
+    }
+
+    if (fields.origin === undefined) return;
+
+    const resolved = await this.locationResolver.resolve(fields.origin);
+    mapped.originCity =
+      resolved.status === LocationResolutionStatus.RESOLVED
+        ? resolved.city
+        : undefined;
+  }
+
+  private async findCityOrThrow(id: number): Promise<CityEntity> {
+    const city = await this.em.findOne(CityEntity, { id });
+    if (!city) {
+      throw new CodedNotFoundException(
+        'tour.city.not_found',
+        `City ${id} not found`,
+        { cityId: id },
+      );
+    }
+    return city;
+  }
+
+  /**
+   * Write the agency's dates as departure rows, merged by day the way the crawl
+   * merges a page's date list (`TourSink.mergeDepartures`): a date that is
+   * still there keeps its row — and with it the seats set on it and the
+   * bookings counted against it — and a new date gets one. The tour's own
+   * dates then follow the rows, exactly as on a crawled multi-date tour.
+   *
+   * A dropped upcoming date is deleted, unless an order points at it: then it
+   * is only marked removed, so the order keeps its departure. Past rows are
+   * history the form never shows, so they are left as they are.
+   */
+  private async applyDepartures(
+    tour: TourEntity,
+    inputs: MyTourDepartureDto[],
+  ): Promise<void> {
+    const wanted = new Map<
+      number,
+      { departureDate: Date; returnDate?: Date }
+    >();
+    for (const input of inputs) {
+      const departureDate = new Date(input.departureDate);
+      const returnDate = input.returnDate
+        ? new Date(input.returnDate)
+        : undefined;
+      if (returnDate && returnDate < departureDate) {
+        throw new CodedBadRequestException(
+          'tour.departure.return_before_departure',
+          'A return date cannot be before its departure date.',
+        );
+      }
+      wanted.set(departureDate.getTime(), { departureDate, returnDate });
+    }
+
+    const unseen = new Map(
+      tour.departures
+        .getItems()
+        .map((row) => [row.departureDate.getTime(), row] as const),
+    );
+    for (const [day, departure] of wanted) {
+      const row = unseen.get(day);
+      if (row) {
+        unseen.delete(day);
+        row.returnDate = departure.returnDate;
+        row.sourceStatus = TourSourceStatus.ACTIVE;
+        continue;
+      }
+      tour.departures.add(
+        this.em.create(TourDepartureEntity, { tour, ...departure }),
+      );
+    }
+
+    const today = startOfToday();
+    const dropped = [...unseen.values()].filter(
+      (row) =>
+        row.departureDate >= today &&
+        row.sourceStatus === TourSourceStatus.ACTIVE,
+    );
+    if (dropped.length) {
+      const booked = new Set(
+        (
+          await this.em.find(
+            TourOrderEntity,
+            { departure: { $in: dropped.map((row) => row.id) } },
+            { fields: ['departure'] },
+          )
+        ).map((order) => order.departure?.id),
+      );
+      for (const row of dropped) {
+        if (booked.has(row.id)) {
+          row.sourceStatus = TourSourceStatus.REMOVED;
+        } else {
+          tour.departures.remove(row);
+          this.em.remove(row);
+        }
+      }
+    }
+
+    const dates = nextDepartureDates(
+      tour.departures
+        .getItems()
+        .filter((row) => row.sourceStatus === TourSourceStatus.ACTIVE),
+    );
+    tour.departureDate = dates?.departureDate;
+    tour.returnDate = dates?.returnDate;
+    tour.departureDateRaw = undefined;
+    tour.returnDateRaw = undefined;
   }
 
   private applyFingerprint(tour: TourEntity): void {

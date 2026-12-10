@@ -58,6 +58,7 @@ export function HotelPicker({
   savedName,
   destinationCityId,
   destinationCity,
+  hideHint = false,
   onChange,
 }: {
   scope: HotelPickerScope;
@@ -70,6 +71,8 @@ export function HotelPicker({
   destinationCityId?: number;
   /** Prefills a proposal's city when the form has picked one. */
   destinationCity?: LocationCity | null;
+  /** For a list of pickers whose caller states the search hint once above them. */
+  hideHint?: boolean;
   onChange: (hotel: CatalogHotel | null) => void;
 }) {
   const t = useTranslations('common.hotelPicker');
@@ -216,7 +219,7 @@ export function HotelPicker({
         <p className="text-xs leading-5 text-amber-700">
           {t('unlinked', { name: savedName })}
         </p>
-      ) : (
+      ) : hideHint ? null : (
         <p className="text-xs leading-5 text-slate-500">{t('hint')}</p>
       )}
 

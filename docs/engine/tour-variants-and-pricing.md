@@ -468,8 +468,15 @@ A source that offers one tour on several dates is still one tour (identity stays
 `(agency, channel, externalId)`; dates never create tours). Its dates are
 `TourDepartureEntity` rows, unique per `(tour, departureDate)`, each with its raw date
 texts, an optional return date, an optional price (mixed prices as in §9), a
-`capacityStatus` and a `sourceStatus`. Manual tours and recipes without a `departures`
-group have no rows and keep the tour's own dates.
+`capacityStatus` and a `sourceStatus`. Recipes without a `departures` group, and tours an
+admin enters, have no rows and keep the tour's own dates.
+
+- **Agency-entered tours.** The agency form sends every departure date as a complete set,
+  each with a return of that date plus the tour's `nights` (one trip length per tour).
+  `TourService.applyDepartures` merges by date like the sink: a listed date is created or
+  reactivated; an upcoming date left out is deleted, or marked `removed` when a booking
+  references it, so the booking keeps its date. Past rows are never touched. Omitting
+  `departures` leaves the rows as they are.
 
 - **Next departure.** When a tour has rows, its `departureDate`/`returnDate` (and raw
   texts) are derived, never extracted: the earliest active departure today or later, else

@@ -128,7 +128,14 @@ export class TourEntity extends BaseEntity {
   @Index()
   destinationCountry?: CountryEntity;
 
+  /**
+   * The departure city: picked in the panel, or resolved from {@link origin}
+   * by the same never-guess rule as the destination. Only a single exact match
+   * sets it; anything else leaves it null with the raw text kept. Origins are
+   * cities by nature, so there is no country fallback or review status.
+   */
   @ManyToOne(() => CityEntity, { nullable: true })
+  @Index()
   originCity?: CityEntity;
 
   @Enum({

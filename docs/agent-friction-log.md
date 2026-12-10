@@ -692,3 +692,19 @@ update status instead of deleting history when a hypothesis is rejected.
 - Resolution during task: Drove headless Chrome from the script.
 - Task outcome: `succeeded`.
 - Status: `observed`.
+
+### FR-20261210-001 — Tour origin city picker could not be checked in a browser
+
+- Observed friction: The `playwright` MCP server closed its connection at session start
+  on the Windows host, so the changed dashboard forms were not rendered or submitted.
+- Impact: `low` — The hand-off listed the browser check as unverified; the user then
+  asked for the MCP server to be fixed before continuing.
+- Evidence: `.mcp.json` launches `bash .devcontainer/playwright-mcp.sh`, which needs a
+  global `playwright-mcp` and `/ms-playwright`; neither exists on the host.
+- Related artifacts: `.mcp.json`, `.devcontainer/playwright-mcp.sh`.
+- Recurrence key: `host-playwright-mcp-devcontainer-only`.
+- Resolution during task: Registered a local-scope `playwright` server in the user's
+  Claude Code config (`npx @playwright/mcp@0.0.86 --browser chrome --headless`); a stdio
+  handshake listed its tools. Needs an MCP reconnect before the session can use it.
+- Task outcome: `partially succeeded`.
+- Status: `observed`.

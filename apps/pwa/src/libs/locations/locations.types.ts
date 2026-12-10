@@ -20,6 +20,12 @@ export interface LocationProvince {
   nameFa?: string;
 }
 
+/** A related place's names, shown as context beside a city. */
+export interface LocationName {
+  nameEn: string;
+  nameFa?: string;
+}
+
 export interface LocationCity {
   id: number;
   countryId: number;
@@ -29,6 +35,9 @@ export interface LocationCity {
   latitude: number;
   longitude: number;
   population: number;
+  /** Present on city-search results, so same-named cities read apart. */
+  province?: LocationName;
+  country?: LocationName;
 }
 
 export interface CitySearchFilters {

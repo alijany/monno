@@ -2,6 +2,7 @@ import type { MyTourPartnerOffer } from 'src/partner-offer/dtos/partner-offer.dt
 import type { PartnerOfferEntity } from 'src/partner-offer/partner-offer.entity';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   IsArray,
   IsDateString,
   IsEnum,
@@ -75,6 +76,23 @@ export type MyTourSourcePresence = 'seen' | 'missing_once' | 'removed';
  * auditable in one file — the same reason `/agencies/me` is a different door
  * from `/agencies/:id` rather than the same one with softer guards.
  */
+
+/** A season's worth of weekly departures, with room to spare. */
+export const MAX_MANUAL_DEPARTURES = 60;
+
+/**
+ * One date the tour leaves on. The return is the panel's own arithmetic
+ * (departure + the tour's nights), sent so the server stores what the agency
+ * was shown rather than re-deriving it.
+ */
+export class MyTourDepartureDto {
+  @IsDateString()
+  departureDate: string;
+
+  @IsDateString()
+  @IsOptional()
+  returnDate?: string;
+}
 
 /**
  * One hotel option as the agency enters it.
@@ -150,6 +168,12 @@ export class MyTourFieldsDto {
   @IsOptional()
   origin?: string;
 
+  /** Departure city from the city picker; wins over {@link origin}. */
+  @IsInt()
+  @Type(() => Number)
+  @IsOptional()
+  originCityId?: number;
+
   @IsString()
   @MaxLength(160)
   @IsOptional()
@@ -172,13 +196,18 @@ export class MyTourFieldsDto {
   @IsOptional()
   nights?: number;
 
-  @IsDateString()
+  /**
+   * Every date the tour leaves on, as a complete set — the same rows a crawled
+   * multi-date tour has (docs/engine/tour-variants-and-pricing.md §Departures).
+   * Present ⇒ the upcoming dates become exactly these; past ones are left as
+   * history. Omit the key to leave the dates alone; send `[]` to clear them.
+   */
+  @IsArray()
+  @ArrayMaxSize(MAX_MANUAL_DEPARTURES)
+  @ValidateNested({ each: true })
+  @Type(() => MyTourDepartureDto)
   @IsOptional()
-  departureDate?: string;
-
-  @IsDateString()
-  @IsOptional()
-  returnDate?: string;
+  departures?: MyTourDepartureDto[];
 
   @IsNumber()
   @Min(0)
@@ -349,6 +378,7 @@ export interface MyTour {
   destination?: string;
   destinationCityId?: number;
   origin?: string;
+  originCityId?: number;
   hotelName?: string;
   hotelStars?: number;
   flightType?: string;
@@ -387,10 +417,12 @@ export interface MyTour {
 
   variants: MyTourVariant[];
   /**
-   * How many dates can still be taken, on a tour whose source lists several;
-   * `departureDate` is the next of them. Zero for a manual tour.
+   * How many dates can still be taken, on a tour with departure rows;
+   * `departureDate` is the next of them. Zero for a tour without rows.
    */
   departureCount: number;
+  /** Those dates, soonest first: what the edit form shows and sends back. */
+  departures: { departureDate: string; returnDate?: string }[];
   /**
    * Those dates with their seat counts for Monno bookings, soonest first.
    * Empty for a tour without departures, which uses `seats`.
@@ -489,6 +521,7 @@ export function toMyTour(
     destination: tour.destination,
     destinationCityId: tour.destinationCity?.id,
     origin: tour.origin,
+    originCityId: tour.originCity?.id,
     hotelName: tour.hotelName,
     hotelStars: tour.hotelStars,
     flightType: tour.flightType,
@@ -518,6 +551,10 @@ export function toMyTour(
       .filter((variant) => variant.sourceStatus === TourSourceStatus.ACTIVE)
       .map((variant) => toMyTourVariant(variant, tour)),
     departureCount: departures.length,
+    departures: departures.map((departure) => ({
+      departureDate: departure.departureDate.toISOString(),
+      returnDate: departure.returnDate?.toISOString(),
+    })),
     departureSeats: departures.map((departure) => ({
       departureId: departure.id,
       departureDate: departure.departureDate.toISOString(),
