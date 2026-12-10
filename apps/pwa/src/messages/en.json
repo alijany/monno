@@ -2827,7 +2827,39 @@
         "toastAvailable": "Capacity reopened",
         "toastVariantFilled": "Option marked sold out",
         "toastVariantAvailable": "Option capacity reopened",
-        "toastError": "Capacity could not be saved"
+        "toastError": "Capacity could not be saved",
+        "moreDates": "{count, plural, one {# more date} other {# more dates}}",
+        "issuesChip": "{count, plural, one {# item missing} other {# items missing}}",
+        "seatsLeft": "{count, plural, one {# seat left} other {# seats left}}",
+        "seatsSoldOut": "Monno seats sold out",
+        "variantFlipLabel": "{action} — {hotel}"
+      },
+      "detail": {
+        "back": "Back to my tours",
+        "loadError": "This tour couldn't be found or loaded.",
+        "notFound": "This tour couldn't be found.",
+        "editSection": "Edit {section}",
+        "managePhotos": "Manage photos",
+        "fixIssues": "Complete details",
+        "sections": {
+          "departures": "Dates and seats",
+          "package": "Hotels and price",
+          "trip": "Trip details",
+          "photos": "Photos",
+          "status": "Status",
+          "partner": "Selling through partners",
+          "source": "Tour source"
+        },
+        "route": "Route",
+        "length": "Trip length",
+        "title": "Title",
+        "capacity": "Tour capacity",
+        "optionsHelp": "{count, plural, one {# hotel option. If it fills up, mark it filled.} other {# hotel options. If one fills up, mark just that one filled.}}",
+        "noPhotos": "No photos yet. Tours without photos get seen less.",
+        "photoAlt": "Photo {index} of {tour}",
+        "notListed": "Not shown in Monno's public listing.",
+        "notListedAgency": "Until your agency is active, this tour isn't shown in Monno's public listing.",
+        "partnerNone": "This tour isn't open to sales partners yet."
       },
       "form": {
         "createTitle": "Add a tour",

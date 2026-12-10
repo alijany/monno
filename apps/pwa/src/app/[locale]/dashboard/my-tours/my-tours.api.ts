@@ -67,6 +67,16 @@ export function useMyTours(filters: MyTourFilters = {}) {
   return { ...useSwrHelper(swr), isValidating: swr.isValidating };
 }
 
+/** One own tour, in the same projection as the list — its management page. */
+export function useMyTour(tourId: number | null) {
+  return useSwrHelper(
+    useSWR<{ tour: MyTour }>(
+      tourId ? `${MY_TOURS_KEY}/${tourId}` : null,
+      fetcher,
+    ),
+  );
+}
+
 export function useCreateMyTour() {
   return useSwrMutationHelper(
     useSWRMutation(MY_TOURS_KEY, postFetcher<MyTourPayload, { tour: MyTour }>),

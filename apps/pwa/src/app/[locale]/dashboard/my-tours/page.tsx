@@ -2,7 +2,7 @@
 
 import ProtectedRoute from '@/components/auth/auth.component.protected-route';
 import { DashboardLayout } from '@/components/dashboard/dashboard.layout';
-import { Link } from '@/i18n/i18n.navigation';
+import { Link, useRouter } from '@/i18n/i18n.navigation';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button } from '@/ui/atoms';
 import { DataView } from '@/ui/molecules';
@@ -21,7 +21,7 @@ import { useMyAgency } from '../agency/agency.api';
 import { useMyTours } from './my-tours.api';
 import { MyTourCard, PendingAgencyNotice } from './my-tours.component.card';
 import { MyTourFormModal } from './my-tours.component.form-modal';
-import { MyTour, MyToursSort, MyToursView } from './my-tours.types';
+import { MyToursSort, MyToursView } from './my-tours.types';
 
 const PAGE_SIZE = 30;
 
@@ -45,12 +45,15 @@ const filters: TourFilterOption[] = [
  * the crawler read it from their site or they typed it in here.
  *
  * One list, not two: to an agency a tour is a tour, and the source is a
- * property of the row rather than a reason to split the screen. What differs is
- * only who owns the row's **content** — the card reads that from
- * `canEditContent`. Capacity, at tour and option level, is theirs either way.
+ * property of the row rather than a reason to split the screen.
+ *
+ * The list is for finding a tour and saying «پر شد»; everything else about one
+ * tour — seats per date, hotel options, the partner offer, editing — is on its
+ * own page (`[id]/page.tsx`), which each row opens.
  */
 export default function MyToursPage() {
   const t = useTranslations('dashboard.myTours');
+  const router = useRouter();
   const [view, setView] = useState<MyToursView>('active');
   const [source, setSource] = useState('');
   const [sort, setSort] = useState<MyToursSort>('departure');
@@ -58,8 +61,6 @@ export default function MyToursPage() {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<MyTour | undefined>();
-  const [template, setTemplate] = useState<MyTour | undefined>();
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search.trim()), 350);
@@ -79,35 +80,13 @@ export default function MyToursPage() {
   // copy of them here is a second place for them to be wrong.
   const { data: agency } = useMyAgency();
   const canWrite = can(agency?.membership, 'tour:write');
-  // Opening a tour to sales partners commits the agency to commercial terms,
-  // so it is the owner's capability rather than `tour:write` (E10-2).
-  const canManagePartnerOffer = can(
-    agency?.membership,
-    'partner-offer:write',
-  );
 
   const hasAgency = data ? data.agencyStatus !== null : true;
   const shown = data?.items.length ?? 0;
   const isFiltered =
     !!debouncedSearch || view !== 'active' || !!source || sort !== 'departure';
 
-  const openCreate = () => {
-    setEditing(undefined);
-    setTemplate(undefined);
-    setFormOpen(true);
-  };
-
-  const openEdit = (tour: MyTour) => {
-    setTemplate(undefined);
-    setEditing(tour);
-    setFormOpen(true);
-  };
-
-  const openDuplicate = (tour: MyTour) => {
-    setEditing(undefined);
-    setTemplate(tour);
-    setFormOpen(true);
-  };
+  const openCreate = () => setFormOpen(true);
 
   const showAll = () => {
     setView('active');
@@ -272,17 +251,13 @@ export default function MyToursPage() {
                 />
               ))}
 
-            {data?.items.map((tour) => (
-              <MyTourCard
-                key={tour.id}
-                tour={tour}
-                canWrite={canWrite}
-                canManagePartnerOffer={canManagePartnerOffer}
-                onChanged={refresh}
-                onEdit={openEdit}
-                onDuplicate={openDuplicate}
-              />
-            ))}
+            {shown > 0 && (
+              <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+                {data?.items.map((tour) => (
+                  <MyTourCard key={tour.id} tour={tour} onChanged={refresh} />
+                ))}
+              </ul>
+            )}
 
             {data && shown < data.total && (
               <div className="pt-1 text-center">
@@ -301,13 +276,14 @@ export default function MyToursPage() {
           </DataView>
         </div>
 
+        {/* A new tour opens on its own page: its seats and partner offer are
+            set there, so that is where the agency goes next anyway. */}
         <MyTourFormModal
           isOpen={formOpen}
-          tour={editing}
-          template={template}
           publishesImmediately={data?.agencyStatus === 'active'}
           onClose={() => setFormOpen(false)}
           onSaved={refresh}
+          onCreated={(tour) => router.push(`/dashboard/my-tours/${tour.id}`)}
         />
       </DashboardLayout>
     </ProtectedRoute>

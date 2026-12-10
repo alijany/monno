@@ -102,8 +102,8 @@ the review UI says so. Admins see the latest note in every status.
 ## Agency offers
 
 An offer is an agency's terms for letting partners sell one of its tours (E10-2). Code lives
-in `apps/core-api/src/partner-offer/`, and the my-tours card's "Partner sales" control in
-the PWA.
+in `apps/core-api/src/partner-offer/`, and the "Partner sales" control on a tour's my-tours
+page (`/dashboard/my-tours/[id]`) in the PWA.
 
 - **One row per tour.** `PartnerOfferEntity.tour` is unique; closing and reopening reuse
   the row. `status` is `open` or `closed`.

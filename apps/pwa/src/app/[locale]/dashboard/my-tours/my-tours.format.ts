@@ -1,6 +1,10 @@
 'use client';
 
-import { formatTourPrice, type FormattedPrice } from '@/libs/format/format.tour';
+import {
+  addOnText,
+  formatTourPrice,
+  type FormattedPrice,
+} from '@/libs/format/format.tour';
 import { useCurrencyFormatter } from '@/libs/format/format.util';
 import { useFormatter, useTranslations } from 'next-intl';
 import {
@@ -48,6 +52,12 @@ export function useMyTourFormat() {
     t('card.price', {
       amount: format.number(value, 'integer'),
       currency: currencyName(currency),
+    });
+
+  const price = (tour: MyTour): FormattedPrice =>
+    formatTourPrice(tour, {
+      amount: (value) => format.number(value, 'integer'),
+      currency: currencyName,
     });
 
   return {
@@ -102,11 +112,32 @@ export function useMyTourFormat() {
     },
 
     /** Localized amounts, still assembled by the rule the public listing uses. */
-    price: (tour: MyTour): FormattedPrice =>
-      formatTourPrice(tour, {
-        amount: (value) => format.number(value, 'integer'),
-        currency: currencyName,
-      }),
+    price,
+
+    /**
+     * The tour's price as one line — a single amount, a range across hotel
+     * options, either with a second-currency add-on — or undefined when the
+     * source never stated one (the caller says «قیمت نامشخص»).
+     */
+    priceText: (tour: MyTour): string | undefined => {
+      const value = price(tour);
+      if (!value.known) return undefined;
+      if (value.addOn) {
+        const from = `${value.amount} ${value.currency} ${addOnText(value.addOn)}`;
+        if (!value.upperAmount) return from;
+        const to = `${value.upperAmount} ${value.currency}${
+          value.upperAddOn ? ` ${addOnText(value.upperAddOn)}` : ''
+        }`;
+        return t('card.priceRangeMixed', { from, to });
+      }
+      return value.upperAmount
+        ? t('card.priceRange', {
+            from: value.amount,
+            to: value.upperAmount,
+            currency: value.currency,
+          })
+        : t('card.price', { amount: value.amount, currency: value.currency });
+    },
 
     /** One price as plain text — a variant row, or a form's derived preview. */
     amount,

@@ -2827,7 +2827,39 @@
         "toastAvailable": "ظرفیت این تور باز شد",
         "toastVariantFilled": "این گزینه تکمیل‌ظرفیت ثبت شد",
         "toastVariantAvailable": "ظرفیت این گزینه باز شد",
-        "toastError": "ثبت ظرفیت انجام نشد"
+        "toastError": "ثبت ظرفیت انجام نشد",
+        "moreDates": "{count, plural, other {# تاریخ دیگر}}",
+        "issuesChip": "{count, plural, other {# مورد ناقص}}",
+        "seatsLeft": "{count, plural, other {# صندلی باقی‌مانده}}",
+        "seatsSoldOut": "صندلی‌های مونو تکمیل",
+        "variantFlipLabel": "{action} — {hotel}"
+      },
+      "detail": {
+        "back": "بازگشت به تورهای من",
+        "loadError": "این تور پیدا نشد یا بارگذاری آن انجام نشد.",
+        "notFound": "این تور پیدا نشد.",
+        "editSection": "ویرایش {section}",
+        "managePhotos": "مدیریت تصاویر",
+        "fixIssues": "تکمیل اطلاعات",
+        "sections": {
+          "departures": "تاریخ‌ها و ظرفیت",
+          "package": "هتل و قیمت",
+          "trip": "مشخصات سفر",
+          "photos": "تصاویر",
+          "status": "وضعیت",
+          "partner": "فروش از طریق همکاران",
+          "source": "منبع تور"
+        },
+        "route": "مسیر",
+        "length": "مدت سفر",
+        "title": "عنوان",
+        "capacity": "ظرفیت تور",
+        "optionsHelp": "{count, plural, other {# گزینهٔ هتل؛ اگر یکی پر شد، همان را تکمیل بزنید.}}",
+        "noPhotos": "هنوز تصویری ندارد. تورهای بدون تصویر کمتر دیده می‌شوند.",
+        "photoAlt": "تصویر {index} از {tour}",
+        "notListed": "در فهرست عمومی مونو دیده نمی‌شود.",
+        "notListedAgency": "تا وقتی آژانس شما فعال نشده، این تور در فهرست عمومی مونو دیده نمی‌شود.",
+        "partnerNone": "این تور هنوز برای همکاران فروش باز نشده است."
       },
       "form": {
         "createTitle": "ثبت تور جدید",

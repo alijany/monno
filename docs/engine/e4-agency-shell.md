@@ -900,9 +900,15 @@ render only their own content.
 - `websiteReviewMeta` deliberately does not reuse `reviewStatusMeta`'s words: an agency and
   an address are both "در انتظار بررسی" at some point, and two identical chips on one row
   tell an operator nothing about which question is still open.
-- `my-tours/` (E4-4) — cards, not the admin table: the reader is phone-first and RTL, and
-  both things they came to do (read the row, tap «پر شد») must fit without a horizontal
-  scroll. Rendering reuses `libs/format/format.tour.ts`, already shared with the public
+- `my-tours/` (E4-4) — a row list, not the admin table: the reader is phone-first and RTL,
+  and both things they came to do (recognise the tour, tap «پر شد») must fit without a
+  horizontal scroll. Each row shows identity, price, capacity, a tour-level blocker or
+  missing-details chip, and the next date's seats left; its only action is the capacity
+  flip, and its title link is stretched over the row to open `/dashboard/my-tours/[id]`
+  (`GET /tours/me/:id`). Everything else about one tour lives on that page: seats per date,
+  hotel options with their own flips, trip facts, photos, visibility and its reason, the
+  partner offer, and source/freshness notes. Each content section opens the one tour form
+  at the step that holds it; a new or duplicated tour opens its page after saving. Rendering reuses `libs/format/format.tour.ts`, already shared with the public
   listing, so «نامشخص» and the price-range wording cannot drift between the two places an
   agency's tour is shown. Empty state offers both doors — add a tour, or introduce the
   website — because which one is right is the agency's answer, not ours. The website card's
@@ -915,9 +921,6 @@ render only their own content.
   `deleteTourImage`) rather than SWR mutation hooks, the same shape as `findCityByName`:
   they run from event handlers, sometimes in a loop, and a hook can't be given an id that
   didn't exist when the component rendered.
-  Cards now expose the whole operational loop: missing date/price/photo indicators,
-  single- or multi-option capacity, public-listing preview, last update time, duplication,
-  and either manual edit or the crawled row's «اصلاح در وب‌سایت» action.
 - `agencies/agencies.component.crawl-setup.tsx` — the provisioning section (§2.9), rendered
   *inside* the website block and after its footer, because the address it configures is the
   one just decided on. It is absent entirely for pending and rejected addresses: the review

@@ -20,13 +20,18 @@ import { MY_TOUR_SEATS_MAX, MyTour, MyTourSeats } from './my-tours.types';
 export function MyTourSeatsField({
   tour,
   onChanged,
+  plain,
 }: {
   tour: MyTour;
   onChanged: () => void;
+  /** Inside a section that already names it: no box, no repeated title. */
+  plain?: boolean;
 }) {
   const t = useTranslations('dashboard.myTours.seats');
   const format = useFormatter();
-  const panel = 'mt-3 rounded-2xl border border-line bg-canvas/60 p-3';
+  const panel = plain
+    ? 'mt-3'
+    : 'mt-3 rounded-2xl border border-line bg-canvas/60 p-3';
 
   if (!tour.departureSeats.length) {
     return (
@@ -44,7 +49,9 @@ export function MyTourSeatsField({
 
   return (
     <div className={panel}>
-      <p className="text-[13px] font-semibold text-slate-800">{t('departuresTitle')}</p>
+      {!plain && (
+        <p className="text-[13px] font-semibold text-slate-800">{t('departuresTitle')}</p>
+      )}
       <p className="mt-0.5 text-[12px] leading-5 text-slate-500">{t('departuresHelp')}</p>
       <ul className="mt-2 divide-y divide-line">
         {tour.departureSeats.map((departure) => (
@@ -130,7 +137,7 @@ function SeatsForm({
       noValidate
       className="flex flex-wrap items-end gap-x-3 gap-y-2"
     >
-      <div className={departureId ? 'w-52' : 'w-32'}>
+      <div className={departureId ? 'w-60' : 'w-32'}>
         <CurrencyInput
           label={label}
           packageId={`${id}-seats`}

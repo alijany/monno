@@ -68,6 +68,10 @@ const FIELD = {
 
 const STEPS = ['basics', 'package', 'review'] as const;
 
+/** The step that holds each part of a tour, for opening the form at it. */
+export type MyTourFormStep = 0 | 1 | 2;
+export const FORM_STEP = { basics: 0, package: 1, review: 2 } as const;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface FormState {
@@ -289,8 +293,8 @@ const snapshot = (
  *
  * One form for adding, editing and duplicating, because "add" and "fix a typo"
  * are the same act to an agency. Only hand-entered tours reach the edit path: a
- * crawled row is re-derived on every run, so the card offers no edit button for
- * one and the server refuses it besides.
+ * crawled row is re-derived on every run, so the tour page offers no edit button
+ * for one and the server refuses it besides.
  *
  * The three steps follow how an agency describes a tour out loud: where and
  * when, then where travellers stay and what it costs, then a last look at
@@ -302,16 +306,18 @@ const snapshot = (
  * the picked files until there is a tour to attach them to.
  *
  * What this form never touches is capacity — the tour's or an option's. That is
- * the agency's on every tour of theirs and has its own button on the card, so a
- * price correction here can't overwrite a «پر شد» set yesterday.
+ * the agency's on every tour of theirs and has its own button on the tour page, so
+ * a price correction here can't overwrite a «پر شد» set yesterday.
  */
 export function MyTourFormModal({
   isOpen,
   tour,
   template,
   publishesImmediately,
+  initialStep = 0,
   onClose,
   onSaved,
+  onCreated,
 }: {
   isOpen: boolean;
   /** Present when editing; absent when adding. */
@@ -320,8 +326,12 @@ export function MyTourFormModal({
   template?: MyTour;
   /** Whether saving a new row makes it public immediately. */
   publishesImmediately?: boolean;
+  /** Where the form opens — an edit link on the tour page goes to its part. */
+  initialStep?: MyTourFormStep;
   onClose: () => void;
   onSaved: () => void;
+  /** After a new tour (or a duplicate) is stored and its photos uploaded. */
+  onCreated?: (tour: MyTour) => void;
 }) {
   const t = useTranslations('dashboard.myTours.form');
   const tBasis = useTranslations('dashboard.myTours.priceBasis');
@@ -500,10 +510,10 @@ export function MyTourFormModal({
     const rows = optionRowsFor(source);
     setVariants(rows);
     setAccommodation(nextAccommodation);
-    setStep(0);
+    setStep(initialStep);
     setConfirmingDiscard(false);
     setOpenedWith(snapshot(next, null, null, nextAccommodation, rows, 0));
-  }, [isOpen, template, tour]);
+  }, [initialStep, isOpen, template, tour]);
 
   /**
    * A preview's blob URL is released at each of the three points it stops being
@@ -725,12 +735,13 @@ export function MyTourFormModal({
       }
     }
 
+    let created: { tour: MyTour } | undefined;
     try {
       if (tour) {
         await update.submit(payload);
         toast.success(t('updated'));
       } else {
-        const created = await create.submit(payload);
+        created = await create.submit(payload);
         toast.success(t('created'));
         if (created?.tour && pending.length) {
           await uploadPending(created.tour.id);
@@ -738,6 +749,7 @@ export function MyTourFormModal({
       }
       onSaved();
       close();
+      if (created?.tour) onCreated?.(created.tour);
     } catch (caught) {
       fail(errorMessage(caught, t('errors.saveFailed')));
     }
@@ -1430,7 +1442,7 @@ function normalizeTourUrl(value: string): string | null {
  * line, with the search hint said once above rather than under every row.
  *
  * Capacity is deliberately absent here: each option's «پر شد» lives on the tour
- * card, so correcting a price can never overwrite a confirmation.
+ * page, so correcting a price can never overwrite a confirmation.
  */
 function VariantEditor({
   rows,
