@@ -1428,16 +1428,49 @@
   "dashboard": {
     "bookings": {
       "title": "Bookings",
-      "intro": "Travelers’ bookings of your tours on monno. Confirm a request with the final price and a payment deadline, or decline it.",
+      "intro": "Answer requests and paid bookings before their deadline. The traveler is told by SMS each time you answer.",
       "noAgency": "Register your agency first, then bookings of its tours appear here.",
       "noAgencyAction": "Register agency",
-      "statusLabel": "Filter bookings by status",
+      "viewLabel": "Show bookings",
       "loadError": "We could not load bookings.",
-      "empty": "No bookings with the status “{status}”.",
+      "emptyAll": "No bookings yet. Travelers can book only the tours you have opened to sales partners.",
+      "emptyAllAction": "Go to my tours",
+      "emptyTour": "This tour has no bookings yet.",
+      "emptyNext": "View “{view}” ({count})",
+      "travelerUnnamed": "Unnamed traveler",
       "showMore": "Show more ({shown} of {total})",
       "tourUnknown": "Tour no longer exists",
       "received": "received {when}",
       "back": "All bookings",
+      "backToTour": "Back to tour",
+      "backGeneric": "Back",
+      "views": {
+        "action": "Needs your answer",
+        "awaiting_payment": "Awaiting payment",
+        "upcoming": "Upcoming",
+        "closed": "Past & closed"
+      },
+      "emptyView": {
+        "action": "Nothing is waiting for your answer.",
+        "awaiting_payment": "No booking is waiting for the traveler’s payment.",
+        "upcoming": "No confirmed bookings for upcoming trips.",
+        "closed": "No past or closed bookings."
+      },
+      "agencyStatus": {
+        "requested": "Needs your price",
+        "paidAwaiting": "Paid · confirm it"
+      },
+      "rowDeadline": {
+        "decide": "Answer {when}",
+        "decidePassed": "Answer time passed",
+        "pay": "Payment due {when}",
+        "payPassed": "Payment time passed"
+      },
+      "scope": {
+        "label": "Tour:",
+        "tourFallback": "Selected tour",
+        "clear": "Show bookings for all tours"
+      },
       "detailLoadError": "We could not load this booking.",
       "confirm": "Confirm with price",
       "decline": "Decline",
@@ -1644,6 +1677,7 @@
       }
     },
     "shell": {
+      "waitingBadge": "{count, plural, one {# booking waiting for your answer} other {# bookings waiting for your answer}}",
       "openMenu": "Open menu",
       "closeMenu": "Close menu",
       "logoAlt": "monno logo",
@@ -1917,6 +1951,14 @@
           "updated": "{count, plural, one {The latest read checked {found} tour} other {The latest read checked {found} tours}} and updated {updated}.",
           "none": "{count, plural, one {The latest read checked {found} tour} other {The latest read checked {found} tours}} and found no changes."
         }
+      },
+      "bookings": {
+        "title": "Bookings",
+        "waiting": "{count, plural, one {{amount} booking is waiting for your answer.} other {{amount} bookings are waiting for your answer.}}",
+        "noneWaiting": "Nothing is waiting for your answer.",
+        "all": "All bookings",
+        "more": "and {amount} more",
+        "loadError": "We could not load bookings."
       },
       "next": {
         "title": "Publishing to Instagram",
@@ -2703,7 +2745,6 @@
     },
     "myTours": {
       "seats": {
-        "label": "Capacity",
         "placeholder": "Seats",
         "save": "Save",
         "saving": "Saving…",
@@ -2711,13 +2752,12 @@
         "cleared": "Capacity cleared. Bookings are no longer limited by a seat count.",
         "saveError": "We could not save the capacity.",
         "tooMany": "Enter at most {max} seats.",
-        "unknown": "How many seats can this departure sell on monno? Left empty, bookings are not limited by a seat count.",
         "soldOut": "Sold out on monno ({held} seats held by bookings).",
         "remaining": "{remaining} seats remaining ({held} held by bookings).",
-        "departuresTitle": "Capacity by departure date",
-        "departuresHelp": "Seats you can sell on monno. Left empty, bookings are not limited by a seat count.",
-        "forDate": "Capacity for {date}",
-        "notSet": "No limit set"
+        "help": "Seats you can sell on monno. Left empty, bookings are not limited by a seat count.",
+        "forDate": "Seats for {date}",
+        "notSet": "No limit set",
+        "viewBookings": "View bookings for this date"
       },
       "title": "My tours",
       "intro": "The tours we read from your website, together with the ones you add here.",
@@ -2842,24 +2882,45 @@
         "managePhotos": "Manage photos",
         "fixIssues": "Complete details",
         "sections": {
-          "departures": "Dates and seats",
+          "availability": "Availability and dates",
           "package": "Hotels and price",
           "trip": "Trip details",
           "photos": "Photos",
-          "status": "Status",
           "partner": "Selling through partners",
           "source": "Tour source"
+        },
+        "bookings": {
+          "title": "Bookings for this tour",
+          "all": "View all"
         },
         "route": "Route",
         "length": "Trip length",
         "title": "Title",
-        "capacity": "Tour capacity",
+        "capacity": "Overall capacity",
+        "capacityHelp": "The same status travellers see on the tour.",
         "optionsHelp": "{count, plural, one {# hotel option. If it fills up, mark it filled.} other {# hotel options. If one fills up, mark just that one filled.}}",
         "noPhotos": "No photos yet. Tours without photos get seen less.",
         "photoAlt": "Photo {index} of {tour}",
         "notListed": "Not shown in Monno's public listing.",
         "notListedAgency": "Until your agency is active, this tour isn't shown in Monno's public listing.",
-        "partnerNone": "This tour isn't open to sales partners yet."
+        "editDates": "Edit dates",
+        "settledNote": "This tour can no longer be booked, so its capacity and seats are no longer managed.",
+        "visibility": {
+          "listed": "In the public listing",
+          "hidden": "Not listed"
+        },
+        "partner": {
+          "rate": "Commission",
+          "earnings": "Partner earns per traveller",
+          "openSince": "Open since",
+          "closedSince": "Closed since",
+          "policy": "Cancellation policy",
+          "policyValue": "Standard · accepted {date}",
+          "earningsNote": "Paid from what the traveller pays on Monno; nothing is paid for a cancelled or refunded booking.",
+          "manage": "Change commission or close",
+          "reopen": "Reopen to partners",
+          "ownerOnly": "Only the agency owner can change partner sales."
+        }
       },
       "form": {
         "createTitle": "Add a tour",

@@ -1,6 +1,7 @@
 import {
   FilterQuery,
   LockMode,
+  QueryOrder,
   UniqueConstraintViolationException,
 } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
@@ -61,6 +62,7 @@ import { publicVisibilityWhere, startOfToday } from 'src/tour/tour.visibility';
 import { UserEntity } from 'src/user/user.entity';
 import {
   AgencyTourOrderDetail,
+  AgencyTourOrderListQueryDto,
   AgencyTourOrderListResponse,
   AgencyTourOrderSummary,
   ConfirmTourOrderDto,
@@ -89,6 +91,7 @@ import {
   TravelerTourOrderListResponse,
 } from './dtos/tour-order.dto';
 import {
+  AgencyTourOrderView,
   CHECKOUT_HOLD_MINUTES,
   EXPIRING_STATUSES,
   FINAL_DECISION_HOURS,
@@ -519,26 +522,158 @@ export class TourOrderService implements OnModuleInit {
 
   // --- agency ---
 
+  /**
+   * The agency's bookings in one view (`AgencyTourOrderView`), optionally for
+   * one tour or one of its dates. Each view is sorted by what the agency works
+   * against: the nearest decision or payment deadline, or the nearest
+   * departure. Counts follow the same tour and date filter.
+   */
   async listForAgency(
     agencyId: number,
-    query: TourOrderListQueryDto,
+    query: AgencyTourOrderListQueryDto,
   ): Promise<AgencyTourOrderListResponse> {
     const em = this.em.fork();
-    const where: FilterQuery<TourOrderEntity> = { agency: agencyId };
-    if (query.status) where.status = query.status;
-    const [[rows, total], counts] = await Promise.all([
-      em.findAndCount(TourOrderEntity, where, {
-        populate: ['tour', 'payable'],
-        orderBy: { created_at: 'DESC', id: 'DESC' },
-        limit: query.limit ?? TOUR_ORDER_PAGE_SIZE,
-        offset: query.offset ?? 0,
-      }),
-      this.counts(em, agencyId),
+    const view = query.view ?? AgencyTourOrderView.ACTION;
+    const today = startOfToday();
+    const base: FilterQuery<TourOrderEntity> = { agency: agencyId };
+    if (query.tourId) base.tour = query.tourId;
+    if (query.departureId) base.departure = query.departureId;
+
+    const views = Object.values(AgencyTourOrderView);
+    const [[rows, total], counts, scope] = await Promise.all([
+      em.findAndCount(
+        TourOrderEntity,
+        { $and: [base, this.agencyViewWhere(view, today)] },
+        {
+          populate: ['tour', 'traveler', 'payable'],
+          orderBy: this.agencyViewOrder(view),
+          limit: query.limit ?? TOUR_ORDER_PAGE_SIZE,
+          offset: query.offset ?? 0,
+        },
+      ),
+      Promise.all(
+        views.map((each) =>
+          em.count(TourOrderEntity, {
+            $and: [base, this.agencyViewWhere(each, today)],
+          }),
+        ),
+      ),
+      this.agencyListScope(em, agencyId, query),
     ]);
     return {
       items: rows.map((row) => this.toAgencySummary(row)),
       total,
-      counts,
+      counts: Object.fromEntries(
+        views.map((each, index) => [each, counts[index]]),
+      ) as Record<AgencyTourOrderView, number>,
+      scope,
+    };
+  }
+
+  /** Every order falls in exactly one view; see `AgencyTourOrderView`. */
+  private agencyViewWhere(
+    view: AgencyTourOrderView,
+    today: Date,
+  ): FilterQuery<TourOrderEntity> {
+    const final = {
+      status: TourOrderStatus.PAID,
+      finalConfirmedAt: { $ne: null },
+    };
+    switch (view) {
+      case AgencyTourOrderView.ACTION:
+        return {
+          $or: [
+            { status: TourOrderStatus.REQUESTED },
+            { status: TourOrderStatus.PAID, finalConfirmedAt: null },
+          ],
+        };
+      case AgencyTourOrderView.AWAITING_PAYMENT:
+        return {
+          status: {
+            $in: [TourOrderStatus.AWAITING_PAYMENT, TourOrderStatus.CONFIRMED],
+          },
+        };
+      case AgencyTourOrderView.UPCOMING:
+        return {
+          ...final,
+          $or: [{ departureDate: null }, { departureDate: { $gte: today } }],
+        };
+      case AgencyTourOrderView.CLOSED:
+        return {
+          $or: [
+            {
+              status: {
+                $in: [
+                  TourOrderStatus.DECLINED,
+                  TourOrderStatus.CANCELED,
+                  TourOrderStatus.EXPIRED,
+                  TourOrderStatus.REFUND_PENDING,
+                  TourOrderStatus.REFUNDED,
+                ],
+              },
+            },
+            { ...final, departureDate: { $lt: today } },
+          ],
+        };
+    }
+  }
+
+  private agencyViewOrder(view: AgencyTourOrderView) {
+    switch (view) {
+      // A paid booking's decision deadline first; a quote request has none,
+      // so the oldest waits least after them.
+      case AgencyTourOrderView.ACTION:
+        return {
+          finalDecisionDeadline: QueryOrder.ASC_NULLS_LAST,
+          created_at: QueryOrder.ASC,
+          id: QueryOrder.ASC,
+        };
+      case AgencyTourOrderView.AWAITING_PAYMENT:
+        return {
+          paymentDeadline: QueryOrder.ASC_NULLS_LAST,
+          id: QueryOrder.ASC,
+        };
+      case AgencyTourOrderView.UPCOMING:
+        return {
+          departureDate: QueryOrder.ASC_NULLS_LAST,
+          id: QueryOrder.ASC,
+        };
+      case AgencyTourOrderView.CLOSED:
+        return { created_at: QueryOrder.DESC, id: QueryOrder.DESC };
+    }
+  }
+
+  /**
+   * The named tour and date, read only within this agency: another agency's
+   * id gives no scope, and the list filtered by it is empty.
+   */
+  private async agencyListScope(
+    em: EntityManager,
+    agencyId: number,
+    query: AgencyTourOrderListQueryDto,
+  ): Promise<AgencyTourOrderListResponse['scope']> {
+    if (!query.tourId) return null;
+    const tour = await em.findOne(
+      TourEntity,
+      { id: query.tourId, agency: agencyId },
+      { fields: ['id', 'title'] },
+    );
+    if (!tour) return null;
+    const departure = query.departureId
+      ? await em.findOne(
+          TourDepartureEntity,
+          { id: query.departureId, tour: tour.id },
+          { fields: ['id', 'departureDate'] },
+        )
+      : null;
+    return {
+      tour: { id: tour.id, title: tour.title ?? null },
+      departure: departure
+        ? {
+            id: departure.id,
+            departureDate: departure.departureDate.toISOString(),
+          }
+        : null,
     };
   }
 
@@ -577,7 +712,6 @@ export class TourOrderService implements OnModuleInit {
 
     return {
       ...this.toAgencySummary(order),
-      travelerName: order.traveler.name || null,
       contactPhone: order.contactPhone,
       travelerNote: order.travelerNote ?? null,
       suggestedAmountMinor: await this.suggestedAmount(order),
@@ -1744,21 +1878,6 @@ export class TourOrderService implements OnModuleInit {
       .replace(/\/$/, '');
   }
 
-  private async counts(
-    em: EntityManager,
-    agencyId: number,
-  ): Promise<Record<TourOrderStatus, number>> {
-    const statuses = Object.values(TourOrderStatus);
-    const values = await Promise.all(
-      statuses.map((status) =>
-        em.count(TourOrderEntity, { agency: agencyId, status }),
-      ),
-    );
-    return Object.fromEntries(
-      statuses.map((status, index) => [status, values[index]]),
-    ) as Record<TourOrderStatus, number>;
-  }
-
   private toTour(order: TourOrderEntity): TourOrderTour {
     return {
       id: order.tour?.id ?? null,
@@ -1829,7 +1948,10 @@ export class TourOrderService implements OnModuleInit {
       status: order.status,
       path: order.path,
       tour: this.toTour(order),
+      departureId: order.departure?.id ?? null,
       variantLabel: order.variantLabel ?? null,
+      // Both agency reads populate the traveler.
+      travelerName: order.traveler.name || null,
       travelerCount: order.travelerCount,
       heldSeats: order.heldSeats,
       amountMinor: order.amountMinor ?? null,

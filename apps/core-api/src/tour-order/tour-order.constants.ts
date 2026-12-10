@@ -24,6 +24,21 @@ export enum TourOrderStatus {
   REFUNDED = 'refunded',
 }
 
+/**
+ * The agency's bookings by what the agency has to do with them, not by status
+ * (`TourOrderService.agencyViewWhere`). Every order is in exactly one view.
+ */
+export enum AgencyTourOrderView {
+  /** `requested`, or `paid` still awaiting the agency's final decision. */
+  ACTION = 'action',
+  /** Quoted or checked out, not yet paid: the traveler's move. */
+  AWAITING_PAYMENT = 'awaiting_payment',
+  /** Final, departing today or later (or with no recorded date). */
+  UPCOMING = 'upcoming',
+  /** Ended without a trip, refunded, or departed. */
+  CLOSED = 'closed',
+}
+
 export enum TourOrderPath {
   /** Final price and enough entered capacity: seats held, pay now. */
   IMMEDIATE = 'immediate',

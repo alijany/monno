@@ -15,6 +15,7 @@ import { useTranslations } from 'next-intl';
 import { useMyAgency } from './agency/agency.api';
 import { agencyStatusTone, can } from './agency/agency.types';
 import { useInstagramConnection } from './agency/instagram/instagram.api';
+import { BookingsCard } from './dashboard.component.bookings';
 import {
   InstagramNextCard,
   TourOverviewCard,
@@ -28,6 +29,10 @@ import {
  * sits directly under the header and carries the page's only primary action.
  * Identity and setup follow, because they are the means to that
  * outcome rather than the outcome itself.
+ *
+ * The one exception to that order is a booking waiting on the agency: it has
+ * a deadline (a paid one is refunded when it passes), so while one exists the
+ * bookings card sits above the overview.
  *
  * Tour listing does not depend on Instagram and manual entry does not depend on
  * a website: nothing on this screen may imply either connection gates the
@@ -129,11 +134,17 @@ export default function DashboardPage() {
                   checklist below owns it.
                 */
                   agency && (
-                    <TourOverviewCard
-                      agency={agency}
-                      canWrite={canWriteTours}
-                      onWebsiteChanged={agencyQuery.refresh}
-                    />
+                    <>
+                      {/* A booking waiting on the agency outranks the
+                          overview: it has a deadline. */}
+                      <BookingsCard placement="urgent" />
+                      <TourOverviewCard
+                        agency={agency}
+                        canWrite={canWriteTours}
+                        onWebsiteChanged={agencyQuery.refresh}
+                      />
+                      <BookingsCard placement="summary" />
+                    </>
                   )}
                 {instagramAvailable && <InstagramNextCard ready={isConnected} />}
                 <SetupChecklist steps={steps} secondaryActions={!!agency} />
@@ -147,11 +158,17 @@ export default function DashboardPage() {
                   checklist below owns it.
                 */
                   agency && (
-                    <TourOverviewCard
-                      agency={agency}
-                      canWrite={canWriteTours}
-                      onWebsiteChanged={agencyQuery.refresh}
-                    />
+                    <>
+                      {/* A booking waiting on the agency outranks the
+                          overview: it has a deadline. */}
+                      <BookingsCard placement="urgent" />
+                      <TourOverviewCard
+                        agency={agency}
+                        canWrite={canWriteTours}
+                        onWebsiteChanged={agencyQuery.refresh}
+                      />
+                      <BookingsCard placement="summary" />
+                    </>
                   )}
                 {instagramAvailable && <InstagramNextCard ready={isConnected} />}
               </>

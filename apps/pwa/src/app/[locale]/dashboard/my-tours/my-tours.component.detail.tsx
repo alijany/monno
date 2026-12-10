@@ -13,8 +13,9 @@ import {
   IconPencil,
   IconUsersGroup,
 } from '@tabler/icons-react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { usePartnerOffer } from './my-tours.api';
 import {
   CapacityChip,
   CapacityToggle,
@@ -26,7 +27,8 @@ import {
   PartnerOfferModal,
   PartnerOfferSummary,
 } from './my-tours.component.partner-offer';
-import { MyTourSeatsField } from './my-tours.component.seats';
+import { TourBookingsPanel } from './my-tours.component.bookings';
+import { MyTourSeatsList } from './my-tours.component.seats';
 import { useMyTourFormat } from './my-tours.format';
 import {
   isTerminalBlocker,
@@ -42,14 +44,15 @@ const ISSUE_STEP: Record<MyTourQualityIssue, MyTourFormStep> = {
 };
 
 /**
- * One tour, managed as a whole (E4-4): what we know about it, its seats per
- * date, its hotel options, whether travellers and sales partners see it, and
- * where it came from.
+ * One tour, managed as a whole (E4-4).
  *
- * The main column is the tour's content, in the order an agency maintains it:
- * dates and seats change weekly, hotels and prices less often, the trip's
- * shape almost never. The side column is the tour's state. Each content
- * section's edit link opens the one tour form at the step that holds it.
+ * The header says what the tour is and whether a traveller can see it — a fact
+ * about the whole tour, so it is said once, at the top. The main column is
+ * then the tour in the order an agency maintains it: availability (the overall
+ * «پر شد» and the seats on each date — one question, "can this still be sold,
+ * and how much?") changes weekly, hotels and prices less often, the trip's
+ * shape almost never. The side column holds what sits around the tour: its
+ * bookings, selling through partners, and where the tour came from.
  *
  * Content is editable only on a hand-entered tour (`canEditContent`); a crawled
  * one says where to change it instead. Capacity is a member's on every tour.
@@ -100,38 +103,28 @@ export function MyTourDetail({
   return (
     <>
       <header className="rounded-2xl border border-line bg-white p-4 lg:p-5">
-        <div className="flex flex-wrap items-start gap-4">
-          <TourThumb
-            src={tour.images[0]}
-            alt={headline}
-            className="size-16 shrink-0 rounded-2xl lg:size-20"
-          />
-          <div className="min-w-0 grow basis-60">
-            <h1 className="text-xl font-bold text-slate-900">
-              <bdi>{headline}</bdi>
-            </h1>
-            {meta.length > 0 && (
-              <p className="mt-1 text-sm text-slate-600">
-                {meta.map((part, index) => (
-                  <span key={index}>
-                    {index > 0 && <span aria-hidden> · </span>}
-                    <bdi>{part}</bdi>
-                  </span>
-                ))}
-              </p>
-            )}
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              {isSettled && tour.listingBlocker ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
-                  <IconEyeOff className="size-3.5" aria-hidden />
-                  {fmt.blockerLabel(tour.listingBlocker)}
-                </span>
-              ) : (
-                <CapacityChip status={tour.capacityStatus} />
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex min-w-0 grow basis-72 items-start gap-3 lg:gap-4">
+            <TourThumb
+              src={tour.images[0]}
+              alt={headline}
+              className="size-14 shrink-0 rounded-xl lg:size-20 lg:rounded-2xl"
+            />
+            <div className="min-w-0 grow">
+              <h1 className="text-lg font-bold text-slate-900 lg:text-xl">
+                <bdi>{headline}</bdi>
+              </h1>
+              {meta.length > 0 && (
+                <p className="mt-1 text-sm text-slate-600">
+                  {meta.map((part, index) => (
+                    <span key={index}>
+                      {index > 0 && <span aria-hidden> · </span>}
+                      <bdi>{part}</bdi>
+                    </span>
+                  ))}
+                </p>
               )}
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">
-                {fmt.sourceLabel(tour.source)}
-              </span>
+              <Visibility tour={tour} agencyActive={agencyActive} />
             </div>
           </div>
 
@@ -177,35 +170,36 @@ export function MyTourDetail({
         <QualityNotice
           tour={tour}
           onFix={
-            canEdit ? () => onEdit(ISSUE_STEP[tour.qualityIssues[0]]) : undefined
+            canEdit
+              ? () => onEdit(ISSUE_STEP[tour.qualityIssues[0]])
+              : undefined
           }
         />
       )}
 
-      {/* On a phone the status comes straight after the header — «پر شد» is
-          what most visits are for — and the rest of the side column after the
-          content. On a wide screen all three sit in the side column. */}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]">
-        <div className="min-w-0 lg:col-start-2 lg:row-start-1">
-          <StatusPanel
-            tour={tour}
-            agencyActive={agencyActive}
-            isSettled={isSettled}
-            onChanged={onChanged}
-          />
-        </div>
+      {/* What travellers are shown right now, said where the agency can act
+          on it: their own site has to be read again. */}
+      {!isSettled &&
+        tour.freshness.basis === 'source' &&
+        needsReconfirmation(tour.freshness) && (
+          <Notice>{tCard('travelersReconfirm')}</Notice>
+        )}
 
-        <div className="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="flex min-w-0 flex-col gap-4">
           <Section
-            title={t('sections.departures')}
-            action={editAction(t('sections.departures'), FORM_STEP.basics)}
-          >
-            <DatesSummary tour={tour} />
-            {/* Seats are a member's job on every tour, like the filled flip;
-                a tour nobody can book any more has none left to manage. */}
-            {!isSettled && (
-              <MyTourSeatsField tour={tour} onChanged={onChanged} plain />
+            title={t('sections.availability')}
+            action={editAction(
+              t('sections.availability'),
+              FORM_STEP.basics,
+              t('editDates')
             )}
+          >
+            <Availability
+              tour={tour}
+              isSettled={isSettled}
+              onChanged={onChanged}
+            />
           </Section>
 
           <Section
@@ -229,7 +223,9 @@ export function MyTourDetail({
               <Fact label={tCard('transport')}>
                 {tour.flightType?.trim() || fmt.unknown}
               </Fact>
-              <Fact label={t('title')}>{tour.title?.trim() || fmt.unknown}</Fact>
+              <Fact label={t('title')}>
+                {tour.title?.trim() || fmt.unknown}
+              </Fact>
             </dl>
           </Section>
 
@@ -238,7 +234,7 @@ export function MyTourDetail({
             action={editAction(
               t('sections.photos'),
               FORM_STEP.review,
-              t('managePhotos'),
+              t('managePhotos')
             )}
           >
             {tour.images.length ? (
@@ -261,7 +257,8 @@ export function MyTourDetail({
           </Section>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-2">
+        <div className="flex min-w-0 flex-col gap-4">
+          <TourBookingsPanel tourId={tour.id} />
           {(canManagePartnerOffer || tour.partnerOffer) && (
             <PartnerPanel
               tour={tour}
@@ -291,7 +288,7 @@ function Section({
     <section
       className={cn(
         'rounded-2xl border border-line bg-white p-4 lg:p-5',
-        className,
+        className
       )}
     >
       <div className="mb-3 flex min-h-8 items-center justify-between gap-2">
@@ -342,26 +339,143 @@ function Fact({
   );
 }
 
-/** The next trip and how many more dates follow; seats list each date below. */
-function DatesSummary({ tour }: { tour: MyTour }) {
+function Notice({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="flex items-start gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-800 ring-1 ring-amber-100">
+      <IconAlertTriangle className="mt-1 size-4 shrink-0" aria-hidden />
+      <span>{children}</span>
+    </p>
+  );
+}
+
+/**
+ * Whether a traveller can find this tour on Monno, and if not, why — the one
+ * status about the whole tour rather than one of its parts.
+ */
+function Visibility({
+  tour,
+  agencyActive,
+}: {
+  tour: MyTour;
+  agencyActive: boolean;
+}) {
+  const t = useTranslations('dashboard.myTours.detail');
   const tCard = useTranslations('dashboard.myTours.card');
   const fmt = useMyTourFormat();
-  const next = fmt.dateRange(
-    { iso: tour.departureDate, raw: tour.departureDateRaw },
-    { iso: tour.returnDate, raw: tour.returnDateRaw },
+  const blocker = tour.listingBlocker;
+  const isSettled = isTerminalBlocker(blocker);
+
+  const chip = tour.listedPublicly ? (
+    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-100">
+      <IconEye className="size-3.5" aria-hidden />
+      {t('visibility.listed')}
+    </span>
+  ) : (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1',
+        isSettled
+          ? 'bg-slate-50 text-slate-600 ring-slate-200'
+          : 'bg-amber-50 text-amber-800 ring-amber-100'
+      )}
+    >
+      <IconEyeOff className="size-3.5" aria-hidden />
+      {blocker ? fmt.blockerLabel(blocker) : t('visibility.hidden')}
+    </span>
   );
 
   return (
-    <p className="text-sm text-slate-700">
-      <span className="text-slate-500">{tCard('when')}: </span>
-      <bdi className="font-medium">{next ?? fmt.unknown}</bdi>
-      {tour.departureCount > 1 && (
-        <span className="text-slate-500">
-          <span aria-hidden> · </span>
-          {tCard('departureCount', { count: tour.departureCount })}
+    <div className="mt-2 space-y-1.5">
+      <div className="flex flex-wrap items-center gap-2">
+        {chip}
+        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">
+          {fmt.sourceLabel(tour.source)}
         </span>
+      </div>
+      {tour.listedPublicly ? (
+        <Link
+          href={`/tours/${tour.id}`}
+          className="inline-flex min-h-8 items-center gap-1 text-[12px] font-medium text-emerald-700 hover:text-emerald-800"
+        >
+          {tCard('viewListing')}
+          <IconExternalLink className="size-3.5" aria-hidden />
+        </Link>
+      ) : (
+        <p className="text-[12px] leading-5 text-slate-500">
+          {blocker
+            ? tCard('notListed', { reason: fmt.blockerLabel(blocker) })
+            : !agencyActive
+            ? t('notListedAgency')
+            : t('notListed')}
+          {blocker === 'departed' && ` ${tCard('departedNote')}`}
+        </p>
       )}
-    </p>
+    </div>
+  );
+}
+
+/**
+ * «Can this tour still be sold, and how much of it?» — the overall flip and the
+ * seats on each date, answered in one place. A tour nobody can book any more
+ * keeps its dates for the record and drops the controls.
+ */
+function Availability({
+  tour,
+  isSettled,
+  onChanged,
+}: {
+  tour: MyTour;
+  isSettled: boolean;
+  onChanged: () => void;
+}) {
+  const t = useTranslations('dashboard.myTours.detail');
+  const tCard = useTranslations('dashboard.myTours.card');
+  const fmt = useMyTourFormat();
+  const confirmedAgo = fmt.relativeTime(tour.capacityConfirmedAt);
+
+  if (isSettled) {
+    const dates = fmt.dateRange(
+      { iso: tour.departureDate, raw: tour.departureDateRaw },
+      { iso: tour.returnDate, raw: tour.returnDateRaw }
+    );
+    return (
+      <div className="space-y-2">
+        <p className="text-sm text-slate-700">
+          <span className="text-slate-500">{tCard('when')}: </span>
+          <bdi className="font-medium">{dates ?? fmt.unknown}</bdi>
+        </p>
+        <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-500">
+          {t('settledNote')}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-3">
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-800">
+            {t('capacity')}
+            <CapacityChip status={tour.capacityStatus} />
+          </p>
+          <p className="mt-1 text-[12px] leading-5 text-slate-500">
+            {confirmedAgo
+              ? tCard('confirmedByYou', { when: confirmedAgo })
+              : t('capacityHelp')}
+            {/* The crawl stops writing capacity once the agency has
+                (`tour.sink.ts`); without this they'd wait for their site to
+                "fix" it. */}
+            {confirmedAgo &&
+              tour.source === 'website' &&
+              ` ${tCard('crawlKeepsCapacity')}`}
+          </p>
+        </div>
+        <CapacityToggle tour={tour} onChanged={onChanged} />
+      </div>
+
+      <MyTourSeatsList tour={tour} onChanged={onChanged} />
+    </div>
   );
 }
 
@@ -449,79 +563,14 @@ function QualityNotice({ tour, onFix }: { tour: MyTour; onFix?: () => void }) {
   );
 }
 
-/** Capacity, and whether a traveller can see the tour at all — and why not. */
-function StatusPanel({
-  tour,
-  agencyActive,
-  isSettled,
-  onChanged,
-}: {
-  tour: MyTour;
-  agencyActive: boolean;
-  isSettled: boolean;
-  onChanged: () => void;
-}) {
-  const t = useTranslations('dashboard.myTours.detail');
-  const tCard = useTranslations('dashboard.myTours.card');
-  const fmt = useMyTourFormat();
-  const confirmedAgo = fmt.relativeTime(tour.capacityConfirmedAt);
-  const blocker = tour.listingBlocker;
-
-  return (
-    <Section title={t('sections.status')}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-sm text-slate-600">
-          {t('capacity')}
-          <CapacityChip status={tour.capacityStatus} />
-        </div>
-        {!isSettled && <CapacityToggle tour={tour} onChanged={onChanged} />}
-      </div>
-
-      {confirmedAgo && !isSettled && (
-        <p className="mt-2 text-[12px] leading-5 text-slate-500">
-          {tCard('confirmedByYou', { when: confirmedAgo })}
-          {/* The crawl stops writing capacity once the agency has
-              (`tour.sink.ts`); without this they'd wait for their site to
-              "fix" it. */}
-          {tour.source === 'website' && ` ${tCard('crawlKeepsCapacity')}`}
-        </p>
-      )}
-
-      <div className="mt-3 border-t border-line pt-3 text-sm leading-6">
-        {tour.listedPublicly ? (
-          <Link
-            href={`/tours/${tour.id}`}
-            className="inline-flex min-h-11 items-center gap-1.5 font-medium text-emerald-700 hover:text-emerald-800"
-          >
-            <IconEye className="size-4" aria-hidden />
-            {tCard('viewListing')}
-          </Link>
-        ) : (
-          <p className="flex items-start gap-1.5 text-amber-700">
-            <IconEyeOff className="mt-1 size-4 shrink-0" aria-hidden />
-            <span>
-              {blocker
-                ? tCard('notListed', { reason: fmt.blockerLabel(blocker) })
-                : !agencyActive
-                ? t('notListedAgency')
-                : t('notListed')}
-              {blocker === 'departed' && ` ${tCard('departedNote')}`}
-            </span>
-          </p>
-        )}
-        {/* What travellers are shown right now, said where the agency can act
-            on it: their own site has to be read again. */}
-        {tour.freshness.basis === 'source' &&
-          needsReconfirmation(tour.freshness) && (
-            <p className="mt-2 text-[12px] font-medium leading-5 text-amber-700">
-              {tCard('travelersReconfirm')}
-            </p>
-          )}
-      </div>
-    </Section>
-  );
-}
-
+/**
+ * Selling this tour through Monno's sales partners (E10-2): its terms as they
+ * stand — rate, what a partner earns per traveller, since when, and the
+ * cancellation policy accepted with it — and whether partners can see it.
+ * The numbers are the server's (`GET …/partner-offer`), so the earnings here
+ * and on the partner's side are floored the same way. Changing any of it is
+ * the owner's act, in the offer modal.
+ */
 function PartnerPanel({
   tour,
   canManage,
@@ -531,36 +580,142 @@ function PartnerPanel({
   canManage: boolean;
   onChanged: () => void;
 }) {
-  const t = useTranslations('dashboard.myTours.detail');
-  const tPartner = useTranslations('partnerOffer.card');
+  const t = useTranslations('dashboard.myTours.detail.partner');
+  const tSections = useTranslations('dashboard.myTours.detail.sections');
+  const tModal = useTranslations('partnerOffer.modal');
+  const fmt = useMyTourFormat();
+  const format = useFormatter();
   const [isOpen, setOpen] = useState(false);
+  const { data: state } = usePartnerOffer(tour.id);
+
+  const offer = state?.offer ?? null;
+  const status = offer?.status ?? tour.partnerOffer?.status;
+  const basisPoints =
+    offer?.commissionBasisPoints ?? tour.partnerOffer?.commissionBasisPoints;
+  const day = (iso?: string) =>
+    iso ? format.dateTime(new Date(iso), 'full') : undefined;
+  const rate =
+    basisPoints != null
+      ? format.number(basisPoints / 10000, {
+          style: 'percent',
+          maximumFractionDigits: 2,
+        })
+      : undefined;
+  const earnings = state?.preview
+    ? fmt.range(
+        state.preview.from,
+        state.preview.to ?? state.preview.from,
+        state.preview.currency
+      )
+    : undefined;
+  const ineligible =
+    state && !state.eligibility.eligible && state.eligibility.reason
+      ? tModal(`ineligible.${state.eligibility.reason}`)
+      : undefined;
+
+  const handleClose = () => setOpen(false);
 
   return (
-    <Section title={t('sections.partner')}>
-      {tour.partnerOffer ? (
+    <Section title={tSections('partner')}>
+      {status ? (
         <PartnerOfferSummary tour={tour} />
       ) : (
-        <p className="text-sm text-slate-500">{t('partnerNone')}</p>
+        <p className="text-[13px] leading-6 text-slate-600">
+          {tModal('intro')}
+        </p>
       )}
-      {canManage && (
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => setOpen(true)}
-          className="mt-3 min-h-11 gap-1.5 border-line text-slate-700 hover:bg-canvas"
-        >
-          <IconUsersGroup className="size-4" aria-hidden />
-          {tPartner('manage')}
-        </Button>
+
+      {status && (
+        <dl className="mt-3 divide-y divide-line text-[13px]">
+          {/* An open offer's rate is already on its badge. */}
+          {status === 'closed' && (
+            <PartnerFact label={t('rate')}>{rate ?? fmt.unknown}</PartnerFact>
+          )}
+          {status === 'open' && (
+            <PartnerFact label={t('earnings')}>
+              {earnings ?? fmt.unknown}
+            </PartnerFact>
+          )}
+          {status === 'open' && offer?.openedAt && (
+            <PartnerFact label={t('openSince')}>
+              {day(offer.openedAt)}
+            </PartnerFact>
+          )}
+          {status === 'closed' && offer?.closedAt && (
+            <PartnerFact label={t('closedSince')}>
+              {day(offer.closedAt)}
+            </PartnerFact>
+          )}
+          {offer?.policyAcceptedAt && (
+            <PartnerFact label={t('policy')}>
+              {t('policyValue', { date: day(offer.policyAcceptedAt) ?? '' })}
+            </PartnerFact>
+          )}
+        </dl>
       )}
+
+      {status === 'open' && (
+        <p className="mt-2 text-[12px] leading-5 text-slate-500">
+          {t('earningsNote')}
+        </p>
+      )}
+
+      {ineligible && status !== 'open' && (
+        <p className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-[12px] leading-5 text-amber-800">
+          <IconAlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {ineligible}
+        </p>
+      )}
+
+      {canManage ? (
+        // Opening is refused while the tour can't be offered; the reason is
+        // said above, so the button only appears when it can succeed.
+        (status === 'open' || !ineligible) && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setOpen(true)}
+            className="mt-3 min-h-11 w-full gap-1.5 border-line text-slate-700 hover:bg-canvas"
+          >
+            <IconUsersGroup className="size-4" aria-hidden />
+            {status === 'open'
+              ? t('manage')
+              : status === 'closed'
+              ? t('reopen')
+              : tModal('open')}
+          </Button>
+        )
+      ) : (
+        <p className="mt-3 text-[12px] leading-5 text-slate-500">
+          {t('ownerOnly')}
+        </p>
+      )}
+
       {isOpen && (
         <PartnerOfferModal
           tour={tour}
-          onClose={() => setOpen(false)}
+          onClose={handleClose}
           onChanged={onChanged}
         />
       )}
     </Section>
+  );
+}
+
+function PartnerFact({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2 first:pt-0">
+      <dt className="text-slate-500">{label}</dt>
+      <dd className="text-end font-medium text-slate-800">
+        <bdi>{children}</bdi>
+      </dd>
+    </div>
   );
 }
 

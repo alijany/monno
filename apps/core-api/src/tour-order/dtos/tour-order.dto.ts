@@ -26,6 +26,7 @@ import {
   TOUR_ORDER_TRAVELERS_MAX,
   TOUR_ORDER_TRANSFER_REFERENCE_MAX,
   TOUR_ORDER_TRAVELERS_MIN,
+  AgencyTourOrderView,
   TourOrderDeclineReason,
   TourOrderPath,
   TourOrderRefundReason,
@@ -139,6 +140,38 @@ export class TourOrderListQueryDto {
   @IsOptional()
   @IsEnum(TourOrderStatus)
   status?: TourOrderStatus;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number = TOUR_ORDER_PAGE_SIZE;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  offset?: number = 0;
+}
+
+/** The agency's list: one view, optionally one tour or one of its dates. */
+export class AgencyTourOrderListQueryDto {
+  @IsOptional()
+  @IsEnum(AgencyTourOrderView)
+  view?: AgencyTourOrderView = AgencyTourOrderView.ACTION;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  tourId?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  departureId?: number;
 
   @IsOptional()
   @Type(() => Number)
@@ -337,7 +370,11 @@ export interface AgencyTourOrderSummary
   status: TourOrderStatus;
   path: TourOrderPath;
   tour: TourOrderTour;
+  /** The booked date's row; null on a tour without departure rows. */
+  departureId: number | null;
   variantLabel: string | null;
+  /** The account's name; the agency reads it on every row to know who it is. */
+  travelerName: string | null;
   travelerCount: number;
   heldSeats: number;
   amountMinor: number | null;
@@ -347,7 +384,6 @@ export interface AgencyTourOrderSummary
 }
 
 export interface AgencyTourOrderDetail extends AgencyTourOrderSummary {
-  travelerName: string | null;
   contactPhone: string;
   travelerNote: string | null;
   /**
@@ -375,7 +411,13 @@ export interface AgencyTourOrderDetail extends AgencyTourOrderSummary {
 export interface AgencyTourOrderListResponse {
   items: AgencyTourOrderSummary[];
   total: number;
-  counts: Record<TourOrderStatus, number>;
+  /** Per view, within the same tour and date filter. */
+  counts: Record<AgencyTourOrderView, number>;
+  /** The filter as the agency named it, so the page can say what it shows. */
+  scope: {
+    tour: { id: number; title: string | null };
+    departure: { id: number; departureDate: string } | null;
+  } | null;
 }
 
 /** One row of the admin's manual refund queue. */

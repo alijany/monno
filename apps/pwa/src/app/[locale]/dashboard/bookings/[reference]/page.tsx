@@ -1,10 +1,7 @@
 'use client';
 
 import ProtectedRoute from '@/components/auth/auth.component.protected-route';
-import {
-  TourOrderDeclineReason,
-  tourOrderTone,
-} from '@/components/booking/booking.constants';
+import { TourOrderDeclineReason } from '@/components/booking/booking.constants';
 import { DashboardLayout } from '@/components/dashboard/dashboard.layout';
 import { Link } from '@/i18n/i18n.navigation';
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
@@ -24,8 +21,8 @@ import {
   IconX,
 } from '@tabler/icons-react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useParams } from 'next/navigation';
-import { FormEvent, useId, useState } from 'react';
+import { useParams, useSearchParams } from 'next/navigation';
+import { FormEvent, Suspense, useId, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useMyAgency } from '../../agency/agency.api';
 import { can } from '../../agency/agency.types';
@@ -35,7 +32,10 @@ import {
   useDeclineBooking,
   useFinalDeclineBooking,
   useFinalizeBooking,
+  useRefreshBookings,
 } from '../bookings.api';
+import { useBookingStatus } from '../bookings.component.row';
+import { safeReturnPath } from '../bookings.links';
 import {
   AgencyBookingDetail,
   BOOKING_AMOUNT_MAX,
@@ -53,7 +53,39 @@ import {
  * read; deciding needs `booking:write` and an active agency.
  */
 export default function BookingPage() {
+  return (
+    <ProtectedRoute>
+      <DashboardLayout>
+        {/* `useSearchParams` needs a Suspense boundary in the App Router. */}
+        <Suspense fallback={null}>
+          <BookingScreen />
+        </Suspense>
+      </DashboardLayout>
+    </ProtectedRoute>
+  );
+}
+
+/**
+ * Back goes where the booking was opened from — a list view, the tour page or
+ * the dashboard — when that is a dashboard path; otherwise to all bookings
+ * (a notification's link carries no origin).
+ */
+function useBackLink() {
   const t = useTranslations('dashboard.bookings');
+  const from = safeReturnPath(useSearchParams().get('from'));
+  if (!from || from.startsWith('/dashboard/bookings')) {
+    return { href: from ?? '/dashboard/bookings', label: t('back') };
+  }
+  if (from.startsWith('/dashboard/my-tours/')) {
+    return { href: from, label: t('backToTour') };
+  }
+  return { href: from, label: t('backGeneric') };
+}
+
+function BookingScreen() {
+  const t = useTranslations('dashboard.bookings');
+  const back = useBackLink();
+  const refreshLists = useRefreshBookings();
   const params = useParams<{ reference: string }>();
   const reference = decodeURIComponent(params.reference);
   const { data, error, isLoading, refresh, mutate } = useAgencyBooking(reference);
@@ -62,36 +94,37 @@ export default function BookingPage() {
   const canWrite = can(agency?.membership, 'booking:write') && !suspended;
 
   return (
-    <ProtectedRoute>
-      <DashboardLayout>
-        <div className="flex grow flex-col gap-4 overflow-auto pb-2">
-          <Link
-            href="/dashboard/bookings"
-            className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-2 text-[13px] font-medium text-slate-600 transition-colors duration-200 ease-out hover:bg-white hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <IconArrowRight className="size-4 ltr:rotate-180" aria-hidden />
-            {t('back')}
-          </Link>
-          <DataView
-            data={data}
-            error={error}
-            isLoading={isLoading}
-            onRetry={refresh}
-            errorMessage={t('detailLoadError')}
-            className="flex flex-col gap-4"
-          >
-            {data && (
-              <BookingBody
-                booking={data}
-                canWrite={canWrite}
-                suspended={suspended}
-                onChanged={(next) => mutate(next, { revalidate: false })}
-              />
-            )}
-          </DataView>
-        </div>
-      </DashboardLayout>
-    </ProtectedRoute>
+    <div className="flex grow flex-col gap-4 overflow-auto pb-2">
+      <Link
+        href={back.href}
+        className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-2 text-[13px] font-medium text-slate-600 transition-colors duration-200 ease-out hover:bg-white hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <IconArrowRight className="size-4 ltr:rotate-180" aria-hidden />
+        {back.label}
+      </Link>
+      <DataView
+        data={data}
+        error={error}
+        isLoading={isLoading}
+        onRetry={refresh}
+        errorMessage={t('detailLoadError')}
+        className="flex flex-col gap-4"
+      >
+        {data && (
+          <BookingBody
+            booking={data}
+            canWrite={canWrite}
+            suspended={suspended}
+            onChanged={(next) => {
+              mutate(next, { revalidate: false });
+              // The decision moved it to another view; the badge and
+              // the dashboard card count it too.
+              refreshLists();
+            }}
+          />
+        )}
+      </DataView>
+    </div>
   );
 }
 
@@ -110,6 +143,7 @@ function BookingBody({
   const tBooking = useTranslations('booking');
   const format = useFormatter();
   const currencyName = useCurrencyFormatter();
+  const status = useBookingStatus()(booking);
   const [modal, setModal] = useState<
     'confirm' | 'decline' | 'finalize' | 'finalDecline' | null
   >(null);
@@ -135,15 +169,24 @@ function BookingBody({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 dir="auto" className="break-words text-xl font-bold text-slate-900 lg:text-2xl">
-                {booking.tour.title ?? t('tourUnknown')}
+                {booking.tour.id != null ? (
+                  <Link
+                    href={`/dashboard/my-tours/${booking.tour.id}`}
+                    className="underline decoration-line decoration-2 underline-offset-[6px] transition-colors hover:decoration-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    {booking.tour.title ?? t('tourUnknown')}
+                  </Link>
+                ) : (
+                  booking.tour.title ?? t('tourUnknown')
+                )}
               </h1>
               <span
                 className={cn(
                   'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1',
-                  tourOrderTone[booking.status],
+                  status.tone,
                 )}
               >
-                {tBooking(`status.${booking.status}`)}
+                {status.label}
               </span>
             </div>
             <p className="mt-1 text-[12px] text-slate-500">

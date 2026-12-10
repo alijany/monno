@@ -383,12 +383,28 @@ payout (E10-10). Code lives in
 - **Routes.** Traveler (JWT, any account): `GET tour-orders/preview`, `POST tour-orders`,
   `GET tour-orders/me`, `GET tour-orders/me/:reference`,
   `POST tour-orders/me/:reference/cancel`. Agency (`tour-orders/agency`, scoped):
-  list with status counts, and detail, need `AGENCY_READ`. `confirm` and `decline` need
+  list and detail need `AGENCY_READ`. The list takes a `view` instead of a status, so a
+  booking is grouped by what the agency has to do with it: `action` (`requested`, or `paid`
+  without `finalConfirmedAt`; nearest decision deadline first, then the oldest request),
+  `awaiting_payment` (`awaiting_payment` or `confirmed`; nearest payment deadline first),
+  `upcoming` (final, departing today or later or with no date; nearest departure first) and
+  `closed` (declined, canceled, expired, refunds, and final bookings that departed; newest
+  first). Every order is in exactly one view. Optional `tourId` and `departureId` narrow it
+  and its per-view `counts`; `scope` echoes the named tour and date when they belong to the
+  agency. Rows carry `travelerName` and `departureId`. `confirm` and `decline` need
   `BOOKING_WRITE` (owner and member), are not suspension-safe, and work from `requested`
   only; `finalize` and `final-decline` need the same and work only on a paid immediate
   order awaiting its final decision. Admin (`tour-orders/admin`, platform `admin`): the
   refund queue and record routes above. Another traveler's or agency's reference reads as
   404.
+- **Agency surfaces.** `/dashboard/bookings` shows the four views as tabs with counts,
+  opening on `action`. The view, `tour` and `departure` live in the URL. Opened for a
+  tour without a view, it shows the first non-empty view. A booking's back link returns to
+  the dashboard path it was opened from (`?from=`, dashboard paths only). The same list
+  read feeds the dashboard card, the "Bookings for this tour" panel on
+  `/dashboard/my-tours/:id`, the per-date "View bookings for this date" link beside held
+  seats, and the nav badge ([e4-agency-shell](e4-agency-shell.md)). The booking detail links
+  its tour title to the tour page.
 - **Disclosure.** Before submit and on every order page, the traveler sees the operating
   agency, monno's role (booking, payment and support on the agency's behalf, including
   refunds), the support phone and email from `brand.contact` (with the reference once an

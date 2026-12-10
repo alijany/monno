@@ -2,11 +2,12 @@
 
 import { IconLogout } from "@tabler/icons-react";
 import { Link, usePathname } from "@/i18n/i18n.navigation";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import React from "react";
 import { useAuth } from "../auth/auth.context.provider";
 import { ContextSwitcher } from "./dashboard.component.context-switcher";
 import { accountRoutes, workspaceRoutes } from "./dashboard.constants.route-groups";
+import { useNavBadges } from "./dashboard.hook.use-nav-badges";
 import { useWorkspace } from "./dashboard.hook.use-workspace";
 
 interface MenuItemsProps {
@@ -23,6 +24,8 @@ export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps)
   const tShell = useTranslations('dashboard.shell');
   const { logout, selectedRole } = useAuth();
   const { active, isRouteVisible } = useWorkspace();
+  const badges = useNavBadges(active, isRouteVisible);
+  const format = useFormatter();
 
   if (!selectedRole)
     return null;
@@ -46,6 +49,7 @@ export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps)
                 {filteredRoutes.map((route) => {
                   const routePath = route.href.split('?')[0];
                   const isActive = pathname === routePath;
+                  const badge = badges[route.href];
                   return (
                   <Link
                     key={route.href}
@@ -55,6 +59,12 @@ export function MenuItems({ className, itemClassName, onClose }: MenuItemsProps)
                   >
                     {route.icon && route.icon}
                     <div>{t(route.labelKey)}</div>
+                    {!!badge && (
+                      <span className="ms-auto rounded-full bg-primary px-2 text-[11px] font-semibold leading-5 text-primary-ink">
+                        <span aria-hidden>{format.number(badge)}</span>
+                        <span className="sr-only">{tShell('waitingBadge', { count: badge })}</span>
+                      </span>
+                    )}
                   </Link>
                   );
                 })}

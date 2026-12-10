@@ -17,7 +17,10 @@ export interface AgencyBookingSummary
   status: TourOrderStatus;
   path: TourOrderPath;
   tour: { id: number | null; title: string | null; departureDate: string | null };
+  /** The booked date's row; null on a tour without departure rows. */
+  departureId: number | null;
   variantLabel: string | null;
+  travelerName: string | null;
   travelerCount: number;
   heldSeats: number;
   amountMinor: number | null;
@@ -43,7 +46,6 @@ export type BookingTransitionKind =
   | 'paid_out';
 
 export interface AgencyBookingDetail extends AgencyBookingSummary {
-  travelerName: string | null;
   contactPhone: string;
   travelerNote: string | null;
   /** Prefill: per-person price × travelers, or null. */
@@ -66,10 +68,35 @@ export interface AgencyBookingDetail extends AgencyBookingSummary {
   }[];
 }
 
+/**
+ * Bookings by what the agency has to do with them (core-api
+ * `AgencyTourOrderView`); every booking is in exactly one.
+ */
+export type BookingView = 'action' | 'awaiting_payment' | 'upcoming' | 'closed';
+
+export const BOOKING_VIEWS: BookingView[] = [
+  'action',
+  'awaiting_payment',
+  'upcoming',
+  'closed',
+];
+
+export interface BookingListFilter {
+  view: BookingView;
+  tourId?: number;
+  departureId?: number;
+}
+
 export interface AgencyBookingListResponse {
   items: AgencyBookingSummary[];
   total: number;
-  counts: Record<TourOrderStatus, number>;
+  /** Per view, within the same tour and date filter. */
+  counts: Record<BookingView, number>;
+  /** The tour and date the list is filtered to, as the API read them. */
+  scope: {
+    tour: { id: number; title: string | null };
+    departure: { id: number; departureDate: string } | null;
+  } | null;
 }
 
 export interface ConfirmBookingPayload {

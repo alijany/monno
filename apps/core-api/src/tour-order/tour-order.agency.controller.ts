@@ -14,10 +14,10 @@ import {
 import { UserEntity } from 'src/user/user.entity';
 import {
   AgencyTourOrderDetail,
+  AgencyTourOrderListQueryDto,
   AgencyTourOrderListResponse,
   ConfirmTourOrderDto,
   DeclineTourOrderDto,
-  TourOrderListQueryDto,
 } from './dtos/tour-order.dto';
 import { TourOrderService } from './tour-order.service';
 
@@ -36,7 +36,7 @@ export class TourOrderAgencyController {
   @RequireAgencyPermission(AgencyPermission.AGENCY_READ)
   list(
     @CurrentAgency() agency: AgencyEntity,
-    @Query(...validationPipes) query: TourOrderListQueryDto,
+    @Query(...validationPipes) query: AgencyTourOrderListQueryDto,
   ): Promise<AgencyTourOrderListResponse> {
     return this.orders.listForAgency(agency.id, query);
   }

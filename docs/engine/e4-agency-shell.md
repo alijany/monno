@@ -764,7 +764,7 @@ can see what they are starting. A paused schedule may equally be an operator's o
 
 | Route | Job |
 |---|---|
-| `/dashboard` | Front door — agency name + status, then the tour overview (§2.7) carrying the page's only primary action, then setup checklist and Instagram publishing |
+| `/dashboard` | Front door — agency name + status, then the tour overview (§2.7) carrying the page's only primary action, then setup checklist and Instagram publishing. A bookings card (`dashboard.component.bookings.tsx`) leads the overview while a booking waits on the agency — it has a deadline — and follows it otherwise; it is absent for an agency that has never had a booking ([partner-sales §Bookings](partner-sales.md#bookings)) |
 | `/dashboard/agency` | Identity: name, phone, licence. Edits only: the agency is created on the public `/for-agencies/register`, whose form also takes the website **address** (§2.4) |
 | `/dashboard/agency/instagram` | Connect / reconnect / disconnect, health, expiry, scopes; handles `?result=` |
 | `/dashboard/agency/website` | Website channel: add/edit address, toggle crawl consent, review state |
@@ -803,6 +803,11 @@ and opening it would switch the menu. The sets pass through the same visibility 
 the drawer uses and are capped at five, so a configuration mistake cannot render a dead route
 or a sixth item. Notifications is omitted from all of them because the navbar already carries
 it on every screen; the drawer remains the complete navigation for everything else.
+The agency set puts Bookings second (2026-12-10): a booking waiting on the agency has a
+deadline, so the bar and the sidebar carry its count (`useNavBadges`, refreshed every two
+minutes and after each decision). Without Instagram, planner and inbox drop out and
+«آژانس من» keeps the fifth slot; with it, «آژانس من» moves to the drawer. Five items share
+the bar's width equally and keep their labels on one line.
 
 ## 4. Backend build surface
 
@@ -905,9 +910,12 @@ render only their own content.
   horizontal scroll. Each row shows identity, price, capacity, a tour-level blocker or
   missing-details chip, and the next date's seats left; its only action is the capacity
   flip, and its title link is stretched over the row to open `/dashboard/my-tours/[id]`
-  (`GET /tours/me/:id`). Everything else about one tour lives on that page: seats per date,
-  hotel options with their own flips, trip facts, photos, visibility and its reason, the
-  partner offer, and source/freshness notes. Each content section opens the one tour form
+  (`GET /tours/me/:id`). Everything else about one tour lives on that page: visibility and
+  its reason in the header; one availability section holding the overall flip and seats
+  per date (one question — can it still be sold, and how much); hotel options with their
+  own flips, trip facts and photos; and a side column with the partner offer's terms (rate,
+  partner earnings per traveller, open/closed date, accepted policy — all from
+  `GET …/partner-offer`) and source/freshness notes. Each content section opens the one tour form
   at the step that holds it; a new or duplicated tour opens its page after saving. Rendering reuses `libs/format/format.tour.ts`, already shared with the public
   listing, so «نامشخص» and the price-range wording cannot drift between the two places an
   agency's tour is shown. Empty state offers both doors — add a tour, or introduce the

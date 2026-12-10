@@ -228,9 +228,14 @@ export const RouteItems = {
 export const BOTTOM_NAV_LIMIT = 5;
 
 export const bottomNavRoutes: Record<Workspace | 'none', RouteItem[]> = {
-  /** An agency's own working surface. */
+  /**
+   * An agency's own working surface. Bookings sits second: a booking waiting
+   * on the agency has a deadline, and the bar carries its count. Without
+   * Instagram the planner and inbox drop out and My agency keeps the fifth slot.
+   */
   agency: [
     RouteItems.dashboard,
+    RouteItems.bookings,
     RouteItems.leads,
     RouteItems.myTours,
     RouteItems.planner,
