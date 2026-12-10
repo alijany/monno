@@ -4,7 +4,8 @@ ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 ENV CI=true
 
-RUN apk add --no-cache dumb-init \
+RUN sed -i 's|https://cdn.alpinelinux.org/|https://dl-cdn.alpinelinux.org/alpine/|' /etc/apk/repositories \
+    && apk add --no-cache dumb-init \
     && corepack enable \
     && corepack prepare pnpm@9.14.4 --activate
 
