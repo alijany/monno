@@ -293,6 +293,9 @@ A traveler's booking of one tour (E10-7), its payment (E10-8), and the manual ag
 payout (E10-10). Code lives in
 `apps/core-api/src/tour-order/`, the PWA's `tours/[id]/book`, `orders`,
 `dashboard/bookings`, `dashboard/refunds` and `dashboard/payouts`, and the my-tours "Capacity" field.
+The path decision and the order lifecycle are drawn in
+[`instant-checkout-flow.fa.html`](instant-checkout-flow.fa.html), in Persian; open it in a
+browser.
 
 - **Bookable** means the tour passes `publicVisibilityWhere()` and has an `open` partner
   offer. The public tour API carries `bookable`, list cards show "Bookable on monno" and

@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>روند پرداخت فوری · مونو</title>
+<style>
+  :root {
+    --ink: #0f172a;
+    --muted: #475569;
+    --faint: #64748b;
+    --line: #e2e8f0;
+    --canvas: #f8fafc;
+    --card: #ffffff;
+    --pay: #047857;
+    --pay-bg: #ecfdf5;
+    --pay-line: #a7f3d0;
+    --quote: #92400e;
+    --quote-bg: #fffbeb;
+    --quote-line: #fde68a;
+    --refuse: #b91c1c;
+    --refuse-bg: #fef2f2;
+    --refuse-line: #fecaca;
+    --accent: #e11d48;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #f1f5f9;
+      --muted: #cbd5e1;
+      --faint: #94a3b8;
+      --line: #334155;
+      --canvas: #0b1120;
+      --card: #111827;
+      --pay: #6ee7b7;
+      --pay-bg: #052e22;
+      --pay-line: #065f46;
+      --quote: #fcd34d;
+      --quote-bg: #2b1d05;
+      --quote-line: #78350f;
+      --refuse: #fca5a5;
+      --refuse-bg: #2a0e0e;
+      --refuse-line: #7f1d1d;
+      --accent: #fb7185;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Vazirmatn, Tahoma, sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+  header p { color: var(--muted); max-width: 70ch; }
+  h1 { font-size: 28px; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 19px; margin: 0 0 4px; }
+  h3 { font-size: 15px; margin: 0 0 10px; }
+  a { color: var(--accent); }
+  code {
+    font: 12.5px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+    background: var(--canvas);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 1px 5px;
+    overflow-wrap: anywhere;
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  [lang="fa"] { font-family: Vazirmatn, Tahoma, system-ui, sans-serif; }
+
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 8px; padding: 0; list-style: none; }
+  nav.toc a {
+    display: inline-block; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--card);
+    color: var(--ink); text-decoration: none; font-size: 13px;
+  }
+  nav.toc a:hover { border-color: var(--faint); }
+
+  section.panel {
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    padding: 24px; margin-top: 20px;
+  }
+  .lede { color: var(--muted); margin: 0 0 18px; }
+  .note { color: var(--faint); font-size: 13px; margin: 16px 0 0; }
+
+  /* Legend */
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 18px; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
+  .legend li { display: flex; align-items: center; gap: 6px; }
+  .swatch { width: 12px; height: 12px; border-radius: 4px; border: 1px solid; }
+  .swatch.pay { background: var(--pay-bg); border-color: var(--pay-line); }
+  .swatch.quote { background: var(--quote-bg); border-color: var(--quote-line); }
+  .swatch.refuse { background: var(--refuse-bg); border-color: var(--refuse-line); }
+
+  /* Decision chain */
+  ol.chain { list-style: none; margin: 0; padding: 0; }
+  ol.chain > li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: center; padding-bottom: 30px; }
+  ol.chain > li:last-child { padding-bottom: 0; }
+  ol.chain > li::after {
+    content: "yes ↓"; position: absolute; inset-inline-start: 24px; bottom: 6px;
+    font-size: 12px; color: var(--faint);
+  }
+  ol.chain > li.start::after { content: "↓"; }
+  ol.chain > li:last-child::after { content: none; }
+  .box {
+    border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px;
+    background: var(--card);
+  }
+  .box.check { border-inline-start: 4px solid var(--faint); }
+  .box.start { background: var(--canvas); }
+  .box .n { font-size: 12px; color: var(--faint); display: block; }
+  .box .ref { font-size: 12px; color: var(--faint); }
+  .exit {
+    display: flex; align-items: flex-start; gap: 8px;
+    border: 1px solid; border-radius: 14px; padding: 10px 12px; font-size: 14px;
+  }
+  .exit .arrow { font-weight: 700; white-space: nowrap; }
+  .exit.quote { color: var(--quote); background: var(--quote-bg); border-color: var(--quote-line); }
+  .exit.refuse { color: var(--refuse); background: var(--refuse-bg); border-color: var(--refuse-line); }
+  .exit.pay { color: var(--pay); background: var(--pay-bg); border-color: var(--pay-line); }
+  .exit code { background: transparent; border-color: currentColor; }
+
+  .merge { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 28px; }
+  .outcome { border-radius: 14px; padding: 14px; border: 2px solid; text-align: center; font-weight: 700; }
+  .outcome small { display: block; font-weight: 400; margin-top: 2px; }
+  .outcome.pay { color: var(--pay); background: var(--pay-bg); border-color: var(--pay-line); }
+  .outcome.quote { color: var(--quote); background: var(--quote-bg); border-color: var(--quote-line); }
+  .down { text-align: center; color: var(--faint); font-size: 13px; margin: 8px 0; }
+  .final { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: center; }
+  .done { border-radius: 14px; padding: 12px 14px; background: var(--ink); color: var(--card); font-weight: 600; text-align: center; }
+
+  /* Fallback chains (sections 2–4) */
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  ol.fallback { list-style: none; margin: 0; padding: 0; }
+  ol.fallback > li { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; align-items: center; padding-bottom: 24px; position: relative; }
+  ol.fallback > li::after { content: "no ↓"; position: absolute; inset-inline-start: 20px; bottom: 3px; font-size: 12px; color: var(--faint); }
+  ol.fallback > li:last-child { padding-bottom: 0; }
+  ol.fallback > li:last-child::after { content: none; }
+  .use { border-radius: 12px; padding: 9px 12px; font-size: 14px; background: var(--pay-bg); color: var(--pay); border: 1px solid var(--pay-line); }
+  .use.quote { background: var(--quote-bg); color: var(--quote); border-color: var(--quote-line); }
+  .use.neutral { background: var(--canvas); color: var(--ink); border-color: var(--line); }
+  .use .arrow { font-weight: 700; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 18px; }
+  th, td { text-align: start; vertical-align: top; padding: 10px 12px; border-top: 1px solid var(--line); }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--faint); border-top: 0; }
+
+  /* Lifecycle */
+  .lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .lane { border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .lane.pay { border-top: 4px solid var(--pay-line); }
+  .lane.quote { border-top: 4px solid var(--quote-line); }
+  ol.states { list-style: none; margin: 0; padding: 0; }
+  ol.states > li { margin: 0; }
+  .state { border-radius: 12px; padding: 9px 12px; background: var(--canvas); border: 1px solid var(--line); }
+  .state b { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
+  .state span { display: block; font-size: 13px; color: var(--muted); }
+  .state.end-good { background: var(--pay-bg); border-color: var(--pay-line); }
+  .state.end-good b { color: var(--pay); }
+  .move { padding-block: 6px; padding-inline-start: 16px; font-size: 13px; color: var(--faint); }
+  .move::before { content: "↓ "; }
+  .side { margin-top: 8px; margin-inline-start: 16px; padding-inline-start: 12px; border-inline-start: 2px dashed var(--line); font-size: 13px; color: var(--muted); }
+  .side p { margin: 4px 0; }
+  .side .to { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12.5px; color: var(--refuse); }
+
+  ul.plain { margin: 0; padding-inline-start: 20px; }
+  ul.plain li { margin: 6px 0; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12.5px; border: 1px solid; }
+  .badge.pay { color: var(--pay); background: var(--pay-bg); border-color: var(--pay-line); }
+  .badge.quote { color: var(--quote); background: var(--quote-bg); border-color: var(--quote-line); }
+
+  footer { color: var(--faint); font-size: 13px; margin-top: 28px; }
+
+  @media (max-width: 720px) {
+    main { padding: 20px 14px 48px; }
+    section.panel { padding: 18px 16px; border-radius: 16px; }
+    ol.chain > li, .final, ol.fallback > li { grid-template-columns: 1fr; gap: 8px; }
+    ol.chain > li { padding-bottom: 28px; }
+    .grid2, .lanes, .merge { grid-template-columns: 1fr; }
+  }
+
+  /* Persian connector words; layout mirrors through dir="rtl". */
+  ol.chain > li::after { content: "بله ↓"; }
+  ol.fallback > li::after { content: "خیر ↓"; }
+  body { font-family: Vazirmatn, Tahoma, system-ui, sans-serif; line-height: 1.9; }
+  .state b { font-family: Vazirmatn, Tahoma, system-ui, sans-serif; font-size: 14px; }
+  .state b code, .side .to { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>روند پرداخت فوری</h1>
+    <p>
+      یک رزرو در مونو چطور از مسیر <strong>پرداخت فوری</strong> می‌گذرد (مسافر همان لحظه می‌پردازد و
+      آژانس بعد تأیید می‌کند) یا از مسیر <strong>اعلام قیمت آژانس</strong> (آژانس اول قیمت را اعلام
+      می‌کند و مسافر بعد می‌پردازد)، مطابق کد در ۲۰ آذر ۱۴۰۵ (۲۰۲۶-۱۲-۱۱). قواعد و دلیل‌هایشان در
+      <a href="partner-sales.md#bookings">partner-sales.md، بخش Bookings</a> نوشته شده‌اند؛ این صفحه
+      فقط آن‌ها را نشان می‌دهد. کد: <code>TourOrderService.terms</code> و <code>create</code> در
+      <code>apps/core-api/src/tour-order/tour-order.service.ts</code>، و
+      <code>apps/core-api/src/partner-offer/partner-offer.instant.ts</code>.
+    </p>
+    <nav aria-label="بخش‌ها">
+      <ol class="toc">
+        <li><a href="#path">۱ · کدام مسیر</a></li>
+        <li><a href="#setting">۲ · روشن است؟</a></li>
+        <li><a href="#basis">۳ · واحد قیمت</a></li>
+        <li><a href="#price">۴ · قیمت مبنا</a></li>
+        <li><a href="#lifecycle">۵ · بعد از ثبت</a></li>
+        <li><a href="#readiness">۶ · پیش از رزرو</a></li>
+      </ol>
+    </nav>
+  </header>
+
+  <!-- ۱ -->
+  <section class="panel" id="path" aria-labelledby="path-h">
+    <h2 id="path-h">۱ · رزرو از کدام مسیر می‌رود؟</h2>
+    <p class="lede">
+      سرور هنگام پیش‌نمایش یا ثبت رزرو تصمیم می‌گیرد
+      (<code>GET /tour-orders/preview</code>، <code>POST /tour-orders</code>). بررسی‌ها از بالا به
+      پایین انجام می‌شوند و اولین «خیر» تکلیف را روشن می‌کند.
+    </p>
+    <ul class="legend" aria-label="راهنما">
+      <li><span class="swatch pay" aria-hidden="true"></span>پرداخت فوری (immediate)</li>
+      <li><span class="swatch quote" aria-hidden="true"></span>اعلام قیمت آژانس (quote)</li>
+      <li><span class="swatch refuse" aria-hidden="true"></span>رزرو پذیرفته نمی‌شود</li>
+    </ul>
+
+    <ol class="chain">
+      <li class="start">
+        <div class="box start">مسافر در <code>/tours/:id/book</code> تاریخ، گزینهٔ هتل و تعداد مسافران را انتخاب می‌کند</div>
+        <div></div>
+      </li>
+      <li>
+        <div class="box check"><span class="n">بررسی ۱</span>تور به‌صورت عمومی فهرست شده و پیشنهادش به همکاران باز است؟</div>
+        <div class="exit refuse"><span class="arrow">خیر ←</span><span>رد می‌شود · <code>tour_order.not_bookable</code></span></div>
+      </li>
+      <li>
+        <div class="box check"><span class="n">بررسی ۲</span>اگر تور تاریخ و گزینهٔ هتل دارد، انتخاب شده‌اند و معتبرند؟</div>
+        <div class="exit refuse"><span class="arrow">خیر ←</span><span>رد می‌شود · <code>departure_required</code>، <code>departure_invalid</code>، <code>variant_required</code> یا <code>variant_invalid</code></span></div>
+      </li>
+      <li>
+        <div class="box check"><span class="n">بررسی ۳</span>تور هنوز تاریخ پیش‌رویی دارد که ظرفیتش تکمیل نشده باشد؟
+          <span class="ref">توری که همهٔ تاریخ‌های پیش‌رویش تکمیل است، بدون تاریخ رزرو می‌شود.</span></div>
+        <div class="exit quote"><span class="arrow">خیر ←</span><span>اعلام قیمت آژانس</span></div>
+      </li>
+      <li>
+        <div class="box check"><span class="n">بررسی ۴</span>پرداخت فوری برای این تور روشن است؟ <span class="ref">بخش ۲ را ببینید.</span></div>
+        <div class="exit quote"><span class="arrow">خیر ←</span><span>اعلام قیمت آژانس</span></div>
+      </li>
+      <li>
+        <div class="box check"><span class="n">بررسی ۵</span>گزینهٔ انتخاب‌شده باز است و «تکمیل» علامت نخورده؟</div>
+        <div class="exit quote"><span class="arrow">خیر ←</span><span>اعلام قیمت آژانس</span></div>
+      </li>
+      <li>
+        <div class="box check"><span class="n">بررسی ۶</span>واحد مؤثر قیمت «هر نفر» است؟ <span class="ref">بخش ۳ را ببینید.</span></div>
+        <div class="exit quote"><span class="arrow">خیر ←</span><span>اعلام قیمت آژانس</span></div>
+      </li>
+      <li>
+        <div class="box check"><span class="n">بررسی ۷</span>برای این انتخاب یک قیمت مشخص ثبت شده است؟ <span class="ref">بخش ۴ را ببینید.</span></div>
+        <div class="exit quote"><span class="arrow">خیر ←</span><span>اعلام قیمت آژانس</span></div>
+      </li>
+      <li>
+        <div class="box check"><span class="n">بررسی ۸</span>این قیمت با نرخ روز ارز به تومان تبدیل می‌شود؟</div>
+        <div class="exit quote"><span class="arrow">خیر ←</span><span>اعلام قیمت آژانس</span></div>
+      </li>
+    </ol>
+
+    <div class="merge">
+      <div class="outcome pay">مسیر: پرداخت فوری<small>همهٔ بررسی‌ها «بله» · قیمت هر نفر × تعداد مسافران، به تومان</small></div>
+      <div class="outcome quote">مسیر: اعلام قیمت آژانس<small>هر «خیر» در بررسی‌های ۳ تا ۸</small></div>
+    </div>
+    <p class="down" aria-hidden="true">↓ هر دو مسیر ↓</p>
+    <div class="final">
+      <div class="box check"><span class="n">بررسی ۹ · درون تراکنش ثبت رزرو</span>صندلی‌های باقی‌ماندهٔ آن تاریخ برای همهٔ مسافران کافی است؟ <span class="ref">اگر ظرفیتی ثبت نشده باشد، «بله» حساب می‌شود.</span></div>
+      <div class="exit refuse"><span class="arrow">خیر ←</span><span>در هر دو مسیر رد می‌شود · <code>tour_order.sold_out</code> یا <code>insufficient_seats</code></span></div>
+    </div>
+    <p class="down" aria-hidden="true">بله ↓</p>
+    <div class="done">رزرو ثبت می‌شود (بخش ۵)</div>
+
+    <p class="note">
+      <code>terms</code> برای مسیر پرداخت فوری این را هم می‌خواهد که ظرفیت ثبت‌شده برای مسافران کافی
+      باشد. صندلی‌های باقی‌مانده هیچ‌وقت از ظرفیت بیشتر نیستند، پس گروهی که جا نشود در هر صورت در
+      بررسی ۹ رد می‌شود و هرگز به اعلام قیمت آژانس نمی‌رسد.
+    </p>
+  </section>
+
+  <!-- ۲ -->
+  <section class="panel" id="setting" aria-labelledby="setting-h">
+    <h2 id="setting-h">۲ · پرداخت فوری برای این تور روشن است؟</h2>
+    <p class="lede">تنظیم خودِ تور مقدم است؛ اگر تور تنظیمی نداشته باشد، پیش‌فرض آژانس اعمال می‌شود.</p>
+    <ol class="fallback">
+      <li>
+        <div class="box check">تور تنظیم خودش را دارد؟ <span class="ref"><code>PartnerOfferEntity.instantCheckout</code> برابر true یا false است</span></div>
+        <div class="use"><span class="arrow">بله ←</span> همان اعمال می‌شود</div>
+      </li>
+      <li>
+        <div class="box check">پیش‌فرض آژانس <span class="ref"><code>AgencyEntity.instantCheckout</code>، برای آژانس‌های تازه روشن</span></div>
+        <div class="use neutral"><span class="arrow">←</span> همان اعمال می‌شود</div>
+      </li>
+    </ol>
+    <table>
+      <thead>
+        <tr><th scope="col">تنظیم</th><th scope="col">کجا تغییر می‌کند</th><th scope="col">چه کسی</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>پیش‌فرض آژانس</td>
+          <td><code>/dashboard/bookings</code>، کارت «نحوهٔ ثبت رزروهای تازه»<br><code>PUT /agencies/me/booking-settings</code></td>
+          <td>مالک آژانس (<code>PARTNER_OFFER_WRITE</code>)؛ کارکنان مونو از <code>PATCH /agencies/:id</code></td>
+        </tr>
+        <tr>
+          <td>تنظیم خودِ تور</td>
+          <td>صفحهٔ تور، بخش «نحوهٔ ثبت رزرو»<br><code>PUT /tours/me/:id/partner-offer/instant-checkout</code></td>
+          <td>مالک آژانس (<code>PARTNER_OFFER_WRITE</code>)</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">تنظیم تور روی پیشنهاد آن به همکاران ذخیره می‌شود؛ پس از اولین باری که تور برای همکاران باز شود وجود دارد و با بستن و بازکردن دوباره از بین نمی‌رود.</p>
+  </section>
+
+  <div class="grid2">
+    <!-- ۳ -->
+    <section class="panel" id="basis" aria-labelledby="basis-h">
+      <h2 id="basis-h">۳ · واحد مؤثر قیمت</h2>
+      <p class="lede"><code>effectivePriceBasis</code> در <code>tour/tour.price.ts</code>. هنگام خواندن محاسبه می‌شود و هرگز ذخیره نمی‌شود.</p>
+      <ol class="fallback">
+        <li>
+          <div class="box check">گزینهٔ هتل واحد قیمت خودش را دارد؟</div>
+          <div class="use neutral"><span class="arrow">بله ←</span> واحد گزینه</div>
+        </li>
+        <li>
+          <div class="box check">تور واحد قیمت دارد؟</div>
+          <div class="use neutral"><span class="arrow">بله ←</span> واحد تور</div>
+        </li>
+        <li>
+          <div class="box check">تور از وب‌سایت آژانس خوانده شده است؟</div>
+          <div class="use neutral"><span class="arrow">بله ←</span> واحد پیش‌فرض آژانس (صفحهٔ وب‌سایت)</div>
+        </li>
+        <li>
+          <div class="box start">تور دستی، بدون واحد قیمت</div>
+          <div class="use quote"><span class="arrow">←</span> نامشخص · اعلام قیمت آژانس</div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ۴ -->
+    <section class="panel" id="price" aria-labelledby="price-h">
+      <h2 id="price-h">۴ · قیمتی که رزرو بر اساس آن محاسبه می‌شود</h2>
+      <p class="lede"><code>listedParts</code> در <code>tour/tour.price.ts</code>.</p>
+      <ol class="fallback">
+        <li>
+          <div class="box check">تور گزینهٔ هتل دارد؟</div>
+          <div class="use neutral"><span class="arrow">بله ←</span> قیمت گزینهٔ انتخاب‌شده (قیمت تاریخ فقط نمایشی است)</div>
+        </li>
+        <li>
+          <div class="box check">تاریخ انتخاب‌شده قیمت خودش را دارد؟</div>
+          <div class="use neutral"><span class="arrow">بله ←</span> قیمت همان تاریخ</div>
+        </li>
+        <li>
+          <div class="box check">قیمت تور یک عدد است، نه بازه؟</div>
+          <div class="use neutral"><span class="arrow">بله ←</span> قیمت تور</div>
+        </li>
+        <li>
+          <div class="box start">بازهٔ قیمت، بدون گزینهٔ هتل</div>
+          <div class="use quote"><span class="arrow">←</span> قیمت مشخصی نیست · اعلام قیمت آژانس</div>
+        </li>
+      </ol>
+    </section>
+  </div>
+
+  <!-- ۵ -->
+  <section class="panel" id="lifecycle" aria-labelledby="lifecycle-h">
+    <h2 id="lifecycle-h">۵ · بعد از ثبت رزرو</h2>
+    <p class="lede">وضعیت‌های رزرو و آنچه رزرو را از یکی به دیگری می‌برد. شاخه‌های کناری رزرو را تمام می‌کنند.</p>
+    <div class="lanes">
+      <div class="lane pay">
+        <h3>پرداخت فوری · مسافر می‌پردازد، آژانس بعد تأیید می‌کند</h3>
+        <ol class="states">
+          <li>
+            <div class="state"><b>در انتظار پرداخت <code>awaiting_payment</code></b><span>صندلی‌ها نگه داشته می‌شوند؛ ۳۰ دقیقه برای پرداخت</span></div>
+            <div class="side"><p>پایان مهلت یا لغو مسافر ← <span class="to">expired / canceled</span>، صندلی‌ها آزاد می‌شوند</p></div>
+          </li>
+          <li class="move">مسافر می‌پردازد</li>
+          <li>
+            <div class="state"><b>پرداخت‌شده <code>paid</code></b><span>آژانس ۲۴ ساعت برای تصمیم وقت دارد</span></div>
+            <div class="side">
+              <p>رد آژانس یا گذشتن ۲۴ ساعت ← <span class="to">refund_pending</span>، صندلی‌ها آزاد می‌شوند</p>
+              <p>مدیر کل مبلغ را واریز می‌کند ← <span class="to">refunded</span></p>
+            </div>
+          </li>
+          <li class="move">آژانس رزرو را نهایی می‌کند</li>
+          <li><div class="state end-good"><b>پرداخت‌شده · نهایی</b><span>رزرو قطعی شد</span></div></li>
+        </ol>
+      </div>
+      <div class="lane quote">
+        <h3>اعلام قیمت آژانس · آژانس قیمت می‌دهد، مسافر بعد می‌پردازد</h3>
+        <ol class="states">
+          <li>
+            <div class="state"><b>درخواست‌شده <code>requested</code></b><span>صندلی نگه داشته نمی‌شود</span></div>
+            <div class="side"><p>رد آژانس ← <span class="to">declined</span>؛ لغو مسافر ← <span class="to">canceled</span></p></div>
+          </li>
+          <li class="move">آژانس با قیمت و مهلت پرداخت ۲ تا ۷۲ ساعته تأیید می‌کند</li>
+          <li>
+            <div class="state"><b>تأییدشده <code>confirmed</code></b><span>اگر ظرفیت ثبت شده باشد، صندلی‌ها نگه داشته می‌شوند</span></div>
+            <div class="side"><p>پایان مهلت یا لغو مسافر ← <span class="to">expired / canceled</span>، صندلی‌ها آزاد می‌شوند</p></div>
+          </li>
+          <li class="move">مسافر می‌پردازد</li>
+          <li><div class="state end-good"><b>پرداخت‌شده · بلافاصله نهایی</b><span>رزرو قطعی شد</span></div></li>
+        </ol>
+      </div>
+    </div>
+    <p class="note">مهلت ۳۰ دقیقه‌ای پرداخت (<code>CHECKOUT_HOLD_MINUTES</code>) و فرصت ۲۴ ساعتهٔ تصمیم آژانس (<code>FINAL_DECISION_HOURS</code>) مقدارهای پیش‌فرض فنی‌اند؛ مقدار واقعی را شرایط رزرو پیش از راه‌اندازی تعیین می‌کند.</p>
+  </section>
+
+  <!-- ۶ -->
+  <section class="panel" id="readiness" aria-labelledby="readiness-h">
+    <h2 id="readiness-h">۶ · آژانس و همکار پیش از هر رزرو چه می‌بینند</h2>
+    <p class="lede">
+      <code>instantCheckoutReadiness</code> بررسی‌های ۳ تا ۸ را برای هر انتخاب ممکن مسافر اجرا می‌کند
+      (هر گزینهٔ هتل فعال، یا اگر گزینه‌ای نیست هر تاریخ قابل رزرو)، بدون درنظرگرفتن تعداد مسافران.
+    </p>
+    <ul class="plain">
+      <li><strong>آژانس، بخش «نحوهٔ ثبت رزرو» در صفحهٔ تور.</strong>
+        «پرداخت فوری»، «پرداخت فوری برای N از M گزینه»، «فعلاً اعلام قیمت آژانس» یا «اعلام قیمت آژانس»،
+        همراه با دلیل هر انتخابی که به اعلام قیمت نیاز دارد (<code>basis</code>، <code>price</code>،
+        <code>rate</code>، <code>filled</code>) و پیوند اصلاح، هرجا که اصلاحی ممکن باشد.</li>
+      <li><strong>همکار فروش، کاتالوگ و تورهای انتخاب‌شده.</strong> نشانی فقط‌خواندنی:
+        <span class="badge pay">پرداخت فوری</span> (<code>pay_now</code>) برای همهٔ انتخاب‌ها،
+        <span class="badge pay">پرداخت فوری در برخی گزینه‌ها</span> (<code>mixed</code>)،
+        <span class="badge quote">اول اعلام قیمت آژانس</span> (<code>quote</code>) برای هیچ‌کدام.</li>
+    </ul>
+  </section>
+
+  <footer>برگرفته از کد در ۲۰ آذر ۱۴۰۵. اگر قاعده تغییر کرد، اول partner-sales.md و بعد این صفحه را به‌روز کنید.</footer>
+</main>
+</body>
+</html>
