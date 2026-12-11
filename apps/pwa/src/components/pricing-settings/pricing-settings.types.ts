@@ -8,9 +8,10 @@ export const priceBasisValues: TourPriceBasis[] = [
   'unknown',
 ];
 
-/** The agency's two booking settings; always written together. */
+/** The agency's two pricing settings, each saved on its own. */
 export interface PricingSettings {
   /** What a crawled price means when its page does not say. */
   defaultPriceBasis: TourPriceBasis;
+  /** Whether new bookings are paid at once by default; a tour may override it. */
   instantCheckout: boolean;
 }

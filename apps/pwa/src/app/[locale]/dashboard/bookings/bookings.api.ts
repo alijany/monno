@@ -4,10 +4,13 @@ import {
   useSwrHelper,
   useSwrMutationHelper,
 } from '@/libs/api/api.hook.use-swr-helper';
-import { fetcher, postFetcher } from '@/libs/api/api.util.fetcher';
+import type { PricingSettings } from '@/components/pricing-settings/pricing-settings.types';
+import { fetcher, postFetcher, putFetcher } from '@/libs/api/api.util.fetcher';
 import { useCallback } from 'react';
 import useSWR, { useSWRConfig } from 'swr';
 import useSWRMutation from 'swr/mutation';
+import { MY_AGENCY_KEY } from '../agency/agency.api';
+import type { MyAgencyResponse } from '../agency/agency.types';
 import {
   AgencyBookingDetail,
   AgencyBookingListResponse,
@@ -102,6 +105,23 @@ export function useDeclineBooking(reference: string) {
     useSWRMutation(
       `${BOOKINGS_KEY}/${encodeURIComponent(reference)}/decline`,
       postFetcher<DeclineBookingPayload, AgencyBookingDetail>,
+    ),
+  );
+}
+
+/**
+ * The agency's default for how new bookings arrive (instant checkout or quote
+ * first); owner-only on the server. Keyed on `/agencies/me`, which carries it.
+ */
+export function useSetBookingSettings() {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      MY_AGENCY_KEY,
+      (_key: string, options: { arg: Pick<PricingSettings, 'instantCheckout'> }) =>
+        putFetcher<Pick<PricingSettings, 'instantCheckout'>, MyAgencyResponse>(
+          `${MY_AGENCY_KEY}/booking-settings`,
+          options,
+        ),
     ),
   );
 }

@@ -76,11 +76,17 @@ export class SetWebsiteDeclinedDto {
   declined: boolean;
 }
 
-/** How the agency's prices are read and booked; both are stated together. */
+/** How the agency's crawled prices are read when a page states no basis. */
 export class SetPricingSettingsDto {
   @IsEnum(TourPriceBasis)
   defaultPriceBasis: TourPriceBasis;
+}
 
+/**
+ * How new bookings arrive by default: paid at once and confirmed afterwards,
+ * or quoted first. Each offered tour may override it.
+ */
+export class SetBookingSettingsDto {
   @IsBoolean()
   instantCheckout: boolean;
 }

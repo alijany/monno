@@ -51,13 +51,13 @@ export function useSetWebsiteDeclined() {
   );
 }
 
-/** Price basis default and instant checkout; owner-only on the server. */
+/** The default price basis; owner-only on the server. */
 export function useSetPricingSettings() {
   return useSwrMutationHelper(
     useSWRMutation(
       MY_AGENCY_KEY,
-      (_key: string, options: { arg: PricingSettings }) =>
-        putFetcher<PricingSettings, MyAgencyResponse>(
+      (_key: string, options: { arg: Pick<PricingSettings, 'defaultPriceBasis'> }) =>
+        putFetcher<Pick<PricingSettings, 'defaultPriceBasis'>, MyAgencyResponse>(
           `${WEBSITE_URL}/settings`,
           options,
         ),

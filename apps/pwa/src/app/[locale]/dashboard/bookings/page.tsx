@@ -11,8 +11,10 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { useMyAgency } from '../agency/agency.api';
+import { can } from '../agency/agency.types';
 import { useAgencyBookings } from './bookings.api';
 import { BookingRow } from './bookings.component.row';
+import { BookingSettingsCard } from './bookings.component.settings';
 import { bookingsListPath } from './bookings.links';
 import {
   AgencyBookingListResponse,
@@ -38,7 +40,8 @@ const parseId = (value: string | null) => {
  * requests, because both are the agency's move and the first one has a clock.
  *
  * The view, tour and date live in the URL, so the dashboard card, the tour
- * page and a booking's back link all land on the list they mean.
+ * page and a booking's back link all land on the list they mean. How new
+ * bookings arrive (instant checkout) is set here too, above the list it shapes.
  */
 export default function BookingsPage() {
   return (
@@ -120,6 +123,13 @@ function BookingsScreen() {
         </section>
       ) : (
         <>
+          {/* The agency default; a list narrowed to one tour may not follow it. */}
+          {agency?.agency && !tourId && (
+            <BookingSettingsCard
+              agency={agency.agency}
+              canManage={can(agency.membership, 'partner-offer:write')}
+            />
+          )}
           <div className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-2">
             {tourId && (
               <ScopeChip

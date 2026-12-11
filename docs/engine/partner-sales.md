@@ -314,8 +314,23 @@ payout (E10-10). Code lives in
   raise held seats, and every capacity change, first takes the tour row's write lock, so a
   check and the hold it grants are one decision. My-tours items carry
   `seats: {capacity, held, remaining}` and, per upcoming date, `departureSeats`.
-- **Path**, decided on the server and stored as `path`. `immediate` needs the agency's
-  `instantCheckout` on, a final price for the party, and any entered capacity to seat it.
+- **Path**, decided on the server and stored as `path`. `immediate` needs instant checkout
+  on for the tour, a final price for the party, and any entered capacity to seat it.
+  Instant checkout is `PartnerOfferEntity.instantCheckout` when set (true or false), else
+  the agency's `AgencyEntity.instantCheckout` (`instantCheckoutOn` in
+  `partner-offer.instant.ts`, founder decision 2026-12-11: agency default plus a per-tour
+  override). The override is on the offer because a tour is bookable only while open to
+  partners; it survives closing and reopening. The agency default is set on
+  `/dashboard/bookings` (`PUT /agencies/me/booking-settings`), the override in the tour's
+  «نحوهٔ ثبت رزرو» panel (`PUT tours/me/:id/partner-offer/instant-checkout`
+  `{instantCheckout: boolean | null}`); both need `PARTNER_OFFER_WRITE`, owner-only, since
+  paying at once commits the agency to confirming or refunding.
+- **Readiness.** `instantCheckoutReadiness` applies the same rule without a party size:
+  per choice (each active option, or without options each bookable date) it finds a final
+  price or the first blocker (`basis`, `price`, `rate`, `filled`). The offer state carries
+  it as `instantCheckout {on, agencyDefault, choices, payable, blockers}` so the tour page
+  says why bookings still wait for a quote and where to fix it; partner catalog and
+  selection items carry it as a read-only `bookingPath` (`pay_now`, `mixed`, `quote`).
   A final price is a per-person price on the chosen option (or, without options, the price
   the chosen departure states, else a single-priced tour's) that converts whole to toman,
   the option not marked filled; with options a departure price is display-only. Per-person

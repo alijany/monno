@@ -183,3 +183,20 @@ export function useClosePartnerOffer(tourId: number) {
     ),
   );
 }
+
+/**
+ * The tour's own instant-checkout choice; null follows the agency default.
+ * Keyed on the offer read so the panel shows the server's new readiness.
+ */
+export function useSetOfferInstantCheckout(tourId: number) {
+  return useSwrMutationHelper(
+    useSWRMutation(
+      `${MY_TOURS_KEY}/${tourId}/partner-offer`,
+      (key: string, options: { arg: { instantCheckout: boolean | null } }) =>
+        putFetcher<{ instantCheckout: boolean | null }, PartnerOfferState>(
+          `${key}/instant-checkout`,
+          options,
+        ),
+    ),
+  );
+}

@@ -1,6 +1,7 @@
 'use client';
 
-import { PricingSettingsFields } from '@/components/pricing-settings/pricing-settings.component.fields';
+import { PriceBasisField } from '@/components/pricing-settings/pricing-settings.component.fields';
+import { Link } from '@/i18n/i18n.navigation';
 import { DataView } from '@/ui/molecules';
 import { IconShieldLock } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
@@ -57,8 +58,9 @@ export default function WebsitePage() {
 }
 
 /**
- * How the agency's prices are read and booked. Shown with or without a
- * website, since instant checkout covers hand-entered tours too.
+ * What a crawled price means when its page does not say. Instant checkout
+ * used to sit here too; it moved to the bookings page, so the one line
+ * pointing there catches anyone who looks for it in the old place.
  */
 function PricingSettingsSection({
   agency,
@@ -76,12 +78,21 @@ function PricingSettingsSection({
       {!canManage && (
         <p className="text-xs leading-5 text-slate-500">{t('ownerOnly')}</p>
       )}
-      <PricingSettingsFields
-        value={agency}
+      <PriceBasisField
+        value={agency.defaultPriceBasis}
         onSave={submit}
         isSaving={isLoading}
         readOnly={!canManage}
       />
+      <p className="text-xs leading-5 text-slate-500">
+        {t('instantMoved')}{' '}
+        <Link
+          href="/dashboard/bookings"
+          className="font-medium text-primary-700 underline decoration-primary-200 underline-offset-4 hover:decoration-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          {t('instantMovedLink')}
+        </Link>
+      </p>
     </section>
   );
 }

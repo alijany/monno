@@ -13,8 +13,6 @@ import { AgencyNotifier } from 'src/agency/agency.notifier';
 import {
   PriceParts,
   RateQuote,
-  RateTable,
-  TomanPrice,
   isTomanOnly,
   toToman,
 } from 'src/exchange-rate/exchange-rate.convert';
@@ -34,6 +32,10 @@ import { PartnerAttributionService } from 'src/partner/partner-attribution.servi
 import { PartnerEntity } from 'src/partner/partner.entity';
 import { PartnerOfferStatus } from 'src/partner-offer/partner-offer.constants';
 import { PartnerOfferEntity } from 'src/partner-offer/partner-offer.entity';
+import {
+  instantCheckoutOn,
+  instantUnitPrice,
+} from 'src/partner-offer/partner-offer.instant';
 import { PayableEntity } from 'src/payment/entities/payable.entity';
 import { PayableService } from 'src/payment/payable.service';
 import {
@@ -42,18 +44,14 @@ import {
 } from 'src/payment/payment.constants';
 import type { PayableSettledEvent } from 'src/payment/payment.types';
 import { PaymentProviderRegistry } from 'src/payment/providers/payment-provider.registry';
-import {
-  TourCapacityStatus,
-  TourPriceBasis,
-  TourSourceStatus,
-} from 'src/tour/tour.constants';
+import { TourPriceBasis, TourSourceStatus } from 'src/tour/tour.constants';
 import { TourDepartureEntity } from 'src/tour/tour-departure.entity';
 import { TourVariantEntity } from 'src/tour/tour-variant.entity';
 import { TourEntity } from 'src/tour/tour.entity';
 import {
   departurePriceParts,
   effectivePriceBasis,
-  hasPriceRange,
+  listedParts,
   tourPriceParts,
   variantPriceParts,
 } from 'src/tour/tour.price';
@@ -168,30 +166,6 @@ export function orderFingerprint(
 
 const personName = (user?: UserEntity | null) =>
   user ? user.name || user.phone || null : null;
-
-/**
- * The price a booking is placed against: the chosen option's; without options
- * the chosen departure's own stated price, else a single-priced tour's. A tour
- * whose price is a range lists no one price. With options a departure price is
- * display-only.
- */
-function listedParts(
-  tour: TourEntity,
-  variant: TourVariantEntity | null,
-  departure: TourDepartureEntity | null | undefined,
-): PriceParts | null {
-  let parts: PriceParts;
-  if (variant) {
-    parts = variantPriceParts(variant);
-  } else if (departure?.priceAmount != null) {
-    parts = departurePriceParts(departure);
-  } else if (hasPriceRange(tour)) {
-    return null;
-  } else {
-    parts = tourPriceParts(tour);
-  }
-  return parts.amount == null ? null : parts;
-}
 
 /** The order's listed-price snapshot as price parts. */
 function orderListedParts(order: TourOrderEntity): PriceParts | null {
@@ -1474,16 +1448,18 @@ export class TourOrderService implements OnModuleInit {
     const seatCapacity =
       (dated.length ? departure?.seatCapacity : tour.seatCapacity) ?? null;
 
-    // Immediate needs the agency's instant checkout and a final price. An
-    // unknown seat count does not block it: the agency still decides after
-    // payment. An entered one has to seat the party.
+    // Immediate needs instant checkout on for this tour — its own setting,
+    // else the agency's — and a final price. An unknown seat count does not
+    // block it: the agency still decides after payment. An entered one has
+    // to seat the party.
     const rates = await this.exchangeRates.currentRates();
     const listed = listedParts(tour, variant, departure);
-    const unit = noDate
+    const result = noDate
       ? null
-      : this.finalUnitPrice(tour, variant, listed, rates);
+      : instantUnitPrice(tour, variant, departure, rates);
+    const unit = result && 'price' in result ? result.price : null;
     const immediate =
-      tour.agency.instantCheckout &&
+      instantCheckoutOn(offer, tour.agency) &&
       unit != null &&
       (seatCapacity == null || seatCapacity >= input.travelerCount);
     return {
@@ -1534,31 +1510,6 @@ export class TourOrderService implements OnModuleInit {
       tour.seatCapacity,
       await heldSeatsForTour(em, tour.id),
     );
-  }
-
-  /**
-   * A per-person toman price the traveler can pay without the agency looking
-   * again, or null. A room or total price, a price range (nothing listed), an
-   * unknown basis or a filled option all need the agency's quote. A foreign or
-   * mixed-currency price is converted at `rates`; without a current rate for
-   * every component it needs the quote too
-   * (docs/engine/tour-variants-and-pricing.md §Mixed-currency prices).
-   */
-  private finalUnitPrice(
-    tour: TourEntity,
-    variant: TourVariantEntity | null,
-    listed: PriceParts | null,
-    rates: RateTable,
-  ): TomanPrice | null {
-    const source = variant ?? tour;
-    if (variant?.capacityStatus === TourCapacityStatus.FILLED) return null;
-    if (
-      !listed ||
-      effectivePriceBasis(source, tour) !== TourPriceBasis.PER_PERSON
-    ) {
-      return null;
-    }
-    return toToman(listed, rates);
   }
 
   /**

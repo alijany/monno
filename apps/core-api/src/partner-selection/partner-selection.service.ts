@@ -11,9 +11,11 @@ import {
 import { PartnerEntity } from 'src/partner/partner.entity';
 import { PartnerService } from 'src/partner/partner.service';
 import { CONVERTIBLE_CURRENCIES } from 'src/exchange-rate/exchange-rate.constants';
+import { RateTable } from 'src/exchange-rate/exchange-rate.convert';
 import { ExchangeRateService } from 'src/exchange-rate/exchange-rate.service';
 import { PartnerOfferStatus } from 'src/partner-offer/partner-offer.constants';
 import { PartnerOfferEntity } from 'src/partner-offer/partner-offer.entity';
+import { instantCheckoutReadiness } from 'src/partner-offer/partner-offer.instant';
 import {
   listedOfferWhere,
   partnerEarningsRange,
@@ -24,6 +26,7 @@ import { publicTourWhere, toPublicPlace } from 'src/tour/tour.public.service';
 import { tourListingBlocker } from 'src/tour/tour.visibility';
 import { UserEntity } from 'src/user/user.entity';
 import {
+  PartnerBookingPath,
   PartnerCatalogQueryDto,
   PartnerCatalogResponse,
   PartnerOfferPrice,
@@ -40,8 +43,9 @@ const OFFER_POPULATE = [
   'tour.agency',
   'tour.destinationCity',
   'tour.destinationCountry',
-  // Read by `tourListingBlocker`.
+  // Read by `tourListingBlocker` and, with the options, by `bookingPath`.
   'tour.departures',
+  'tour.variants',
 ] as const;
 
 /**
@@ -114,6 +118,7 @@ export class PartnerSelectionService {
           offer.commissionBasisPoints,
           rates,
         ),
+        bookingPath: bookingPath(offer, rates),
         selected: selected.has(offer.id),
       })),
       total,
@@ -276,6 +281,7 @@ export class PartnerSelectionService {
             offer.commissionBasisPoints,
             rates,
           ),
+          bookingPath: bookingPath(offer, rates),
         };
       }),
     };
@@ -299,6 +305,20 @@ function unavailableReason(
   }
   if (tour.priceAmount == null) return 'price_unknown';
   return 'not_listed';
+}
+
+/** The partner's read-only view of {@link instantCheckoutReadiness}. */
+function bookingPath(
+  offer: PartnerOfferEntity,
+  rates: RateTable,
+): PartnerBookingPath {
+  const { payable, choices } = instantCheckoutReadiness(
+    offer.tour,
+    offer,
+    rates,
+  );
+  if (!payable) return 'quote';
+  return payable === choices ? 'pay_now' : 'mixed';
 }
 
 function toTourSummary(tour: TourEntity): PartnerTourSummary {

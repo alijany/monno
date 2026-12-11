@@ -173,6 +173,8 @@ export interface PartnerOfferState {
     policyAcceptedAt: string;
     openedAt: string;
     closedAt?: string;
+    /** The tour's own instant-checkout choice; null follows the agency. */
+    instantCheckout: boolean | null;
   } | null;
   eligibility: { eligible: boolean; reason?: PartnerOfferIneligibility };
   listedToPartners: boolean;
@@ -183,6 +185,26 @@ export interface PartnerOfferState {
     from: number;
     to?: number;
   } | null;
+  instantCheckout: InstantCheckoutState;
+}
+
+/**
+ * Why a choice needs the agency's quote even with instant checkout on
+ * (core-api `InstantCheckoutBlocker`), in the order to fix them.
+ */
+export type InstantCheckoutBlocker = 'basis' | 'price' | 'rate' | 'filled';
+
+/**
+ * How the tour's bookings arrive (core-api `OfferInstantCheckoutState`).
+ * `choices` are its active hotel options, or without options its bookable
+ * dates; `payable` of them are paid at once.
+ */
+export interface InstantCheckoutState {
+  on: boolean;
+  agencyDefault: boolean;
+  choices: number;
+  payable: number;
+  blockers: InstantCheckoutBlocker[];
 }
 
 export interface PutPartnerOfferPayload {

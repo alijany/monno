@@ -39,7 +39,7 @@ const tour = (overrides: Record<string, unknown> = {}) =>
   } as unknown as TourEntity);
 
 describe('toMyTour reference facts', () => {
-  it('gives every option its own flight, price, currency and basis — never the tour’s', () => {
+  it('gives every option its own flight, price and currency — never the tour’s', () => {
     const projected = toMyTour(
       tour({
         flightType: 'charter',
@@ -79,9 +79,11 @@ describe('toMyTour reference facts', () => {
         priceCurrency: 'USD',
         priceBasis: TourPriceBasis.PER_ROOM,
       }),
+      // A basis is the one fact an option inherits: the agency states it
+      // once for the whole tour (docs/engine/tour-variants-and-pricing.md §10).
       expect.objectContaining({
         hotelName: 'No price yet',
-        priceBasis: TourPriceBasis.UNKNOWN,
+        priceBasis: TourPriceBasis.PER_PERSON,
       }),
     ]);
     // Absent stays absent: no option inherits the tour's flight or price.

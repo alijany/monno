@@ -17,7 +17,12 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useChangeSelection, usePartnerSelections } from './partner.api';
-import { EarningsBox, PriceLine, TourThumb } from './partner.component.offers';
+import {
+  BookingPathBadge,
+  EarningsBox,
+  PriceLine,
+  TourThumb,
+} from './partner.component.offers';
 import { ShareTourButton } from './partner.component.storefront';
 import { usePartnerTourFormat } from './partner.format';
 import { PartnerSelectionItem } from './partner.types';
@@ -200,8 +205,9 @@ function SelectionRow({
           </div>
 
           {item.available ? (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col items-start gap-2">
               <PriceLine price={item.price} />
+              <BookingPathBadge path={item.bookingPath} />
               <div className="max-w-md">
                 <EarningsBox
                   earnings={item.earnings}

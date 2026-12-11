@@ -454,7 +454,10 @@ Many sites never say what a price is for, though by Iranian industry convention 
 answers for them (founder, 2026-12-05).
 
 - `effectivePriceBasis(source, tour)` in `tour.price.ts` returns the variant's or tour's
-  stored basis. Only `unknown` on a crawled tour (`sourceChannel` set) becomes the agency's
+  stored basis. A hotel option stored as `unknown` is priced like its tour (2026-12-11):
+  the agency form states one basis for the whole tour and sends options without one, so
+  without this no hand-entered tour with options could take instant checkout. Only
+  `unknown` still unknown on a crawled tour (`sourceChannel` set) becomes the agency's
   default: a basis the page stated wins, and a manual tour's «نامشخص» was a choice.
 - It is resolved on read and never written to `priceBasis`, so a stored value always means
   "stated" and changing the setting takes effect at once, with no backfill or crawl.

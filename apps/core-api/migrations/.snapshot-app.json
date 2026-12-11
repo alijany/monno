@@ -10992,6 +10992,22 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "integer"
+        },
+        "instant_checkout": {
+          "name": "instant_checkout",
+          "type": "bool",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "boolean"
         }
       },
       "name": "partner_offer_entity",

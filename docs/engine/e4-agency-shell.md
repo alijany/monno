@@ -146,13 +146,15 @@ one brand in the current product.
   with its own endpoints (`PUT`/`DELETE /agencies/me/website`), so a later "fix my phone
   number" save can never re-affirm or withdraw consent as a side effect. `whitelist: true`
   on `PUT /agencies/me` strips website fields — enforced, not conventional.
-- **Pricing and booking settings share the surface, not the channel.** The default price
-  basis and instant checkout are `AgencyEntity` columns, because a channel row can be
-  replaced when its address changes and instant checkout covers manual tours too, so the
-  section shows with or without a website. The owner writes both through
-  `PUT /agencies/me/website/settings` (`CHANNEL_MANAGE`), staff through
-  `PATCH /agencies/:id`; members read. Behavior: `tour-variants-and-pricing.md` §10 and
-  `partner-sales.md` §Bookings.
+- **The price basis default shares the surface, not the channel.** It is an
+  `AgencyEntity` column, because a channel row can be replaced when its address changes,
+  so the section shows with or without a website. The owner writes it through
+  `PUT /agencies/me/website/settings` (`CHANNEL_MANAGE`); members read. Instant checkout,
+  also an `AgencyEntity` column, moved to the bookings page (2026-12-11): it decides how
+  bookings arrive, so it sits above the list it shapes, and the website section points
+  there. The owner writes it through `PUT /agencies/me/booking-settings`
+  (`PARTNER_OFFER_WRITE`). Staff write either through `PATCH /agencies/:id`. Behavior:
+  `tour-variants-and-pricing.md` §10 and `partner-sales.md` §Bookings.
 - **"We have no website" is an answer the system stores (E4-11).**
   `AgencyEntity.websiteDeclinedAt`, set through `PUT /agencies/me/website/declined`. Without
   it the home card asked for a site on every visit with no way to ever answer — a permanent

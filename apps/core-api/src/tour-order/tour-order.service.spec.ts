@@ -5,6 +5,7 @@ import {
   TourSourceStatus,
 } from 'src/tour/tour.constants';
 import { TourDepartureEntity } from 'src/tour/tour-departure.entity';
+import { TourVariantEntity } from 'src/tour/tour-variant.entity';
 import { TourEntity } from 'src/tour/tour.entity';
 import { TourOrderPath } from './tour-order.constants';
 import { TourOrderService } from './tour-order.service';
@@ -14,7 +15,11 @@ interface Case {
   crawled?: boolean;
   agencyBasis?: TourPriceBasis;
   instantCheckout?: boolean;
+  /** The tour's own choice on its offer; null follows the agency. */
+  offerInstant?: boolean | null;
   seatCapacity?: number;
+  variants?: Partial<TourVariantEntity>[];
+  variantId?: number;
   departures?: Partial<TourDepartureEntity>[];
   departureId?: number;
   /** Seats orders hold, by tour or departure id. */
@@ -27,7 +32,10 @@ function preview({
   crawled = true,
   agencyBasis = TourPriceBasis.PER_PERSON,
   instantCheckout = true,
+  offerInstant = null,
   seatCapacity,
+  variants = [],
+  variantId,
   departures = [],
   departureId,
   held = {},
@@ -40,13 +48,15 @@ function preview({
     seatCapacity,
     sourceChannel: crawled ? { id: 1 } : undefined,
     agency: { name: 'Agency', defaultPriceBasis: agencyBasis, instantCheckout },
-    variants: { getItems: () => [] },
+    variants: { getItems: () => variants },
     departures: { length: departures.length, getItems: () => departures },
   };
   const em = {
     findOne: async (entity: unknown) => {
       if (entity === TourEntity) return tour;
-      if (entity === PartnerOfferEntity) return { id: 1 };
+      if (entity === PartnerOfferEntity) {
+        return { id: 1, instantCheckout: offerInstant };
+      }
       return null;
     },
     getConnection: () => ({
@@ -65,7 +75,12 @@ function preview({
     {} as never,
     { currentRates: async () => new Map() } as never,
   );
-  return service.preview({ tourId: 1, travelerCount: 2, departureId });
+  return service.preview({
+    tourId: 1,
+    travelerCount: 2,
+    departureId,
+    variantId,
+  });
 }
 
 /** An open date far enough ahead to stay upcoming. */
@@ -103,6 +118,48 @@ describe('booking path', () => {
       path: TourOrderPath.QUOTE,
       amountMinor: null,
     });
+  });
+
+  it('lets the tour turn instant checkout off against the agency', async () => {
+    await expect(preview({ offerInstant: false })).resolves.toMatchObject({
+      path: TourOrderPath.QUOTE,
+    });
+  });
+
+  it('lets the tour turn instant checkout on against the agency', async () => {
+    await expect(
+      preview({ instantCheckout: false, offerInstant: true }),
+    ).resolves.toMatchObject({ path: TourOrderPath.IMMEDIATE });
+  });
+
+  it('prices a hotel option without a basis like its manual tour', async () => {
+    const option = {
+      id: 7,
+      priceBasis: TourPriceBasis.UNKNOWN,
+      priceAmount: 2_500_000,
+      priceCurrency: 'IRT',
+      sourceStatus: TourSourceStatus.ACTIVE,
+      capacityStatus: TourCapacityStatus.UNKNOWN,
+    };
+    await expect(
+      preview({
+        basis: TourPriceBasis.PER_PERSON,
+        crawled: false,
+        variants: [option],
+        variantId: 7,
+      }),
+    ).resolves.toMatchObject({
+      path: TourOrderPath.IMMEDIATE,
+      amountMinor: 5_000_000,
+    });
+    await expect(
+      preview({
+        basis: TourPriceBasis.PER_PERSON,
+        crawled: false,
+        variants: [{ ...option, priceBasis: TourPriceBasis.PER_ROOM }],
+        variantId: 7,
+      }),
+    ).resolves.toMatchObject({ path: TourOrderPath.QUOTE });
   });
 
   it('keeps a stated per-person basis over the agency default', async () => {

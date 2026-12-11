@@ -1,6 +1,9 @@
 'use client';
 
-import { PricingSettingsFields } from '@/components/pricing-settings/pricing-settings.component.fields';
+import {
+  InstantCheckoutField,
+  PriceBasisField,
+} from '@/components/pricing-settings/pricing-settings.component.fields';
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button, Input, RadioChoose } from '@/ui/atoms';
@@ -91,16 +94,27 @@ export function AgencyWebsiteReview({
 /** The agency's own settings, not the address's: shown with or without a site. */
 function PricingSettings({ agency }: { agency: AgencyReviewItem }) {
   const t = useTranslations('dashboard.pricingSettings');
+  const tBooking = useTranslations('dashboard.bookingSettings');
   const { submit, isLoading } = useSetAgencyPricingSettings(agency.id);
 
   return (
     <div className="space-y-3 border-t border-line pt-3">
       <h3 className="text-[13px] font-bold text-slate-700">{t('title')}</h3>
-      <PricingSettingsFields
-        value={agency}
+      <PriceBasisField
+        value={agency.defaultPriceBasis}
         onSave={submit}
         isSaving={isLoading}
       />
+      <div>
+        <p className="mb-2 text-sm font-semibold text-slate-800">
+          {tBooking('title')}
+        </p>
+        <InstantCheckoutField
+          value={agency.instantCheckout}
+          onSave={submit}
+          isSaving={isLoading}
+        />
+      </div>
     </div>
   );
 }

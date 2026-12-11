@@ -73,17 +73,52 @@ export function departurePriceParts(
 }
 
 /**
- * What `source`'s price is for. A basis the page or the agency stated wins; an
- * unknown one on a crawled tour reads as the agency's default (E10-12). A
- * hand-entered tour's «نامشخص» was a choice and stays. `tour.agency` must be
- * loaded.
+ * What `source`'s price is for. A basis the source states wins; a hotel option
+ * that states none is priced like its tour, whose basis the agency gave once
+ * for the whole tour. Still unknown on a crawled tour, it reads as the agency's
+ * default (E10-12). A hand-entered tour's «نامشخص» was a choice and stays.
+ * `tour.agency` must be loaded.
  */
 export function effectivePriceBasis(
   source: { priceBasis: TourPriceBasis },
-  tour: Pick<TourEntity, 'sourceChannel' | 'agency'>,
+  tour: Pick<TourEntity, 'priceBasis' | 'sourceChannel' | 'agency'>,
 ): TourPriceBasis {
-  if (source.priceBasis !== TourPriceBasis.UNKNOWN || !tour.sourceChannel) {
-    return source.priceBasis;
+  if (source.priceBasis !== TourPriceBasis.UNKNOWN) return source.priceBasis;
+  if (tour.priceBasis !== TourPriceBasis.UNKNOWN) return tour.priceBasis;
+  return tour.sourceChannel
+    ? tour.agency.defaultPriceBasis
+    : TourPriceBasis.UNKNOWN;
+}
+
+/**
+ * The price a booking is placed against: the chosen option's; without options
+ * the chosen departure's own stated price, else a single-priced tour's. A tour
+ * whose price is a range lists no one price. With options a departure price is
+ * display-only.
+ */
+export function listedParts(
+  tour: TourPrice,
+  variant: VariantPrice | null,
+  departure:
+    | Pick<
+        TourDepartureEntity,
+        | 'priceAmount'
+        | 'priceCurrency'
+        | 'priceAddOnAmount'
+        | 'priceAddOnCurrency'
+      >
+    | null
+    | undefined,
+): PriceParts | null {
+  let parts: PriceParts;
+  if (variant) {
+    parts = variantPriceParts(variant);
+  } else if (departure?.priceAmount != null) {
+    parts = departurePriceParts(departure);
+  } else if (hasPriceRange(tour)) {
+    return null;
+  } else {
+    parts = tourPriceParts(tour);
   }
-  return tour.agency.defaultPriceBasis;
+  return parts.amount == null ? null : parts;
 }

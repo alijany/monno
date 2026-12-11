@@ -19,6 +19,7 @@ import { UserEntity } from 'src/user/user.entity';
 import {
   PartnerOfferState,
   PutPartnerOfferDto,
+  SetOfferInstantCheckoutDto,
   toPartnerOfferView,
 } from './dtos/partner-offer.dto';
 import {
@@ -27,6 +28,7 @@ import {
   PartnerOfferStatus,
 } from './partner-offer.constants';
 import { PartnerOfferEntity } from './partner-offer.entity';
+import { instantCheckoutReadiness } from './partner-offer.instant';
 import { partnerEarningsRange } from './partner-offer.listing';
 
 const REFUSALS: Record<PartnerOfferIneligibility, string> = {
@@ -168,6 +170,39 @@ export class PartnerOfferService {
     return this.toState(tour, offer);
   }
 
+  /**
+   * The tour's own instant-checkout choice. Lives on the offer row, which is
+   * the tour's partner-sales state, so there must be one: opened at least
+   * once, open or closed.
+   */
+  async setInstantCheckout(
+    agency: AgencyEntity,
+    tourId: number,
+    dto: SetOfferInstantCheckoutDto,
+    actor: UserEntity,
+  ): Promise<PartnerOfferState> {
+    const tour = await this.tours.getOwnOrThrow(agency.id, tourId);
+    const offer = await this.findForTour(tour.id);
+    if (!offer) {
+      throw new CodedNotFoundException(
+        'partner_offer.not_found',
+        'This tour has not been opened to partners.',
+      );
+    }
+
+    if (offer.instantCheckout !== dto.instantCheckout) {
+      offer.instantCheckout = dto.instantCheckout;
+      await this.em.flush();
+      this.logger.log(
+        `Instant checkout for tour ${tour.id} set to ${String(
+          dto.instantCheckout ?? 'agency default',
+        )} by user ${actor.id}`,
+      );
+    }
+
+    return this.toState(tour, offer);
+  }
+
   private findForTour(tourId: number) {
     return this.em.findOne(PartnerOfferEntity, { tour: tourId });
   }
@@ -210,6 +245,10 @@ export class PartnerOfferService {
         basisPoints != null
           ? partnerEarningsRange(tour, basisPoints, rates)
           : null,
+      instantCheckout: {
+        agencyDefault: tour.agency.instantCheckout,
+        ...instantCheckoutReadiness(tour, offer, rates),
+      },
     };
   }
 }

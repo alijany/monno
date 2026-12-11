@@ -89,7 +89,7 @@ export function useSetAgencyPricingSettings(agencyId: number) {
   return useSwrMutationHelper(
     useSWRMutation(
       `/agencies/${agencyId}`,
-      patchFetcher<PricingSettings, unknown>,
+      patchFetcher<Partial<PricingSettings>, unknown>,
     ),
   );
 }

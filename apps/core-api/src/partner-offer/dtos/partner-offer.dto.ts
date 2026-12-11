@@ -1,5 +1,12 @@
 import { Type } from 'class-transformer';
-import { IsBoolean, IsInt, IsOptional, Max, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsInt,
+  IsOptional,
+  Max,
+  Min,
+  ValidateIf,
+} from 'class-validator';
 import {
   COMMISSION_BP_MAX,
   COMMISSION_BP_MIN,
@@ -8,6 +15,7 @@ import {
   PartnerOfferStatus,
 } from '../partner-offer.constants';
 import { PartnerOfferEntity } from '../partner-offer.entity';
+import type { InstantCheckoutReadiness } from '../partner-offer.instant';
 
 /** Open the offer or change its rate. */
 export class PutPartnerOfferDto {
@@ -24,6 +32,13 @@ export class PutPartnerOfferDto {
   @IsOptional()
   @IsBoolean()
   acceptPolicy?: boolean;
+}
+
+/** The tour's own instant-checkout choice; null follows the agency's default. */
+export class SetOfferInstantCheckoutDto {
+  @ValidateIf((_, value) => value !== null)
+  @IsBoolean()
+  instantCheckout: boolean | null;
 }
 
 /** The rate the earnings preview is computed at; defaults to the current one. */
@@ -44,6 +59,13 @@ export interface PartnerOfferView {
   policyAcceptedAt: Date;
   openedAt: Date;
   closedAt?: Date;
+  /** The tour's own instant-checkout choice; null follows the agency. */
+  instantCheckout: boolean | null;
+}
+
+/** How the tour's bookings arrive, and the agency default it may follow. */
+export interface OfferInstantCheckoutState extends InstantCheckoutReadiness {
+  agencyDefault: boolean;
 }
 
 /**
@@ -64,6 +86,7 @@ export interface PartnerOfferState {
   /** Open and eligible — what partners can actually see. */
   listedToPartners: boolean;
   preview: PartnerEarningsPreview | null;
+  instantCheckout: OfferInstantCheckoutState;
 }
 
 /** The compact form each my-tours item carries. */
@@ -83,5 +106,6 @@ export function toPartnerOfferView(
     policyAcceptedAt: offer.policyAcceptedAt,
     openedAt: offer.openedAt,
     closedAt: offer.closedAt,
+    instantCheckout: offer.instantCheckout,
   };
 }

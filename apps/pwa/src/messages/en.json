@@ -2736,15 +2736,40 @@
       }
     },
     "pricingSettings": {
-      "title": "Pricing and booking settings",
+      "title": "Price basis",
       "basisLabel": "Default price basis",
       "basisHint": "For tours read from the website whose page does not say what the price is for.",
-      "instantTitle": "Instant checkout",
-      "instantOn": "On: travelers pay a final per-person price straight away, then the agency confirms or declines. A decline is refunded.",
-      "instantOff": "Off: every booking goes to the agency for a price first, and the traveler pays after that.",
-      "ownerOnly": "Only the agency owner can change these settings.",
-      "saved": "Settings saved.",
-      "saveError": "Could not save the settings."
+      "ownerOnly": "Only the agency owner can change this setting.",
+      "saved": "Saved.",
+      "saveError": "Could not save.",
+      "instantMoved": "Instant checkout is now set on the bookings page.",
+      "instantMovedLink": "Go to bookings"
+    },
+    "bookingSettings": {
+      "title": "How new bookings arrive",
+      "current": {
+        "instant": "Instant checkout: travelers pay straight away, then you confirm or decline.",
+        "quote": "Agency quote: every booking reaches you first so you can give the final price."
+      },
+      "change": "Change",
+      "details": "Details",
+      "done": "Done",
+      "legend": "The default for every tour sold on monno",
+      "options": {
+        "instant": {
+          "title": "Instant checkout",
+          "body": "Travelers pay the final per-person price straight away. You confirm or decline the booking; if you decline, the traveler gets the full amount back."
+        },
+        "quote": {
+          "title": "Agency quote",
+          "body": "Every booking reaches you first so you can give the final price. The traveler pays after that."
+        }
+      },
+      "conditions": "A booking is paid at once only when the chosen option has a final per-person price and the entered seats can take the party. Otherwise that booking also reaches you for a price first.",
+      "perTour": "You can also change this for one tour on its page, under “How bookings arrive”.",
+      "ownerOnly": "Only the agency owner can change this.",
+      "saved": "Saved.",
+      "saveError": "Could not save."
     },
     "members": {
       "title": "Agency members",
@@ -2934,7 +2959,8 @@
           "trip": "Trip details",
           "photos": "Photos",
           "partner": "Selling through partners",
-          "source": "Tour source"
+          "source": "Tour source",
+          "instant": "How bookings arrive"
         },
         "bookings": {
           "title": "Bookings for this tour",
@@ -2967,6 +2993,39 @@
           "manage": "Change commission or close",
           "reopen": "Reopen to partners",
           "ownerOnly": "Only the agency owner can change partner sales."
+        },
+        "instant": {
+          "status": {
+            "all": "Instant checkout",
+            "allBody": "Travelers pay straight away, then you confirm or decline.",
+            "some": "Instant checkout for {payable} of {choices} options",
+            "someBody": "Bookings of the other options reach you for a price first:",
+            "none": "Agency quote for now",
+            "noneBody": "Instant checkout is on, but no booking of this tour can be paid at once yet:",
+            "off": "Agency quote",
+            "offBody": "Every booking reaches you first so you can give the final price; the traveler pays after that."
+          },
+          "blockers": {
+            "basis": "The price is not per person: it is per room, for the whole tour, or unknown.",
+            "price": "The tour has no single price, only a price range.",
+            "rate": "There is no current exchange rate for this price; this clears itself once the rate updates.",
+            "filled": "The option, or every upcoming date, is filled."
+          },
+          "fixEdit": "Fix the price",
+          "fixWebsite": "Set the default price basis",
+          "crawledNote": "This tour’s price is read from your website; correct it there.",
+          "seatsNote": "If the entered seats cannot take a booking’s party, that booking also reaches you first.",
+          "legend": "For this tour",
+          "choice": {
+            "default": "Agency default",
+            "defaultNow": "Now: {path}",
+            "instant": "Instant checkout",
+            "quote": "Agency quote"
+          },
+          "changeDefault": "Change the agency default",
+          "ownerOnly": "Only the agency owner can change how bookings arrive.",
+          "saved": "Saved how this tour’s bookings arrive.",
+          "saveError": "Could not save."
         }
       },
       "form": {
@@ -5468,6 +5527,12 @@
       "earningsLabel": "Estimated earnings per traveler",
       "earningsUnknown": "Earnings can't be calculated until the tour's price can be expressed in toman (its price or today's exchange rate is missing).",
       "inclusions": "Includes"
+    },
+    "bookingPath": {
+      "label": "How travelers book",
+      "pay_now": "Pay now",
+      "mixed": "Pay now on some options",
+      "quote": "Agency quotes first"
     },
     "offers": {
       "title": "Tours to promote",

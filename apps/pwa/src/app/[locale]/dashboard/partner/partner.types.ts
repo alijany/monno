@@ -138,6 +138,12 @@ export interface PartnerEarnings {
   to?: number | null;
 }
 
+/**
+ * How a traveler sent to this tour books it (core-api `PartnerBookingPath`):
+ * pays at once on every choice, on some, or waits for the agency's quote.
+ */
+export type PartnerBookingPath = 'pay_now' | 'mixed' | 'quote';
+
 export interface PartnerCatalogItem {
   offerId: number;
   tour: PartnerTourSummary;
@@ -149,6 +155,7 @@ export interface PartnerCatalogItem {
   commissionBasisPoints: number;
   /** In toman; null while a foreign or mixed-currency price has no current rate. */
   earnings: PartnerEarnings | null;
+  bookingPath: PartnerBookingPath;
   selected: boolean;
 }
 
@@ -177,6 +184,7 @@ export interface PartnerSelectionItem {
   price: PartnerOfferPrice;
   commissionBasisPoints: number;
   earnings: PartnerEarnings | null;
+  bookingPath: PartnerBookingPath;
 }
 
 export interface PartnerSelectionResponse {

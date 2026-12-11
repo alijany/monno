@@ -50,6 +50,15 @@ export class PartnerOfferEntity extends BaseEntity {
   @Property({ type: 'timestamp' })
   rateChangedAt: Date;
 
+  /**
+   * Whether this tour's bookings are paid at once and confirmed afterwards
+   * (`true`) or quoted by the agency first (`false`). Null follows the
+   * agency's default (`AgencyEntity.instantCheckout`); kept across closing
+   * and reopening like the rest of the row. See `partner-offer.instant.ts`.
+   */
+  @Property({ type: 'boolean', nullable: true })
+  instantCheckout: boolean | null = null;
+
   @Enum({ items: () => PartnerOfferPolicy })
   cancellationPolicy: PartnerOfferPolicy;
 

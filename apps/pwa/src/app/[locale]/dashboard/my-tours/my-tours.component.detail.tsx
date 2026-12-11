@@ -22,6 +22,7 @@ import {
   VariantList,
 } from './my-tours.component.capacity';
 import { FORM_STEP, MyTourFormStep } from './my-tours.component.form-modal';
+import { InstantCheckoutPanel } from './my-tours.component.instant-checkout';
 import { TourThumb } from './my-tours.component.images';
 import {
   PartnerOfferModal,
@@ -52,7 +53,8 @@ const ISSUE_STEP: Record<MyTourQualityIssue, MyTourFormStep> = {
  * «پر شد» and the seats on each date — one question, "can this still be sold,
  * and how much?") changes weekly, hotels and prices less often, the trip's
  * shape almost never. The side column holds what sits around the tour: its
- * bookings, selling through partners, and where the tour came from.
+ * bookings, how they arrive (instant checkout), selling through partners, and
+ * where the tour came from.
  *
  * Content is editable only on a hand-entered tour (`canEditContent`); a crawled
  * one says where to change it instead. Capacity is a member's on every tour.
@@ -259,6 +261,13 @@ export function MyTourDetail({
 
         <div className="flex min-w-0 flex-col gap-4">
           <TourBookingsPanel tourId={tour.id} />
+          {tour.partnerOffer && (
+            <InstantCheckoutPanel
+              tour={tour}
+              canManage={canManagePartnerOffer}
+              onEdit={canEdit ? onEdit : undefined}
+            />
+          )}
           {(canManagePartnerOffer || tour.partnerOffer) && (
             <PartnerPanel
               tour={tour}

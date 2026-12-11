@@ -63,6 +63,13 @@ export interface PartnerOfferPrice {
  * One catalog card. Carries commission and earnings, so it exists only on
  * partner-authenticated routes — never on a public one.
  */
+/**
+ * How a traveler sent to this tour books it (docs/engine/partner-sales.md
+ * §Bookings): `pay_now` for every choice, `mixed` when some choices need the
+ * agency's quote, `quote` when every booking waits for one.
+ */
+export type PartnerBookingPath = 'pay_now' | 'mixed' | 'quote';
+
 export interface PartnerCatalogItem {
   offerId: number;
   tour: PartnerTourSummary;
@@ -77,6 +84,7 @@ export interface PartnerCatalogItem {
    * price has no current exchange rate.
    */
   earnings: PartnerEarningsPreview | null;
+  bookingPath: PartnerBookingPath;
   selected: boolean;
 }
 
@@ -110,6 +118,7 @@ export interface PartnerSelectionItem {
   commissionBasisPoints: number;
   /** Null when the tour has lost the toman price earnings are computed from. */
   earnings: PartnerEarningsPreview | null;
+  bookingPath: PartnerBookingPath;
 }
 
 export interface PartnerSelectionResponse {

@@ -11,10 +11,12 @@ import { cn } from '@/libs/style/style.util.helpers';
 import { Button } from '@/ui/atoms';
 import { DataView } from '@/ui/molecules';
 import {
+  IconBolt,
   IconBuildingStore,
   IconCalendarEvent,
   IconCheck,
   IconMapSearch,
+  IconMessage2Dollar,
   IconMoon,
   IconPhoto,
   IconPlus,
@@ -28,6 +30,7 @@ import { ShareTourButton } from './partner.component.storefront';
 import { usePartnerTourFormat } from './partner.format';
 import {
   PARTNER_CATALOG_PAGE_SIZE,
+  PartnerBookingPath,
   PartnerCatalogItem,
   PartnerEarnings,
   PartnerOfferPrice,
@@ -263,7 +266,10 @@ function OfferCard({ item, slug }: { item: PartnerCatalogItem; slug: string }) {
           </p>
         </div>
 
-        <PriceLine price={item.price} />
+        <div className="flex flex-col items-start gap-1.5">
+          <PriceLine price={item.price} />
+          <BookingPathBadge path={item.bookingPath} />
+        </div>
 
         <EarningsBox
           earnings={item.earnings}
@@ -330,6 +336,31 @@ export function PriceLine({ price }: { price: PartnerOfferPrice }) {
       {price.from != null && price.basis !== 'unknown' && (
         <span className="text-slate-500"> · {fmt.basis(price)}</span>
       )}
+    </p>
+  );
+}
+
+/**
+ * How the traveler a partner sends books this tour: paying at once converts
+ * on the spot, a quote first means the traveler waits for the agency. Read
+ * only — the agency sets it.
+ */
+export function BookingPathBadge({ path }: { path: PartnerBookingPath }) {
+  const t = useTranslations('partner.bookingPath');
+  const Icon = path === 'quote' ? IconMessage2Dollar : IconBolt;
+
+  return (
+    <p
+      className={cn(
+        'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1',
+        path === 'quote'
+          ? 'bg-slate-50 text-slate-600 ring-slate-200'
+          : 'bg-emerald-50 text-emerald-800 ring-emerald-200',
+      )}
+    >
+      <Icon className="size-3.5" aria-hidden />
+      <span className="sr-only">{t('label')}: </span>
+      {t(path)}
     </p>
   );
 }

@@ -24,6 +24,7 @@ import {
   CreateMyAgencyDto,
   MyAgencyResponse,
   SetMyWebsiteDto,
+  SetBookingSettingsDto,
   SetPricingSettingsDto,
   SetWebsiteDeclinedDto,
   toMyAgencyResponse,
@@ -170,9 +171,9 @@ export class AgencyMeController {
   }
 
   /**
-   * Price basis default and instant checkout (E10-12). Edited on the website
+   * The price basis default for crawled tours (E10-12). Edited on the website
    * surface, but held by the agency: a channel row is replaced when its URL
-   * changes, and instant checkout covers hand-entered tours too.
+   * changes.
    */
   @Put('website/settings')
   @RequireAgencyPermission(AgencyPermission.CHANNEL_MANAGE)
@@ -181,6 +182,23 @@ export class AgencyMeController {
     @Body(...formPipes) dto: SetPricingSettingsDto,
   ): Promise<{ agency: MyAgencyResponse }> {
     await this.agencyService.setPricingSettings(agency, dto);
+
+    return { agency: await this.present(agency) };
+  }
+
+  /**
+   * How new bookings arrive by default: instant checkout or quote first
+   * (docs/engine/partner-sales.md §Bookings). Edited on the bookings page;
+   * owner-only like the per-tour override, because paying at once commits
+   * the agency to confirming or refunding.
+   */
+  @Put('booking-settings')
+  @RequireAgencyPermission(AgencyPermission.PARTNER_OFFER_WRITE)
+  async setBookingSettings(
+    @CurrentAgency() agency: AgencyEntity,
+    @Body(...formPipes) dto: SetBookingSettingsDto,
+  ): Promise<{ agency: MyAgencyResponse }> {
+    await this.agencyService.setBookingSettings(agency, dto);
 
     return { agency: await this.present(agency) };
   }
