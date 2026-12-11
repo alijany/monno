@@ -73,6 +73,11 @@ export interface StorefrontToursResponse {
    * the others disappear.
    */
   origins: StorefrontOrigin[];
+  /**
+   * The lowest and highest plain toman from-price over the same listing, the
+   * only prices a price bound compares; null when none has one.
+   */
+  priceRange: { min: number; max: number } | null;
 }
 
 /**

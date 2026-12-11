@@ -4,6 +4,8 @@ import {
   STOREFRONT_PAGE_SIZE,
   StorefrontDepartureWindow,
   StorefrontFilters,
+  StorefrontPriceBounds,
+  StorefrontPriceRange,
 } from './storefront.types';
 
 /**
@@ -20,18 +22,26 @@ export const STOREFRONT_WINDOWS: StorefrontDepartureWindow[] = [
 
 export const DEFAULT_STOREFRONT_FILTERS: StorefrontFilters = { page: 1 };
 
-/** Persian and Arabic-Indic digits typed into a price field, as ASCII. */
-export function asciiDigits(value: string): string {
-  return value
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+/** Rounded to two significant digits, so a band edge reads as a round price. */
+function roundPrice(value: number): number {
+  const step = 10 ** Math.max(0, Math.floor(Math.log10(value)) - 1);
+  return Math.round(value / step) * step;
 }
 
-/** A typed price as a whole number of toman, or undefined when it is not one. */
-export function parsePrice(value: string): number | undefined {
-  const digits = asciiDigits(value).replace(/[\s,٬،.]/g, '');
-  if (!/^\d{1,13}$/.test(digits)) return undefined;
-  return Number(digits);
+/**
+ * Three price bands over the listing's real span — cheaper, middle, dearer —
+ * with round edges at its thirds. None when the span is too narrow for three
+ * distinct bands: a single price, or prices that round onto each other.
+ */
+export function priceBands(
+  range: StorefrontPriceRange | null,
+): StorefrontPriceBounds[] {
+  if (!range) return [];
+  const third = (range.max - range.min) / 3;
+  const low = roundPrice(range.min + third);
+  const high = roundPrice(range.min + 2 * third);
+  if (!(range.min < low && low < high && high < range.max)) return [];
+  return [{ max: low }, { min: low, max: high }, { min: high }];
 }
 
 export function hasActiveFilters(filters: StorefrontFilters): boolean {

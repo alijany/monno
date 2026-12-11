@@ -202,8 +202,10 @@ An approved partner's storefront (E10-4) lives at `<slug>.<STOREFRONT_PARENT_HOS
     on the storefront page. One content language at a time, like `/public/tours`. Filters:
     `departureFrom`, `departureTo`, `originCityId`, and `priceMin`/`priceMax` in toman
     against the from-price; a bounded search keeps plain toman prices only. The response
-    adds `origins`, the origin cities over the whole
-    listing in that language, for the filter's choices.
+    adds the filter's choices over the whole listing in that language, never the filtered
+    page: `origins`, its origin cities, and `priceRange`, the lowest and highest plain
+    toman from-price (null when none has one). The storefront splits that range into
+    three round price bands at its thirds, and offers none when the span is too narrow.
   - `GET /public/storefronts/:slug/tours/:tourId` returns one listed selection, any
     language, else 404.
   - Tours use the public projection (`toPublicTour`) minus the agency's phone, Instagram

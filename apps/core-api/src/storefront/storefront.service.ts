@@ -116,7 +116,7 @@ export class StorefrontService {
     return {
       items: rows.map((row) => toStorefrontTour(row.offer.tour)),
       total,
-      origins: await this.origins(partner.id, language),
+      ...(await this.choices(partner.id, language)),
     };
   }
 
@@ -151,26 +151,40 @@ export class StorefrontService {
     };
   }
 
-  /** Distinct origin cities over every listed selection in `language`. */
-  private async origins(
+  /**
+   * The filter choices over every listed selection in `language`: its
+   * distinct origin cities, and the span of the prices a price bound can
+   * compare — plain toman amounts, as the bounded search keeps.
+   */
+  private async choices(
     partnerId: number,
     language: ReturnType<typeof resolveLocale>,
-  ): Promise<StorefrontOrigin[]> {
+  ): Promise<Pick<StorefrontToursResponse, 'origins' | 'priceRange'>> {
     const rows = await this.em.find(
       PartnerSelectionEntity,
       {
         partner: partnerId,
-        offer: listedOfferWhere({
-          ...publicTourWhere({ language }),
-          originCity: { $ne: null },
-        }),
+        offer: listedOfferWhere(publicTourWhere({ language })),
       },
       { populate: ['offer.tour.originCity'] },
     );
 
     const byId = new Map<number, StorefrontOrigin>();
+    let priceRange: StorefrontToursResponse['priceRange'] = null;
     for (const row of rows) {
-      const city = row.offer.tour.originCity;
+      const tour = row.offer.tour;
+      const price = tour.priceAmount;
+      if (
+        price != null &&
+        tour.priceCurrency === 'IRT' &&
+        tour.priceAddOnAmount == null
+      ) {
+        priceRange = {
+          min: Math.min(priceRange?.min ?? price, price),
+          max: Math.max(priceRange?.max ?? price, price),
+        };
+      }
+      const city = tour.originCity;
       if (city && !byId.has(city.id)) {
         byId.set(city.id, {
           cityId: city.id,
@@ -179,7 +193,10 @@ export class StorefrontService {
         });
       }
     }
-    return [...byId.values()].sort((a, b) => a.nameEn.localeCompare(b.nameEn));
+    const origins = [...byId.values()].sort((a, b) =>
+      a.nameEn.localeCompare(b.nameEn),
+    );
+    return { origins, priceRange };
   }
 
   private async requireStorefront(raw: string): Promise<PartnerEntity> {

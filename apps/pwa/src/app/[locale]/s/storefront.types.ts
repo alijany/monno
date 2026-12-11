@@ -98,6 +98,19 @@ export interface StorefrontToursResponse {
   items: StorefrontTour[];
   total: number;
   origins: StorefrontOrigin[];
+  /** The lowest and highest plain toman from-price over the listing. */
+  priceRange: StorefrontPriceRange | null;
+}
+
+export interface StorefrontPriceRange {
+  min: number;
+  max: number;
+}
+
+/** A price filter: either bound may be open. */
+export interface StorefrontPriceBounds {
+  min?: number;
+  max?: number;
 }
 
 export type StorefrontDepartureWindow = 'any' | 'month' | 'quarter';
