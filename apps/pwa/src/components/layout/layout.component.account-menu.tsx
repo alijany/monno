@@ -6,7 +6,7 @@ import { cn } from '@/libs/style/style.util.helpers';
 import { Menu, MenuButton, MenuItem, MenuItems, MenuSeparator } from '@headlessui/react';
 import { IconLogout, IconUser } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
-import { isActivePlatformRole, Role } from '../auth/auth.constants.roles';
+import { Role } from '../auth/auth.constants.roles';
 import { useAuth } from '../auth/auth.context.provider';
 
 const itemClass =
@@ -19,18 +19,15 @@ const itemClass =
  */
 export function AccountMenu() {
   const t = useTranslations('nav');
-  const { user, agencyMemberships, logout } = useAuth();
+  const { user, agencyMemberships, hasRole, logout } = useAuth();
 
-  const platformRole = (name: Role) =>
-    user?.roles?.find((role) => isActivePlatformRole(role) && role.role === name);
-  const adminRole = platformRole(Role.ADMIN);
-  const userRole = platformRole(Role.USER);
+  const adminRole = hasRole(Role.ADMIN);
 
-  // Partnership is an application, not a role. Any application keeps its link,
-  // because a pending or rejected applicant still needs the status page.
-  const { data } = useMyPartner(!!userRole);
+  // Partnership is an application, not a role: any account that owns one gets
+  // its link, and a pending or rejected applicant still needs the status page.
+  const { data } = useMyPartner(!!user);
   const hasAgency = agencyMemberships.length > 0;
-  const hasPartner = !!userRole && !!data?.partner;
+  const hasPartner = !!user && !!data?.partner;
 
   return (
     <Menu as="div" className="relative">

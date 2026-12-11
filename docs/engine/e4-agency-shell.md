@@ -610,14 +610,17 @@ agency through `findByOwner(user.id)`, in 24 places.
   (`agency`, `partner` or `admin`) chooses which menu the shell shows and grants nothing:
   `RoleProtectedRoute`, the API guards and the agency permission list decide access. An
   account has `admin` with an accepted platform `admin` role, `agency` with an accepted
-  membership, and `partner` with an accepted `user` role and any partner application. The
+  membership, and `partner` when it owns a partner, in any status and whatever its platform
+  roles (2026-12-10). That is the rule the API applies: the `partners/me` routes resolve the
+  partner from the session user and ask for no role, so the panel requires none either. The
   route decides the active one only when the account holds it (2026-12-04); an agency or
   partner route it does not hold is never rendered, and the shell sends the account to the
   public form that creates it (`e7-public-site.md` §Sign-in and landing). Profile and Notifications
   keep the last workspace (`last-workspace` in localStorage, cleared on sign-out), then fall
-  back to the first the account has in the order admin, agency, partner. `selectedRole`
-  follows the workspace for analytics and no longer filters the menus
-  (`dashboard.hook.use-workspace.ts`).
+  back to the first the account has in the order admin, agency, partner. Choosing a
+  workspace never writes auth state (2026-12-10): `selectedRole` stays the account's
+  platform role and filters no menu, and the shell reports the open workspace to analytics
+  as its own `workspace` tag (`dashboard.hook.use-workspace.ts`, `dashboard.layout.tsx`).
   `selected-agency` (localStorage, read by the fetcher at request time because `fetcher` is
   not a hook) decides only whose data the agency routes return. Choosing an agency cannot
   change the visible routes, which is the same rule §2.8 states for `RolesGuard` — an agency

@@ -19,8 +19,8 @@ export function useLandingPath() {
 
     if (platformRole(Role.ADMIN)) return '/dashboard/agencies';
     if (agencyMemberships.length > 0) return '/dashboard';
-    // The partner page admits only `user`, so never send anyone else there.
-    if (platformRole(Role.USER)) {
+    // Partnership is owning a partner, not a role, so any account may have one.
+    if (user) {
       try {
         const { partner } = await fetchMyPartner();
         if (partner?.status === 'approved') return '/dashboard/partner';

@@ -1,5 +1,6 @@
 'use client';
 
+import { setCustomTags } from "@/components/clarity/clarity.service.init";
 import { usePathname, useRouter } from "@/i18n/i18n.navigation";
 import { Spinner } from "@/ui/atoms/ui.atoms.spinner";
 import { useTranslations } from "next-intl";
@@ -30,13 +31,19 @@ export function DashboardLayout({ children, showSidebar = true }: RootLayoutProp
     const t = useTranslations('dashboard.shell');
     const router = useRouter();
     const pathname = usePathname();
-    const { isRouteChecking, refused } = useWorkspace();
+    const { active, isRouteChecking, refused } = useWorkspace();
 
     // A panel the account does not hold is never shown, not even empty: the
     // public form that creates it is where the account belongs.
     useEffect(() => {
         if (refused) router.replace(joinPath(refused, pathname));
     }, [refused, pathname, router]);
+
+    // The panel is reported on its own axis. `selectedRole` stays the account's
+    // platform role: choosing a panel never changes what the account is.
+    useEffect(() => {
+        if (active) setCustomTags({ workspace: active });
+    }, [active]);
 
     if (isRouteChecking || refused) {
         return (

@@ -4,7 +4,7 @@ import { useMyPartner } from '@/app/[locale]/dashboard/partner/partner.api';
 import { useProductCapabilities } from '@/components/product-capabilities/product-capabilities.api';
 import { usePathname } from '@/i18n/i18n.navigation';
 import { useEffect, useSyncExternalStore } from 'react';
-import { isActivePlatformRole, Role } from '../auth/auth.constants.roles';
+import { Role } from '../auth/auth.constants.roles';
 import { useAuth } from '../auth/auth.context.provider';
 import { RouteItem, RouteItems, workspaceRoutes } from './dashboard.constants.route-groups';
 import { getLastWorkspace, setLastWorkspace, Workspace } from './dashboard.utils.last-workspace';
@@ -40,42 +40,45 @@ const subscribeToNothing = () => () => {};
  * (docs/engine/e7-public-site.md §Sign-in and landing). Admin routes are
  * refused by `RoleProtectedRoute` before the shell renders, so they are left to
  * it.
+ *
+ * A workspace is held the way the API admits it: `admin` by the platform role,
+ * `agency` by an accepted membership, `partner` by owning a partner, whatever
+ * the account's platform roles. Selecting one reads auth state and never
+ * writes it (docs/engine/e4-agency-shell.md §2.8).
  */
 export function useWorkspace() {
   const pathname = usePathname();
   const { instagramAvailable } = useProductCapabilities();
-  const { user, agencyMemberships, hasAnyRole, selectedRole, setSelectedRole } = useAuth();
+  const { user, agencyMemberships, hasRole, hasAnyRole } = useAuth();
 
-  const platformRole = (name: Role) =>
-    user?.roles?.find((role) => isActivePlatformRole(role) && role.role === name);
-  const adminRole = platformRole(Role.ADMIN);
-  const userRole = platformRole(Role.USER);
+  const isAdmin = hasRole(Role.ADMIN);
+  const isSignedIn = !!user;
 
-  const { data, isLoading: isPartnerLoading } = useMyPartner(!!userRole);
-  const partner = userRole ? data?.partner : null;
+  const { data, isLoading: isPartnerLoading } = useMyPartner(isSignedIn);
+  const partner = isSignedIn ? data?.partner : null;
   const hasAgency = agencyMemberships.length > 0;
 
   // In the order a shared page falls back to.
   const workspaces: Workspace[] = [];
-  if (adminRole) workspaces.push('admin');
+  if (isAdmin) workspaces.push('admin');
   if (hasAgency) workspaces.push('agency');
   if (partner) workspaces.push('partner');
 
   const fromRoute = routeWorkspace(pathname);
-  // The application is still being read: trusted for now, so the menu does not
+  // The partner is still being read: trusted for now, so the menu does not
   // flash another workspace and the page is not refused on a guess.
-  const isRouteChecking = fromRoute === 'partner' && !!userRole && isPartnerLoading;
+  const isRouteChecking = fromRoute === 'partner' && isSignedIn && isPartnerLoading;
   const routeHeld = fromRoute && workspaces.includes(fromRoute) ? fromRoute : null;
 
   let refused: 'agency' | 'partner' | null = null;
   if (fromRoute === 'agency' && !hasAgency) refused = 'agency';
   // Only on a known answer: a failed read is the page's to report, not a refusal.
-  if (fromRoute === 'partner' && userRole && data && !data.partner) refused = 'partner';
+  if (fromRoute === 'partner' && isSignedIn && data && !data.partner) refused = 'partner';
 
   const stored = useSyncExternalStore(subscribeToNothing, getLastWorkspace, () => null);
   const remembered =
     workspaces.find((workspace) => workspace === stored) ??
-    (stored === 'partner' && userRole && isPartnerLoading ? 'partner' : undefined);
+    (stored === 'partner' && isSignedIn && isPartnerLoading ? 'partner' : undefined);
 
   const active =
     routeHeld ?? (isRouteChecking ? fromRoute : null) ?? remembered ?? workspaces[0] ?? null;
@@ -84,15 +87,6 @@ export function useWorkspace() {
   useEffect(() => {
     if (routeHeld) setLastWorkspace(routeHeld);
   }, [routeHeld]);
-
-  // Analytics still reads the selected role, so it follows the workspace. Left
-  // alone while empty: that is a sign-out in progress.
-  const workspaceRole = active === 'admin' ? adminRole : userRole;
-  useEffect(() => {
-    if (selectedRole && workspaceRole && selectedRole.id !== workspaceRole.id) {
-      setSelectedRole(workspaceRole);
-    }
-  }, [selectedRole, workspaceRole, setSelectedRole]);
 
   /** Never offer a destination the reader cannot open. */
   const isRouteVisible = (route: RouteItem) => {

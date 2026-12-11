@@ -161,20 +161,20 @@ export const RouteItems = {
   },
   /**
    * A person's own sales-partner application and status (E10-1). Partnership is
-   * not a role, so the route is offered to every signed-in `user` and the page
-   * itself shows the application or its state.
+   * not a role: the route asks for no platform role, and the shell offers it to
+   * any account that owns a partner, as the API does (`useWorkspace`).
    */
   partner: {
     href: "/dashboard/partner",
     labelKey: "partner",
-    roles: [Role.USER],
+    roles: false as const,
     icon: <IconAffiliate className="size-5" />
   },
   /** Storefront design; offered once the partner is approved. */
   storefront: {
     href: "/dashboard/partner/storefront",
     labelKey: "storefront",
-    roles: [Role.USER],
+    roles: false as const,
     icon: <IconBrowser className="size-5" />
   },
   /**

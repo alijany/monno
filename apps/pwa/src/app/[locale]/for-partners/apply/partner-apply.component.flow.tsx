@@ -7,7 +7,6 @@ import {
 import { PartnerApplicationForm } from '@/app/[locale]/dashboard/partner/partner.component.form';
 import type { PartnerApplicationPayload } from '@/app/[locale]/dashboard/partner/partner.types';
 import { JoinDetailsProps, JoinFlow } from '@/components/auth/auth.component.join-flow';
-import { isActivePlatformRole, Role } from '@/components/auth/auth.constants.roles';
 import { useAuth } from '@/components/auth/auth.context.provider';
 import { useTranslations } from 'next-intl';
 import { toast } from 'react-toastify';
@@ -18,23 +17,19 @@ import { toast } from 'react-toastify';
  */
 export function PartnerApplyFlow() {
   const tForm = useTranslations('partner.form');
-  const { user, isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth();
   const apply = useApplyPartner();
 
-  // The partner routes admit `user` only; any other account is answered by
-  // the API's refusal when it submits.
-  const hasUserRole = !!user?.roles?.some(
-    (role) => isActivePlatformRole(role) && role.role === Role.USER,
-  );
-  const myPartner = useMyPartner(isAuthenticated && hasUserRole);
-  const done =
-    !isAuthenticated || !hasUserRole
-      ? false
-      : myPartner.data
-        ? !!myPartner.data.partner
-        : myPartner.error
-          ? false
-          : undefined;
+  // Any signed-in account may own a partner, whatever its platform roles —
+  // the API admits it — so an existing one is looked up for every account.
+  const myPartner = useMyPartner(isAuthenticated);
+  const done = !isAuthenticated
+    ? false
+    : myPartner.data
+      ? !!myPartner.data.partner
+      : myPartner.error
+        ? false
+        : undefined;
 
   const submit = async (values: PartnerApplicationPayload) => {
     const saved = await apply.submit(values);

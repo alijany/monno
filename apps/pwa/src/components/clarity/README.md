@@ -68,11 +68,12 @@ identifyUser({
 ### User Properties
 - `userId`: Unique user identifier
 - `roles`: All user roles (comma-separated)
-- `selectedRole`: Currently active role
+- `selectedRole`: The account's platform role (`admin` or `user`); switching panels does not change it
 - `invitationStatus`: Role invitation status
 
 ### Custom Tags
 - `userRole`: Current user role (guest, manager, etc.)
+- `workspace`: The dashboard panel open (`admin`, `agency` or `partner`), set by `DashboardLayout`
 - `roleStatus`: Invitation status (pending, accepted, awaiting_profile_completion)
 - `isAuthenticated`: Boolean authentication state
 - `profileComplete`: Whether user has completed profile
