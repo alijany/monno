@@ -12,7 +12,7 @@ import { Button } from '@/ui/atoms';
 import { Modal } from '@/ui/atoms/ui.modal';
 import { DataView } from '@/ui/molecules';
 import type { Config, Fields } from '@puckeditor/core';
-import { FieldLabel, RichTextMenu } from '@puckeditor/core';
+import { createUsePuck, FieldLabel, RichTextMenu } from '@puckeditor/core';
 import { IconLink, IconLinkOff, IconPhoto, IconTrash } from '@tabler/icons-react';
 import type { Editor } from '@tiptap/core';
 import { useLocale, useTranslations } from 'next-intl';
@@ -38,10 +38,12 @@ import {
   storefrontToursPath,
 } from '../../../../s/storefront.util';
 import {
+  STOREFRONT_HERO_IMAGE_MAX_BYTES,
   STOREFRONT_LOGO_MAX_BYTES,
   STOREFRONT_LOGO_TYPES,
   type MyPartner,
 } from '../../partner.types';
+import { BrandColorInput } from '../../partner.component.brand-color';
 import {
   isHttpsUrl,
   STOREFRONT_RICH_TEXT_OPTIONS,
@@ -67,6 +69,7 @@ export type StorefrontEditorComponents = {
 export interface StorefrontEditorRoot {
   theme: StorefrontTheme;
   logoAssetKey?: string;
+  brandColor?: string;
 }
 
 export type StorefrontEditorConfig = Config<{
@@ -81,9 +84,18 @@ export interface StorefrontEditorServices {
   logoUrlFor: (key: string | undefined) => string | null;
   /** Saves the current draft, uploads `file` into it, and returns its key. */
   uploadLogo: (file: File) => Promise<string | undefined>;
+  /** The public URL of a stored hero photo key, when the page state knows it. */
+  imageUrlFor: (key: string | undefined) => string | null;
+  /**
+   * Saves the current draft, uploads `file` behind Hero `blockId` in it, and
+   * returns the photo's key.
+   */
+  uploadHeroImage: (blockId: string, file: File) => Promise<string | undefined>;
   /** Opens the link dialog for a rich-text editor. */
   openLink: (editor: Editor) => void;
 }
+
+const usePuck = createUsePuck<StorefrontEditorConfig>();
 
 export const StorefrontEditorContext =
   createContext<StorefrontEditorServices | null>(null);
@@ -151,6 +163,19 @@ export function useStorefrontEditorConfig(
               value: id,
             })),
           },
+          brandColor: {
+            type: 'custom',
+            label: t('fields.brandColor'),
+            render: ({ field, value, onChange, readOnly }) => (
+              <FieldLabel label={field.label ?? ''} el="div" readOnly={readOnly}>
+                <BrandColorInput
+                  value={value as string | undefined}
+                  onChange={onChange}
+                  disabled={!!readOnly}
+                />
+              </FieldLabel>
+            ),
+          },
           logoAssetKey: {
             type: 'custom',
             label: t('fields.logo'),
@@ -165,8 +190,12 @@ export function useStorefrontEditorConfig(
             ),
           },
         },
-        render: ({ theme, logoAssetKey, children }) => (
-          <PreviewRoot theme={theme} logoAssetKey={logoAssetKey}>
+        render: ({ theme, logoAssetKey, brandColor, children }) => (
+          <PreviewRoot
+            theme={theme}
+            brandColor={brandColor}
+            logoAssetKey={logoAssetKey}
+          >
             {children}
           </PreviewRoot>
         ),
@@ -177,10 +206,27 @@ export function useStorefrontEditorConfig(
           fields: {
             title: { type: 'text', label: t('fields.title') },
             subtitle: { type: 'textarea', label: t('fields.subtitle') },
+            imageAssetKey: {
+              type: 'custom',
+              label: t('fields.heroImage'),
+              render: ({ field, value, onChange, readOnly }) => (
+                <FieldLabel label={field.label ?? ''} el="div" readOnly={readOnly}>
+                  <HeroImageField
+                    value={value as string | undefined}
+                    onChange={onChange}
+                    readOnly={!!readOnly}
+                  />
+                </FieldLabel>
+              ),
+            },
           },
           defaultProps: { title: partner.displayName, subtitle: '' },
-          render: ({ title, subtitle }) => (
-            <HeroBlock title={title} subtitle={subtitle} heading="h2" />
+          render: ({ title, subtitle, imageAssetKey }) => (
+            <HeroPreview
+              title={title}
+              subtitle={subtitle}
+              imageAssetKey={imageAssetKey}
+            />
           ),
         },
         PartnerProfile: {
@@ -271,10 +317,12 @@ export function useStorefrontEditorConfig(
 /** The storefront shell's header and theme, as `StorefrontShell` draws them. */
 function PreviewRoot({
   theme,
+  brandColor,
   logoAssetKey,
   children,
 }: {
   theme: StorefrontTheme;
+  brandColor?: string;
   logoAssetKey?: string;
   children: React.ReactNode;
 }) {
@@ -283,7 +331,7 @@ function PreviewRoot({
   const logoUrl = logoUrlFor(logoAssetKey);
 
   return (
-    <div className="min-h-full bg-white" style={storefrontThemeStyle(theme)}>
+    <div className="min-h-full bg-white" style={storefrontThemeStyle(theme, brandColor)}>
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 md:px-8">
           <PartnerIdentity
@@ -300,7 +348,9 @@ function PreviewRoot({
           />
         </div>
       </header>
-      <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 pb-16 pt-5 sm:gap-14 sm:px-6 sm:pt-7 md:px-8">
+      {/* Puck puts every block in one drop zone, so the storefront's gap
+          between blocks goes on that zone, not on this column. */}
+      <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 pb-16 pt-5 sm:gap-14 sm:px-6 sm:pt-7 md:px-8 [&>div]:flex [&>div]:flex-col [&>div]:gap-10 sm:[&>div]:gap-14">
         {children}
       </div>
     </div>
@@ -584,6 +634,121 @@ function LogoField({
             accept={STOREFRONT_LOGO_TYPES.join(',')}
             className="sr-only"
             disabled={busy || readOnly}
+            onChange={(event) => {
+              void pick(event.target.files?.[0]);
+              event.target.value = '';
+            }}
+          />
+          {value ? t('replace') : t('upload')}
+        </label>
+        {value && (
+          <Button
+            type="button"
+            variant="ghost"
+            className="min-h-11 gap-1.5 text-red-700"
+            disabled={busy || readOnly}
+            onClick={() => onChange(undefined)}
+          >
+            <IconTrash className="size-4" aria-hidden />
+            {t('remove')}
+          </Button>
+        )}
+      </div>
+      {problem && (
+        <p role="alert" className="text-xs text-red-700">
+          {problem}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The Hero as the storefront draws it, with the photo the page state knows. */
+function HeroPreview({
+  title,
+  subtitle,
+  imageAssetKey,
+}: {
+  title: string;
+  subtitle: string;
+  imageAssetKey?: string;
+}) {
+  const { imageUrlFor } = useServices();
+  return (
+    <HeroBlock
+      title={title}
+      subtitle={subtitle}
+      imageUrl={imageUrlFor(imageAssetKey)}
+      heading="h2"
+    />
+  );
+}
+
+/**
+ * The Hero's photo: uploaded into the draft behind the selected block, like
+ * the logo, so the key the page stores is always one the API issued.
+ */
+function HeroImageField({
+  value,
+  onChange,
+  readOnly,
+}: {
+  value: string | undefined;
+  onChange: (value: string | undefined) => void;
+  readOnly: boolean;
+}) {
+  const { imageUrlFor, uploadHeroImage } = useServices();
+  const blockId = usePuck((s) => s.selectedItem?.props.id as string | undefined);
+  const t = useTranslations('partner.design.cover');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const url = imageUrlFor(value);
+
+  const pick = async (file: File | undefined) => {
+    if (!file || !blockId) return;
+    setProblem(null);
+    if (!STOREFRONT_LOGO_TYPES.includes(file.type)) {
+      setProblem(t('badType'));
+      return;
+    }
+    if (file.size > STOREFRONT_HERO_IMAGE_MAX_BYTES) {
+      setProblem(t('tooLarge', { size: 3 }));
+      return;
+    }
+    setBusy(true);
+    try {
+      const key = await uploadHeroImage(blockId, file);
+      if (key) onChange(key);
+    } catch {
+      setProblem(t('failed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex aspect-video items-center justify-center overflow-hidden rounded-xl border border-line bg-slate-50">
+        {url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={url} alt={t('alt')} className="size-full object-cover" />
+        ) : (
+          <IconPhoto className="size-6 text-slate-300" aria-hidden />
+        )}
+      </div>
+      <p className="text-xs leading-5 text-slate-500">{t('hint', { size: 3 })}</p>
+      <div className="flex flex-wrap gap-2">
+        <label
+          className={cn(
+            'flex min-h-11 cursor-pointer items-center rounded-lg border border-line bg-white px-3 text-[13px] font-semibold text-slate-700 transition-colors duration-200 hover:border-slate-300 focus-within:ring-2 focus-within:ring-primary',
+            (busy || readOnly || !blockId) && 'pointer-events-none opacity-60',
+          )}
+        >
+          <input
+            type="file"
+            accept={STOREFRONT_LOGO_TYPES.join(',')}
+            className="sr-only"
+            disabled={busy || readOnly || !blockId}
             onChange={(event) => {
               void pick(event.target.files?.[0]);
               event.target.value = '';

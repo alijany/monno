@@ -30,6 +30,8 @@ export interface PublicStorefront {
   page: StorefrontPageData;
   /** The page's logo as a public URL, or null for the name-only header. */
   logoUrl: string | null;
+  /** Public URLs of the page's hero photos, by asset key. */
+  imageUrls: Record<string, string>;
 }
 
 export class StorefrontQueryDto {

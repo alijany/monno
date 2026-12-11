@@ -29,8 +29,8 @@ export const BottomNavBar: React.FC = () => {
     // shrink every target rather than fail.
     .slice(0, BOTTOM_NAV_LIMIT);
 
-  // The deepest match only: Storefront lives under Sales partnership, and both
-  // can be in the bar. The dashboard root matches itself alone.
+  // The deepest match only: every partner page lives under the partner's
+  // Overview, and both can be in the bar. The dashboard root matches itself alone.
   const activeHref = visibleItems
     .map((item) => item.href)
     .filter((href) =>

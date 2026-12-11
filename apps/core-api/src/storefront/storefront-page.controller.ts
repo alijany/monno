@@ -23,9 +23,11 @@ import {
   MyStorefrontPage,
   SaveStorefrontDraftDto,
   SetStorefrontThemeDto,
+  StorefrontHeroImageQueryDto,
   StorefrontPageQueryDto,
 } from './dtos/storefront-page.dto';
 import {
+  STOREFRONT_HERO_IMAGE_MAX_BYTES,
   STOREFRONT_LOGO_MAX_BYTES,
   StorefrontPageService,
 } from './storefront-page.service';
@@ -114,5 +116,39 @@ export class StorefrontPageController {
     @Query(...validationPipes) query: StorefrontPageQueryDto,
   ): Promise<MyStorefrontPage> {
     return this.pages.uploadLogo(user, file, query.language);
+  }
+
+  /** Multipart `file`; `blockId` names the Hero block it goes behind. */
+  @Post('hero-image')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: STOREFRONT_HERO_IMAGE_MAX_BYTES },
+    }),
+  )
+  @UseFilters(
+    new UploadTooLargeFilter(
+      'storefront.hero_image.too_large',
+      STOREFRONT_HERO_IMAGE_MAX_BYTES,
+    ),
+  )
+  uploadHeroImage(
+    @CurrentUser() user: UserEntity,
+    @UploadedFile() file: Express.Multer.File,
+    @Query(...validationPipes) query: StorefrontHeroImageQueryDto,
+  ): Promise<MyStorefrontPage> {
+    return this.pages.uploadHeroImage(
+      user,
+      file,
+      query.blockId,
+      query.language,
+    );
+  }
+
+  @Delete('hero-image')
+  removeHeroImage(
+    @CurrentUser() user: UserEntity,
+    @Query(...validationPipes) query: StorefrontHeroImageQueryDto,
+  ): Promise<MyStorefrontPage> {
+    return this.pages.removeHeroImage(user, query.blockId, query.language);
   }
 }

@@ -299,6 +299,25 @@ export function StorefrontEditor({
         current.current = saved;
         return saved.root.props.logoAssetKey;
       },
+      imageUrlFor: (key) => (key && page.imageUrls?.[key]) || null,
+      uploadHeroImage: async (blockId, file) => {
+        // As with the logo: save the work as a draft first, so the upload
+        // edits that draft (where the block exists) instead of going live.
+        if (!(await flush(!page.draftData))) return undefined;
+        const next = await changeStorefrontPage(locale, {
+          action: 'heroImage',
+          blockId,
+          file,
+        });
+        setPage(next);
+        const saved = next.draftData ?? next.page;
+        lastSaved.current = JSON.stringify(saved);
+        current.current = saved;
+        const block = saved.content.find(
+          (item) => item.type === 'Hero' && item.props.id === blockId,
+        );
+        return block?.type === 'Hero' ? block.props.imageAssetKey : undefined;
+      },
       openLink: setLinkEditor,
     }),
     [flush, locale, page, partner, setPage],

@@ -16,7 +16,30 @@ import { CodedBadRequestException } from 'src/libs/error/error.exception.coded';
  * when the two disagree.
  */
 
-export const STOREFRONT_THEMES = ['meadow', 'harbor', 'clay'] as const;
+/**
+ * The presets, then `custom`: a theme the PWA derives from the page's
+ * `brandColor`, adjusting every text color so it keeps 4.5:1 contrast.
+ */
+export const STOREFRONT_THEMES = [
+  'meadow',
+  'forest',
+  'turquoise',
+  'sky',
+  'harbor',
+  'ocean',
+  'indigo',
+  'lavender',
+  'plum',
+  'night',
+  'sunflower',
+  'saffron',
+  'sand',
+  'clay',
+  'custom',
+] as const;
+
+/** A brand color: `#rrggbb`, stored upper-case. */
+const BRAND_COLOR = /^#[0-9a-fA-F]{6}$/;
 export type StorefrontTheme = (typeof STOREFRONT_THEMES)[number];
 export const DEFAULT_STOREFRONT_THEME: StorefrontTheme = 'meadow';
 
@@ -46,6 +69,12 @@ const LOGO_KEY = new RegExp(
   `^${STOREFRONT_LOGO_FOLDER}/partner-(\\d+)/[0-9a-f-]{36}\\.(png|jpg|webp)$`,
 );
 
+/** Where a partner's uploaded hero photos live; owned the same way as logos. */
+export const STOREFRONT_IMAGE_FOLDER = 'storefront-images';
+const IMAGE_KEY = new RegExp(
+  `^${STOREFRONT_IMAGE_FOLDER}/partner-(\\d+)/[0-9a-f-]{36}\\.(png|jpg|webp)$`,
+);
+
 /** A rich-text document: the Tiptap JSON subset the storefront renders. */
 export interface RichTextMark {
   type: 'bold' | 'italic' | 'link';
@@ -72,7 +101,16 @@ export interface FaqItem {
 }
 
 export type StorefrontBlock =
-  | { type: 'Hero'; props: { id: string; title: string; subtitle: string } }
+  | {
+      type: 'Hero';
+      props: {
+        id: string;
+        title: string;
+        subtitle: string;
+        /** A photo behind the text, under a scrim that keeps it readable. */
+        imageAssetKey?: string;
+      };
+    }
   | { type: 'PartnerProfile'; props: { id: string } }
   | {
       type: 'TourGrid';
@@ -91,6 +129,8 @@ export type StorefrontBlockType = StorefrontBlock['type'];
 export interface StorefrontPageRoot {
   theme: StorefrontTheme;
   logoAssetKey?: string;
+  /** The color a `custom` theme is derived from; kept when a preset is on. */
+  brandColor?: string;
 }
 
 export interface StorefrontPageData {
@@ -100,14 +140,14 @@ export interface StorefrontPageData {
 
 /** Each block's own fields, besides Puck's `id`. */
 export const STOREFRONT_BLOCK_FIELDS: Record<StorefrontBlockType, string[]> = {
-  Hero: ['title', 'subtitle'],
+  Hero: ['title', 'subtitle', 'imageAssetKey'],
   PartnerProfile: [],
   TourGrid: ['heading', 'maxItems', 'showFilters'],
   RichText: ['doc'],
   Faq: ['items'],
 };
 
-export const STOREFRONT_ROOT_FIELDS = ['theme', 'logoAssetKey'];
+export const STOREFRONT_ROOT_FIELDS = ['theme', 'logoAssetKey', 'brandColor'];
 
 export interface ValidateStorefrontPageOptions {
   /** The partner the page belongs to; a logo must sit in their own folder. */
@@ -149,6 +189,18 @@ export function validateStorefrontPage(
       'root.props.logoAssetKey',
     );
   }
+  if (rootProps.brandColor !== undefined && rootProps.brandColor !== null) {
+    if (
+      typeof rootProps.brandColor !== 'string' ||
+      !BRAND_COLOR.test(rootProps.brandColor)
+    ) {
+      fail('root.props.brandColor', 'must be a #rrggbb color');
+    }
+    cleanRoot.brandColor = rootProps.brandColor.toUpperCase();
+  }
+  if (cleanRoot.theme === 'custom' && !cleanRoot.brandColor) {
+    fail('root.props.brandColor', 'required for a custom theme');
+  }
 
   if (!Array.isArray(data.content)) fail('content', 'must be an array');
   const content = data.content as unknown[];
@@ -158,7 +210,7 @@ export function validateStorefrontPage(
 
   const ids = new Set<string>();
   const blocks = content.map((item, index) => {
-    const block = validateBlock(item, `content[${index}]`);
+    const block = validateBlock(item, `content[${index}]`, options);
     if (ids.has(block.props.id)) {
       fail(`content[${index}].props.id`, 'duplicate block id');
     }
@@ -184,7 +236,17 @@ export function logoKeyOwner(key: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
-function validateBlock(input: unknown, path: string): StorefrontBlock {
+/** The partner id a hero photo key belongs to, or null when it is not one. */
+export function imageKeyOwner(key: string): number | null {
+  const match = IMAGE_KEY.exec(key);
+  return match ? Number(match[1]) : null;
+}
+
+function validateBlock(
+  input: unknown,
+  path: string,
+  options: ValidateStorefrontPageOptions,
+): StorefrontBlock {
   const item = object(input, path);
   onlyKeys(item, ['type', 'props'], path);
 
@@ -209,20 +271,26 @@ function validateBlock(input: unknown, path: string): StorefrontBlock {
 
   const L = STOREFRONT_PAGE_LIMITS;
   switch (type) {
-    case 'Hero':
-      return {
-        type,
-        props: {
-          id,
-          title: text(props.title, `${propsPath}.title`, 1, L.heroTitle),
-          subtitle: text(
-            props.subtitle,
-            `${propsPath}.subtitle`,
-            0,
-            L.heroSubtitle,
-          ),
-        },
+    case 'Hero': {
+      const hero: Extract<StorefrontBlock, { type: 'Hero' }>['props'] = {
+        id,
+        title: text(props.title, `${propsPath}.title`, 1, L.heroTitle),
+        subtitle: text(
+          props.subtitle,
+          `${propsPath}.subtitle`,
+          0,
+          L.heroSubtitle,
+        ),
       };
+      if (props.imageAssetKey !== undefined && props.imageAssetKey !== null) {
+        hero.imageAssetKey = imageKey(
+          props.imageAssetKey,
+          options.partnerId,
+          `${propsPath}.imageAssetKey`,
+        );
+      }
+      return { type, props: hero };
+    }
     case 'PartnerProfile':
       return { type, props: { id } };
     case 'TourGrid':
@@ -524,6 +592,13 @@ function emptyAttrs(attrs: unknown, path: string): void {
 function logoKey(value: unknown, partnerId: number, path: string): string {
   if (typeof value !== 'string' || logoKeyOwner(value) !== partnerId) {
     fail(path, 'not one of your uploaded logos');
+  }
+  return value as string;
+}
+
+function imageKey(value: unknown, partnerId: number, path: string): string {
+  if (typeof value !== 'string' || imageKeyOwner(value) !== partnerId) {
+    fail(path, 'not one of your uploaded photos');
   }
   return value as string;
 }

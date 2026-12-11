@@ -59,11 +59,14 @@ function meta(props: { puck: { metadata: Record<string, unknown> } }) {
 // editor; these wrappers add what only the server can read.
 
 function Hero(props: BlockRenderProps<'Hero'>) {
-  const { headingBlockId } = meta(props);
+  const { storefront, headingBlockId } = meta(props);
   return (
     <HeroBlock
       title={props.title}
       subtitle={props.subtitle}
+      imageUrl={
+        props.imageAssetKey ? storefront.imageUrls?.[props.imageAssetKey] : null
+      }
       heading={headingBlockId === props.id ? 'h1' : 'h2'}
     />
   );

@@ -83,8 +83,39 @@ export function HeroBlock({
   title,
   subtitle,
   heading,
-}: StorefrontBlockProps['Hero'] & { heading: HeadingLevel }) {
+  imageUrl,
+}: Omit<StorefrontBlockProps['Hero'], 'imageAssetKey'> & {
+  heading: HeadingLevel;
+  /** The public URL of the block's photo, when it has one. */
+  imageUrl?: string | null;
+}) {
   const Heading = heading;
+  if (imageUrl) {
+    return (
+      <section className="relative isolate flex min-h-64 flex-col items-center justify-end overflow-hidden rounded-3xl px-5 py-8 text-center sm:min-h-80 sm:px-10 sm:py-11">
+        {/* Decorative: the title over it says what the page is. A stored
+            object on monno's asset host, like the logo. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={imageUrl}
+          alt=""
+          fetchPriority="high"
+          className="absolute inset-0 -z-10 size-full object-cover"
+        />
+        {/* The scrim keeps white text at 4.5:1 or more on any photo, even a
+            pure white one: black at 55% over white is #737373. */}
+        <span aria-hidden className="absolute inset-0 -z-10 bg-black/55" />
+        <Heading className="mx-auto max-w-3xl text-[1.75rem] font-black leading-tight tracking-[-0.03em] text-white sm:text-[2.25rem]">
+          <bdi>{title}</bdi>
+        </Heading>
+        {subtitle && (
+          <p className="mx-auto mt-2 max-w-2xl whitespace-pre-line text-sm leading-6 text-white sm:text-base sm:leading-7">
+            <bdi>{subtitle}</bdi>
+          </p>
+        )}
+      </section>
+    );
+  }
   return (
     // Short on purpose: the tours below it are what the visitor came for.
     <section className="rounded-3xl bg-storefront-hero px-5 py-8 text-center sm:px-10 sm:py-11">
@@ -174,15 +205,18 @@ export function ProfileBlock({
           <bdi>{displayName}</bdi>
         </Heading>
         {bio && (
-          <p className="mb-4 mt-2 max-w-3xl whitespace-pre-line text-sm leading-6 text-slate-700 sm:text-base sm:leading-7">
+          <p className="mt-2 max-w-3xl whitespace-pre-line text-sm leading-6 text-slate-700 sm:text-base sm:leading-7">
             <bdi>{bio}</bdi>
           </p>
         )}
-        <ChannelLinks
-          channels={channels}
-          aria={channelsAria}
-          label={channelLabel}
-        />
+        {/* Spaced on its own, so it clears the name when there is no bio. */}
+        <div className="mt-4 empty:hidden">
+          <ChannelLinks
+            channels={channels}
+            aria={channelsAria}
+            label={channelLabel}
+          />
+        </div>
       </div>
     </section>
   );

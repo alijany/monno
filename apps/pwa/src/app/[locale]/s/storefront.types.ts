@@ -15,6 +15,8 @@ export interface PublicStorefront {
   page: StorefrontPageData;
   /** The page's logo, or null for the name-only header. */
   logoUrl: string | null;
+  /** Public URLs of the page's hero photos, by asset key. */
+  imageUrls: Record<string, string>;
 }
 
 // --- page document (E10-6) -------------------------------------------------
@@ -47,7 +49,7 @@ export interface RichTextNode {
 
 /** Each block's props, keyed by block type, as Puck's `Config` wants them. */
 export interface StorefrontBlockProps {
-  Hero: { title: string; subtitle: string };
+  Hero: { title: string; subtitle: string; imageAssetKey?: string };
   /** No fields: it renders the partner record. */
   PartnerProfile: Record<never, never>;
   TourGrid: { heading: string; maxItems: number; showFilters: boolean };
@@ -58,6 +60,8 @@ export interface StorefrontBlockProps {
 export interface StorefrontPageRoot {
   theme: StorefrontTheme;
   logoAssetKey?: string;
+  /** The color a `custom` theme is derived from. */
+  brandColor?: string;
 }
 
 export interface StorefrontPageData {

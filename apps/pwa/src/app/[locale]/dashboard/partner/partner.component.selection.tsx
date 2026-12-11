@@ -1,5 +1,6 @@
 'use client';
 
+import { Link } from '@/i18n/i18n.navigation';
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button } from '@/ui/atoms';
@@ -17,22 +18,21 @@ import { useState } from 'react';
 import { toast } from 'react-toastify';
 import { useChangeSelection, usePartnerSelections } from './partner.api';
 import { EarningsBox, PriceLine, TourThumb } from './partner.component.offers';
-import { CopyTourLinkButton } from './partner.component.storefront';
+import { ShareTourButton } from './partner.component.storefront';
 import { usePartnerTourFormat } from './partner.format';
 import { PartnerSelectionItem } from './partner.types';
 
 /**
- * The partner's selection in storefront order (E10-3). Reordering sends the
- * whole list, so the server can refuse an order built on a stale copy. Rows
- * that stopped being available stay, muted, with the reason.
+ * The tours on the partner's storefront, in storefront order (E10-3) — the
+ * first section of the storefront page. Reordering sends the whole list, so
+ * the server can refuse an order built on a stale copy. Rows that stopped
+ * being available stay, muted, with the reason.
  */
-export function PartnerSelectionTab({
+export function StorefrontTours({
   slug,
-  onBrowseOffers,
 }: {
   /** The partner's storefront slug, for the per-tour storefront links. */
   slug: string;
-  onBrowseOffers: () => void;
 }) {
   const t = useTranslations('partner.selection');
   const { data, error, isLoading, refresh } = usePartnerSelections();
@@ -69,10 +69,13 @@ export function PartnerSelectionTab({
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <section className="rounded-2xl border border-line bg-white p-4 lg:p-5">
-        <p className="text-sm leading-6 text-slate-600">{t('intro')}</p>
-      </section>
+    <section aria-labelledby="storefront-tours-title" className="flex flex-col gap-3">
+      <div className="px-1">
+        <h2 id="storefront-tours-title" className="text-base font-bold text-slate-900">
+          {t('title')}
+        </h2>
+        <p className="mt-1 text-sm leading-6 text-slate-600">{t('intro')}</p>
+      </div>
 
       <DataView
         data={data}
@@ -117,12 +120,15 @@ export function PartnerSelectionTab({
 
       {data && !items.length && (
         <div className="flex justify-center">
-          <Button variant="outline" onClick={onBrowseOffers} className="min-h-11">
+          <Link
+            href="/dashboard/partner/tours"
+            className="flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-[13px] font-semibold text-slate-700 transition-colors duration-200 hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          >
             {t('browseOffers')}
-          </Button>
+          </Link>
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -199,14 +205,13 @@ function SelectionRow({
               <div className="max-w-md">
                 <EarningsBox
                   earnings={item.earnings}
-                  price={item.price}
                   commissionBasisPoints={item.commissionBasisPoints}
                 />
               </div>
               {/* Only an available row is on the storefront; an unavailable
                   row's link would 404, so it gets none. */}
               <div>
-                <CopyTourLinkButton
+                <ShareTourButton
                   slug={slug}
                   tourId={tour.id}
                   tourLabel={headline}

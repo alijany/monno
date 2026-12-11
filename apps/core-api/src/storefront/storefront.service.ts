@@ -59,7 +59,7 @@ export class StorefrontService {
    */
   async get(slug: string, language?: string): Promise<PublicStorefront> {
     const partner = await this.requireStorefront(slug);
-    const { page, logoUrl } = await this.pages.publicPage(
+    const { page, logoUrl, imageUrls } = await this.pages.publicPage(
       partner,
       resolveLocale(language),
     );
@@ -70,6 +70,7 @@ export class StorefrontService {
       channels: partner.channels,
       page,
       logoUrl,
+      imageUrls,
     };
   }
 

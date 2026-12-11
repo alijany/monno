@@ -19,6 +19,12 @@ const adminRoutes = allRoutes.filter(
 );
 const sharedRoutes: RouteItem[] = [RouteItems.profile, RouteItems.notifications];
 const instagramRoutes: RouteItem[] = [RouteItems.planner, RouteItems.inbox];
+/** The partner pages whose API refuses anyone not approved. */
+const approvedPartnerRoutes: RouteItem[] = [
+  RouteItems.partnerTours,
+  RouteItems.storefront,
+  RouteItems.partnerSales,
+];
 
 /** The workspace a page belongs to; `null` for the pages all of them share. */
 function routeWorkspace(pathname: string): Workspace | null {
@@ -92,7 +98,7 @@ export function useWorkspace() {
   const isRouteVisible = (route: RouteItem) => {
     if (!instagramAvailable && instagramRoutes.includes(route)) return false;
     if (route.roles && !hasAnyRole(route.roles)) return false;
-    if (route === RouteItems.storefront) return partner?.status === 'approved';
+    if (approvedPartnerRoutes.includes(route)) return partner?.status === 'approved';
     if (!hasAgency && workspaceRoutes.agency.includes(route)) return false;
     return true;
   };

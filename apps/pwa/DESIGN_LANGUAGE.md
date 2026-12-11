@@ -394,10 +394,19 @@ Settled afterwards:
 
 ## Storefront theme presets
 
-Partner storefronts (`app/[locale]/s/`) carry the partner's brand through one of three
-closed presets: `meadow` (green), `harbor` (deep blue, dark hero band) and
-`clay` (terracotta). Partners choose a preset and may upload a logo; they never supply a
-color, font or CSS. Values live in `src/libs/storefront/storefront.theme.ts`.
+Partner storefronts (`app/[locale]/s/`) carry the partner's brand through one of fourteen
+presets or their own brand color (`custom`). Light bands: `meadow`, `turquoise`, `sky`,
+`lavender`, `saffron`, `sand`, `clay`; bold bands: `forest`, `harbor`, `ocean`, `indigo`,
+`plum`, `night`, `sunflower`. No preset is coral or red: coral is monno's action color.
+Values live in `src/libs/storefront/storefront.theme.ts`.
+
+- **A brand color is one input, never a text color.** `deriveTheme()` uses it as-is for
+  the hero band, picks white or a near-black ink for the text on it, and derives `ink`,
+  `accent` and `tint` from its hue, darkening each until every pairing below passes.
+  Black always passes, so any `#rrggbb` yields a legible theme. The six newer presets
+  are derived the same way from a seed color. Partners still supply no font or CSS.
+- Change `deriveTheme()` only with a contrast sweep over random colors (every pairing
+  below at 4.5:1 or more).
 
 - The storefront shell sets six variables per preset — `--sf-ink`, `--sf-accent`,
   `--sf-hero`, `--sf-hero-ink`, `--sf-hero-muted`, `--sf-tint` — and Tailwind exposes them
@@ -412,6 +421,10 @@ color, font or CSS. Values live in `src/libs/storefront/storefront.theme.ts`.
   `accent`;
   `hero-ink` and `hero-muted` on `hero`; slate-700 body text on `tint`. Re-measure all of
   them when adding or changing a value.
+- A Hero with a cover photo ignores the preset's hero colors: its text is white over a
+  uniform black scrim of at least 55%, which leaves even a pure white photo at #737373 and
+  white text at 4.5:1 or more. Do not lighten the scrim or make it a gradient: a long
+  title can reach the top of the band.
 
 Storefront layout (redesigned 2026-12-02), in the public visual style:
 

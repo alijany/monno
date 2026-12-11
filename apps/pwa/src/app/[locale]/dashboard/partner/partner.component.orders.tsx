@@ -8,39 +8,30 @@ import { IconReceipt } from '@tabler/icons-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { usePartnerOrders } from './partner.api';
-import { PARTNER_ORDERS_PAGE_SIZE, PartnerOrder } from './partner.types';
+import {
+  PARTNER_ORDERS_PAGE_SIZE,
+  PartnerOrder,
+  PartnerOrderListResponse,
+} from './partner.types';
 
 /**
- * Bookings attributed to the partner and what each earns (E10-9). Every
- * amount is the server's — the commission rate applied to what the traveler
- * paid — and this only formats it. Nothing here identifies the traveler.
+ * Bookings attributed to the partner and what each earns (E10-9): the whole
+ * of the "Sales and earnings" page. Every amount is the server's — the
+ * commission rate applied to what the traveler paid — and this only formats
+ * it. Nothing here identifies the traveler.
  */
-export function PartnerOrdersTab() {
+export function PartnerSales() {
   const t = useTranslations('partner.orders');
   const [page, setPage] = useState(1);
   const { data, error, isLoading, refresh } = usePartnerOrders(page);
-  const money = useMoney();
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-2xl border border-line bg-white p-4 lg:p-5">
-        <p className="text-sm leading-6 text-slate-600">{t('intro')}</p>
-        {data && (
-          <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-            <Total
-              label={t('totals.pending')}
-              hint={t('totals.pendingHint')}
-              value={money(data.totals.pending, data.totals.currencyCode)}
-            />
-            <Total
-              label={t('totals.payable')}
-              hint={t('totals.payableHint')}
-              value={money(data.totals.payable, data.totals.currencyCode)}
-              emphasis
-            />
-          </dl>
-        )}
-      </section>
+      <header className="rounded-2xl border border-line bg-white p-4 lg:p-5">
+        <h1 className="text-xl font-bold text-slate-900 lg:text-2xl">{t('title')}</h1>
+        <p className="mt-1 text-sm leading-6 text-slate-600">{t('intro')}</p>
+        {data && <EarningsTotals totals={data.totals} className="mt-4" />}
+      </header>
 
       <DataView
         data={data}
@@ -79,6 +70,33 @@ function useMoney() {
   const currencyName = useCurrencyFormatter();
   return (amount: number, currencyCode: string) =>
     `${format.number(amount, 'integer')} ${currencyName(currencyCode)}`;
+}
+
+/** What is pending and what is payable, over all of the partner's orders. */
+export function EarningsTotals({
+  totals,
+  className,
+}: {
+  totals: PartnerOrderListResponse['totals'];
+  className?: string;
+}) {
+  const t = useTranslations('partner.orders');
+  const money = useMoney();
+  return (
+    <dl className={cn('grid gap-3 sm:grid-cols-2', className)}>
+      <Total
+        label={t('totals.pending')}
+        hint={t('totals.pendingHint')}
+        value={money(totals.pending, totals.currencyCode)}
+      />
+      <Total
+        label={t('totals.payable')}
+        hint={t('totals.payableHint')}
+        value={money(totals.payable, totals.currencyCode)}
+        emphasis
+      />
+    </dl>
+  );
 }
 
 function Total({
@@ -120,7 +138,17 @@ function Total({
   );
 }
 
-function OrderRow({ order }: { order: PartnerOrder }) {
+/**
+ * One attributed order. `compact` drops the date and traveler facts, for the
+ * recent-sales list on the partner's home.
+ */
+export function OrderRow({
+  order,
+  compact = false,
+}: {
+  order: PartnerOrder;
+  compact?: boolean;
+}) {
   const t = useTranslations('partner.orders');
   const tBooking = useTranslations('booking');
   const format = useFormatter();
@@ -145,6 +173,7 @@ function OrderRow({ order }: { order: PartnerOrder }) {
             {tBooking(`status.${order.status}`)}
           </span>
         </p>
+        {!compact && (
         <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
           <Fact label={t('bookedAt')} value={day(order.createdAt)} />
           <Fact
@@ -156,6 +185,7 @@ function OrderRow({ order }: { order: PartnerOrder }) {
             value={tBooking('orders.travelers', { count: order.travelerCount })}
           />
         </dl>
+        )}
       </div>
       <CommissionBox commission={order.commission} rate={rate} />
     </li>

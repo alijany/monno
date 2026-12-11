@@ -234,8 +234,15 @@ export function discardStorefrontDraft(
 
 export type StorefrontPageChange =
   | { action: 'template'; templateId: StorefrontTemplateId }
-  | { action: 'theme'; theme: StorefrontTheme; logoAssetKey?: string }
-  | { action: 'logo'; file: File };
+  | {
+      action: 'theme';
+      theme: StorefrontTheme;
+      logoAssetKey?: string;
+      brandColor?: string;
+    }
+  | { action: 'logo'; file: File }
+  | { action: 'heroImage'; blockId: string; file: File }
+  | { action: 'removeHeroImage'; blockId: string };
 
 export function changeStorefrontPage(
   language: string,
@@ -251,14 +258,35 @@ export function changeStorefrontPage(
   }
   if (change.action === 'theme') {
     return patchFetcher<
-      { theme: StorefrontTheme; logoAssetKey?: string; language: string },
+      {
+        theme: StorefrontTheme;
+        logoAssetKey?: string;
+        brandColor?: string;
+        language: string;
+      },
       MyStorefrontPage
     >(`${STOREFRONT_PAGE_KEY}/theme`, {
-      arg: { theme: change.theme, logoAssetKey: change.logoAssetKey, language },
+      arg: {
+        theme: change.theme,
+        logoAssetKey: change.logoAssetKey,
+        brandColor: change.brandColor,
+        language,
+      },
     });
+  }
+  if (change.action === 'removeHeroImage') {
+    return deleteFetcher<MyStorefrontPage>(
+      `${STOREFRONT_PAGE_KEY}/hero-image?${new URLSearchParams({ blockId: change.blockId, language })}`,
+    );
   }
   const form = new FormData();
   form.append('file', change.file);
+  if (change.action === 'heroImage') {
+    return formDataFetcher<MyStorefrontPage>(
+      `${STOREFRONT_PAGE_KEY}/hero-image?${new URLSearchParams({ blockId: change.blockId, language })}`,
+      { arg: form },
+    );
+  }
   return formDataFetcher<MyStorefrontPage>(
     `${STOREFRONT_PAGE_KEY}/logo?language=${language}`,
     { arg: form },

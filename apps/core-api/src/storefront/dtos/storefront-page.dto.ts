@@ -3,6 +3,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
 } from 'class-validator';
 import { AppLocale, SUPPORTED_LOCALES } from 'src/libs/i18n/i18n.constants';
@@ -27,14 +28,22 @@ export class StorefrontPageQueryDto {
   language?: AppLocale;
 }
 
+/** Which Hero block a photo upload or removal is for. */
+export class StorefrontHeroImageQueryDto extends StorefrontPageQueryDto {
+  @IsString()
+  @MaxLength(64)
+  @Matches(/^[\w-]+$/)
+  blockId: string;
+}
+
 export class ApplyStorefrontTemplateDto extends StorefrontPageQueryDto {
   @IsIn(STOREFRONT_TEMPLATE_IDS)
   templateId: StorefrontTemplateId;
 }
 
 /**
- * The page's root props, replaced as a pair: an absent `logoAssetKey` means
- * no logo. Shape only — `validateStorefrontPage()` decides whether the key is
+ * The page's root props, replaced together: an absent `logoAssetKey` means
+ * no logo, an absent `brandColor` no remembered brand color. Shape only — `validateStorefrontPage()` decides whether the key is
  * one of this partner's uploads.
  */
 export class SetStorefrontThemeDto extends StorefrontPageQueryDto {
@@ -45,6 +54,10 @@ export class SetStorefrontThemeDto extends StorefrontPageQueryDto {
   @MaxLength(200)
   @IsOptional()
   logoAssetKey?: string;
+
+  @Matches(/^#[0-9a-fA-F]{6}$/)
+  @IsOptional()
+  brandColor?: string;
 }
 
 /**
@@ -69,4 +82,6 @@ export interface MyStorefrontPage {
   draftData: StorefrontPageData | null;
   draftUpdatedAt: string | null;
   draftLogoUrl: string | null;
+  /** Public URLs of the hero photos the page and draft use, by asset key. */
+  imageUrls: Record<string, string>;
 }

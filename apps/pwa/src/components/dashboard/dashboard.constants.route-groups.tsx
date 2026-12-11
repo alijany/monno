@@ -1,6 +1,6 @@
 'use client';
 
-import { IconAddressBook, IconAffiliate, IconBed, IconBrowser, IconBuildingCommunity, IconBuildingStore, IconBulb, IconChartBar, IconCalendarPlus, IconDashboard, IconInbox, IconMapPin, IconMessages, IconNotification, IconPlaneDeparture, IconReceipt, IconReceiptRefund, IconSparkles, IconSpider, IconTicket, IconTransfer, IconUser, IconUserCheck, IconUsers } from "@tabler/icons-react";
+import { IconAddressBook, IconAffiliate, IconBed, IconBrowser, IconBuildingCommunity, IconBuildingStore, IconBulb, IconCash, IconChartBar, IconCalendarPlus, IconDashboard, IconInbox, IconMapPin, IconMapSearch, IconMessages, IconNotification, IconPlaneDeparture, IconReceipt, IconReceiptRefund, IconSparkles, IconSpider, IconTicket, IconTransfer, IconUser, IconUserCheck, IconUsers } from "@tabler/icons-react";
 import { Role } from "../auth/auth.constants.roles";
 import type { Workspace } from "./dashboard.utils.last-workspace";
 
@@ -160,22 +160,38 @@ export const RouteItems = {
     icon: <IconPlaneDeparture className="size-5" />
   },
   /**
-   * A person's own sales-partner application and status (E10-1). Partnership is
-   * not a role: the route asks for no platform role, and the shell offers it to
-   * any account that owns a partner, as the API does (`useWorkspace`).
+   * The partner's front door: the approved partner's home (link, earnings,
+   * start guide), otherwise their application and its status (E10-1).
+   * Partnership is not a role: the route asks for no platform role, and the
+   * shell offers it to any account that owns a partner, as the API does
+   * (`useWorkspace`). Labelled like the agency's front door, which it mirrors.
    */
   partner: {
     href: "/dashboard/partner",
-    labelKey: "partner",
+    labelKey: "dashboard",
     roles: false as const,
     icon: <IconAffiliate className="size-5" />
   },
-  /** Storefront design; offered once the partner is approved. */
+  /** The catalog of tours open to partners; approved partners only. */
+  partnerTours: {
+    href: "/dashboard/partner/tours",
+    labelKey: "partnerTours",
+    roles: false as const,
+    icon: <IconMapSearch className="size-5" />
+  },
+  /** The tours on the storefront and its design; approved partners only. */
   storefront: {
     href: "/dashboard/partner/storefront",
     labelKey: "storefront",
     roles: false as const,
     icon: <IconBrowser className="size-5" />
+  },
+  /** Attributed bookings and their commission; approved partners only. */
+  partnerSales: {
+    href: "/dashboard/partner/sales",
+    labelKey: "partnerSales",
+    roles: false as const,
+    icon: <IconCash className="size-5" />
   },
   /**
    * A signed-in traveler's own bookings. A public-shell page, linked from here
@@ -252,10 +268,16 @@ export const bottomNavRoutes: Record<Workspace | 'none', RouteItem[]> = {
     RouteItems.users,
     RouteItems.profile,
   ],
+  /**
+   * A partner's four working pages, in the order of the job: find tours, put
+   * them on the storefront, see what sold. Their own travel bookings stay one
+   * press away in the drawer. Before approval only Overview and Profile show.
+   */
   partner: [
     RouteItems.partner,
+    RouteItems.partnerTours,
     RouteItems.storefront,
-    RouteItems.myOrders,
+    RouteItems.partnerSales,
     RouteItems.profile,
   ],
   /** An account with no panel of its own, on a page every account has. */
@@ -282,7 +304,9 @@ export const workspaceRoutes: Record<Workspace, RouteItem[]> = {
   ],
   partner: [
     RouteItems.partner,
+    RouteItems.partnerTours,
     RouteItems.storefront,
+    RouteItems.partnerSales,
   ],
   admin: [
     RouteItems.agencies,

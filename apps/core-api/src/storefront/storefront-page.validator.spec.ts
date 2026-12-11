@@ -140,6 +140,21 @@ describe('validateStorefrontPage', () => {
       ).toBe('content[0].props.maxItems');
     });
 
+    it('a custom theme without a brand color', () => {
+      expect(failingPath(page([], { theme: 'custom' }))).toBe(
+        'root.props.brandColor',
+      );
+    });
+
+    it('a brand color that is not #rrggbb', () => {
+      expect(
+        failingPath(page([], { theme: 'custom', brandColor: 'red' })),
+      ).toBe('root.props.brandColor');
+      expect(failingPath(page([], { brandColor: '#12345' }))).toBe(
+        'root.props.brandColor',
+      );
+    });
+
     it('an unknown theme', () => {
       expect(failingPath(page([], { theme: 'neon' }))).toBe('root.props.theme');
     });
@@ -153,6 +168,32 @@ describe('validateStorefrontPage', () => {
           }),
         ),
       ).toBe('root.props.logoAssetKey');
+    });
+
+    it("another partner's hero photo", () => {
+      expect(
+        failingPath(
+          page([
+            hero({
+              imageAssetKey:
+                'storefront-images/partner-8/0b7c1f0e-4c9a-4b8e-9a52-1c2d3e4f5a6b.jpg',
+            }),
+          ]),
+        ),
+      ).toBe('content[0].props.imageAssetKey');
+    });
+
+    it('a logo key used as a hero photo', () => {
+      expect(
+        failingPath(
+          page([
+            hero({
+              imageAssetKey:
+                'storefront-logos/partner-7/0b7c1f0e-4c9a-4b8e-9a52-1c2d3e4f5a6b.jpg',
+            }),
+          ]),
+        ),
+      ).toBe('content[0].props.imageAssetKey');
     });
 
     it('a disallowed rich-text node', () => {
@@ -229,6 +270,23 @@ describe('validateStorefrontPage', () => {
       }
     }
 
+    it('a template that keeps the cover photo on its Hero', () => {
+      const photo =
+        'storefront-images/partner-7/0b7c1f0e-4c9a-4b8e-9a52-1c2d3e4f5a6b.webp';
+      const template = buildStorefrontTemplate(
+        'featured',
+        'fa',
+        { displayName: 'سارا' },
+        { theme: 'night' },
+        photo,
+      );
+      expect(template.content[0]).toMatchObject({
+        type: 'Hero',
+        props: { imageAssetKey: photo },
+      });
+      expect(validateStorefrontPage(template, options)).toEqual(template);
+    });
+
     it('hostile text as plain text, unchanged', () => {
       const payload = '<img src=x onerror=alert(1)>';
       const clean = validateStorefrontPage(
@@ -262,6 +320,26 @@ describe('validateStorefrontPage', () => {
         options,
       );
       expect(clean).toEqual(page([], { logoAssetKey: logo }));
+    });
+
+    it('a custom theme, upper-casing its brand color', () => {
+      expect(
+        validateStorefrontPage(
+          page([], { theme: 'custom', brandColor: '#1d4ed8' }),
+          options,
+        ),
+      ).toEqual(page([], { theme: 'custom', brandColor: '#1D4ED8' }));
+    });
+
+    it('an own hero photo, and drops a null one', () => {
+      const photo =
+        'storefront-images/partner-7/0b7c1f0e-4c9a-4b8e-9a52-1c2d3e4f5a6b.jpg';
+      expect(
+        validateStorefrontPage(page([hero({ imageAssetKey: photo })]), options),
+      ).toEqual(page([hero({ imageAssetKey: photo })]));
+      expect(
+        validateStorefrontPage(page([hero({ imageAssetKey: null })]), options),
+      ).toEqual(page([hero()]));
     });
   });
 });

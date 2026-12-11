@@ -41,7 +41,10 @@ export async function StorefrontShell({
   return (
     <div
       className="flex min-h-screen flex-col bg-white"
-      style={storefrontThemeStyle(storefront.page.root.props.theme)}
+      style={storefrontThemeStyle(
+        storefront.page.root.props.theme,
+        storefront.page.root.props.brandColor,
+      )}
     >
       <header className="sticky top-0 z-30 border-b border-line bg-white/90 backdrop-blur-xl">
         <div className="container mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 md:px-8">

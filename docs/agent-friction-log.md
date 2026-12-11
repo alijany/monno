@@ -708,3 +708,19 @@ update status instead of deleting history when a hypothesis is rejected.
   handshake listed its tools. Needs an MCP reconnect before the session can use it.
 - Task outcome: `partially succeeded`.
 - Status: `observed`.
+
+### FR-20261211-001 — Dashboard sign-in rejected Iranian numbers on `/en/login`
+
+- Observed friction: Following `.devcontainer/README.md` §login ("navigate to `/en/login`,
+  fill Mobile number"), the form answered "Enter a valid number for the selected country"
+  for every development number, because the country picker defaults to United States on
+  the `en` page. The dev server was also pinned to `en`, so `/login` redirected there.
+- Impact: `medium` — Four failed sign-in attempts and one abandoned account switch before
+  the cause was found; partner screens with orders were judged from code instead.
+- Evidence: `main select` value `US` on `/en/login?intent=login`; picking `IR` then
+  `9358883585` sent the OTP.
+- Related artifacts: `.devcontainer/README.md` (login section), the login phone input.
+- Recurrence key: `en-login-country-default-us`.
+- Resolution during task: Selected Iran in the country picker before typing the number.
+- Task outcome: `succeeded`.
+- Status: `observed`.

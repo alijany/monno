@@ -8,7 +8,8 @@ and references stay in [Partner Tour Sales](../discovery/partner-tour-sales.md),
 ## Partners
 
 A partner is a person monno has approved to promote agency tours. Code lives in
-`apps/core-api/src/partner/` and the PWA pages `dashboard/partner` (applicant) and
+`apps/core-api/src/partner/` and the PWA pages `dashboard/partner` (the applicant's application and
+status; once approved, the partner's home) and
 `dashboard/partners` (admin directory: every partner, searchable, with the pending queue as a filter)
 and `dashboard/partners/:id` (admin detail: applicant, declaration, activity and the decision; it
 replaced the review modal).
@@ -142,8 +143,12 @@ Routes (agency-scoped, the agency resolved from membership; another agency's tou
 ## Partner selection
 
 What an approved partner promotes (E10-3). Code lives in `apps/core-api/src/partner-selection/`
-and the PWA's `dashboard/partner` tabs "Offers", "My selection", "Orders" (§Partner
-commission) and "Application", shown to approved partners only.
+and the PWA's approved-partner pages: `dashboard/partner` (home: storefront link, earnings totals,
+recent sales and a start guide), `/tours` (the catalog), `/storefront` (the selection, in order,
+above the design settings), `/sales` (§Partner commission) and `/application`. Each is offered and
+rendered for approved partners only; anyone else is sent to `dashboard/partner` before a
+`partners/me` request is made. The start guide's "shared" step is a device-local hint
+(`localStorage`, per slug), not a record.
 
 - **Approved only.** Every route resolves the partner from the session user
   (`PartnerService.requireApproved`) and answers 403 `partner.not_approved` to any other
@@ -194,7 +199,7 @@ An approved partner's storefront (E10-4) lives at `<slug>.<STOREFRONT_PARENT_HOS
     unknown one is 404. `page` is described under §Storefront page documents.
   - `GET /public/storefronts/:slug/tours` lists the partner's selections that pass
     `listedOfferWhere()`, in `position` order — the same rule that marks a row available
-    in "My selection". One content language at a time, like `/public/tours`. Filters:
+    on the storefront page. One content language at a time, like `/public/tours`. Filters:
     `departureFrom`, `departureTo`, `originCityId`, and `priceMin`/`priceMax` in toman
     against the from-price; a bounded search keeps plain toman prices only. The response
     adds `origins`, the origin cities over the whole
@@ -216,8 +221,12 @@ An approved partner's storefront (E10-4) lives at `<slug>.<STOREFRONT_PARENT_HOS
   canonical. A tour in the other language is a `404`.
   The shell carries no main-site navigation; footer links are absolute on
   `publicSiteOrigin()`.
-- **Dashboard links.** The approved partner copies the storefront address and, per
-  available selection, `<storefront>/tours/<id>`. The PWA builds them from
+- **Dashboard links.** The approved partner shares the storefront address and, per tour on
+  their storefront (a selected offer card, or an available row on the storefront page),
+  `<storefront>/tours/<id>`. A tour is shareable only once it is on the storefront, because
+  only a listed selection has a storefront page; the catalog card's next step is therefore
+  adding it, then sharing it. On a touch device with the Web Share API the link opens the
+  share sheet; elsewhere it is copied, and the button says which. The PWA builds links from
   `NEXT_PUBLIC_STOREFRONT_PARENT_HOST` with the dashboard's own scheme.
 - **Not yet.** Storefronts have no sitemap entries.
 
@@ -475,18 +484,21 @@ stored per partner in `StorefrontPageEntity` (`partner` unique, `publishedData`,
 `draftUpdatedAt`). A row may hold only a draft: until the first publish, visitors keep
 seeing the default template in their own locale.
 
-- **Closed block set.** `Hero` (`title` ≤80, `subtitle` ≤200), `PartnerProfile` (no
+- **Closed block set.** `Hero` (`title` ≤80, `subtitle` ≤200, optional `imageAssetKey`
+  cover photo), `PartnerProfile` (no
   fields; renders the partner record), `TourGrid` (`heading` ≤80, `maxItems` 1–24,
   `showFilters`), `RichText` (`doc`) and `Faq` (`items` 1–12 of `question` ≤200 /
   `answer` ≤1000, plain text). At most 20 blocks, and exactly one `TourGrid`: a storefront
-  always lists tours, and the editor offers no way to add, duplicate or delete the grid. Root props are `theme` and an optional
-  `logoAssetKey`. Partners get no colors, fonts, CSS, HTML or embeds: a closed set keeps
-  every storefront legible and safe.
+  always lists tours, and the editor offers no way to add, duplicate or delete the grid. Root props are `theme`, an optional
+  `logoAssetKey` and an optional `brandColor` (`#rrggbb`, stored upper-case, required by
+  the `custom` theme and remembered under a preset). Partners get no text colors, fonts,
+  CSS, HTML or embeds: a closed set keeps every storefront legible and safe.
 - **The API is the authority.** `validateStorefrontPage()`
   (`apps/core-api/src/storefront/storefront-page.validator.ts`) runs on every write and
   rejects an unknown block, an unknown prop, a wrong type, an over-limit length or count,
   and any `zones` entry (v1 has no slots), answering 400 `storefront.page.invalid` with the
-  failing path. A `logoAssetKey` must be one of this partner's uploads. The PWA's
+  failing path. A `logoAssetKey` or Hero `imageAssetKey` must be one of this partner's
+  uploads of that kind. The PWA's
   `storefront.page.manifest.json` names the blocks, props and themes; the validator spec
   reads it and fails when the two disagree, since the PWA has no test runner.
 - **Rich text is Tiptap JSON, never HTML.** Only paragraph, heading (levels 2–3), bold,
@@ -499,25 +511,35 @@ seeing the default template in their own locale.
 - **Templates** are API data in `storefront-page.templates.ts`: `featured` (Hero,
   TourGrid, Faq) and `personal` (PartnerProfile, RichText, TourGrid), with placeholder
   copy in `fa` and `en` that passes the validator. Applying one replaces `content` and
-  keeps the theme and logo. Its copy uses the request's `language` (the dashboard's
+  keeps the theme, logo and the first Hero's cover photo (dropped by a template without
+  a Hero). The dashboard previews each template in the partner's own theme, logo and
+  photo. Its copy uses the request's `language` (the dashboard's
   locale). A partner with no published page is served `featured` in the visitor's locale,
   filled with the partner's name.
-- **Theme presets** `meadow`, `harbor` and `clay` are CSS-variable sets, and every text
-  pairing passes 4.5:1 (`apps/pwa/DESIGN_LANGUAGE.md` §Storefront theme presets). The shell
-  applies the preset and shows the logo in the header, falling back to the name.
+- **Themes** are fourteen presets plus `custom`, all CSS-variable sets; `custom` is
+  derived in the PWA from `brandColor`, correcting every text color, so every text
+  pairing passes 4.5:1 whatever the color (`apps/pwa/DESIGN_LANGUAGE.md` §Storefront
+  theme presets). The shell applies the theme and shows the logo in the header, falling
+  back to the name.
 - **Owner API** (`/partners/me/storefront-page`, approved partners, else 403
-  `partner.not_approved`): `GET` (published page, `draftData`, `draftUpdatedAt`, and both
-  logo URLs), `PUT draft {data}`, `POST publish` (re-validates the draft, copies it to
+  `partner.not_approved`): `GET` (published page, `draftData`, `draftUpdatedAt`, both
+  logo URLs, and `imageUrls` keyed by photo key), `PUT draft {data}`, `POST publish` (re-validates the draft, copies it to
   `publishedData`, increments `version`, clears the draft; 400 `storefront.draft.missing`
   without one), `DELETE draft`, `PUT template {templateId}`, `PATCH theme {theme,
-  logoAssetKey?}` (an absent key removes the logo) and `POST logo` (multipart `file`).
-  Template, theme and logo writes edit the draft while one exists, and publish otherwise,
+  logoAssetKey?, brandColor?}` (replaces the root props: an absent key removes the logo
+  or brand color), `POST logo` (multipart `file`), and
+  `POST`/`DELETE hero-image?blockId=` (multipart `file`; 400
+  `storefront.hero_image.no_block` when that Hero is not on the page).
+  Template, theme, logo and photo writes edit the draft while one exists, and publish otherwise,
   so they never publish part of unpublished editor work.
 - **Logos** are PNG, JPEG or WebP, checked by magic bytes, up to 1 MB. Like tour images
   they are public-read objects under `storefront-logos/partner-<id>/`. After every write
   the service deletes any previous logo that neither the published page nor the draft
   still uses. There is no private storage path, so a logo is public as soon as it is
-  uploaded.
+  uploaded. Hero cover photos follow the same rules under
+  `storefront-images/partner-<id>/`, up to 3 MB; the public storefront payload carries
+  their URLs as `imageUrls`. The text over a photo is white on a 55% black scrim, which
+  keeps 4.5:1 on any image (`apps/pwa/DESIGN_LANGUAGE.md` §Storefront theme presets).
 - **Editor** (`/dashboard/partner/storefront/edit`, brief 031). Puck in the browser only,
   at 1024px and wider; narrower screens get a "use a larger screen" state. It loads
   `draftData ?? publishedData ?? default template`, autosaves the draft 2 s after the last

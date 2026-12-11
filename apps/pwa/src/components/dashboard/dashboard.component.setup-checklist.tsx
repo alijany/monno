@@ -18,6 +18,8 @@ export interface SetupStep {
   badge?: string;
   /** A line of live state under the title — the connected handle, a warning. */
   detail?: ReactNode;
+  /** An action that is not a link, such as sharing; replaces `href`. */
+  action?: ReactNode;
 }
 
 /**
@@ -40,9 +42,12 @@ export interface SetupStep {
  */
 export function SetupChecklist({
   steps,
+  title,
   secondaryActions = false,
 }: {
   steps: SetupStep[];
+  /** Replaces the agency's "Account setup" heading for another workspace's guide. */
+  title?: string;
   /**
    * Drops the current step's primary emphasis without changing which step is
    * current. Set once a surface above the checklist owns the page's dominant
@@ -77,7 +82,7 @@ export function SetupChecklist({
           {allDone && (
             <IconCircleCheckFilled className="size-5 shrink-0 text-emerald-600" />
           )}
-          {allDone ? t('readyTitle') : t('progressTitle')}
+          {allDone ? t('readyTitle') : (title ?? t('progressTitle'))}
         </h2>
 
         {allDone ? (
@@ -147,6 +152,8 @@ export function SetupChecklist({
                   <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">
                     {step.badge}
                   </span>
+                ) : step.action ? (
+                  step.action
                 ) : step.href ? (
                   <Link href={step.href}>
                     <Button

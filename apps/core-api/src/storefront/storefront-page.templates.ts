@@ -83,13 +83,16 @@ export function isStorefrontTemplateId(
 
 /**
  * Template `id` filled for one partner. `root` carries the theme and logo the
- * partner already chose, so switching templates never resets them.
+ * partner already chose, and `heroImageAssetKey` their cover photo, so
+ * switching templates never resets them. A template without a Hero has
+ * nowhere to put the photo.
  */
 export function buildStorefrontTemplate(
   id: StorefrontTemplateId,
   locale: AppLocale,
   partner: { displayName: string },
   root: StorefrontPageRoot,
+  heroImageAssetKey?: string,
 ): StorefrontPageData {
   const copy = COPY[locale];
   const content: StorefrontBlock[] =
@@ -101,6 +104,9 @@ export function buildStorefrontTemplate(
               id: 'hero-1',
               title: partner.displayName,
               subtitle: copy.heroSubtitle,
+              ...(heroImageAssetKey
+                ? { imageAssetKey: heroImageAssetKey }
+                : {}),
             },
           },
           {

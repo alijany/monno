@@ -24,6 +24,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { useChangeSelection, usePartnerCatalog } from './partner.api';
+import { ShareTourButton } from './partner.component.storefront';
 import { usePartnerTourFormat } from './partner.format';
 import {
   PARTNER_CATALOG_PAGE_SIZE,
@@ -36,9 +37,15 @@ const POLICY_ROWS = ['month', 'days21', 'hours72', 'late'] as const;
 
 /**
  * The catalog of tours open to partners (E10-3), with the public listing's
- * two browse controls: where, and roughly when.
+ * two browse controls: where, and roughly when. The whole of the "Tours to
+ * promote" page, so its first panel carries the page title.
  */
-export function PartnerOffersTab() {
+export function PartnerOffers({
+  slug,
+}: {
+  /** The partner's storefront slug, for sharing a tour once it is on it. */
+  slug: string;
+}) {
   const t = useTranslations('partner.offers');
   const format = useFormatter();
   const [destination, setDestination] = useState('');
@@ -69,8 +76,9 @@ export function PartnerOffersTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-2xl border border-line bg-white p-4 lg:p-5">
-        <p className="text-sm leading-6 text-slate-600">{t('intro')}</p>
+      <header className="rounded-2xl border border-line bg-white p-4 lg:p-5">
+        <h1 className="text-xl font-bold text-slate-900 lg:text-2xl">{t('title')}</h1>
+        <p className="mt-1 text-sm leading-6 text-slate-600">{t('intro')}</p>
         <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
           <label className="flex min-h-11 flex-1 items-center gap-2 rounded-xl border border-line px-3 focus-within:ring-1 focus-within:ring-primary">
             <IconSearch className="size-4 shrink-0 text-slate-400" aria-hidden />
@@ -131,7 +139,7 @@ export function PartnerOffersTab() {
             </button>
           )}
         </div>
-      </section>
+      </header>
 
       <DataView
         data={data}
@@ -145,7 +153,7 @@ export function PartnerOffersTab() {
       >
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {data?.items.map((item) => (
-            <OfferCard key={item.offerId} item={item} />
+            <OfferCard key={item.offerId} item={item} slug={slug} />
           ))}
         </div>
       </DataView>
@@ -180,10 +188,12 @@ export function PartnerOffersTab() {
 
 /**
  * One offer, in the order a partner decides: what and when → who sells it →
- * what the traveler pays → what the partner earns → the terms. The select
- * toggle holds one position so it never moves between locales.
+ * what the traveler pays → what the partner earns → the terms. The storefront
+ * toggle holds the end position so it never moves between locales. Each card
+ * fills only its next step: adding the tour, then sharing it — a tour has a
+ * storefront page to share only once it is on the storefront.
  */
-function OfferCard({ item }: { item: PartnerCatalogItem }) {
+function OfferCard({ item, slug }: { item: PartnerCatalogItem; slug: string }) {
   const t = useTranslations('partner.offers');
   const tTour = useTranslations('partner.tour');
   const fmt = usePartnerTourFormat();
@@ -257,7 +267,6 @@ function OfferCard({ item }: { item: PartnerCatalogItem }) {
 
         <EarningsBox
           earnings={item.earnings}
-          price={item.price}
           commissionBasisPoints={item.commissionBasisPoints}
         />
 
@@ -272,14 +281,28 @@ function OfferCard({ item }: { item: PartnerCatalogItem }) {
 
         <PolicyDisclosure />
 
-        <div className="mt-auto pt-1">
+        {/* Side by side when the card is wide enough, stacked when it is not:
+            neither label ever wraps or runs past the card's edge. */}
+        <div className="mt-auto flex flex-wrap gap-2 pt-1">
+          {item.selected && (
+            <ShareTourButton
+              slug={slug}
+              tourId={tour.id}
+              tourLabel={headline}
+              variant="primary"
+              className="min-w-[9rem] flex-1 whitespace-nowrap"
+            />
+          )}
           <Button
             variant={item.selected ? 'outline' : 'primary'}
             onClick={toggle}
             disabled={change.isLoading}
             aria-pressed={item.selected}
             aria-label={item.selected ? `${t('unselect')} — ${headline}` : `${t('select')} — ${headline}`}
-            className="min-h-11 w-full gap-1.5"
+            className={cn(
+              'min-h-11 gap-1.5 whitespace-nowrap',
+              item.selected ? 'min-w-[9rem] flex-1' : 'w-full',
+            )}
           >
             {item.selected ? (
               <>
@@ -311,14 +334,15 @@ export function PriceLine({ price }: { price: PartnerOfferPrice }) {
   );
 }
 
-/** The server's per-traveler figure; null when the tour lost its toman price. */
+/**
+ * The server's per-traveler figure; null when the tour lost its toman price.
+ * That it is an estimate is said once, in each list's intro, not per card.
+ */
 export function EarningsBox({
   earnings,
-  price,
   commissionBasisPoints,
 }: {
   earnings: PartnerEarnings | null;
-  price: PartnerOfferPrice;
   commissionBasisPoints: number;
 }) {
   const t = useTranslations('partner.tour');
@@ -332,12 +356,7 @@ export function EarningsBox({
         </span>
       </div>
       {earnings ? (
-        <>
-          <p className="mt-1 text-[15px] font-bold text-emerald-900">{fmt.earnings(earnings)}</p>
-          <p className="text-[11px] text-emerald-800/80">
-            {t('earningsBasis', { basis: fmt.basis(price) })}
-          </p>
-        </>
+        <p className="mt-1 text-[15px] font-bold text-emerald-900">{fmt.earnings(earnings)}</p>
       ) : (
         <p className="mt-1 text-[12px] leading-5 text-slate-600">{t('earningsUnknown')}</p>
       )}

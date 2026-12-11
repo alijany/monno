@@ -242,7 +242,10 @@ export interface MyStorefrontPage {
   draftData: StorefrontPageData | null;
   draftUpdatedAt: string | null;
   draftLogoUrl: string | null;
+  /** Public URLs of the hero photos the page and draft use, by asset key. */
+  imageUrls: Record<string, string>;
 }
 
 export const STOREFRONT_LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 export const STOREFRONT_LOGO_MAX_BYTES = 1024 * 1024;
+export const STOREFRONT_HERO_IMAGE_MAX_BYTES = 3 * 1024 * 1024;

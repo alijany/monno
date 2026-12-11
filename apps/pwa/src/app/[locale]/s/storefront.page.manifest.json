@@ -1,11 +1,11 @@
 {
   "blocks": {
-    "Hero": ["title", "subtitle"],
+    "Hero": ["title", "subtitle", "imageAssetKey"],
     "PartnerProfile": [],
     "TourGrid": ["heading", "maxItems", "showFilters"],
     "RichText": ["doc"],
     "Faq": ["items"]
   },
-  "root": ["theme", "logoAssetKey"],
-  "themes": ["meadow", "harbor", "clay"]
+  "root": ["theme", "logoAssetKey", "brandColor"],
+  "themes": ["meadow", "forest", "turquoise", "sky", "harbor", "ocean", "indigo", "lavender", "plum", "night", "sunflower", "saffron", "sand", "clay", "custom"]
 }

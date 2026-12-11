@@ -756,6 +756,12 @@
         "missing": "No image has been chosen.",
         "invalid_type": "Only a PNG, JPG or WebP image can be uploaded.",
         "too_large": "The logo must be under {megabytes, number} MB."
+      },
+      "hero_image": {
+        "missing": "No photo has been chosen.",
+        "invalid_type": "Only a PNG, JPG or WebP image can be uploaded.",
+        "too_large": "The photo must be under {megabytes, number} MB.",
+        "no_block": "That title section is no longer on the page. Refresh the page."
       }
     }
   },
@@ -1745,8 +1751,9 @@
       "inbox": "Inbox",
       "leads": "Leads",
       "futureFeatures": "Upcoming Instagram tools",
-      "partner": "Sales partnership",
       "storefront": "Storefront",
+      "partnerTours": "Tours",
+      "partnerSales": "Sales",
       "partners": "Sales partners",
       "refunds": "Refunds",
       "payouts": "Payouts"
@@ -5119,12 +5126,14 @@
   },
   "partner": {
     "storefront": {
-      "title": "Your storefront",
-      "intro": "Share this address with your audience. It shows the tours in My selection, in the same order.",
+      "intro": "Share this address with your audience. It shows the tours on your storefront, in the order you set.",
       "copy": "Copy address",
       "copied": "Storefront address copied",
-      "copyTour": "Copy tour link",
+      "copyTour": "Copy link",
       "copyTourAria": "Copy the storefront link for {tour}",
+      "share": "Share storefront",
+      "shareTour": "Share",
+      "shareTourAria": "Share the storefront link for {tour}",
       "tourCopied": "Tour link copied",
       "copyFailed": "Couldn't copy. Select the address and copy it yourself.",
       "design": "Design storefront"
@@ -5157,7 +5166,7 @@
       },
       "approved": {
         "title": "You're a monno sales partner",
-        "body": "Your storefront address is reserved and won't change. Choose the tours you want to promote under Offers; storefront tools are coming next."
+        "body": "Your storefront address is reserved and won't change. Add the tours you want to promote from Tours to promote, then share your storefront link or any tour's link with your audience."
       },
       "suspended": {
         "title": "Your partnership is suspended",
@@ -5341,14 +5350,34 @@
         }
       }
     },
-    "tabs": {
-      "label": "Partner sections",
-      "offers": "Offers",
-      "selection": "My selection",
-      "orders": "Orders",
-      "application": "Application"
+    "application": {
+      "title": "Partner application"
+    },
+    "home": {
+      "earningsTitle": "Your earnings",
+      "recentTitle": "Recent sales",
+      "allSales": "All sales",
+      "salesError": "Sales didn't load",
+      "guide": {
+        "title": "Get started",
+        "error": "The start guide didn't load",
+        "addTour": {
+          "title": "Add your first tour to your storefront",
+          "description": "Pick a tour from Tours to promote that suits your audience.",
+          "action": "Browse tours"
+        },
+        "share": {
+          "title": "Share your storefront link",
+          "description": "Post it on your channel or page so your audience can see your tours."
+        },
+        "firstSale": {
+          "title": "Your first sale",
+          "description": "When a traveler books through your links, the sale and its commission show up here."
+        }
+      }
     },
     "orders": {
+      "title": "Sales and earnings",
       "intro": "Bookings travelers made through your links and storefront, with what each earns you. Your commission is a percentage of what the traveler pays for the tour.",
       "totals": {
         "pending": "Pending until the tour runs",
@@ -5397,12 +5426,12 @@
       },
       "commission": "{rate} commission",
       "earningsLabel": "Estimated earnings per traveler",
-      "earningsBasis": "An estimate from the {basis} price; your commission is calculated on what the traveler pays.",
       "earningsUnknown": "Earnings can't be calculated until the tour's price can be expressed in toman (its price or today's exchange rate is missing).",
       "inclusions": "Includes"
     },
     "offers": {
-      "intro": "Tours that agencies have opened to sales partners. Choose the ones you want to promote; your selection is what your storefront will show.",
+      "title": "Tours to promote",
+      "intro": "Add a tour to your storefront to share its link. Earnings are estimates; your commission is calculated on what the traveler pays.",
       "destinationLabel": "Search destinations",
       "destinationPlaceholder": "Destination, e.g. Kish",
       "departureAria": "Departure",
@@ -5416,24 +5445,25 @@
       "errorTitle": "The offers didn't load",
       "empty": "No agency has opened a tour to sales partners yet.",
       "emptyFiltered": "No offers match these filters.",
-      "select": "Promote this tour",
-      "selected": "Selected",
-      "unselect": "Remove from selection",
+      "select": "Add to my storefront",
+      "selected": "On your storefront",
+      "unselect": "Remove from storefront",
       "paginationAria": "Offer pages",
       "pageAria": "Page {page, number}",
       "toast": {
-        "selected": "Added to your selection",
-        "unselected": "Removed from your selection"
+        "selected": "Added to your storefront",
+        "unselected": "Removed from your storefront"
       },
       "errors": {
         "change": "The change wasn't saved"
       }
     },
     "selection": {
-      "intro": "The tours you promote, in the order your storefront will show them. Use the up and down buttons to change the order.",
-      "errorTitle": "Your selection didn't load",
-      "empty": "You haven't selected any tours yet. Choose the tours you want to promote under Offers.",
-      "browseOffers": "Browse offers",
+      "title": "Tours on your storefront",
+      "intro": "The tours you promote, in the order your storefront will show them. Use the up and down buttons to change the order. Earnings are estimates; your commission is calculated on what the traveler pays.",
+      "errorTitle": "Your storefront tours didn't load",
+      "empty": "You don't have any tours on your storefront yet. Add the ones you want to promote from Tours to promote.",
+      "browseOffers": "Browse tours to promote",
       "position": "Position {position, number}",
       "moveUp": "Move {tour} up",
       "moveDown": "Move {tour} down",
@@ -5450,7 +5480,7 @@
         "not_listed": "the tour isn't listed right now"
       },
       "toast": {
-        "removed": "Removed from your selection"
+        "removed": "Removed from your storefront"
       },
       "errors": {
         "change": "The change wasn't saved"
@@ -5462,20 +5492,20 @@
     },
     "design": {
       "title": "Storefront design",
-      "intro": "Choose your storefront's template, colors and logo. While you have no unpublished draft, each change is published right away; otherwise it goes into that draft.",
-      "back": "Back to the partner program",
+      "intro": "Set how your storefront looks: page content, colors, logo and template.",
+      "draftNotice": "Your page has unpublished changes. Changes made here join that draft and go live when you publish it.",
+      "continueEditing": "Continue editing",
       "viewLive": "View storefront",
       "notApproved": "Storefront design opens once your partner application is approved.",
       "published": "Storefront updated",
       "draftSaved": "Added to your draft. Publish it from the editor to show it on your storefront.",
+      "editTitle": "Page content",
       "edit": "Edit page",
       "editHint": "Add, reorder and edit blocks, and see the result before you publish.",
-      "unpublished": "Unpublished changes",
       "template": {
         "title": "Page template",
-        "hint": "The template sets your storefront home's layout and starting text. Tours always come from My selection.",
+        "hint": "Start your home page over from a ready layout. Your colors, logo and tours stay as they are.",
         "inUse": "In use",
-        "use": "Use this template",
         "failed": "The template wasn't applied. Try again.",
         "confirmTitle": "Change the page template?",
         "confirmMessage": "Your current home page content is replaced by the new template. Your colors and logo stay the same.",
@@ -5491,11 +5521,36 @@
       },
       "theme": {
         "title": "Colors",
-        "hint": "Each color set is chosen so text stays readable in all of them.",
+        "hint": "Pick a color set or use your own brand color; text stays readable either way.",
         "failed": "The colors weren't changed. Try again.",
         "meadow": "Meadow",
+        "forest": "Forest",
+        "turquoise": "Turquoise",
+        "sky": "Sky",
         "harbor": "Harbor",
-        "clay": "Clay"
+        "ocean": "Ocean",
+        "indigo": "Indigo",
+        "lavender": "Lavender",
+        "plum": "Plum",
+        "night": "Night",
+        "sunflower": "Sunflower",
+        "saffron": "Saffron",
+        "sand": "Sand",
+        "clay": "Clay",
+        "custom": "Your brand color"
+      },
+      "brand": {
+        "label": "Brand color",
+        "picker": "Pick a color",
+        "hex": "Color code",
+        "invalid": "Enter a six-digit color code like #1D4ED8.",
+        "sampleTitle": "Your name",
+        "sampleSubtitle": "Tours picked for your next trip",
+        "sampleHeading": "Selected tours",
+        "sampleLink": "View tour",
+        "note": "Your color is used as-is at the top of your page. Text and link shades are adjusted automatically so they always stay readable.",
+        "apply": "Use this color",
+        "update": "Update color"
       },
       "logo": {
         "title": "Logo",
@@ -5507,6 +5562,18 @@
         "badType": "Only a PNG, JPG or WebP image can be uploaded.",
         "tooLarge": "The logo must be under {size, number} MB.",
         "failed": "The logo wasn't saved. Try again."
+      },
+      "cover": {
+        "title": "Cover photo",
+        "hint": "Shown behind the title at the top of your page, and the text on it always stays readable. Pick a wide photo; PNG, JPG or WebP, up to {size, number} MB.",
+        "noHero": "Your page has no title section. Add one in the editor or choose the Tour showcase template.",
+        "alt": "Current cover photo",
+        "upload": "Choose photo",
+        "replace": "Replace photo",
+        "remove": "Remove photo",
+        "badType": "Only a PNG, JPG or WebP image can be uploaded.",
+        "tooLarge": "The photo must be under {size, number} MB.",
+        "failed": "The photo wasn’t saved. Try again."
       }
     },
     "editor": {
@@ -5561,9 +5628,11 @@
         "question": "Question",
         "answer": "Answer",
         "theme": "Colors",
+        "brandColor": "Brand color (for “Your brand color”)",
         "logo": "Logo",
+        "heroImage": "Background photo",
         "profileHint": "Your name, bio and channels come from your partner profile.",
-        "tourGridHint": "Tours come from My selection, in the same order. This block can't be deleted."
+        "tourGridHint": "Shows the tours on your storefront, in the same order. This block can't be deleted."
       },
       "defaults": {
         "richText": "Write your text here.",
@@ -5581,7 +5650,7 @@
         "cancel": "Cancel"
       },
       "preview": {
-        "toursEmpty": "You don't have any tours in My selection to show on your storefront yet."
+        "toursEmpty": "You haven't added any tours to your storefront yet."
       },
       "puck": {
         "header-publish": "Publish",
