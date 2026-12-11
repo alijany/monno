@@ -3,6 +3,7 @@ import { PartnerOfferEntity } from 'src/partner-offer/partner-offer.entity';
 import { PartnerAttributionEntity } from './partner-attribution.entity';
 import {
   ATTRIBUTION_WINDOW_MS,
+  bookingPath,
   PartnerAttributionService,
   tourPath,
 } from './partner-attribution.service';
@@ -96,6 +97,10 @@ describe('tourPath', () => {
   it('prefixes only the non-default locale', () => {
     expect(tourPath({ id: 5, contentLanguage: 'fa' })).toBe('/tours/5');
     expect(tourPath({ id: 5, contentLanguage: 'en' })).toBe('/en/tours/5');
+    expect(bookingPath({ id: 5, contentLanguage: 'fa' })).toBe('/tours/5/book');
+    expect(bookingPath({ id: 5, contentLanguage: 'en' })).toBe(
+      '/en/tours/5/book',
+    );
   });
 });
 
@@ -180,7 +185,7 @@ const openB = {
 describe('PartnerAttributionService.claim', () => {
   const now = new Date(NOW * 1000);
 
-  it('records a valid hand-off for the window and sends the traveler to the tour', async () => {
+  it('records a valid hand-off for the window and sends the traveler to its booking step', async () => {
     const { service, created } = harness({
       partners: [approved],
       offers: [openA],
@@ -190,7 +195,7 @@ describe('PartnerAttributionService.claim', () => {
       undefined,
       now,
     );
-    expect(outcome.path).toBe('/en/tours/11');
+    expect(outcome.path).toBe('/en/tours/11/book');
     expect(outcome.attribution?.maxAgeMs).toBe(10 * 24 * 3600_000);
     expect(created).toHaveLength(1);
     expect(created[0]).toMatchObject({
@@ -218,30 +223,43 @@ describe('PartnerAttributionService.claim', () => {
     expect(created[1].previous).toBeNull();
   });
 
-  it('records nothing for a suspended partner or an unlisted offer', async () => {
-    for (const rows of [
-      { partners: [suspended], offers: [openA] },
-      { partners: [approved], offers: [openA], listed: false },
-    ]) {
-      const { service, created } = harness(rows);
-      const outcome = await service.claim(
-        service.issueToken(3, 7, now),
-        undefined,
-        now,
-      );
-      expect(outcome).toEqual({ path: '/en/tours/11' });
-      expect(created).toHaveLength(0);
-    }
+  it('records nothing for a suspended partner, whose listed tour is still bookable', async () => {
+    const { service, created } = harness({
+      partners: [suspended],
+      offers: [openA],
+    });
+    const outcome = await service.claim(
+      service.issueToken(3, 7, now),
+      undefined,
+      now,
+    );
+    expect(outcome).toEqual({ path: '/en/tours/11/book' });
+    expect(created).toHaveLength(0);
   });
 
-  it('sends an expired token to its tour and a forged one to /tours', async () => {
+  it('records nothing for an unlisted offer and sends the traveler to the tour page', async () => {
+    const { service, created } = harness({
+      partners: [approved],
+      offers: [openA],
+      listed: false,
+    });
+    const outcome = await service.claim(
+      service.issueToken(3, 7, now),
+      undefined,
+      now,
+    );
+    expect(outcome).toEqual({ path: '/en/tours/11' });
+    expect(created).toHaveLength(0);
+  });
+
+  it('sends an expired token to its booking step and a forged one to the homepage', async () => {
     const { service, created } = harness({
       partners: [approved],
       offers: [openA],
     });
     const old = service.issueToken(3, 7, new Date((NOW - 90_000) * 1000));
     expect(await service.claim(old, undefined, now)).toEqual({
-      path: '/en/tours/11',
+      path: '/en/tours/11/book',
     });
     expect(await service.claim(`${old}x`, undefined, now)).toEqual({
       path: '/',
@@ -370,5 +388,64 @@ describe('startup secret', () => {
           config({ NODE_ENV: 'development' }) as never,
         ),
     ).not.toThrow();
+  });
+});
+
+describe('PartnerAttributionService.introducerFor', () => {
+  const claimedAt = new Date('2026-11-01T10:00:00Z');
+  const expiresAt = new Date(claimedAt.getTime() + ATTRIBUTION_WINDOW_MS);
+  const partner = {
+    ...approved,
+    displayName: 'Sara Travels',
+    slug: 'sara',
+  };
+  const attribution = (overrides: Row = {}) => ({
+    key: KEY,
+    partner,
+    tour: tourA,
+    claimedAt,
+    expiresAt,
+    ...overrides,
+  });
+  const ask = (
+    service: PartnerAttributionService,
+    input: Partial<Parameters<PartnerAttributionService['introducerFor']>[0]>,
+  ) =>
+    service.introducerFor({
+      attributionId: KEY,
+      tourId: 11,
+      at: claimedAt,
+      ...input,
+    });
+
+  it('names the partner for the tour the claim was made on', async () => {
+    const { service } = harness({ attributions: [attribution()] });
+    expect(await ask(service, {})).toEqual({
+      displayName: 'Sara Travels',
+      slug: 'sara',
+    });
+  });
+
+  it('names nobody for another tour, even one the claim would credit', async () => {
+    const { service } = harness({ attributions: [attribution()] });
+    expect(await ask(service, { tourId: 12 })).toBeNull();
+  });
+
+  it('names nobody after the window, for a suspended partner or a deleted tour', async () => {
+    const expired = harness({ attributions: [attribution()] });
+    expect(await ask(expired.service, { at: expiresAt })).toBeNull();
+    const suspendedRow = harness({
+      attributions: [attribution({ partner: { ...partner, ...suspended } })],
+    });
+    expect(await ask(suspendedRow.service, {})).toBeNull();
+    const deleted = harness({ attributions: [attribution({ tour: null })] });
+    expect(await ask(deleted.service, {})).toBeNull();
+  });
+
+  it('names nobody for an unknown or malformed id', async () => {
+    const { service } = harness({ attributions: [attribution()] });
+    for (const attributionId of [OTHER_KEY, 'bogus', undefined, null]) {
+      expect(await ask(service, { attributionId })).toBeNull();
+    }
   });
 });

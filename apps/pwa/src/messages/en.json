@@ -30,8 +30,24 @@
     "form": {
       "metaTitle": "Book this tour",
       "title": "Book on monno",
-      "back": "Back to the tour",
+      "back": "Tour details",
       "tourFallback": "Tour",
+      "introducer": {
+        "aria": "Where you came from",
+        "title": "You came here from {name}'s page",
+        "body": "{name} is an independent monno sales partner who recommended this tour. {agency} runs the tour; monno handles the booking, payment and support.",
+        "back": "Back to {name}'s page"
+      },
+      "steps": {
+        "trip": "Your trip",
+        "account": "Sign in or sign up",
+        "review": "Review and book",
+        "label": "Booking steps",
+        "continue": "Continue",
+        "changeTrip": "Change trip",
+        "completed": "(done)"
+      },
+      "signedInAs": "Booking with <account></account>.",
       "notBookable": "This tour can’t be booked on monno right now. You can still ask the agency about it from the tour page.",
       "notBookableAction": "Back to the tour",
       "choiceLegend": "Your booking",
@@ -39,35 +55,53 @@
       "departureRequired": "Choose a departure date.",
       "noOpenDates": "Every listed date is full. Send a request and the agency will tell you which date is possible.",
       "variant": "Hotel option",
+      "variantHint": "Prices are per person.",
       "unknownHotel": "Hotel not stated",
       "priceByAgency": "Price from the agency",
       "variantRequired": "Choose a hotel option.",
       "travelers": "Travelers",
+      "travelersHint": "Everyone travelling, including you",
       "travelerCount": "{count, plural, one {# traveler} other {# travelers}}",
       "fewer": "One traveler fewer",
       "more": "One traveler more",
       "note": "Note for the agency (optional)",
       "notePlaceholder": "Children’s ages, room preferences, anything the agency should know",
       "noteTooLong": "Keep the note under {max} characters.",
-      "accept": "I have read and accept the cancellation policy above.",
-      "acceptRequired": "Accept the cancellation policy to continue.",
-      "submitImmediate": "Hold my seats",
-      "submitQuote": "Send booking request",
+      "submit": "Accept the policy and book",
       "submitting": "Sending…",
       "submitError": "We could not place this booking. Try again.",
       "previewError": "We could not check this booking. Try again.",
       "terms": {
-        "title": "What happens next",
         "chooseVariant": "Choose a hotel option to see the price and availability.",
         "chooseDeparture": "Choose a departure date to see the price and availability.",
         "chooseBoth": "Choose a departure date and a hotel option to see the price and availability.",
         "loading": "Checking the price and seats…",
         "soldOut": "This departure is sold out.",
         "notEnough": "Only {remaining} seats are left. Choose fewer than {count} travelers.",
-        "total": "Total for your party",
-        "immediate": "Your seats are held for {minutes} minutes while you pay.",
-        "seatsLeft": "{remaining} seats left on this departure.",
-        "quote": "The agency will confirm seats and the final price. We will text you the amount and a payment deadline. Nothing is charged before then."
+        "seatsLeft": "{remaining} seats left on this departure."
+      },
+      "next": {
+        "title": "What happens next",
+        "immediateHold": "Your seats are held for {minutes} minutes while you pay.",
+        "immediatePay": "You pay on this booking’s page.",
+        "immediateConfirm": "The agency gives its final confirmation. If it doesn’t confirm, you get the full amount back.",
+        "quoteSend": "Your request goes to the agency. Nothing is charged at this point.",
+        "quoteAnswer": "The agency confirms seats and the final price, and we text you the amount and a payment deadline.",
+        "quotePay": "Pay within that deadline and your booking is confirmed."
+      },
+      "summary": {
+        "title": "Booking summary",
+        "organizer": "Run by",
+        "hotel": "Hotel",
+        "notChosen": "Not chosen",
+        "perPerson": "Price per person",
+        "fromPerPerson": "Per person from",
+        "total": "Total",
+        "quotePrice": "The agency confirms the final price",
+        "listedPerPerson": "Listed price: {price} per person",
+        "totalAfterChoice": "The total appears once you choose a date and hotel.",
+        "totalAfterSignIn": "The total for your party is worked out once you sign in.",
+        "role": "monno handles the booking, payment and support for this tour."
       }
     },
     "orders": {
@@ -832,7 +866,8 @@
         "action": "Book on monno"
       },
       "storefront": {
-        "action": "View and book on monno",
+        "action": "Book on monno",
+        "actionHint": "You'll book and pay on monno's website.",
         "browseTours": "Tours on this storefront",
         "disclaimer": "The organizing agency set this price and availability, and they may change. Check the latest details on monno before you book.",
         "reconfirmShort": "Check on monno",
@@ -1272,6 +1307,11 @@
         "eyebrow": "Last step",
         "title": "Register with your {brand} account",
         "intro": "Enter the agency manager’s mobile number or email address. Once you verify the code, the agency is registered to this account. If you're new, your account is created here."
+      },
+      "booking": {
+        "eyebrow": "No password needed",
+        "title": "Continue booking with your {brand} account",
+        "intro": "Enter your mobile number or email and we'll send you a code. Your booking and its payment messages go to this account. No account yet? One is created here, and your choices stay as they are."
       }
     },
     "channel": {

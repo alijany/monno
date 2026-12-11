@@ -14,7 +14,7 @@ import {
 
 /**
  * A selected tour on a partner storefront (E10-4): the full tour facts, the
- * disclosure, and one action that continues to the tour on Monno.
+ * disclosure, and one action that continues to the tour's checkout on Monno.
  *
  * Like `tours/[id]`, the 404 is decided on the server before anything
  * renders: a tour that is not a listed selection of this partner — never
@@ -22,8 +22,8 @@ import {
  *
  * Canonical is the Monno tour page, so a storefront copy never competes with
  * the original in search. The action is not that page but the attribution
- * claim on the main site, which records this partner and then redirects there
- * (E10-5). The token is signed on each uncached read, so it is never older
+ * claim on the main site, which records this partner and then redirects to
+ * the tour's booking step (E10-5). The token is signed on each uncached read, so it is never older
  * than the page. No language alternates: tour text is never
  * translated (docs/engine/localization.md §"Crawled content").
  */

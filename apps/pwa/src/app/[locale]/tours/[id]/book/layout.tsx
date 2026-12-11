@@ -11,8 +11,9 @@ export const metadata: Metadata = {
 
 /**
  * Widens the tours segment's catalog with the booking strings, the policy
- * text and API error copy. A nested provider replaces the inherited messages,
- * so the root and `tours` namespaces are re-sent with them.
+ * text, API error copy and the embedded sign-in step's `login` strings (a
+ * guest signs in inside the page). A nested provider replaces the inherited
+ * messages, so the root and `tours` namespaces are re-sent with them.
  */
 export default async function TourBookingLayout({
   children,
@@ -26,6 +27,7 @@ export default async function TourBookingLayout({
         'booking',
         'partnerOffer',
         'errors',
+        'login',
       ])}
     >
       {children}

@@ -32,16 +32,17 @@ type LoginIntent =
   | 'partner'
   | 'traveler'
   | 'partnerApply'
-  | 'agencyRegister';
+  | 'agencyRegister'
+  | 'booking';
 
 /**
- * The panel as the last step of a public application form
- * (`/for-partners/apply`, `/for-agencies/register`). It only signs the visitor
- * in and never navigates: the form sees the session and submits what was
- * entered.
+ * The panel as a step inside a public form: the last step of an application
+ * (`/for-partners/apply`, `/for-agencies/register`) or the account step of
+ * booking a tour (`/tours/:id/book`). It only signs the visitor in and never
+ * navigates: the form sees the session and goes on with what was entered.
  */
 export interface EmbeddedLogin {
-  intent: 'partnerApply' | 'agencyRegister';
+  intent: 'partnerApply' | 'agencyRegister' | 'booking';
   /**
    * Where Google sign-in comes back to. A full-page round trip loses the form's
    * state, so the form keeps its draft in session storage and restores it.

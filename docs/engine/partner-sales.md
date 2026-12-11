@@ -218,8 +218,9 @@ An approved partner's storefront (E10-4) lives at `<slug>.<STOREFRONT_PARENT_HOS
   through the shared fetcher, so storefronts need an absolute `NEXT_PUBLIC_API_URL` —
   relative to a storefront host, `/api/v1` reaches the PWA, not the API. Its canonical is
   the storefront's own address, with `/en` for English. The tour page is `TourDetail` with `storefrontHref`: no agency contacts
-  or request form, one absolute "View and book on monno" link to the attribution claim on
-  the main site (§Attribution), which lands on the monno tour page; that page is also its
+  or request form, one absolute "Book on monno" link to the attribution claim on
+  the main site (§Attribution), which lands on the tour's booking step (§Bookings), with a
+  line under it saying booking and payment happen on monno. The monno tour page is its
   canonical. A tour in the other language is a `404`.
   The shell carries no main-site navigation; footer links are absolute on
   `publicSiteOrigin()`.
@@ -255,12 +256,22 @@ Which partner introduced a traveler (E10-5). Code lives in `apps/core-api/src/pa
 - **Local development.** Without nginx the main host does not serve `/api/v1`, so
   `next.config.ts` rewrites `/api/v1/public/partner-attribution/*` to `NEXT_PUBLIC_API_URL`
   outside production.
-- **Never blocks the traveler.** The answer is always a relative 302 built on the server:
-  to the tour's path in its own language (`/tours/<id>`, `/en/tours/<id>`) when the token
-  is ours and names an existing offer, otherwise the homepage (the tour directory), with no cookie on any failure.
+- **Never blocks the traveler.** The answer is always a relative 302 built on the server,
+  in the tour's own language: to its booking step (`/tours/<id>/book`, `/en/tours/<id>/book`)
+  when the token is ours and its offer is still listed (so the tour is bookable), whether or
+  not the token has expired; to the tour page (`/tours/<id>`) when the offer exists but is no
+  longer listed, since that page keeps the agency's contacts; otherwise the homepage (the
+  tour directory). No cookie on any failure.
   No query parameter can change the target. It is `no-store`, and not rate limited until
   the API trusts the proxy's client address (founder decision 2026-11-29, as for the public
   reads).
+- **Booking-page context.** `GET /public/partner-attribution/current?tourId=` (public,
+  `no-store`) reads the cookie and returns `{partner: {displayName, slug} | null}`: the
+  partner only for the tour the claim was made on, inside the window, while `approved`
+  (`PartnerAttributionService.introducerFor`). It never names a partner for another tour,
+  even one the claim would credit, and credits nothing. The PWA's booking page reads the
+  `HttpOnly` cookie on the server and forwards it, then says "you came from {partner}'s
+  page" with a link back to the storefront tour page.
 - **Window:** 10 days from the claim (founder decision 2026-11-29).
 - **Last hand-off wins.** A newer successful claim replaces the cookie; its row links to the
   claim the incoming cookie named (`previous`), so earlier claims stay as a chain of
@@ -419,8 +430,21 @@ payout (E10-10). Code lives in
 - **Disclosure.** Before submit and on every order page, the traveler sees the operating
   agency, monno's role (booking, payment and support on the agency's behalf, including
   refunds), the support phone and email from `brand.contact` (with the reference once an
-  order exists) and the `standard_package_v1` table. The booking form is signed-in only.
-  Login returns to it through `redirect`, which accepts only a same-site relative path.
+  order exists) and the `standard_package_v1` table.
+- **Booking page.** `/tours/:id/book` is open to guests and shows one step at a time under
+  a step indicator: "Your trip" (date, hotel option, travelers, note; "Continue" checks
+  them), then for a guest only an embedded sign-in (`LoginPanel` with intent `booking`,
+  which never navigates; the session appearing moves on to review), then "Review and book".
+  A finished trip step can be reopened from the indicator or "Change trip"; sign-in cannot.
+  A sticky summary beside the steps (above them on phones) shows the tour, agency, choices
+  and money: the previewed total, the agency-quote notice, or before a preview the listed
+  per-person price. The preview and submit stay signed-in only, so a guest sees the total
+  after signing in. The review lists what happens next for the server's path, the
+  disclosure and the policy table, directly above one action, "Accept the policy and book",
+  whose press is the acceptance (`acceptPolicy: true`); there is no separate checkbox.
+  Choices and the current step are kept in session storage per tour, so a reload or the
+  Google round trip (`returnTo` is this page) returns to them; they are cleared once an
+  order is created.
 - **Checkout and receipt.** The order page shows checkout while the payable is open and
   unexpired: amount, agency, monno's role, the final-confirmation window and full-refund
   promise on the immediate path, the policy, and a purchase-terms checkbox linking to

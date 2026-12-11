@@ -337,6 +337,18 @@ design references"). The dashboard keeps the quiet, bordered operating style.
 - Do not bring this style into the dashboard; it would break the borders-by-default rule
   that dashboard density depends on.
 
+- **Booking** (`tours/tours.component.book-form.tsx`, `tours.component.book-summary.tsx`):
+  a checkout in Airbnb's and GetYourGuide's shape on the white public canvas.
+  - One step at a time in a `rounded-3xl` bordered card, under a step indicator: current
+    is a `primary` number, done a `brand-ink` check, upcoming `slate-100`. Below `sm` only
+    the current step is named. A sticky summary card sits beside the steps; below `lg` it
+    comes first and the total is restated beside the submit.
+  - The final action names the acceptance ("Accept the policy and book") directly under
+    the policy table, instead of a separate checkbox.
+  - Choices are option rows: selected is `primary` border with `primary-50` and a ring.
+  - The guest sign-in step is the login card itself, without a step card around it.
+  - A partner hand-off adds a `surface-soft` note naming the partner, above the steps.
+  - One coral fill per area: the submit, or the login card's own submit.
 - **Login** (`components/auth/auth.component.modal.tsx`): one centred `max-w-[28rem]` card
   on the `surface-soft`→`white` band, with no decorative half.
   - Order: phone or email, the coral submit, "or", then Google.
@@ -638,7 +650,7 @@ files first when you need an example of a rule in practice. Domain pages under
 | Dashboard pages (~15 uses) | Stray `gray-*` and `blue-*` utilities | `slate` for ink, the semantic tone set for status |
 | Homepage search, chips, destination tiles; navbar pills | `shadow-sm` and arbitrary `shadow-[...]` | One named soft-shadow token, or `shadow-lift` |
 | Tour card | `text-[11px]` badges, agency name and freshness | `text-xs`, as on the tour detail page |
-| `/about`, `/for-agencies`, `/for-partners`, booking, tour error and not-found pages | Still `canvas`, `rounded-lg` buttons and `rounded-2xl` bordered panels | Public visual style |
+| `/about`, `/for-agencies`, `/for-partners`, tour error and not-found pages | Still `canvas`, `rounded-lg` buttons and `rounded-2xl` bordered panels | Public visual style |
 | `tours/`, `planner/` (3 uses) | Residual `orange-*` gradient stops | Primary ramp or a neutral surface |
 
 # Do / don't review gallery

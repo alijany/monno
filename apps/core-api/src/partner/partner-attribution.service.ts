@@ -46,6 +46,20 @@ export function tourPath(
   return `${prefix}/tours/${tour.id}`;
 }
 
+/** The tour's booking step on the main site: where a listed hand-off lands. */
+export function bookingPath(
+  tour: Pick<TourEntity, 'id' | 'contentLanguage'>,
+): string {
+  return `${tourPath(tour)}/book`;
+}
+
+/** The partner a traveler arrived from, as the booking page names them. */
+export interface BookingIntroducer {
+  displayName: string;
+  /** The storefront's DNS label, for the link back to it. */
+  slug: string;
+}
+
 /** The tour directory is the homepage; the site has no `/tours` listing. */
 const DIRECTORY_PATH = '/';
 
@@ -93,8 +107,11 @@ export class PartnerAttributionService {
 
   /**
    * Turn a storefront hand-off into a claim. Never throws on a bad token: the
-   * traveler always lands on the tour, or on the homepage when the token names
-   * nothing we can trust, and only a fully valid one records attribution.
+   * traveler always lands somewhere useful, and only a fully valid one records
+   * attribution. The storefront action is "Book on monno", so an offer still
+   * listed — a bookable tour — lands on its booking step; one no longer listed
+   * lands on the tour page, which keeps the agency's contacts; a token that
+   * names nothing we can trust lands on the homepage.
    */
   async claim(
     token: unknown,
@@ -116,21 +133,20 @@ export class PartnerAttributionService {
       { populate: ['tour'] },
     );
     if (!offer) return { path: DIRECTORY_PATH };
-    const path = tourPath(offer.tour);
-    if (verification.status === 'expired') return { path };
 
-    // Eligible now: an approved partner, and the offer still listed to
-    // partners — the same rule the storefront used to show the tour.
-    const [listed, partner] = await Promise.all([
-      em.findOne(PartnerOfferEntity, {
-        $and: [listedOfferWhere(), { id: offerId }],
-      }),
-      em.findOne(PartnerEntity, {
-        id: partnerId,
-        status: PartnerStatus.APPROVED,
-      }),
-    ]);
-    if (!listed || !partner) return { path };
+    // Still listed to partners — the same rule the storefront used to show the
+    // tour, and it implies the tour is bookable.
+    const listed = await em.findOne(PartnerOfferEntity, {
+      $and: [listedOfferWhere(), { id: offerId }],
+    });
+    const path = listed ? bookingPath(offer.tour) : tourPath(offer.tour);
+    if (!listed || verification.status === 'expired') return { path };
+
+    const partner = await em.findOne(PartnerEntity, {
+      id: partnerId,
+      status: PartnerStatus.APPROVED,
+    });
+    if (!partner) return { path };
 
     const previous = isAttributionKey(previousKey)
       ? await em.findOne(PartnerAttributionEntity, { key: previousKey })
@@ -185,6 +201,37 @@ export class PartnerAttributionService {
       partnerId: attribution.partner.id,
       offerId: offer.id,
       commissionBasisPoints: offer.commissionBasisPoints,
+    };
+  }
+
+  /**
+   * The partner whose storefront handed this traveler off to `tourId`, for the
+   * booking page to say where they came from. Only for the tour the claim was
+   * made on, inside its window and while the partner is `approved`: unlike
+   * {@link resolveForOrder} it never names a partner for another tour, because
+   * "you came from their page" would then be false. Display only — nothing is
+   * credited from it.
+   */
+  async introducerFor(input: {
+    attributionId: string | undefined | null;
+    tourId: number;
+    at: Date;
+  }): Promise<BookingIntroducer | null> {
+    if (!isAttributionKey(input.attributionId)) return null;
+    const attribution = await this.em
+      .fork()
+      .findOne(
+        PartnerAttributionEntity,
+        { key: input.attributionId },
+        { populate: ['partner'] },
+      );
+    if (!attribution) return null;
+    if (attribution.tour?.id !== input.tourId) return null;
+    if (input.at.getTime() >= attribution.expiresAt.getTime()) return null;
+    if (attribution.partner.status !== PartnerStatus.APPROVED) return null;
+    return {
+      displayName: attribution.partner.displayName,
+      slug: attribution.partner.slug,
     };
   }
 }

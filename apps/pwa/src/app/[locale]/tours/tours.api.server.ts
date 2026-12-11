@@ -1,7 +1,11 @@
-import { fetchPublicJson } from '@/libs/api/api.util.server';
+import { fetchPublicJson, serverApiUrl } from '@/libs/api/api.util.server';
 import { cache } from 'react';
 import { MOCK_TOURS_ENABLED } from './tours.config.mock';
-import { PublicTour, PublicTourLanguage } from './tours.types';
+import {
+  BookingIntroducer,
+  PublicTour,
+  PublicTourLanguage,
+} from './tours.types';
 
 /**
  * Server-side reads of the public tour surface.
@@ -37,6 +41,47 @@ export const getPublicTour = cache(
     return fetchPublicJson<PublicTour>(`/public/tours/${id}`);
   },
 );
+
+/**
+ * The partner attribution cookie the API sets on the storefront hand-off
+ * (core-api `PARTNER_ATTRIBUTION_COOKIE`). A uuid; anything else is not ours.
+ */
+export const PARTNER_ATTRIBUTION_COOKIE = 'vv_partner_attr';
+const ATTRIBUTION_KEY =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Whose storefront sent this traveler to `tourId`, for the booking page
+ * (docs/engine/partner-sales.md §Attribution). The cookie is `HttpOnly` on
+ * the main host, so only the server can read it: it forwards that one cookie
+ * and nothing else. Null on any failure — a missing line of context must
+ * never cost the traveler the booking page.
+ */
+export async function getBookingIntroducer(
+  tourId: number,
+  attributionKey: string | undefined,
+): Promise<BookingIntroducer | null> {
+  if (!attributionKey || !ATTRIBUTION_KEY.test(attributionKey)) return null;
+  try {
+    const response = await fetch(
+      serverApiUrl(`/public/partner-attribution/current?tourId=${tourId}`),
+      {
+        cache: 'no-store',
+        headers: {
+          accept: 'application/json',
+          cookie: `${PARTNER_ATTRIBUTION_COOKIE}=${attributionKey}`,
+        },
+      },
+    );
+    if (!response.ok) return null;
+    const body = (await response.json()) as {
+      partner: BookingIntroducer | null;
+    };
+    return body.partner ?? null;
+  } catch {
+    return null;
+  }
+}
 
 /** One sitemap row: an address, its single language, and when it last changed. */
 export interface PublicTourSitemapEntry {

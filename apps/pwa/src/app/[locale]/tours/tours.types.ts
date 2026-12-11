@@ -218,6 +218,16 @@ export interface TourOrderPreview extends TourOrderPricing {
   agencyName: string;
 }
 
+/**
+ * The partner whose storefront handed the traveler off to this tour — core-api
+ * `BookingIntroducer`. Display only: who is credited is decided at order time.
+ */
+export interface BookingIntroducer {
+  displayName: string;
+  /** The storefront's DNS label, for the link back to it. */
+  slug: string;
+}
+
 /** No price, agency or partner: those come from the tour, account and cookie. */
 export interface CreateTourOrderPayload {
   tourId: number;

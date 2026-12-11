@@ -879,8 +879,8 @@ function BookAction({
 }
 
 /**
- * The storefront's single hand-off: an absolute link to the tour on Monno.
- * Absolute on purpose — relative to a storefront host it would resolve to the
+ * The storefront's single hand-off: an absolute link that lands on the tour's
+ * checkout on Monno (through the attribution claim). Absolute on purpose — relative to a storefront host it would resolve to the
  * storefront's own copy of the page.
  */
 function MonnoAction({
@@ -892,7 +892,7 @@ function MonnoAction({
 }) {
   const t = useTranslations('tours.detail.storefront');
 
-  return (
+  const action = (
     <a
       href={href}
       className={cn(
@@ -904,6 +904,16 @@ function MonnoAction({
       {t('action')}
       <IconArrowUpRight size={17} className="rtl:-scale-x-100" aria-hidden />
     </a>
+  );
+  if (compact) return action;
+
+  // The action leaves the storefront for monno's checkout; saying so before
+  // the click keeps the change of site from reading as a wrong turn.
+  return (
+    <div className="space-y-2">
+      {action}
+      <p className="text-center text-xs text-slate-600">{t('actionHint')}</p>
+    </div>
   );
 }
 
