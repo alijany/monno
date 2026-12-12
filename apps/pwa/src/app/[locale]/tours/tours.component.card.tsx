@@ -19,6 +19,7 @@ import { Link } from '@/i18n/i18n.navigation';
 import { useFormatter, useLocale, useNow, useTranslations } from 'next-intl';
 import { TourImage } from './tours.component.image';
 import {
+  leadDepartures,
   PublicTour,
   tourDestinationLabel,
   tourDestinationToneKey,
@@ -64,14 +65,16 @@ export function TourCard({
     currency: currencyName,
   });
   const isFilled = tour.soldOut;
+  const leadDates = leadDepartures(tour);
+  const lead = leadDates[0] ?? tour;
   const departure = formatCardDate(
-    tour.departureDate,
-    tour.departureDateRaw,
+    lead.departureDate,
+    lead.departureDateRaw,
     format,
   );
   const returning = formatCardDate(
-    tour.returnDate,
-    tour.returnDateRaw,
+    lead.returnDate,
+    lead.returnDateRaw,
     format,
   );
   const dates =
@@ -88,8 +91,9 @@ export function TourCard({
       ? formatPastTime(tour.freshness.lastObservedAt, format, now)
       : undefined;
   const optionCount = tour.variants.length;
-  // The date line is the next departure; the rest are counted beside it.
-  const moreDates = tour.departures.length - 1;
+  // The date line is the next open departure; the other open ones are counted
+  // beside it.
+  const moreDates = leadDates.length - 1;
   const { hotelName } = tour;
   const stars = formatStars(tour.hotelStars);
   const priceBasis =

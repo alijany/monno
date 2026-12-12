@@ -192,7 +192,7 @@ its status. The menu is navigation only; the API enforces access.
 
 | Route | Job | Content |
 |---|---|---|
-| `/` | The shop window and traveler entry point | Tour cards: destination, dates, nights, price range, agency, availability badge. Filters: destination and departure window. Pagination. |
+| `/` | The shop window and traveler entry point | Tour cards: destination, dates, nights, price range, agency, «تکمیل» when full. Filters: destination and departure window. Pagination. |
 | `/tours/[id]` | The decision page | Full tour data, hotel-option (variant) table with stars / room basis / per-option price and availability, services, freshness stamp, agency card + phone-first contact actions, followed by the tour's own agency-site page and Instagram when recorded. |
 | `/about` | Traveler explanation | How the directory works, evidence-bounded trust principles, limits before payment, traveler FAQ, and a return to search. |
 | `/for-agencies` | Agency landing (B2B) | Open, compact hero + self-service setup as the primary CTA, state-labelled current capabilities (tour listing; selling through approved partners, labelled as rolling out until partner selection and checkout land), onboarding steps, focused agency FAQ, persisted demo/contact form, and returning-agency login. The unavailable Instagram bundle carries one feature-interest link to `/dashboard/features/instagram`: an existing member lands there, and anyone else goes through the normal login/agency-setup path and returns. There is no anonymous waitlist (E4-13). Server component with localized metadata and a route-scoped client catalog for the form. |
@@ -203,8 +203,16 @@ its status. The menu is navigation only; the API enforces access.
 
 **Rendering invariant (same rule as the DM agent, third home):** a null price renders as
 `نامشخص` / `برای قیمت تماس بگیرید` — never a guessed number, never a placeholder zero.
-Capacity is stated only when it is «تکمیل»: a tour still on sale carries no label, because
-"available" would be a claim nobody made. The dashboard list already implements this
+Capacity is stated in two cases only, and a tour still on sale carries no label, because
+"available" would be a claim nobody made:
+
+- **Full is «تکمیل» / "Sold out"**, the one word for it in public and dashboard copy, on a
+  tour, a date or a hotel option.
+- **Few seats left** («N صندلی باقی مانده») shows on a date only when the agency entered a
+  count and 1 to 5 are left, in neutral text without urgency. Above that the form says only
+  that the party does not fit; the number is not told.
+
+The dashboard list already implements the null-price rule
 (`apps/pwa/src/app/[locale]/dashboard/tours/tours.component.list.tsx`); its price-range, locale-aware
 date formatters move to `src/libs/format/` now that two domains
 render tours.
@@ -328,6 +336,15 @@ retains stable detail URLs. Async states render through `DataView`.
 - **Sold-out is a visual state, not a filter.** Sold-out tours greyscale their photo, mute
   their price, swap the CTA to "مشاهده جزئیات تور", and sort last — visible proof the
   data is live without spending the traveler's attention.
+- **The stated date is the next one still open.** The card, the tour facts and the page
+  metadata lead with the first open date and count only the other open ones; with none open,
+  the next date. Full dates and hotels stay listed on the tour page, and in the booking form
+  they are shown but cannot be chosen, so a traveler learns what is full before starting.
+- **A full tour still has a next step.** "Ask the agency" replaces "Book", followed by the
+  other tours to the same destination, or all tours when no other open one goes there. A
+  storefront has no agency contact, so it leads to the storefront's other tours.
+- **Seats are promised only against a count.** A date without an entered count has no limit
+  to hold them against, so the booking form says the agency confirms the seats after payment.
 - **Unknowns are designed, not blank.** A null price renders as
   "قیمت نامشخص / برای اطلاع از قیمت تماس بگیرید"; a null date as "تاریخ نامشخص". They
   read as deliberate, which is the difference between honest and broken.

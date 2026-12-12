@@ -104,6 +104,13 @@ interface Seed {
   images?: string[];
   agency: PublicTour['agency'];
   soldOut?: boolean;
+  /** Later dates, after `departIn`; the first date's own state is `first`. */
+  first?: { soldOut?: boolean; seatsLeft?: number };
+  moreDates?: Array<{ departIn: number; soldOut?: boolean; seatsLeft?: number }>;
+  /** Index into `variants` of the one full hotel. */
+  fullVariant?: number;
+  /** The agency announced no date. */
+  undated?: boolean;
   freshness?: TourFreshness;
   bookable?: boolean;
   services?: string[];
@@ -125,6 +132,8 @@ const SEEDS: Seed[] = [
     ],
     images: [IMG.istanbulGalata, IMG.istanbulBlueMosque, IMG.istanbulDusk],
     agency: AGENCIES.aseman, bookable: true, flightType: 'پرواز چارتر',
+    first: { soldOut: true }, moreDates: [{ departIn: 16, seatsLeft: 3 }, { departIn: 23 }],
+    fullVariant: 1,
   },
   {
     id: 900_102, lang: 'fa', place: PLACES.dubai, title: 'تور دبی با گشت صحرا و کروز شبانه',
@@ -158,6 +167,7 @@ const SEEDS: Seed[] = [
     origin: 'تبریز', nights: 3, departIn: 6, price: 12_900_000,
     hotelName: 'Iota Hotel', hotelStars: 4, images: [IMG.tbilisi],
     agency: AGENCIES.parastoo, bookable: true, flightType: 'زمینی',
+    first: { seatsLeft: 2 },
   },
   {
     id: 900_107, lang: 'fa', place: PLACES.kualaLumpur, title: 'تور مالزی — کوالالامپور و لنکاوی',
@@ -209,7 +219,7 @@ const SEEDS: Seed[] = [
   {
     id: 900_114, lang: 'fa', place: PLACES.dubai, title: 'تور دبی ویژهٔ خرید — فستیوال زمستانی',
     origin: 'اصفهان', nights: 4, departIn: 36, price: 29_900_000,
-    agency: AGENCIES.aseman,
+    agency: AGENCIES.aseman, undated: true,
   },
   // ── English listing ───────────────────────────────────────────────────────
   {
@@ -246,8 +256,13 @@ const SEEDS: Seed[] = [
 ];
 
 function toTour(seed: Seed): PublicTour {
-  const departure = inDays(seed.departIn);
-  const returning = inDays(seed.departIn + seed.nights);
+  const dates = (departIn: number) =>
+    seed.undated
+      ? {}
+      : {
+          departureDate: inDays(departIn),
+          returnDate: inDays(departIn + seed.nights),
+        };
   const soldOut = seed.soldOut ?? false;
   const freshness = seed.freshness ?? fresh((seed.id % 7) * 5 + 2);
 
@@ -265,10 +280,15 @@ function toTour(seed: Seed): PublicTour {
     flightType: seed.flightType,
     services: seed.lang === 'fa' ? FA_SERVICES : EN_SERVICES,
     images: seed.images,
-    departureDate: departure,
-    returnDate: returning,
+    ...dates(seed.departIn),
     departures: [
-      { id: seed.id, departureDate: departure, returnDate: returning, soldOut },
+      { id: seed.id, ...dates(seed.departIn), soldOut, ...seed.first },
+      ...(seed.moreDates ?? []).map(({ departIn, ...state }, index) => ({
+        id: seed.id * 100 + index,
+        ...dates(departIn),
+        soldOut,
+        ...state,
+      })),
     ],
     priceAmount: seed.price,
     priceToAmount: seed.priceTo,
@@ -283,7 +303,7 @@ function toTour(seed: Seed): PublicTour {
       priceAmount: variant.price,
       priceCurrency: 'IRT',
       priceBasis: 'per_person',
-      soldOut: false,
+      soldOut: index === seed.fullVariant,
     })),
     agency: seed.agency,
   };

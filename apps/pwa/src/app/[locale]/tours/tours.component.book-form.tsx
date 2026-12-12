@@ -6,7 +6,8 @@ import { CancellationPolicy } from '@/components/booking/booking.component.cance
 import { BookingDisclosure } from '@/components/booking/booking.component.disclosure';
 import { Link, usePathname, useRouter } from '@/i18n/i18n.navigation';
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
-import { formatStars, priceText } from '@/libs/format/format.tour';
+import type { ApiError } from '@/libs/api/api.types.error';
+import { formatStars, priceText, soldOutTone } from '@/libs/format/format.tour';
 import { useCurrencyFormatter } from '@/libs/format/format.util';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Input } from '@/ui/atoms';
@@ -36,7 +37,10 @@ import {
 } from 'react';
 import { useCreateTourOrder, useTourOrderPreview } from './tours.book.api';
 import { BookingSummary } from './tours.component.book-summary';
+import { OtherToursLink } from './tours.component.other-tours';
+import { TourRequestButton } from './tours.component.request-form';
 import {
+  PUBLIC_SEATS_LEFT_MAX,
   PublicTour,
   TOUR_ORDER_NOTE_MAX,
   TOUR_ORDER_TRAVELERS_MAX,
@@ -55,6 +59,7 @@ export interface BookingIntroducerLink {
 const ACTION =
   'inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-sm font-bold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 const ACTION_PRIMARY = 'bg-primary text-primary-ink hover:bg-primary-600';
+const ACTION_SECONDARY = 'bg-white text-slate-800 ring-1 ring-line hover:bg-slate-50';
 
 /**
  * Booking a tour on monno (E10-7) — the checkout a partner storefront's
@@ -116,9 +121,24 @@ export function TourBookingForm({
             <p className="text-sm leading-6 text-slate-700">
               {tour.soldOut ? t('soldOut') : t('notBookable')}
             </p>
-            <Link href={`/tours/${tour.id}`} className={cn(ACTION, ACTION_PRIMARY, 'mt-4')}>
-              {t('notBookableAction')}
-            </Link>
+            {tour.soldOut ? (
+              <div className="mt-4 flex flex-wrap gap-2">
+                <TourRequestButton
+                  tour={tour}
+                  variant="primary"
+                  className={cn(ACTION, ACTION_PRIMARY)}
+                />
+                {/* Sent by a partner, the way to other tours is back to their
+                    storefront, in the note above. */}
+                {!introducer && (
+                  <OtherToursLink tour={tour} className={cn(ACTION, ACTION_SECONDARY)} />
+                )}
+              </div>
+            ) : (
+              <Link href={`/tours/${tour.id}`} className={cn(ACTION, ACTION_PRIMARY, 'mt-4')}>
+                {t('notBookableAction')}
+              </Link>
+            )}
           </section>
         )}
       </div>
@@ -213,7 +233,10 @@ const draftKey = (tourId: number) => `booking-draft:${tourId}`;
 
 /**
  * The traveler's choices for this tour as they left them — before a Google
- * sign-in round trip, or a reload — kept only where they still apply.
+ * sign-in round trip, or a reload — kept only where they still apply. The ids
+ * are the open ones, so a date or hotel that filled up meanwhile is dropped.
+ * The step returns only with both choices intact: never a review of a date or
+ * hotel the traveler did not pick.
  */
 function restoreDraft(
   tourId: number,
@@ -230,13 +253,17 @@ function restoreDraft(
     const raw = sessionStorage.getItem(draftKey(tourId));
     if (!raw) return fallback;
     const saved = JSON.parse(raw) as Partial<BookingDraft>;
+    const departureId = departureIds.includes(saved.departureId ?? -1)
+      ? saved.departureId
+      : fallback.departureId;
+    const variantId = variantIds.includes(saved.variantId ?? -1)
+      ? saved.variantId
+      : fallback.variantId;
+    const intact =
+      departureId === saved.departureId && variantId === saved.variantId;
     return {
-      departureId: departureIds.includes(saved.departureId ?? -1)
-        ? saved.departureId
-        : fallback.departureId,
-      variantId: variantIds.includes(saved.variantId ?? -1)
-        ? saved.variantId
-        : fallback.variantId,
+      departureId,
+      variantId,
       count:
         Number.isInteger(saved.count) &&
         saved.count! >= 1 &&
@@ -245,7 +272,9 @@ function restoreDraft(
           : 1,
       note: typeof saved.note === 'string' ? saved.note : '',
       step:
-        saved.step === 'account' || saved.step === 'review' ? saved.step : undefined,
+        intact && (saved.step === 'account' || saved.step === 'review')
+          ? saved.step
+          : undefined,
     };
   } catch {
     return fallback;
@@ -270,17 +299,16 @@ function BookingBody({
   const { user } = useAuth();
   const id = useId();
   const tDetail = useTranslations('tours.detail');
-  // A full date or hotel is not offered; the server refuses it too. At least
-  // one of each kind is open, or the tour would be sold out.
-  const variants = tour.variants.filter((variant) => !variant.soldOut);
-  const departures = tour.departures.filter((departure) => !departure.soldOut);
+  // A full date or hotel is listed but cannot be chosen; the server refuses it
+  // too. At least one of each kind is open, or the tour would be sold out.
+  const { variants, departures } = tour;
   const needsVariant = variants.length > 0;
 
   const [initial] = useState(() =>
     restoreDraft(
       tour.id,
-      departures.map((departure) => departure.id),
-      variants.map((variant) => variant.id),
+      departures.filter((item) => !item.soldOut).map((item) => item.id),
+      variants.filter((item) => !item.soldOut).map((item) => item.id),
     ),
   );
   const [departureId, setDepartureId] = useState(initial.departureId);
@@ -307,8 +335,10 @@ function BookingBody({
     note?: string;
     form?: string;
   }>({});
+  const seatShortage = useSeatShortage();
   const departureGroup = useRef<HTMLDivElement>(null);
   const variantGroup = useRef<HTMLDivElement>(null);
+  const travelersGroup = useRef<HTMLDivElement>(null);
   const noteField = useRef<HTMLDivElement>(null);
   const stepTop = useRef<HTMLDivElement>(null);
   const stepHeading = useRef<HTMLHeadingElement>(null);
@@ -357,6 +387,10 @@ function BookingBody({
   const blocked = !!terms && !terms.seatsSufficient;
   const selectedDeparture = departures.find((departure) => departure.id === departureId);
   const selectedVariant = variants.find((variant) => variant.id === variantId);
+  // Known before signing in when few seats are left, so a party that does not
+  // fit is told here and not after the account step.
+  const seatsLeft = selectedDeparture?.seatsLeft;
+  const partyTooBig = seatsLeft != null && seatsLeft < count;
   const priceFormatters = {
     amount: (value: number) => format.number(value, 'integer'),
     currency: currencyName,
@@ -373,7 +407,11 @@ function BookingBody({
   /** Brings a trip problem into view and focus. */
   const reveal = (group: HTMLDivElement | null) => {
     group?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    group?.querySelector<HTMLElement>('input, textarea')?.focus({ preventScroll: true });
+    group
+      ?.querySelector<HTMLElement>(
+        'input:not(:disabled), textarea, button:not(:disabled)',
+      )
+      ?.focus({ preventScroll: true });
   };
 
   /** Checks the trip; false, with the problem shown, when it is incomplete. */
@@ -389,8 +427,9 @@ function BookingBody({
     setErrors(next);
     if (next.departure) reveal(departureGroup.current);
     else if (next.variant) reveal(variantGroup.current);
+    else if (partyTooBig) reveal(travelersGroup.current);
     else if (next.note) reveal(noteField.current);
-    return !next.departure && !next.variant && !next.note;
+    return !next.departure && !next.variant && !partyTooBig && !next.note;
   };
 
   const continueFromTrip = () => {
@@ -419,7 +458,13 @@ function BookingBody({
       router.push(`/orders/${order.reference}`);
     } catch (cause) {
       // The choice stays as entered; the next attempt replays the same key.
-      setErrors({ form: errorMessage(cause, t('submitError')) });
+      const { code, params } = cause as ApiError;
+      setErrors({
+        form:
+          code === 'tour_order.insufficient_seats'
+            ? seatShortage(Number(params?.remaining), count)
+            : errorMessage(cause, t('submitError')),
+      });
       preview.refresh();
     }
   };
@@ -486,6 +531,12 @@ function BookingBody({
                         changed();
                       }}
                       label={to ? tDetail('departureSpan', { from, to }) : from}
+                      soldOut={departure.soldOut}
+                      detail={
+                        departure.seatsLeft != null
+                          ? tDetail('seatsLeft', { count: departure.seatsLeft })
+                          : undefined
+                      }
                       // With hotel options the option's price is charged.
                       aside={
                         !needsVariant && departure.priceAmount != null
@@ -526,6 +577,7 @@ function BookingBody({
                           changed();
                         }}
                         label={<bdi>{variant.hotelName ?? t('unknownHotel')}</bdi>}
+                        soldOut={variant.soldOut}
                         detail={
                           stars || variant.roomBasis ? (
                             <>
@@ -557,7 +609,10 @@ function BookingBody({
                 </OptionGroup>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div
+                ref={travelersGroup}
+                className="flex flex-wrap items-center justify-between gap-3"
+              >
                 <div>
                   <p id={`${id}-count`} className="text-sm font-bold text-slate-900">
                     {t('travelers')}
@@ -593,6 +648,11 @@ function BookingBody({
                     <IconPlus className="size-4" aria-hidden />
                   </button>
                 </div>
+                {partyTooBig && (
+                  <p role="alert" className="basis-full text-sm text-red-600">
+                    {seatShortage(seatsLeft, count)}
+                  </p>
+                )}
               </div>
 
               <div ref={noteField}>
@@ -900,11 +960,15 @@ function OptionGroup({
   );
 }
 
-/** A selectable row: the brand ring marks the choice, as everywhere public. */
+/**
+ * A selectable row: the brand ring marks the choice, as everywhere public. A
+ * full one keeps its place and its price but cannot be chosen.
+ */
 function OptionCard({
   name,
   checked,
   onSelect,
+  soldOut,
   label,
   detail,
   aside,
@@ -912,17 +976,22 @@ function OptionCard({
   name: string;
   checked: boolean;
   onSelect: () => void;
+  soldOut: boolean;
   label: ReactNode;
   detail?: ReactNode;
   aside?: ReactNode;
 }) {
+  const t = useTranslations('tours.detail');
+
   return (
     <label
       className={cn(
-        'flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 text-sm transition-colors duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary has-[:focus-visible]:ring-offset-2',
-        checked
-          ? 'border-primary bg-primary-50 ring-1 ring-primary'
-          : 'border-line hover:border-slate-300 hover:bg-slate-50',
+        'flex min-h-14 items-center gap-3 rounded-2xl border px-4 py-3 text-sm transition-colors duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary has-[:focus-visible]:ring-offset-2',
+        soldOut
+          ? 'cursor-not-allowed border-line bg-surface-soft'
+          : checked
+            ? 'cursor-pointer border-primary bg-primary-50 ring-1 ring-primary'
+            : 'cursor-pointer border-line hover:border-slate-300 hover:bg-slate-50',
       )}
     >
       <input
@@ -930,23 +999,51 @@ function OptionCard({
         name={name}
         checked={checked}
         onChange={onSelect}
+        disabled={soldOut}
         className="size-4 shrink-0 accent-primary"
       />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <span className="min-w-0">
-          <span className="block font-semibold text-slate-900">{label}</span>
+          <span
+            className={cn(
+              'block font-semibold',
+              soldOut ? 'text-slate-600' : 'text-slate-900',
+            )}
+          >
+            {label}
+          </span>
           {detail && (
             <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-600">
               {detail}
             </span>
           )}
         </span>
-        {aside && (
-          <span className="shrink-0 text-xs font-medium text-slate-700 sm:text-end">{aside}</span>
+        {(aside || soldOut) && (
+          <span className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-slate-700 sm:text-end">
+            {soldOut && (
+              <span className={cn('rounded-full px-2.5 py-0.5 ring-1', soldOutTone)}>
+                {t('soldOut')}
+              </span>
+            )}
+            {aside && <span className={cn(soldOut && 'text-slate-600')}>{aside}</span>}
+          </span>
         )}
       </span>
     </label>
   );
+}
+
+/**
+ * Why a party does not fit the chosen date. The number is said only when few
+ * seats are left, as on the tour page.
+ */
+function useSeatShortage() {
+  const t = useTranslations('booking.form.terms');
+
+  return (remaining: number, count: number) =>
+    remaining <= PUBLIC_SEATS_LEFT_MAX
+      ? t('notEnough', { remaining })
+      : t('notEnoughParty', { count });
 }
 
 /**
@@ -969,7 +1066,9 @@ function NextSteps({
   count: number;
 }) {
   const t = useTranslations('booking.form');
+  const tDetail = useTranslations('tours.detail');
   const format = useFormatter();
+  const seatShortage = useSeatShortage();
 
   let body: ReactNode;
   if (missing) {
@@ -983,7 +1082,7 @@ function NextSteps({
       <p role="alert" className="font-medium text-red-700">
         {terms.remainingSeats === 0
           ? t('terms.soldOut')
-          : t('terms.notEnough', { remaining: format.number(terms.remainingSeats ?? 0), count })}
+          : seatShortage(terms.remainingSeats ?? 0, count)}
       </p>
     );
   } else {
@@ -992,9 +1091,14 @@ function NextSteps({
         ? [
             {
               icon: IconClockHour4,
-              text: t('next.immediateHold', {
-                minutes: format.number(terms.checkoutHoldMinutes),
-              }),
+              // Without a count there is no limit to hold seats against, so
+              // the time to pay is all that can be promised.
+              text: t(
+                terms.remainingSeats == null
+                  ? 'next.immediateNoCount'
+                  : 'next.immediateHold',
+                { minutes: format.number(terms.checkoutHoldMinutes) },
+              ),
             },
             { icon: IconCreditCard, text: t('next.immediatePay') },
             { icon: IconCircleCheck, text: t('next.immediateConfirm') },
@@ -1016,11 +1120,12 @@ function NextSteps({
             </li>
           ))}
         </ol>
-        {terms.path === 'immediate' && terms.remainingSeats != null && (
-          <p className="mt-3 text-xs text-slate-600">
-            {t('terms.seatsLeft', { remaining: format.number(terms.remainingSeats) })}
-          </p>
-        )}
+        {terms.remainingSeats != null &&
+          terms.remainingSeats <= PUBLIC_SEATS_LEFT_MAX && (
+            <p className="mt-3 text-xs text-slate-600">
+              {tDetail('seatsLeft', { count: terms.remainingSeats })}
+            </p>
+          )}
       </>
     );
   }

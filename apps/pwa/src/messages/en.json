@@ -53,7 +53,7 @@
       "choiceLegend": "Your booking",
       "departure": "Departure date",
       "departureRequired": "Choose a departure date.",
-      "soldOut": "This tour is sold out. You can send the agency a request from the tour page.",
+      "soldOut": "This tour is sold out. You can ask the agency about other dates or hotels.",
       "dateByAgency": "The agency will confirm the date",
       "variant": "Hotel option",
       "variantHint": "Prices are per person.",
@@ -77,13 +77,14 @@
         "chooseDeparture": "Choose a departure date to see the price and availability.",
         "chooseBoth": "Choose a departure date and a hotel option to see the price and availability.",
         "loading": "Checking the price and seats…",
-        "soldOut": "This departure is sold out.",
-        "notEnough": "Only {remaining} seats are left. Choose fewer than {count} travelers.",
-        "seatsLeft": "{remaining} seats left on this departure."
+        "soldOut": "This date is sold out.",
+        "notEnough": "Only {remaining, plural, one {# seat is} other {# seats are}} left on this date. Lower the number of travelers.",
+        "notEnoughParty": "There are not enough seats on this date for {count} travelers. Lower the number of travelers."
       },
       "next": {
         "title": "What happens next",
         "immediateHold": "Your seats are held for {minutes} minutes while you pay.",
+        "immediateNoCount": "You have {minutes} minutes to pay. The agency has not given a seat count for this date, so it confirms your seats after you pay.",
         "immediatePay": "You pay on this booking’s page.",
         "immediateConfirm": "The agency gives its final confirmation. If it doesn’t confirm, you get the full amount back.",
         "quoteSend": "Your request goes to the agency. Nothing is charged at this point.",
@@ -119,11 +120,11 @@
       "reference": "Reference <code>{reference}</code>",
       "explain": {
         "requested": "The agency is checking seats and the final price. We will text you when it answers.",
-        "awaiting_payment": "Your seats are held until the deadline below. Pay on this page before then to keep them.",
+        "awaiting_payment": "Pay on this page before the deadline below. After that, this booking closes.",
         "confirmed": "The agency confirmed your booking at the amount below. Pay before the deadline to secure it.",
         "declined": "The agency could not confirm this booking. Nothing was charged.",
         "canceled": "You canceled this booking. Nothing was charged.",
-        "expired": "The payment deadline passed, so the seats were released. Nothing was charged.",
+        "expired": "The payment deadline passed and this booking closed. Nothing was charged.",
         "paid": "Paid. The agency is finalizing your booking.",
         "paid_awaiting": "Your payment went through. The agency now confirms the booking by the deadline below; if it does not, you get your full payment back.",
         "booked": "Paid. Your booking is confirmed.",
@@ -275,7 +276,7 @@
       "departure_required": "Choose a departure date.",
       "departure_invalid": "That date can no longer be booked on this tour.",
       "insufficient_seats": "Only {remaining} seats are left on this departure.",
-      "sold_out": "This departure is sold out.",
+      "sold_out": "This date is sold out.",
       "variant_sold_out": "This hotel is sold out. Choose another hotel.",
       "key_conflict": "This booking was already sent with different details. Reload the page and try again.",
       "not_found": "This booking was not found.",
@@ -868,7 +869,8 @@
         "disclaimer": "The organizing agency set this price and availability, and they may change. Check the latest details on monno before you book.",
         "reconfirmShort": "Check on monno",
         "reconfirmTitle": "Check on monno before you book",
-        "filledDescription": "This tour is full. See the other tours on this storefront.",
+        "filledDescription": "This tour is sold out. See the other tours on this storefront.",
+        "otherTours": "Other tours",
         "priceNotAnnouncedDescription": "The agency hasn't set a price for this tour yet."
       },
       "unavailableTitle": "This tour isn't available",
@@ -912,14 +914,16 @@
       "priceRange": "Up to {upper} {currency}, depending on the hotel",
       "priceNotAnnounced": "Price not announced",
       "priceNotAnnouncedDescription": "The agency has not listed a price for this tour. Contact them for the latest price.",
-      "filledDescription": "This tour is sold out. Contact the agency for similar departure dates.",
+      "filledDescription": "This tour is sold out. You can ask the agency about other dates or hotels.",
+      "otherTours": "Other {destination} tours",
+      "otherToursAny": "Other tours",
       "organizer": "Organized by",
       "missingPhone": "No contact number has been provided",
       "tourWebsite": "View tour on agency website",
       "instagramMessage": "Message on Instagram",
       "contactAgency": "Contact agency",
       "soldOut": "Sold out",
-      "soldOutShort": "Full",
+      "seatsLeft": "{count, plural, one {# seat left} other {# seats left}}",
       "priceBasis": {
         "perPerson": "Per person",
         "perRoom": "Per room",
@@ -936,10 +940,11 @@
     },
     "request": {
       "open": "Request information about this tour",
+      "openSoldOut": "Ask the agency",
       "title": "Ask {agency}",
       "close": "Close",
       "notBooking": "This is a request for information, not a booking. The agency contacts you itself, and no response time is promised.",
-      "filledNote": "This tour is marked as full; you can still ask the agency about it.",
+      "filledNote": "This tour is sold out, but you can ask about other dates or hotels.",
       "phone": "Phone number",
       "name": "Name (optional)",
       "namePlaceholder": "How the agency should address you",
@@ -1009,12 +1014,12 @@
       "body": "Three rules define what we show and what remains the agency's responsibility.",
       "items": {
         "freshness": {
-          "title": "Availability confirmations show when they were recorded",
-          "body": "When an agency records an availability confirmation time, we show it on the tour. Without that data, we do not claim confirmation."
+          "title": "We show when the details were last updated",
+          "body": "Each tour page shows when the agency last edited the tour, or when it was last seen on the agency's website."
         },
         "unknowns": {
           "title": "We do not guess missing information",
-          "body": "If a price, date, or availability is missing, we say so instead of inventing a number or status."
+          "body": "If a price or date is missing, we say so. A tour, date or hotel with no room is marked “Sold out”; a missing label is not a promise of seats."
         },
         "direct": {
           "title": "You book directly with the agency",
@@ -1040,7 +1045,7 @@
         },
         "freshness": {
           "question": "How do I know whether a tour's information is current?",
-          "answer": "When an agency records an availability confirmation time, we show it on the tour. Information can still change, so confirm the price, availability, and terms directly with the agency before paying."
+          "answer": "Each tour page shows when the agency last edited the tour, or when it was last seen on the agency's website. Information can still change, so confirm the price, availability, and terms directly with the agency before paying."
         },
         "unknownPrice": {
           "question": "Why is the price unknown for some tours?",
@@ -2069,12 +2074,12 @@
         "agency": "Agency",
         "allAgencies": "All agencies",
         "onSale": "Available",
-        "soldOut": "Filled",
+        "soldOut": "Sold out",
         "needsReview": "Destination needs review"
       },
       "availability": {
         "onSale": "Available",
-        "soldOut": "Filled"
+        "soldOut": "Sold out"
       },
       "channels": {
         "website": "Website",
@@ -2084,7 +2089,7 @@
         "manual": "Manual"
       },
       "actions": {
-        "full": "Mark filled",
+        "full": "Mark sold out",
         "renew": "Mark available",
         "editVariants": "Edit hotel options"
       },
@@ -2822,7 +2827,7 @@
         "left": "{remaining, plural, one {# seat for sale} other {# seats for sale}}",
         "noBookings": "No bookings yet",
         "closed": "Takes no new bookings.",
-        "fullByBookings": "Bookings have filled the seats. To sell more, raise the count.",
+        "fullByBookings": "Bookings have sold every seat. To sell more, raise the count.",
         "zero": "The seat count is zero. To sell, raise the count."
       },
       "title": "My tours",
@@ -3613,7 +3618,7 @@
           "labeledAt": "Labeled: {date}",
           "capacity": {
             "available": "Places available",
-            "filled": "Filled",
+            "filled": "Sold out",
             "unknown": "Capacity unknown"
           }
         },
@@ -4151,7 +4156,7 @@
           "capacity": {
             "all": "Any capacity",
             "onSale": "Available",
-            "soldOut": "Full"
+            "soldOut": "Sold out"
           },
           "results": "{count, plural, one {# tour} other {# tours}}",
           "empty": "No tours match this search.",
@@ -4180,7 +4185,7 @@
         },
         "capacity": {
           "onSale": "Available",
-          "soldOut": "Full"
+          "soldOut": "Sold out"
         },
         "detail": {
           "loadError": "This tour could not be loaded.",

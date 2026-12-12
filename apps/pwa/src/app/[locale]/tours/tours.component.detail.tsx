@@ -31,8 +31,10 @@ import { useFormatter, useLocale, useNow, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useClarityTracking } from '@/components/clarity/clarity.hook.use-tracking';
 import { TourImage } from './tours.component.image';
+import { OtherToursLink } from './tours.component.other-tours';
 import { TourRequestButton } from './tours.component.request-form';
 import {
+  leadDepartures,
   PublicTour,
   PublicTourDeparture,
   PublicTourVariant,
@@ -74,7 +76,7 @@ export function TourDetail({
   storefrontHref?: string;
 }) {
   const t = useTranslations('tours.detail');
-  const copy = useDetailCopy(storefrontHref, tour.bookable);
+  const copy = useDetailCopy(storefrontHref, tour.bookable && !tour.soldOut);
   const format = useFormatter();
   const locale = useLocale();
   const destination = tourDestinationLabel(tour, locale);
@@ -85,14 +87,15 @@ export function TourDetail({
   });
   const isFilled = tour.soldOut;
   // Detail view carries the year — a traveler comparing departures needs it.
+  const lead = leadDepartures(tour)[0] ?? tour;
   const departure = formatLocalizedDate(
-    tour.departureDate,
-    tour.departureDateRaw,
+    lead.departureDate,
+    lead.departureDateRaw,
     format,
   );
   const returning = formatLocalizedDate(
-    tour.returnDate,
-    tour.returnDateRaw,
+    lead.returnDate,
+    lead.returnDateRaw,
     format,
   );
   const basis =
@@ -123,14 +126,24 @@ export function TourDetail({
           </p>
         )}
         {(isFilled || reconfirm) && (
-          <span
-            className={cn(
-              'mt-3 inline-flex rounded-full px-3 py-1 text-xs font-semibold ring-1',
-              isFilled ? soldOutTone : reconfirmTone,
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span
+              className={cn(
+                'inline-flex rounded-full px-3 py-1 text-xs font-semibold ring-1',
+                isFilled ? soldOutTone : reconfirmTone,
+              )}
+            >
+              {isFilled ? t('soldOut') : copy.reconfirmShort}
+            </span>
+            {/* Beside the status only while the contact panel, which carries
+                the same way out, is below the whole page. */}
+            {isFilled && !storefrontHref && (
+              <OtherToursLink
+                tour={tour}
+                className="inline-flex min-h-11 items-center rounded-full text-sm font-semibold text-primary-700 underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 lg:hidden"
+              />
             )}
-          >
-            {isFilled ? t('soldOut') : copy.reconfirmShort}
-          </span>
+          </div>
         )}
       </header>
 
@@ -309,7 +322,14 @@ function QuickFacts({
 }) {
   const t = useTranslations('tours.detail');
   const locale = useLocale();
-  const facts = [
+  const onlyDeparture =
+    tour.departures.length === 1 ? tour.departures[0] : undefined;
+  const facts: {
+    icon: React.ReactNode;
+    label: string;
+    value?: string;
+    note?: string;
+  }[] = [
     {
       icon: <IconMapPin size={17} stroke={1.6} />,
       label: t('destination'),
@@ -319,6 +339,11 @@ function QuickFacts({
       icon: <IconCalendarEvent size={17} stroke={1.6} />,
       label: t('departureDate'),
       value: departure,
+      // With several dates, each row below states its own.
+      note:
+        onlyDeparture?.seatsLeft != null
+          ? t('seatsLeft', { count: onlyDeparture.seatsLeft })
+          : undefined,
     },
     {
       icon: <IconCalendarEvent size={17} stroke={1.6} />,
@@ -370,6 +395,11 @@ function QuickFacts({
               )}
             >
               <bdi>{fact.value ?? t('unknown')}</bdi>
+              {fact.note && (
+                <span className="mt-0.5 block text-xs font-medium text-slate-600">
+                  {fact.note}
+                </span>
+              )}
             </dd>
           </div>
         ))}
@@ -378,7 +408,7 @@ function QuickFacts({
   );
 }
 
-/** Every date the tour can still be taken on, soonest first. */
+/** Every upcoming date, soonest first; a full one stays listed and says so. */
 function Departures({ departures }: { departures: PublicTourDeparture[] }) {
   const t = useTranslations('tours.detail');
   const format = useFormatter();
@@ -413,6 +443,11 @@ function Departures({ departures }: { departures: PublicTourDeparture[] }) {
                 )}
               >
                 {from && to ? t('departureSpan', { from, to }) : from ?? t('unknown')}
+                {departure.seatsLeft != null && (
+                  <span className="mt-0.5 block text-xs font-medium text-slate-600">
+                    {t('seatsLeft', { count: departure.seatsLeft })}
+                  </span>
+                )}
               </span>
               {(isFilled || departure.priceAmount != null) && (
                 <div className="ms-auto flex items-center gap-3">
@@ -423,7 +458,7 @@ function Departures({ departures }: { departures: PublicTourDeparture[] }) {
                         soldOutTone,
                       )}
                     >
-                      {t('soldOutShort')}
+                      {t('soldOut')}
                     </span>
                   )}
                   {departure.priceAmount != null && (
@@ -564,7 +599,7 @@ function VariantRow({
               isFilled ? soldOutTone : reconfirmTone,
             )}
           >
-            {isFilled ? t('soldOutShort') : reconfirmLabel}
+            {isFilled ? t('soldOut') : reconfirmLabel}
           </span>
         )}
         {variant.priceAmount != null ? (
@@ -614,7 +649,8 @@ function FreshnessNote({
   }
 
   const seen = relative(freshness.lastObservedAt);
-  if (!needsReconfirmation(freshness)) {
+  // With nothing left to book there is nothing to confirm before booking.
+  if (tour.soldOut || !needsReconfirmation(freshness)) {
     return (
       <p className="text-xs leading-5 text-slate-600">
         {t('lastSeen', { relative: seen })}
@@ -654,6 +690,7 @@ function ContactPanel({
   const copy = useDetailCopy(storefrontHref);
   const { trackCustomEvent } = useClarityTracking();
   const { phone, instagram, name } = tour.agency;
+  const bookable = tour.bookable && !isFilled;
 
   return (
     <div className="space-y-4 rounded-3xl border border-line bg-white p-5 shadow-lift sm:p-6">
@@ -732,12 +769,31 @@ function ContactPanel({
       </div>
 
       {storefrontHref ? (
-        <MonnoAction href={storefrontHref} />
+        isFilled ? (
+          <StorefrontToursAction />
+        ) : (
+          <MonnoAction href={storefrontHref} />
+        )
       ) : (
       <div className="space-y-2">
         {/* Booking leads when the tour can be bought here; the request form
             and the agency's own contacts stay beside it, unchanged. */}
-        {tour.bookable && <BookAction tourId={tour.id} />}
+        {bookable && <BookAction tourId={tour.id} />}
+        {/* Nothing is left to book, so asking the agency leads, then the
+            other tours to the same place. */}
+        {isFilled && (
+          <>
+            <TourRequestButton
+              tour={tour}
+              variant="primary"
+              className={cn(ACTION, ACTION_PRIMARY, 'w-full')}
+            />
+            <OtherToursLink
+              tour={tour}
+              className={cn(ACTION, ACTION_SECONDARY, 'w-full')}
+            />
+          </>
+        )}
         {phone ? (
           <a
             href={`tel:${phone}`}
@@ -745,7 +801,7 @@ function ContactPanel({
             className={cn(
               ACTION,
               'w-full',
-              tour.bookable ? ACTION_SECONDARY : ACTION_PRIMARY,
+              bookable || isFilled ? ACTION_SECONDARY : ACTION_PRIMARY,
             )}
           >
             <IconPhone size={17} />
@@ -760,15 +816,17 @@ function ContactPanel({
 
         {/* A request is an addition beside the direct contacts, never a gate
             in front of them. */}
-        <TourRequestButton
-          tour={tour}
-          variant={phone || tour.bookable ? 'secondary' : 'primary'}
-          className={cn(
-            ACTION,
-            'w-full lg:px-4',
-            phone || tour.bookable ? ACTION_SECONDARY : ACTION_PRIMARY,
-          )}
-        />
+        {!isFilled && (
+          <TourRequestButton
+            tour={tour}
+            variant={phone || bookable ? 'secondary' : 'primary'}
+            className={cn(
+              ACTION,
+              'w-full lg:px-4',
+              phone || bookable ? ACTION_SECONDARY : ACTION_PRIMARY,
+            )}
+          />
+        )}
 
         {tour.sourceUrl && (
           <a
@@ -875,6 +933,23 @@ function MonnoAction({
 }
 
 /**
+ * A full tour on a storefront has nothing to hand off to Monno, so its one
+ * action stays here: the storefront's other tours (`/` on its own host).
+ */
+function StorefrontToursAction({ compact }: { compact?: boolean }) {
+  const t = useTranslations('tours.detail.storefront');
+
+  return (
+    <Link
+      href="/"
+      className={cn(ACTION, ACTION_PRIMARY, compact ? 'shrink-0' : 'w-full')}
+    >
+      {t('otherTours')}
+    </Link>
+  );
+}
+
+/**
  * The strings that tell a traveler where to go next. On the main site that is
  * the agency; on a storefront it is Monno, so the page never sends the
  * reader to a contact it does not show.
@@ -954,7 +1029,7 @@ function MobileActionBar({
               {t('unknownPrice')}
             </span>
           )}
-          {needsReconfirmation(tour.freshness) && (
+          {!isFilled && needsReconfirmation(tour.freshness) && (
             <span className="block text-xs font-medium text-amber-700">
               {copy.reconfirmShort}
             </span>
@@ -962,16 +1037,22 @@ function MobileActionBar({
         </div>
 
         {storefrontHref ? (
-          <MonnoAction href={storefrontHref} compact />
+          isFilled ? (
+            <StorefrontToursAction compact />
+          ) : (
+            <MonnoAction href={storefrontHref} compact />
+          )
         ) : (
         <div className="flex shrink-0 items-center gap-2">
-          <TourRequestButton
-            tour={tour}
-            variant={phone || tour.bookable ? 'secondary' : 'primary'}
-            compact
-            className="size-12 rounded-full !p-0"
-          />
-          {tour.bookable ? (
+          {!isFilled && (
+            <TourRequestButton
+              tour={tour}
+              variant={phone || tour.bookable ? 'secondary' : 'primary'}
+              compact
+              className="size-12 rounded-full !p-0"
+            />
+          )}
+          {tour.bookable || isFilled ? (
             <>
               {phone && (
                 <a
@@ -983,7 +1064,15 @@ function MobileActionBar({
                   <IconPhone size={17} aria-hidden />
                 </a>
               )}
-              <BookAction tourId={tour.id} compact />
+              {isFilled ? (
+                <TourRequestButton
+                  tour={tour}
+                  variant="primary"
+                  className={cn(ACTION, ACTION_PRIMARY, 'shrink-0')}
+                />
+              ) : (
+                <BookAction tourId={tour.id} compact />
+              )}
             </>
           ) : phone && (
             <a

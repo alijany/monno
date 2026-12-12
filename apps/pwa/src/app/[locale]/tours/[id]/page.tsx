@@ -5,7 +5,11 @@ import { getFormatter, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { getPublicTour } from '../tours.api.server';
 import { TourDetail } from '../tours.component.detail';
-import { PublicTour, tourDestinationLabel } from '../tours.types';
+import {
+  leadDepartures,
+  PublicTour,
+  tourDestinationLabel,
+} from '../tours.types';
 import { tourCanonicalUrl } from '../tours.util.canonical';
 
 /**
@@ -65,9 +69,10 @@ export async function generateMetadata({
   // Every value below is a stated fact or is left out. A tour with no
   // destination gets generic wording rather than an inferred place, and a tour
   // with no departure date says nothing about when it leaves.
-  const departure = tour.departureDate
+  const departureDate = leadDepartures(tour)[0]?.departureDate;
+  const departure = departureDate
     ? t('departure', {
-        date: format.dateTime(new Date(tour.departureDate), 'full'),
+        date: format.dateTime(new Date(departureDate), 'full'),
       })
     : '';
 

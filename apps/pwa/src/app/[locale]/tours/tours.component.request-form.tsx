@@ -52,6 +52,8 @@ export function TourRequestButton({
   const t = useTranslations('tours.request');
   const { trackCustomEvent } = useClarityTracking();
   const [open, setOpen] = useState(false);
+  // On a full tour this is the main action, so it is named as one.
+  const label = tour.soldOut ? t('openSoldOut') : t('open');
   // Remounted per opening after a success, so a sent form starts empty.
   const [session, setSession] = useState(0);
 
@@ -69,10 +71,10 @@ export function TourRequestButton({
         {compact ? (
           <>
             <IconMessageQuestion className="size-5" aria-hidden />
-            <span className="sr-only">{t('open')}</span>
+            <span className="sr-only">{label}</span>
           </>
         ) : (
-          t('open')
+          label
         )}
       </Button>
       <TourRequestModal

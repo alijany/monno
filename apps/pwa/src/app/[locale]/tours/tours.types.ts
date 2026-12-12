@@ -157,6 +157,18 @@ export function tourDestinationToneKey(
 }
 
 /**
+ * The dates a card or the tour facts speak for: those still open, or every
+ * date when none is. The first is the one they state, so a full date never
+ * stands in front of a later one that can be taken.
+ */
+export function leadDepartures(
+  tour: Pick<PublicTour, 'departures'>,
+): PublicTourDeparture[] {
+  const open = tour.departures.filter((departure) => !departure.soldOut);
+  return open.length ? open : tour.departures;
+}
+
+/**
  * The browse filters a visitor controls. Content language is *not* one of
  * them — it comes from the active locale in `usePublicTours` and is not a
  * choice (docs/engine/localization.md).
@@ -199,6 +211,11 @@ export const TOUR_REQUEST_LIMITS = { name: 100, message: 1000 } as const;
 
 export const TOUR_ORDER_TRAVELERS_MAX = 9;
 export const TOUR_ORDER_NOTE_MAX = 1000;
+/**
+ * Above this the number of seats left is not told to a traveler — mirrors
+ * core-api `PUBLIC_SEATS_LEFT_MAX`, for the preview, which sends every count.
+ */
+export const PUBLIC_SEATS_LEFT_MAX = 5;
 
 /**
  * What the form asks before submit. The server decides path and money; a
