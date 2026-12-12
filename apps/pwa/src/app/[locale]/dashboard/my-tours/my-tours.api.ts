@@ -12,7 +12,8 @@ import {
   postFetcher,
   putFetcher,
 } from '@/libs/api/api.util.fetcher';
-import useSWR from 'swr';
+import { useCallback } from 'react';
+import useSWR, { useSWRConfig } from 'swr';
 import useSWRMutation from 'swr/mutation';
 import {
   MyTour,
@@ -89,13 +90,34 @@ export function useUpdateMyTour(tourId: number) {
   );
 }
 
-/** Marks dates full, or puts them back on sale — on crawled tours too (E4-4). */
-export function useSetMyDeparturesAvailability(tourId: number) {
-  return useSwrMutationHelper(
-    useSWRMutation(
-      `${MY_TOURS_KEY}/${tourId}/availability`,
-      putFetcher<SetDeparturesAvailabilityPayload, { tour: MyTour }>,
-    ),
+/**
+ * Marks dates full, or puts them back on sale — on crawled tours too (E4-4).
+ * A plain call rather than a mutation hook: the list offers an undo that can
+ * outlive the row it was pressed on.
+ */
+export function setDeparturesAvailability(
+  tourId: number,
+  payload: SetDeparturesAvailabilityPayload,
+): Promise<{ tour: MyTour }> {
+  return putFetcher<SetDeparturesAvailabilityPayload, { tour: MyTour }>(
+    `${MY_TOURS_KEY}/${tourId}/availability`,
+    { arg: payload },
+  );
+}
+
+/**
+ * Re-reads whatever is on screen about the agency's tours — the list, a tour,
+ * its partner offer — and resolves once it is fresh. Capacity shows in all of
+ * them, so a change to it refreshes all of them.
+ */
+export function useRefreshMyTours() {
+  const { mutate } = useSWRConfig();
+  return useCallback(
+    () =>
+      mutate(
+        (key) => typeof key === 'string' && key.startsWith(MY_TOURS_KEY),
+      ),
+    [mutate],
   );
 }
 

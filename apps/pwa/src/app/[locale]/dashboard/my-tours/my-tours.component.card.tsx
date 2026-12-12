@@ -8,7 +8,7 @@ import {
   IconEyeOff,
 } from '@tabler/icons-react';
 import { useTranslations } from 'next-intl';
-import { CapacityChip, CapacityToggle } from './my-tours.component.capacity';
+import { CapacityAction, CapacityChip } from './my-tours.component.capacity';
 import { TourThumb } from './my-tours.component.images';
 import { useMyTourFormat } from './my-tours.format';
 import { isTerminalBlocker, MyTour } from './my-tours.types';
@@ -24,13 +24,7 @@ import { isTerminalBlocker, MyTour } from './my-tours.types';
  * The title link is stretched over the row (`after:inset-0`) instead of the row
  * being a link, so the capacity button inside it stays a real, separate button.
  */
-export function MyTourCard({
-  tour,
-  onChanged,
-}: {
-  tour: MyTour;
-  onChanged: () => void;
-}) {
+export function MyTourCard({ tour }: { tour: MyTour }) {
   const t = useTranslations('dashboard.myTours.card');
   const fmt = useMyTourFormat();
 
@@ -63,14 +57,17 @@ export function MyTourCard({
   const isSettled = isTerminalBlocker(tour.listingBlocker);
 
   // The seats left on the next date, only once the agency has stated a count.
-  // Seats left on a date or tour marked full can't be sold, so they aren't shown.
+  // Seats left on a date or tour marked full can't be sold, and a full next date
+  // doesn't make a tour with later ones full, so neither is said here.
   const next = tour.departures[0];
   const seats =
     isSettled || next?.remaining == null
       ? undefined
-      : next.remaining === 0
-      ? t('seatsSoldOut')
-      : tour.soldOut || next.soldOut
+      : tour.soldOut
+      ? next.remaining === 0
+        ? t('seatsSoldOut')
+        : undefined
+      : next.soldOut
       ? undefined
       : t('seatsLeft', { count: next.remaining });
 
@@ -149,14 +146,9 @@ export function MyTourCard({
         </div>
 
         <div className="ms-auto flex shrink-0 items-center gap-1">
-          {/* Above the stretched link, so a tap here flips instead of opening. */}
+          {/* Above the stretched link, so a tap here acts instead of opening. */}
           {!isSettled && (
-            <CapacityToggle
-              tour={tour}
-              onChanged={onChanged}
-              quiet
-              className="relative z-10"
-            />
+            <CapacityAction tour={tour} className="relative z-10" />
           )}
           <IconChevronLeft
             className="size-5 text-slate-300 ltr:rotate-180"

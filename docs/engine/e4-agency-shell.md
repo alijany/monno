@@ -910,12 +910,17 @@ render only their own content.
 - `my-tours/` (E4-4) — a row list, not the admin table: the reader is phone-first and RTL,
   and both things they came to do (recognise the tour, tap «پر شد») must fit without a
   horizontal scroll. Each row shows identity, price, capacity, a tour-level blocker or
-  missing-details chip, and the next date's seats left; its only action is the capacity
-  flip, and its title link is stretched over the row to open `/dashboard/my-tours/[id]`
+  missing-details chip, and the next date's seats left. Its only action is «پر شد», which
+  marks every open date full and offers a ten-second undo that reopens only the dates it
+  changed. A sold-out tour with one flagged date reopens there; any other opens its page,
+  because which date or hotel to open is a choice. Its title link is stretched over the row to open `/dashboard/my-tours/[id]`
   (`GET /tours/me/:id`). Everything else about one tour lives on that page: visibility and
-  its reason in the header; one availability section holding the overall flip and seats
-  per date (one question — can it still be sold, and how much); hotel options with their
-  own flips, trip facts and photos; and a side column with the partner offer's terms (rate,
+  its reason in the header, with a «تکمیل» chip only while the tour is sold out; one
+  availability section with a row per date (one question — can it still be sold, and how
+  much): an «باز برای فروش» switch that saves at once, a seat count with its own save, and
+  booked and left seats linking to that date's bookings. A date full through bookings keeps
+  its switch on and says to raise the count. There is no tour-level status to set. Hotel
+  options carry the same switch, for every date. Then trip facts and photos; and a side column with the partner offer's terms (rate,
   partner earnings per traveller, open/closed date, accepted policy — all from
   `GET …/partner-offer`) and source/freshness notes. Each content section opens the one tour form
   at the step that holds it; a new or duplicated tour opens its page after saving. Rendering reuses `libs/format/format.tour.ts`, already shared with the public

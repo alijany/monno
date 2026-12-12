@@ -56,7 +56,7 @@ FAQ or agency-page claims that mention capacity labels.
 | Deferred | Why it stays out |
 |---|---|
 | Waitlist or "notify me" | New capability, not approved |
-| Agency screens | 055 |
+| Agency screens | Already built |
 
 ## 5. Decisions and blockers
 

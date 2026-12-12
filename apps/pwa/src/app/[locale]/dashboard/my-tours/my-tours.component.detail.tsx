@@ -16,11 +16,7 @@ import {
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { usePartnerOffer } from './my-tours.api';
-import {
-  CapacityChip,
-  CapacityToggle,
-  VariantList,
-} from './my-tours.component.capacity';
+import { CapacityChip, VariantList } from './my-tours.component.capacity';
 import { FORM_STEP, MyTourFormStep } from './my-tours.component.form-modal';
 import { InstantCheckoutPanel } from './my-tours.component.instant-checkout';
 import { TourThumb } from './my-tours.component.images';
@@ -29,7 +25,7 @@ import {
   PartnerOfferSummary,
 } from './my-tours.component.partner-offer';
 import { TourBookingsPanel } from './my-tours.component.bookings';
-import { MyTourSeatsList } from './my-tours.component.seats';
+import { MyTourDateList } from './my-tours.component.seats';
 import { useMyTourFormat } from './my-tours.format';
 import {
   isTerminalBlocker,
@@ -49,10 +45,9 @@ const ISSUE_STEP: Record<MyTourQualityIssue, MyTourFormStep> = {
  *
  * The header says what the tour is and whether a traveller can see it — a fact
  * about the whole tour, so it is said once, at the top. The main column is
- * then the tour in the order an agency maintains it: availability (the overall
- * «پر شد» and the seats on each date — one question, "can this still be sold,
- * and how much?") changes weekly, hotels and prices less often, the trip's
- * shape almost never. The side column holds what sits around the tour: its
+ * then the tour in the order an agency maintains it: availability (each date's
+ * switch and seats — one question, "can this still be sold, and how much?")
+ * changes weekly, hotels and prices less often, the trip's shape almost never. The side column holds what sits around the tour: its
  * bookings, how they arrive (instant checkout), selling through partners, and
  * where the tour came from.
  *
@@ -197,22 +192,14 @@ export function MyTourDetail({
               t('editDates')
             )}
           >
-            <Availability
-              tour={tour}
-              isSettled={isSettled}
-              onChanged={onChanged}
-            />
+            <Availability tour={tour} isSettled={isSettled} />
           </Section>
 
           <Section
             title={t('sections.package')}
             action={editAction(t('sections.package'), FORM_STEP.package)}
           >
-            <PackageSummary
-              tour={tour}
-              isSettled={isSettled}
-              onChanged={onChanged}
-            />
+            <PackageSummary tour={tour} isSettled={isSettled} />
           </Section>
 
           <Section
@@ -397,6 +384,7 @@ function Visibility({
     <div className="mt-2 space-y-1.5">
       <div className="flex flex-wrap items-center gap-2">
         {chip}
+        {!isSettled && tour.soldOut && <CapacityChip soldOut />}
         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">
           {fmt.sourceLabel(tour.source)}
         </span>
@@ -424,29 +412,21 @@ function Visibility({
 }
 
 /**
- * «Can this tour still be sold, and how much of it?» — the overall flip and the
- * seats on each date, answered in one place. A tour nobody can book any more
- * keeps its dates for the record and drops the controls.
+ * «Can this tour still be sold, and how much of it?» — answered on each date,
+ * the only place it is kept. The tour's own answer is the header's chip. A tour
+ * nobody can book any more keeps its dates for the record and drops the controls.
  */
 function Availability({
   tour,
   isSettled,
-  onChanged,
 }: {
   tour: MyTour;
   isSettled: boolean;
-  onChanged: () => void;
 }) {
   const t = useTranslations('dashboard.myTours.detail');
   const tCard = useTranslations('dashboard.myTours.card');
+  const tSeats = useTranslations('dashboard.myTours.seats');
   const fmt = useMyTourFormat();
-  // The latest statement about any date; ISO strings sort as time.
-  const confirmedAgo = fmt.relativeTime(
-    tour.departures
-      .flatMap((departure) => departure.soldOutConfirmedAt ?? [])
-      .sort()
-      .at(-1)
-  );
 
   if (isSettled) {
     const dates = fmt.dateRange(
@@ -466,30 +446,26 @@ function Availability({
     );
   }
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-3">
-        <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-800">
-            {t('capacity')}
-            <CapacityChip soldOut={tour.soldOut} />
-          </p>
-          <p className="mt-1 text-[12px] leading-5 text-slate-500">
-            {confirmedAgo
-              ? tCard('confirmedByYou', { when: confirmedAgo })
-              : t('capacityHelp')}
-            {/* The crawl stops writing capacity once the agency has
-                (`tour.sink.ts`); without this they'd wait for their site to
-                "fix" it. */}
-            {confirmedAgo &&
-              tour.source === 'website' &&
-              ` ${tCard('crawlKeepsCapacity')}`}
-          </p>
-        </div>
-        <CapacityToggle tour={tour} onChanged={onChanged} />
-      </div>
+  // Sold out although a date is open: every hotel option is switched off.
+  const hotelsFull =
+    tour.soldOut && tour.departures.some((departure) => !departure.soldOut);
 
-      <MyTourSeatsList tour={tour} onChanged={onChanged} />
+  return (
+    <div className="space-y-3">
+      {hotelsFull && (
+        <p className="flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-[12px] leading-5 text-amber-900">
+          <IconAlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {t('hotelsFull')}
+        </p>
+      )}
+      <MyTourDateList tour={tour} />
+      <div className="space-y-1 text-[12px] leading-5 text-slate-500">
+        <p>{tSeats('help')}</p>
+        {/* The crawl stops writing a switch once the agency has set it
+            (`tour.sink.ts`); without this they'd wait for their site to
+            "fix" it. */}
+        {tour.source === 'website' && <p>{t('crawlKeeps')}</p>}
+      </div>
     </div>
   );
 }
@@ -498,11 +474,9 @@ function Availability({
 function PackageSummary({
   tour,
   isSettled,
-  onChanged,
 }: {
   tour: MyTour;
   isSettled: boolean;
-  onChanged: () => void;
 }) {
   const t = useTranslations('dashboard.myTours.detail');
   const tCard = useTranslations('dashboard.myTours.card');
@@ -529,13 +503,14 @@ function PackageSummary({
       {tour.variants.length > 0 ? (
         <div>
           <p className="mb-2 text-[12px] text-slate-500">
-            {t('optionsHelp', { count: tour.variants.length })}
+            {isSettled
+              ? tCard('hotelOptions', { count: tour.variants.length })
+              : t('optionsHelp', { count: tour.variants.length })}
           </p>
           <VariantList
             tourId={tour.id}
             variants={tour.variants}
             isSettled={isSettled}
-            onChanged={onChanged}
           />
         </div>
       ) : (

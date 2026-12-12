@@ -258,7 +258,7 @@ export default function MyToursPage() {
             {shown > 0 && (
               <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
                 {data?.items.map((tour) => (
-                  <MyTourCard key={tour.id} tour={tour} onChanged={refresh} />
+                  <MyTourCard key={tour.id} tour={tour} />
                 ))}
               </ul>
             )}
