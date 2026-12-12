@@ -1143,8 +1143,7 @@ source relation or lead change.
   currency and one known basis. Otherwise it says "see each option's price", and a single
   priced option shows its own price. A tour-level price is used only without options.
   Each option shows its own price, currency, basis, flight (a tour flight is labelled as
-  the tour's) and capacity with its confirmation time. Tour and option capacity are shown
-  separately, with a warning when they disagree. Departed, source-missing/removed and
+  the tour's) and whether it is sold out, with its confirmation time. Departed, source-missing/removed and
   reconfirmation warnings appear. Observation, record-update and capacity-confirmation
   times are listed separately, with a note that none is price validity.
 - **Freshness.** Detail revalidates on every open. When a refresh fails over a cached

@@ -173,9 +173,6 @@ function TourRequestModal({
     }
   };
 
-  const isFilled = tour.capacityStatus === 'filled';
-  const capacityUnknown =
-    tour.capacityStatus !== 'available' && tour.capacityStatus !== 'filled';
 
   return (
     <Modal isOpen={isOpen} onClose={requestClose} className="lg:min-w-[560px]">
@@ -236,8 +233,7 @@ function TourRequestModal({
                 <IconInfoCircle className="mt-0.5 size-4 shrink-0 text-slate-400" aria-hidden />
                 <span>
                   {t('notBooking')}
-                  {isFilled && <> {t('filledNote')}</>}
-                  {capacityUnknown && <> {t('unknownCapacityNote')}</>}
+                  {tour.soldOut && <> {t('filledNote')}</>}
                 </span>
               </p>
 

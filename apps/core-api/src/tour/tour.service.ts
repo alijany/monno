@@ -1,4 +1,10 @@
-import { EntityRepository, LockMode, QueryOrder, raw } from '@mikro-orm/core';
+import {
+  EntityManager,
+  EntityRepository,
+  LockMode,
+  QueryOrder,
+  raw,
+} from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
 import { Injectable } from '@nestjs/common';
 import { AgencyEntity } from 'src/agency/agency.entity';
@@ -29,19 +35,15 @@ import {
   UpdateTourDto,
 } from './dtos/tour.dto';
 import {
-  TourCapacityStatus,
   TourLocationResolution,
   TourPriceBasis,
   TourSourceStatus,
 } from './tour.constants';
 import { PartnerOfferEntity } from 'src/partner-offer/partner-offer.entity';
-import {
-  HeldSeats,
-  heldSeatsByDeparture,
-  heldSeatsByTour,
-} from 'src/tour-order/tour-order.seats';
+import { HeldSeats, heldSeatsOfTours } from 'src/tour-order/tour-order.seats';
 import { TourOrderEntity } from 'src/tour-order/tour-order.entity';
 import { TourDepartureEntity } from './tour-departure.entity';
+import { isTourSoldOut, soldOutWhere } from './tour.availability';
 import { nextDepartureDates } from './tour.departure';
 import { TourEntity } from './tour.entity';
 import { TourVariantEntity } from './tour-variant.entity';
@@ -168,7 +170,9 @@ export class TourService extends BaseRepositoryService<TourEntity> {
   async list(query: ListToursQueryDto) {
     const where: Record<string, unknown> = {};
     if (query.agencyId) where.agency = query.agencyId;
-    if (query.capacityStatus) where.capacityStatus = query.capacityStatus;
+    if (query.soldOut != null) {
+      Object.assign(where, soldOutWhere(query.soldOut));
+    }
     if (query.sourceStatus) where.sourceStatus = query.sourceStatus;
     if (query.destination) {
       where.destination = { $ilike: `%${query.destination}%` };
@@ -197,6 +201,8 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       limit: query.limit ?? DEFAULT_PAGE_SIZE,
       offset: query.offset ?? 0,
     });
+    const held = await this.heldSeatsFor(items);
+    for (const tour of items) tour.soldOut = isTourSoldOut(tour, held);
     return { items, total };
   }
 
@@ -232,7 +238,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       });
     }
 
-    if (query.capacityStatus) where.capacityStatus = query.capacityStatus;
+    if (query.soldOut != null) and.push(soldOutWhere(query.soldOut));
     if (query.channel) where.channel = query.channel;
 
     // Source-present, not strictly active: a tour missing from one complete
@@ -258,13 +264,11 @@ export class TourService extends BaseRepositoryService<TourEntity> {
           ],
         });
         break;
-      case MyToursView.AVAILABLE:
-        and.push(activeWindow);
-        where.capacityStatus = TourCapacityStatus.AVAILABLE;
+      case MyToursView.ON_SALE:
+        and.push(activeWindow, soldOutWhere(false));
         break;
-      case MyToursView.FILLED:
-        and.push(activeWindow);
-        where.capacityStatus = TourCapacityStatus.FILLED;
+      case MyToursView.SOLD_OUT:
+        and.push(activeWindow, soldOutWhere(true));
         break;
       case MyToursView.CLOSED:
         and.push({
@@ -344,7 +348,12 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       agencyId,
       withTourCurrency(dto, dto.variants),
     );
-    return this.createManual({ ...dto, agencyId, variants });
+    return this.createManual({
+      ...dto,
+      agencyId,
+      variants,
+      departures: dto.departures ?? [],
+    });
   }
 
   /**
@@ -401,9 +410,17 @@ export class TourService extends BaseRepositoryService<TourEntity> {
    * against what that agency may select, so an admin never attaches another
    * agency's unreviewed proposal to this tour.
    */
-  async createAdminManual(dto: CreateTourDto): Promise<TourEntity> {
+  async createAdminManual({
+    departureDate,
+    returnDate,
+    ...dto
+  }: CreateTourDto): Promise<TourEntity> {
     const variants = await this.withHotels(dto.agencyId, dto.variants);
-    return this.createManual({ ...dto, variants });
+    return this.createManual({
+      ...dto,
+      variants,
+      departures: departureDate ? [{ departureDate, returnDate }] : [],
+    });
   }
 
   /** An admin edit, with hotels checked against the tour's own agency. */
@@ -472,92 +489,142 @@ export class TourService extends BaseRepositoryService<TourEntity> {
   }
 
   /**
-   * The capacity flip — allowed on every tour of theirs, crawled or not.
-   * Capacity is the agency's on both kinds; only *content* follows the channel.
+   * Mark dates of the agency's own tour full, or put them back on sale —
+   * allowed on every tour of theirs, crawled or not. Capacity is the agency's
+   * on both kinds; only *content* follows the channel.
    */
-  async setOwnCapacity(
+  async setOwnDeparturesSoldOut(
     agencyId: number,
     id: number,
-    status: TourCapacityStatus,
-  ): Promise<TourEntity> {
+    departureIds: number[],
+    soldOut: boolean,
+  ): Promise<void> {
     await this.getOwnOrThrow(agencyId, id);
-    return this.setCapacity(id, status);
+    await this.setDeparturesSoldOut(id, departureIds, soldOut);
+  }
+
+  /** The same, for one hotel option on every date. */
+  async setOwnVariantSoldOut(
+    agencyId: number,
+    tourId: number,
+    variantId: number,
+    soldOut: boolean,
+  ): Promise<void> {
+    await this.getOwnOrThrow(agencyId, tourId);
+    await this.setVariantSoldOut(tourId, variantId, soldOut);
   }
 
   /**
-   * A departure's seat count for Monno bookings (E10-7), or, without
-   * `departureId`, the count of a tour that has no departures; null is
-   * unknown. Taken under the tour row's write lock — the lock every seat hold
-   * takes — so a change never interleaves with a hold being granted. Existing
+   * A date's seat count for Monno bookings (E10-7); null is no count. Existing
    * holds are never touched: lowering the count below them only leaves zero
    * remaining.
    */
   async setOwnSeatCapacity(
     agencyId: number,
     id: number,
+    departureId: number,
     capacity: number | null,
-    departureId?: number,
   ): Promise<void> {
     await this.getOwnOrThrow(agencyId, id);
-    await this.em.transactional(async (em) => {
-      const tour = await em.findOneOrFail(
-        TourEntity,
-        { id, agency: agencyId },
-        { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true },
-      );
-      if (departureId == null) {
-        tour.seatCapacity = capacity;
-        return;
-      }
-      const departure = await em.findOne(
-        TourDepartureEntity,
-        { id: departureId, tour: id },
-        { refresh: true },
-      );
-      if (!departure) {
-        throw new CodedNotFoundException(
-          'tour.departure.not_found',
-          `Departure ${departureId} not found on tour ${id}`,
-          { departureId },
-        );
-      }
+    await this.withLockedTour(id, async (em) => {
+      const [departure] = await this.departuresOrThrow(em, id, [departureId]);
       departure.seatCapacity = capacity;
     });
   }
 
-  /** Seats currently held by orders (see `tour-order.seats.ts`). */
-  async heldSeatsFor(tours: TourEntity[]): Promise<HeldSeats> {
-    const [byTour, byDeparture] = await Promise.all([
-      heldSeatsByTour(
-        this.em,
-        tours.map((tour) => tour.id),
-      ),
-      heldSeatsByDeparture(
-        this.em,
-        tours.flatMap((tour) =>
-          tour.departures.getItems().map((departure) => departure.id),
-        ),
-      ),
-    ]);
-    return { byTour, byDeparture };
+  async setDeparturesSoldOut(
+    tourId: number,
+    departureIds: number[],
+    soldOut: boolean,
+  ): Promise<void> {
+    await this.withLockedTour(tourId, async (em) => {
+      const confirmedAt = new Date();
+      for (const departure of await this.departuresOrThrow(
+        em,
+        tourId,
+        departureIds,
+      )) {
+        departure.soldOut = soldOut;
+        // From here the crawl stops writing this flag (`tour.sink.ts`).
+        departure.soldOutConfirmedAt = confirmedAt;
+      }
+    });
   }
 
-  /** The same, one hotel option deep — and on both kinds for the same reason. */
-  async setOwnVariantCapacity(
-    agencyId: number,
+  async setVariantSoldOut(
     tourId: number,
     variantId: number,
-    status: TourCapacityStatus,
-  ): Promise<TourVariantEntity> {
-    await this.getOwnOrThrow(agencyId, tourId);
-    return this.setVariantCapacity(tourId, variantId, status);
+    soldOut: boolean,
+  ): Promise<void> {
+    await this.withLockedTour(tourId, async (em) => {
+      const variant = await em.findOne(
+        TourVariantEntity,
+        { id: variantId, tour: tourId },
+        { refresh: true },
+      );
+      if (!variant) {
+        throw new CodedNotFoundException(
+          'tour.variant.not_found',
+          `Variant ${variantId} not found on tour ${tourId}`,
+          { variantId, tourId },
+        );
+      }
+      variant.soldOut = soldOut;
+      variant.soldOutConfirmedAt = new Date();
+    });
+  }
+
+  /**
+   * Every capacity change runs under the tour row's write lock, the one a seat
+   * hold takes, so a change never interleaves with a booking being accepted
+   * (`TourOrderService.create`).
+   */
+  private async withLockedTour(
+    id: number,
+    change: (em: EntityManager) => Promise<void>,
+  ): Promise<void> {
+    await this.em.transactional(async (em) => {
+      await em.findOneOrFail(
+        TourEntity,
+        { id },
+        { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true },
+      );
+      await change(em);
+    });
+  }
+
+  private async departuresOrThrow(
+    em: EntityManager,
+    tourId: number,
+    ids: number[],
+  ): Promise<TourDepartureEntity[]> {
+    const rows = await em.find(
+      TourDepartureEntity,
+      { id: { $in: ids }, tour: tourId },
+      { refresh: true },
+    );
+    const found = new Set(rows.map((row) => row.id));
+    const missing = ids.find((id) => !found.has(id));
+    if (missing !== undefined) {
+      throw new CodedNotFoundException(
+        'tour.departure.not_found',
+        `Departure ${missing} not found on tour ${tourId}`,
+        { departureId: missing },
+      );
+    }
+    return rows;
+  }
+
+  /** Seats currently held by orders (see `tour-order.seats.ts`). */
+  heldSeatsFor(tours: TourEntity[]): Promise<HeldSeats> {
+    return heldSeatsOfTours(this.em, tours);
   }
 
   /** Manual entry; callers resolve hotels first (`withHotels`). */
   private async createManual(
-    dto: Omit<CreateTourDto, 'variants'> & {
+    dto: Omit<CreateTourDto, 'variants' | 'departureDate' | 'returnDate'> & {
       variants?: VariantInput[];
-      departures?: MyTourDepartureDto[];
+      departures: MyTourDepartureDto[];
     },
   ): Promise<TourEntity> {
     const { agencyId, variants, departures, ...fields } = dto;
@@ -577,11 +644,7 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       sourceSeenAt: new Date(),
       ...mapped,
     });
-    // Manual entry *is* an agency confirmation of the data it submits.
-    if (tour.capacityStatus !== TourCapacityStatus.UNKNOWN) {
-      tour.capacityConfirmedAt = new Date();
-    }
-    if (departures !== undefined) await this.applyDepartures(tour, departures);
+    await this.applyDepartures(tour, departures);
     this.applyFingerprint(tour);
     this.applyVariantPlan(tour, plan, []);
     await this.persistAndFlush(tour);
@@ -630,48 +693,10 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     return tour;
   }
 
-  /** The one-step "این تور پر شد / تمدید شد" flip (E1-4 groundwork). */
-  async setCapacity(
-    id: number,
-    status: TourCapacityStatus,
-  ): Promise<TourEntity> {
-    const tour = await this.getByIdOrThrow(id);
-    tour.capacityStatus = status;
-    tour.capacityConfirmedAt = new Date();
-    await this.persistAndFlush(tour);
-    return tour;
-  }
-
-  /** Per-option availability flip — "این آپشن پر شد / تمدید شد" (M2.5). */
-  async setVariantCapacity(
-    tourId: number,
-    variantId: number,
-    status: TourCapacityStatus,
-  ): Promise<TourVariantEntity> {
-    const variant = await this.variantRepository.findOne({
-      id: variantId,
-      tour: tourId,
-    });
-    if (!variant) {
-      throw new CodedNotFoundException(
-        'tour.variant.not_found',
-        `Variant ${variantId} not found on tour ${tourId}`,
-        { variantId, tourId },
-      );
-    }
-    variant.capacityStatus = status;
-    // From here the crawl stops writing this option's capacity, exactly as at
-    // tour level. Before this stamp existed, the flip was reverted on the next
-    // run of any recipe that extracts variant capacity.
-    variant.capacityConfirmedAt = new Date();
-    await this.em.persistAndFlush(variant);
-    return variant;
-  }
-
   private mapDtoFields(
     dto: Omit<UpdateTourDto, 'variants'>,
   ): Partial<TourEntity> {
-    const { departureDate, returnDate, ...rest } = dto;
+    const rest = { ...dto };
     // `destinationCityId`/`originCityId` are DTO-only keys — applyLocations
     // turns them into relations, so they must not spread onto the entity.
     delete rest.destinationCityId;
@@ -688,12 +713,6 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     ) {
       mapped.priceToAddOnAmount =
         rest.priceToAmount != null ? mapped.priceAddOnAmount ?? null : null;
-    }
-    if (departureDate !== undefined) {
-      mapped.departureDate = new Date(departureDate);
-    }
-    if (returnDate !== undefined) {
-      mapped.returnDate = new Date(returnDate);
     }
     return mapped;
   }
@@ -786,14 +805,18 @@ export class TourService extends BaseRepositoryService<TourEntity> {
    * A dropped upcoming date is deleted, unless an order points at it: then it
    * is only marked removed, so the order keeps its departure. Past rows are
    * history the form never shows, so they are left as they are.
+   *
+   * A tour left with no date at all gets its one undated row, the place its
+   * capacity is kept until a date is announced.
    */
   private async applyDepartures(
     tour: TourEntity,
     inputs: MyTourDepartureDto[],
   ): Promise<void> {
+    // Keyed by day; null is the row of a tour that announces no date.
     const wanted = new Map<
-      number,
-      { departureDate: Date; returnDate?: Date }
+      number | null,
+      { departureDate: Date | null; returnDate?: Date }
     >();
     for (const input of inputs) {
       const departureDate = new Date(input.departureDate);
@@ -809,10 +832,21 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       wanted.set(departureDate.getTime(), { departureDate, returnDate });
     }
 
+    const today = startOfToday();
+    const rows = tour.departures.getItems();
+    const isPast = (row: TourDepartureEntity) =>
+      !!row.departureDate && row.departureDate < today;
+    if (
+      !wanted.size &&
+      !rows.some(
+        (row) => row.sourceStatus === TourSourceStatus.ACTIVE && isPast(row),
+      )
+    ) {
+      wanted.set(null, { departureDate: null });
+    }
+
     const unseen = new Map(
-      tour.departures
-        .getItems()
-        .map((row) => [row.departureDate.getTime(), row] as const),
+      rows.map((row) => [row.departureDate?.getTime() ?? null, row] as const),
     );
     for (const [day, departure] of wanted) {
       const row = unseen.get(day);
@@ -827,11 +861,8 @@ export class TourService extends BaseRepositoryService<TourEntity> {
       );
     }
 
-    const today = startOfToday();
     const dropped = [...unseen.values()].filter(
-      (row) =>
-        row.departureDate >= today &&
-        row.sourceStatus === TourSourceStatus.ACTIVE,
+      (row) => row.sourceStatus === TourSourceStatus.ACTIVE && !isPast(row),
     );
     if (dropped.length) {
       const booked = new Set(
@@ -875,9 +906,8 @@ export class TourService extends BaseRepositoryService<TourEntity> {
    * **Merged, not rebuilt** (see {@link planVariants}). The obvious
    * implementation deletes every row and recreates it, and that quietly costs
    * the row ids (so a per-option capacity endpoint or an order would point at
-   * nothing after any edit), each option's `capacityStatus` and its
-   * `capacityConfirmedAt`. An agency correcting a price would have wiped
-   * every "این آپشن پر شد" they had set.
+   * nothing after any edit), each option's sold-out flag. An agency correcting a
+   * price would have wiped every "این آپشن پر شد" they had set.
    *
    * Capacity is deliberately untouched on an existing row: it belongs to the
    * agency and has its own door (docs/engine/e4-agency-shell.md §2.7).
@@ -920,18 +950,9 @@ export class TourService extends BaseRepositoryService<TourEntity> {
     }
   }
 
-  /**
-   * One new hand-entered option. Capacity defaults to the tour's rather than to
-   * "unknown": someone has just described this tour and said whether it is
-   * available, and its options are part of that description — an option that
-   * claimed «نامشخص» beside an available tour would be a gap nobody created.
-   * Stating it is a confirmation, so it is stamped like one.
-   */
+  /** One new hand-entered option, on sale until someone marks it full. */
   private createVariant(tour: TourEntity, option: PlannedVariant): void {
     const { input } = option;
-    const capacityStatus =
-      input.capacityStatus ?? tour.capacityStatus ?? TourCapacityStatus.UNKNOWN;
-
     const variant = this.em.create(TourVariantEntity, {
       tour,
       variantKey: option.variantKey,
@@ -948,9 +969,6 @@ export class TourService extends BaseRepositoryService<TourEntity> {
           ? input.priceAddOnCurrency ?? null
           : null,
       priceBasis: input.priceBasis ?? TourPriceBasis.UNKNOWN,
-      capacityStatus,
-      capacityConfirmedAt:
-        capacityStatus === TourCapacityStatus.UNKNOWN ? undefined : new Date(),
       sortOrder: option.sortOrder,
       fingerprint: this.variantFingerprint(tour, option),
       sourceSeenAt: new Date(),

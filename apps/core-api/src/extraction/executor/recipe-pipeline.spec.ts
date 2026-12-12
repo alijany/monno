@@ -10,7 +10,8 @@ import {
 import { CheerioFetchClient } from 'src/crawler/providers/cheerio/cheerio-fetch.helper';
 import { RawCrawlItem } from 'src/crawler/providers/crawler-provider.interface';
 import { LocationResolutionStatus } from 'src/locations/locations.resolver.service';
-import { TourCapacityStatus, TourSourceStatus } from 'src/tour/tour.constants';
+import { TourSourceStatus } from 'src/tour/tour.constants';
+import { TourDepartureEntity } from 'src/tour/tour-departure.entity';
 import { TourEntity } from 'src/tour/tour.entity';
 import { TourImageMirrorService } from 'src/tour/tour.image-mirror.service';
 import { TourSink } from 'src/tour/tour.sink';
@@ -473,6 +474,7 @@ describe('agency-site pipeline on the reference corpus', () => {
     function memoryStore() {
       const tours: TourEntity[] = [];
       const variants: TourVariantEntity[] = [];
+      const departures: TourDepartureEntity[] = [];
       const changes: { job: { id: number }; tour: TourEntity; kind: string }[] =
         [];
       const pending: Record<string, unknown>[] = [];
@@ -486,6 +488,9 @@ describe('agency-site pipeline on the reference corpus', () => {
             else if ('variantKey' in entity) {
               entity.id ??= nextId++;
               variants.push(entity as never);
+            } else if (entity instanceof TourDepartureEntity) {
+              entity.id ??= nextId++;
+              departures.push(entity);
             } else {
               entity.id ??= nextId++;
               tours.push(entity as never);
@@ -524,6 +529,12 @@ describe('agency-site pipeline on the reference corpus', () => {
         create: (data: Partial<TourVariantEntity>) =>
           Object.assign(new TourVariantEntity(), data),
       };
+      const departureRepository = {
+        find: async (where: { tour: number }) =>
+          departures.filter((departure) => departure.tour.id === where.tour),
+        create: (data: Partial<TourDepartureEntity>) =>
+          Object.assign(new TourDepartureEntity(), data),
+      };
       const changeRepository = {
         find: async (where: { job: number }) =>
           changes.filter((change) => change.job.id === where.job),
@@ -532,8 +543,10 @@ describe('agency-site pipeline on the reference corpus', () => {
       return {
         tours,
         variants,
+        departures,
         tourRepository,
         variantRepository,
+        departureRepository,
         changeRepository,
       };
     }
@@ -581,7 +594,7 @@ describe('agency-site pipeline on the reference corpus', () => {
         { notifyOwner: jest.fn(async () => undefined) } as never,
         { matchOptions: jest.fn(async () => undefined) } as never,
         { currentRates: async () => new Map() } as never,
-        { find: async () => [], create: (data: object) => data } as never,
+        store.departureRepository as never,
       );
       let job = 0;
       const run = async (
@@ -609,6 +622,10 @@ describe('agency-site pipeline on the reference corpus', () => {
       store: ReturnType<typeof memoryStore>,
       tour: TourEntity,
     ) => store.variants.filter((variant) => variant.tour === tour);
+    const departuresOf = (
+      store: ReturnType<typeof memoryStore>,
+      tour: TourEntity,
+    ) => store.departures.filter((departure) => departure.tour === tour);
 
     it('persists the Iranian source and keeps agency-owned facts through later runs', async () => {
       const store = memoryStore();
@@ -643,7 +660,6 @@ describe('agency-site pipeline on the reference corpus', () => {
         priceCurrency: 'IRT',
         nights: 4,
         departureDate: new Date('2026-07-14T00:00:00.000Z'),
-        capacityStatus: TourCapacityStatus.AVAILABLE,
         images: [
           'https://storage.test/agency-3/kish beach photo',
           'https://storage.test/agency-3/kish map',
@@ -662,24 +678,33 @@ describe('agency-site pipeline on the reference corpus', () => {
       expect(istanbul.priceAmount).toBeUndefined();
       expect(istanbul).toMatchObject({
         priceCurrency: 'IRT',
-        capacityStatus: TourCapacityStatus.FILLED,
         departureDate: new Date('2026-08-23T00:00:00.000Z'),
       });
+      // One row each: a date, or the undated one that keeps the page's text.
+      const [kishDate] = departuresOf(store, kish);
+      expect(departuresOf(store, kish)).toHaveLength(1);
+      expect(kishDate.soldOut).toBe(false);
+      expect(departuresOf(store, mashhad)).toMatchObject([
+        { departureDate: null, departureDateRaw: '۱۴۰۴/۱۲/۳۰' },
+      ]);
+      expect(departuresOf(store, istanbul)).toMatchObject([
+        { departureDate: istanbul.departureDate, soldOut: true },
+      ]);
       const firstVariants = variantsOf(store, kish);
       expect(
         firstVariants.map((variant) => [
           variant.hotelName,
           variant.priceAmount,
-          variant.capacityStatus,
+          variant.soldOut,
         ]),
       ).toEqual([
-        ['هتل ترنج', 21_500_000, TourCapacityStatus.AVAILABLE],
-        ['هتل داریوش', 25_000_000, TourCapacityStatus.FILLED],
+        ['هتل ترنج', 21_500_000, false],
+        ['هتل داریوش', 25_000_000, true],
       ]);
 
       // The agency confirms Kish is sold out from its panel.
-      kish.capacityStatus = TourCapacityStatus.FILLED;
-      kish.capacityConfirmedAt = new Date('2026-11-01T08:00:00.000Z');
+      kishDate.soldOut = true;
+      kishDate.soldOutConfirmedAt = new Date('2026-11-01T08:00:00.000Z');
 
       // Next run: Mashhad is blocked, Kish adds an image that 404s and
       // raises one option's price.
@@ -702,7 +727,8 @@ describe('agency-site pipeline on the reference corpus', () => {
       expect(second.health.traversal.complete).toBe(false);
       expect(second.result).toMatchObject({ candidateRemoved: 0, removed: 0 });
       expect(mashhad.sourceStatus).toBe(TourSourceStatus.ACTIVE);
-      expect(kish.capacityStatus).toBe(TourCapacityStatus.FILLED);
+      expect(departuresOf(store, kish)).toEqual([kishDate]);
+      expect(kishDate.soldOut).toBe(true);
       // The new image failed, so the whole previous gallery stands.
       expect(kish.images).toEqual([
         'https://storage.test/agency-3/kish beach photo',
@@ -798,11 +824,11 @@ describe('agency-site pipeline on the reference corpus', () => {
           variant.roomBasis,
           variant.priceAmount,
           variant.priceCurrency,
-          variant.capacityStatus,
+          variant.soldOut,
         ]),
       ).toEqual([
-        ['Deluxe King', 7450, 'AED', TourCapacityStatus.AVAILABLE],
-        ['Pool Villa', 9980, 'AED', TourCapacityStatus.FILLED],
+        ['Deluxe King', 7450, 'AED', false],
+        ['Pool Villa', 9980, 'AED', true],
       ]);
       const reykjavik = tourOf(store, 'reykjavik-aurora');
       expect(reykjavik.priceAmount).toBeUndefined();

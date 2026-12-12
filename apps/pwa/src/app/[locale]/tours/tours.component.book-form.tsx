@@ -109,11 +109,13 @@ export function TourBookingForm({
           />
         )}
 
-        {tour.bookable ? (
+        {tour.bookable && !tour.soldOut ? (
           <BookingFlow tour={tour} title={title} />
         ) : (
           <section className="mt-6 max-w-2xl rounded-3xl bg-surface-soft p-5 sm:p-6">
-            <p className="text-sm leading-6 text-slate-700">{t('notBookable')}</p>
+            <p className="text-sm leading-6 text-slate-700">
+              {tour.soldOut ? t('soldOut') : t('notBookable')}
+            </p>
             <Link href={`/tours/${tour.id}`} className={cn(ACTION, ACTION_PRIMARY, 'mt-4')}>
               {t('notBookableAction')}
             </Link>
@@ -213,22 +215,26 @@ const draftKey = (tourId: number) => `booking-draft:${tourId}`;
  * The traveler's choices for this tour as they left them — before a Google
  * sign-in round trip, or a reload — kept only where they still apply.
  */
-function restoreDraft(tour: PublicTour, departureIds: number[]): BookingDraft {
+function restoreDraft(
+  tourId: number,
+  departureIds: number[],
+  variantIds: number[],
+): BookingDraft {
   const fallback: BookingDraft = {
     departureId: departureIds.length === 1 ? departureIds[0] : undefined,
-    variantId: tour.variants.length === 1 ? tour.variants[0].id : undefined,
+    variantId: variantIds.length === 1 ? variantIds[0] : undefined,
     count: 1,
     note: '',
   };
   try {
-    const raw = sessionStorage.getItem(draftKey(tour.id));
+    const raw = sessionStorage.getItem(draftKey(tourId));
     if (!raw) return fallback;
     const saved = JSON.parse(raw) as Partial<BookingDraft>;
     return {
       departureId: departureIds.includes(saved.departureId ?? -1)
         ? saved.departureId
         : fallback.departureId,
-      variantId: tour.variants.some((variant) => variant.id === saved.variantId)
+      variantId: variantIds.includes(saved.variantId ?? -1)
         ? saved.variantId
         : fallback.variantId,
       count:
@@ -264,18 +270,17 @@ function BookingBody({
   const { user } = useAuth();
   const id = useId();
   const tDetail = useTranslations('tours.detail');
-  const variants = tour.variants;
-  // A filled date is not offered; the server refuses it too.
-  const departures = tour.departures.filter(
-    (departure) => departure.capacityStatus !== 'filled',
-  );
-  const needsDeparture = departures.length > 0;
+  // A full date or hotel is not offered; the server refuses it too. At least
+  // one of each kind is open, or the tour would be sold out.
+  const variants = tour.variants.filter((variant) => !variant.soldOut);
+  const departures = tour.departures.filter((departure) => !departure.soldOut);
   const needsVariant = variants.length > 0;
 
   const [initial] = useState(() =>
     restoreDraft(
-      tour,
+      tour.id,
       departures.map((departure) => departure.id),
+      variants.map((variant) => variant.id),
     ),
   );
   const [departureId, setDepartureId] = useState(initial.departureId);
@@ -285,7 +290,7 @@ function BookingBody({
   // A later step is only resumed when the choices it rests on still stand.
   const [step, setStep] = useState<BookingStep>(() =>
     initial.step &&
-    (!needsDeparture || initial.departureId) &&
+    initial.departureId &&
     (!needsVariant || initial.variantId)
       ? initial.step
       : 'trip',
@@ -333,7 +338,7 @@ function BookingBody({
     stepHeading.current?.focus({ preventScroll: true });
   }, [step]);
 
-  const missingDeparture = needsDeparture && !departureId;
+  const missingDeparture = !departureId;
   const missingVariant = needsVariant && !variantId;
   const preview = useTourOrderPreview(
     tour.id,
@@ -457,53 +462,48 @@ function BookingBody({
             <fieldset className="flex min-w-0 flex-col gap-6">
               <legend className="sr-only">{t('choiceLegend')}</legend>
 
-              {needsDeparture && (
-                <OptionGroup
-                  ref={departureGroup}
-                  id={`${id}-departure`}
-                  label={t('departure')}
-                  error={errors.departure}
-                >
-                  {departures.map((departure) => {
-                    const from = format.dateTime(new Date(departure.departureDate), 'full');
-                    const to = departure.returnDate
-                      ? format.dateTime(new Date(departure.returnDate), 'full')
-                      : departure.returnDateRaw;
-                    return (
-                      <OptionCard
-                        key={departure.id}
-                        name={`${id}-departure`}
-                        checked={departureId === departure.id}
-                        onSelect={() => {
-                          setDepartureId(departure.id);
-                          setErrors((current) => ({ ...current, departure: undefined }));
-                          changed();
-                        }}
-                        label={to ? tDetail('departureSpan', { from, to }) : from}
-                        // With hotel options the option's price is charged.
-                        aside={
-                          !needsVariant && departure.priceAmount != null
-                            ? priceText(
-                                {
-                                  amount: departure.priceAmount,
-                                  currency: departure.priceCurrency,
-                                  addOnAmount: departure.priceAddOnAmount,
-                                  addOnCurrency: departure.priceAddOnCurrency,
-                                },
-                                priceFormatters,
-                              )
-                            : undefined
-                        }
-                      />
-                    );
-                  })}
-                </OptionGroup>
-              )}
-              {!needsDeparture && tour.departures.length > 0 && (
-                <p className="rounded-2xl bg-surface-soft px-4 py-3 text-sm leading-6 text-slate-700">
-                  {t('noOpenDates')}
-                </p>
-              )}
+              <OptionGroup
+                ref={departureGroup}
+                id={`${id}-departure`}
+                label={t('departure')}
+                error={errors.departure}
+              >
+                {departures.map((departure) => {
+                  const from = departure.departureDate
+                    ? format.dateTime(new Date(departure.departureDate), 'full')
+                    : departure.departureDateRaw || t('dateByAgency');
+                  const to = departure.returnDate
+                    ? format.dateTime(new Date(departure.returnDate), 'full')
+                    : departure.returnDateRaw;
+                  return (
+                    <OptionCard
+                      key={departure.id}
+                      name={`${id}-departure`}
+                      checked={departureId === departure.id}
+                      onSelect={() => {
+                        setDepartureId(departure.id);
+                        setErrors((current) => ({ ...current, departure: undefined }));
+                        changed();
+                      }}
+                      label={to ? tDetail('departureSpan', { from, to }) : from}
+                      // With hotel options the option's price is charged.
+                      aside={
+                        !needsVariant && departure.priceAmount != null
+                          ? priceText(
+                              {
+                                amount: departure.priceAmount,
+                                currency: departure.priceCurrency,
+                                addOnAmount: departure.priceAddOnAmount,
+                                addOnCurrency: departure.priceAddOnCurrency,
+                              },
+                              priceFormatters,
+                            )
+                          : undefined
+                      }
+                    />
+                  );
+                })}
+              </OptionGroup>
 
               {needsVariant && (
                 <OptionGroup

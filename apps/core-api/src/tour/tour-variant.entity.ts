@@ -10,7 +10,6 @@ import {
 import { HotelEntity } from 'src/hotel/hotel.entity';
 import { BaseEntity } from 'src/libs/orm/orm.entity.base';
 import {
-  TourCapacityStatus,
   TourHotelMatch,
   TourPriceBasis,
   TourSourceStatus,
@@ -101,22 +100,20 @@ export class TourVariantEntity extends BaseEntity {
   @Enum({ items: () => TourPriceBasis, default: TourPriceBasis.UNKNOWN })
   priceBasis: TourPriceBasis = TourPriceBasis.UNKNOWN;
 
-  /** Per-option availability ("این آپشن پر شد"). */
-  @Enum({
-    items: () => TourCapacityStatus,
-    default: TourCapacityStatus.UNKNOWN,
-  })
-  capacityStatus: TourCapacityStatus = TourCapacityStatus.UNKNOWN;
+  /**
+   * This option cannot be booked, on any of the tour's dates ("این آپشن پر
+   * شد"). Seats are counted on the date, never here
+   * (docs/engine/tour-variants-and-pricing.md §11).
+   */
+  @Property({ default: false })
+  soldOut: boolean = false;
 
   /**
-   * Last explicit confirmation of {@link capacityStatus} by a human, mirroring
-   * `TourEntity.capacityConfirmedAt` — and carrying the same weight: once it is
-   * set, extraction never writes this option's capacity again. Capacity belongs
-   * to the agency on *every* tour, crawled or not
-   * (docs/engine/e4-agency-shell.md §2.7).
+   * When a person last set {@link soldOut}, either way. Once set, the crawl
+   * never writes the flag again (docs/engine/e4-agency-shell.md §2.7).
    */
   @Property({ type: 'timestamp', nullable: true })
-  capacityConfirmedAt?: Date;
+  soldOutConfirmedAt?: Date | null;
 
   /** Source page order — sites rank options ascending by price. */
   @Property({ nullable: true })

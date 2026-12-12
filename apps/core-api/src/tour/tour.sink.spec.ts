@@ -5,7 +5,12 @@ import {
 } from 'src/crawler/jobs/crawl-health.types';
 import { TourChangeKind, TourSourceStatus } from './tour.constants';
 import { TourEntity } from './tour.entity';
-import { TourDepartureData, TourSink, TourVariantData } from './tour.sink';
+import {
+  TourDepartureData,
+  TourItemData,
+  TourSink,
+  TourVariantData,
+} from './tour.sink';
 
 /**
  * Retiring a tour nobody asked us to retire is the expensive failure here, so
@@ -38,17 +43,26 @@ describe('TourSink source-removal reconciliation', () => {
       contentLanguage: 'fa',
       sourceStatus: TourSourceStatus.ACTIVE,
       channel: AgencyChannelType.WEBSITE,
-      capacityConfirmedAt: undefined,
       variants: { getItems: () => [] },
       ...over,
     } as unknown as TourEntity;
+  }
+
+  /** The one row of a tour whose page announces no date. */
+  function undatedRow(over: Record<string, unknown> = {}) {
+    return {
+      departureDate: null,
+      soldOut: false,
+      sourceStatus: TourSourceStatus.ACTIVE,
+      ...over,
+    } as Record<string, unknown>;
   }
 
   function build(
     stored: TourEntity[],
     recordedChanges: unknown[] = [],
     storedVariants: Record<string, unknown>[] = [],
-    storedDepartures: Record<string, unknown>[] = [],
+    storedDepartures: Record<string, unknown>[] = [undatedRow()],
   ) {
     const findCalls: Record<string, unknown>[] = [];
     const flush = jest.fn(async () => undefined);
@@ -123,11 +137,12 @@ describe('TourSink source-removal reconciliation', () => {
       extra: { observedAt?: Date; freshUntil?: Date } = {},
       variants?: TourVariantData[],
       departures?: TourDepartureData[],
+      page: Partial<TourItemData> = {},
     ) =>
       sink.consume(
         externalIds.map((externalId) => ({
           externalId,
-          data: { title: 'Kish 3 nights', variants, departures },
+          data: { title: 'Kish 3 nights', variants, departures, ...page },
         })),
         {
           target: { id: 9, name: 'agency site' },
@@ -201,18 +216,19 @@ describe('TourSink source-removal reconciliation', () => {
       const tour = storedTour({
         sourceChannel: CHANNEL_ID as never,
         sourceStatus: from,
-        capacityConfirmedAt: new Date('2026-08-20T10:00:00.000Z'),
       });
-      const { consume } = build([tour]);
+      const marked = undatedRow({
+        soldOut: true,
+        soldOutConfirmedAt: new Date('2026-08-20T10:00:00.000Z'),
+      });
+      const { consume } = build([tour], [], [], [marked]);
 
       const result = await consume(['kish-1']);
 
       expect(tour.sourceStatus).toBe(TourSourceStatus.ACTIVE);
       expect(result.reactivated).toBe(1);
       // The agency's own confirmation survives the round trip.
-      expect(tour.capacityConfirmedAt).toEqual(
-        new Date('2026-08-20T10:00:00.000Z'),
-      );
+      expect(marked.soldOut).toBe(true);
     }
   });
 
@@ -407,10 +423,7 @@ describe('TourSink source-removal reconciliation', () => {
     // MikroORM's default auto-flush inserts the run's new tours before the
     // reconciliation query, so the query returns them too.
     tourRepository.find.mockImplementation(
-      async () =>
-        persisted.filter(
-          (entity) => (entity as { kind?: unknown }).kind === undefined,
-        ) as never,
+      async () => persisted.filter((entity) => 'externalId' in entity) as never,
     );
 
     const result = await consume(['kish-1', 'kish-2']);
@@ -422,7 +435,7 @@ describe('TourSink source-removal reconciliation', () => {
     });
     expect(
       persisted
-        .filter((entity) => (entity as { kind?: unknown }).kind === undefined)
+        .filter((entity) => 'externalId' in entity)
         .map((tour) => (tour as { sourceStatus?: unknown }).sourceStatus),
     ).toEqual([TourSourceStatus.ACTIVE, TourSourceStatus.ACTIVE]);
   });
@@ -488,7 +501,7 @@ describe('TourSink source-removal reconciliation', () => {
     };
     const row = (offset: number, over: Record<string, unknown> = {}) => ({
       departureDate: day(offset),
-      capacityStatus: 'unknown',
+      soldOut: false,
       sourceStatus: TourSourceStatus.ACTIVE,
       sortOrder: 0,
       ...over,
@@ -499,16 +512,26 @@ describe('TourSink source-removal reconciliation', () => {
         sortOrder,
       }));
     const run = (
-      stored: ReturnType<typeof row>[],
+      stored: Record<string, unknown>[],
       departures: TourDepartureData[] | undefined,
       health = completeRun(),
+      page: Partial<TourItemData> = {},
     ) => {
-      const tour = storedTour({ departureDate: stored[0]?.departureDate });
+      const tour = storedTour({
+        departureDate: (stored[0]?.departureDate as Date) ?? undefined,
+      });
       const harness = build([tour], [], [], stored);
       return {
         ...harness,
         tour,
-        result: harness.consume(['kish-1'], health, {}, undefined, departures),
+        result: harness.consume(
+          ['kish-1'],
+          health,
+          {},
+          undefined,
+          departures,
+          page,
+        ),
       };
     };
 
@@ -528,7 +551,7 @@ describe('TourSink source-removal reconciliation', () => {
       expect(tours[0].departureDate).toEqual(day(7));
       expect(
         persisted
-          .filter((entity) => entity.capacityStatus && !entity.externalId)
+          .filter((entity) => 'soldOut' in entity)
           .map((departure) => departure.departureDate),
       ).toEqual([day(14), day(7), day(21)]);
     });
@@ -590,12 +613,102 @@ describe('TourSink source-removal reconciliation', () => {
 
       expect((await result).updated).toBe(1);
       expect(stored[0]).toMatchObject({
-        capacityStatus: 'filled',
+        soldOut: true,
         priceAmount: 990,
         priceCurrency: 'USD',
         priceAddOnAmount: 149_900_000,
         priceAddOnCurrency: 'IRT',
       });
+    });
+
+    const confirmed = {
+      soldOutConfirmedAt: new Date('2026-08-20T10:00:00.000Z'),
+    };
+
+    it('never writes a flag the agency set, either way', async () => {
+      const stored = [
+        row(7, { soldOut: true, ...confirmed }),
+        row(14, { soldOut: false, ...confirmed }),
+      ];
+      const [full, open] = emitted(7, 14);
+      const { result } = run(stored, [
+        { ...full, capacityStatus: 'available' },
+        { ...open, capacityStatus: 'filled' },
+      ]);
+
+      expect((await result).unchanged).toBe(1);
+      expect(stored.map((departure) => departure.soldOut)).toEqual([
+        true,
+        false,
+      ]);
+    });
+
+    it('applies a page-level mark to every date not stated available', async () => {
+      const stored = [row(7), row(14), row(21)];
+      const [first, second, third] = emitted(7, 14, 21);
+      await run(
+        stored,
+        [
+          { ...first, capacityStatus: 'available' },
+          second,
+          { ...third, capacityStatus: 'unknown' },
+        ],
+        completeRun(),
+        { capacityStatus: 'filled' },
+      ).result;
+
+      expect(stored.map((departure) => departure.soldOut)).toEqual([
+        false,
+        true,
+        true,
+      ]);
+    });
+
+    it('gives a new tour without a date one undated row', async () => {
+      const { consume, persisted } = build([]);
+      await consume(['bali'], completeRun(), {}, undefined, undefined, {
+        departureDateRaw: 'هر هفته',
+        capacityStatus: 'filled',
+      });
+
+      expect(persisted.filter((entity) => 'soldOut' in entity)).toMatchObject([
+        { departureDate: null, departureDateRaw: 'هر هفته', soldOut: true },
+      ]);
+    });
+
+    it.each([
+      ['full when the agency marked the tour full', confirmed, true],
+      ['as the page says when nobody did', {}, false],
+    ])('starts the first real dates %s', async (_label, over, soldOut) => {
+      const undated = undatedRow({ soldOut: true, seatCapacity: 4, ...over });
+      const { result, persisted } = run([undated], emitted(7, 14));
+      await result;
+
+      expect(undated.sourceStatus).toBe(TourSourceStatus.REMOVED);
+      const added = persisted.filter((entity) => 'soldOut' in entity);
+      expect(added.map((departure) => departure.soldOut)).toEqual([
+        soldOut,
+        soldOut,
+      ]);
+      // A count entered for "some date" is not a count for each of them.
+      expect(added.some((departure) => 'seatCapacity' in departure)).toBe(
+        false,
+      );
+    });
+
+    it('moves a single stated date instead of adding a second', async () => {
+      const stored = [row(7)];
+      const { result, tour, persisted } = run(
+        stored,
+        undefined,
+        completeRun(),
+        { departureDate: day(14).toISOString() },
+      );
+      await result;
+
+      expect(stored[0].sourceStatus).toBe(TourSourceStatus.REMOVED);
+      expect(persisted.filter((entity) => 'soldOut' in entity)).toHaveLength(1);
+      expect(tour.departureDate).toEqual(day(14));
     });
   });
 

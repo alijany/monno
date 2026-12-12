@@ -103,7 +103,7 @@ interface Seed {
   variants?: Array<{ hotelName: string; hotelStars: number; price: number }>;
   images?: string[];
   agency: PublicTour['agency'];
-  capacity?: PublicTour['capacityStatus'];
+  soldOut?: boolean;
   freshness?: TourFreshness;
   bookable?: boolean;
   services?: string[];
@@ -145,7 +145,7 @@ const SEEDS: Seed[] = [
     id: 900_104, lang: 'fa', place: PLACES.male, title: 'تور مالدیو — ویلای روی آب، تمام‌وعده',
     origin: 'تهران', nights: 6, departIn: 40, price: 245_000_000,
     hotelName: 'Sun Siyam Iru Fushi', hotelStars: 5, images: [IMG.maldives],
-    agency: AGENCIES.aseman, capacity: 'filled',
+    agency: AGENCIES.aseman, soldOut: true,
   },
   {
     id: 900_105, lang: 'fa', place: PLACES.bangkok, title: 'تور ترکیبی بانکوک و پاتایا',
@@ -177,7 +177,7 @@ const SEEDS: Seed[] = [
   {
     id: 900_109, lang: 'fa', place: PLACES.rome, title: 'تور ایتالیا — رم، فلورانس و ونیز',
     origin: 'تهران', nights: 9, departIn: 55, price: 215_000_000,
-    images: [IMG.rome], agency: AGENCIES.sepideh, capacity: 'unknown',
+    images: [IMG.rome], agency: AGENCIES.sepideh,
     freshness: stale(24 * 12),
   },
   {
@@ -209,7 +209,7 @@ const SEEDS: Seed[] = [
   {
     id: 900_114, lang: 'fa', place: PLACES.dubai, title: 'تور دبی ویژهٔ خرید — فستیوال زمستانی',
     origin: 'اصفهان', nights: 4, departIn: 36, price: 29_900_000,
-    agency: AGENCIES.aseman, capacity: 'unknown',
+    agency: AGENCIES.aseman,
   },
   // ── English listing ───────────────────────────────────────────────────────
   {
@@ -231,7 +231,7 @@ const SEEDS: Seed[] = [
   {
     id: 900_204, lang: 'en', place: PLACES.male, title: 'Maldives overwater villa, all inclusive',
     origin: 'Tehran', nights: 6, departIn: 40, price: 245_000_000,
-    images: [IMG.maldives], agency: AGENCIES.silkroad, capacity: 'filled',
+    images: [IMG.maldives], agency: AGENCIES.silkroad, soldOut: true,
   },
   {
     id: 900_205, lang: 'en', place: PLACES.phuket, title: 'Phuket and Phi Phi islands',
@@ -248,7 +248,7 @@ const SEEDS: Seed[] = [
 function toTour(seed: Seed): PublicTour {
   const departure = inDays(seed.departIn);
   const returning = inDays(seed.departIn + seed.nights);
-  const capacityStatus = seed.capacity ?? 'available';
+  const soldOut = seed.soldOut ?? false;
   const freshness = seed.freshness ?? fresh((seed.id % 7) * 5 + 2);
 
   return {
@@ -267,14 +267,14 @@ function toTour(seed: Seed): PublicTour {
     images: seed.images,
     departureDate: departure,
     returnDate: returning,
-    departures: [],
+    departures: [
+      { id: seed.id, departureDate: departure, returnDate: returning, soldOut },
+    ],
     priceAmount: seed.price,
     priceToAmount: seed.priceTo,
     priceCurrency: 'IRT',
     priceBasis: 'per_person',
-    capacityStatus,
-    capacityConfirmedAt:
-      freshness.basis === 'agency' ? freshness.updatedAt : undefined,
+    soldOut,
     freshness,
     variants: (seed.variants ?? []).map((variant, index) => ({
       id: seed.id * 10 + index,
@@ -283,7 +283,7 @@ function toTour(seed: Seed): PublicTour {
       priceAmount: variant.price,
       priceCurrency: 'IRT',
       priceBasis: 'per_person',
-      capacityStatus,
+      soldOut: false,
     })),
     agency: seed.agency,
   };
@@ -337,7 +337,7 @@ export async function fetchMockPublicTours<T>(path: string): Promise<T> {
     return true;
   }).sort(
     (a, b) =>
-      Number(a.capacityStatus === 'filled') - Number(b.capacityStatus === 'filled') ||
+      Number(a.soldOut) - Number(b.soldOut) ||
       (a.departureDate ?? '').localeCompare(b.departureDate ?? ''),
   );
 

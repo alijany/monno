@@ -53,7 +53,8 @@
       "choiceLegend": "Your booking",
       "departure": "Departure date",
       "departureRequired": "Choose a departure date.",
-      "noOpenDates": "Every listed date is full. Send a request and the agency will tell you which date is possible.",
+      "soldOut": "This tour is sold out. You can send the agency a request from the tour page.",
+      "dateByAgency": "The agency will confirm the date",
       "variant": "Hotel option",
       "variantHint": "Prices are per person.",
       "unknownHotel": "Hotel not stated",
@@ -275,6 +276,7 @@
       "departure_invalid": "That date can no longer be booked on this tour.",
       "insufficient_seats": "Only {remaining} seats are left on this departure.",
       "sold_out": "This departure is sold out.",
+      "variant_sold_out": "This hotel is sold out. Choose another hotel.",
       "key_conflict": "This booking was already sent with different details. Reload the page and try again.",
       "not_found": "This booking was not found.",
       "not_cancelable": "This booking can no longer be canceled here. Contact support.",
@@ -346,7 +348,6 @@
         "returnDate": "return date",
         "priceAmount": "price",
         "priceBasis": "price basis",
-        "capacityStatus": "availability",
         "sourceUrl": "source address",
         "images": "images",
         "variants": "tour options",
@@ -845,16 +846,11 @@
       "startsFrom": "Starting from",
       "unknownPrice": "Price unknown",
       "contactForPrice": "Contact the agency for the price",
-      "confirmed": "Confirmed {relative}",
       "reconfirm": "Confirm with agency",
       "lastSeen": "Seen on agency site {relative}",
       "viewDetails": "View tour details",
       "viewAndContact": "View and contact agency",
-      "capacity": {
-        "available": "Available",
-        "filled": "Sold out",
-        "unknown": "Availability unknown"
-      },
+      "soldOut": "Sold out",
       "priceBasis": {
         "perPerson": "Per person",
         "perRoom": "Per room",
@@ -884,11 +880,9 @@
       "browseTours": "Search tours",
       "tour": "Tour",
       "tourWithDestination": "{destination} tour",
-      "confirmed": "Confirmed {relative}",
       "reconfirmShort": "Confirm with agency",
       "reconfirmTitle": "Confirm with the agency before booking",
       "reconfirmBody": "This information was last seen on the agency's website {relative}. Prices and availability may have changed since.",
-      "recordedCapacity": "Last recorded status: {capacity}",
       "lastSeen": "Last seen on the agency's website {relative}.",
       "agencyEntered": "Entered by the agency; last edited {relative}.",
       "flightFrom": "Flight from {origin}",
@@ -924,14 +918,8 @@
       "tourWebsite": "View tour on agency website",
       "instagramMessage": "Message on Instagram",
       "contactAgency": "Contact agency",
-      "capacity": {
-        "available": "Available",
-        "filled": "Sold out",
-        "unknown": "Availability unknown",
-        "availableShort": "Available",
-        "filledShort": "Full",
-        "unknownShort": "Unknown"
-      },
+      "soldOut": "Sold out",
+      "soldOutShort": "Full",
       "priceBasis": {
         "perPerson": "Per person",
         "perRoom": "Per room",
@@ -952,7 +940,6 @@
       "close": "Close",
       "notBooking": "This is a request for information, not a booking. The agency contacts you itself, and no response time is promised.",
       "filledNote": "This tour is marked as full; you can still ask the agency about it.",
-      "unknownCapacityNote": "This tour has no stated capacity; the agency can tell you.",
       "phone": "Phone number",
       "name": "Name (optional)",
       "namePlaceholder": "How the agency should address you",
@@ -2081,15 +2068,13 @@
         "all": "All",
         "agency": "Agency",
         "allAgencies": "All agencies",
-        "available": "Available",
-        "filled": "Filled",
-        "unknown": "Unknown",
+        "onSale": "Available",
+        "soldOut": "Filled",
         "needsReview": "Destination needs review"
       },
-      "capacity": {
-        "available": "Available",
-        "filled": "Filled",
-        "unknown": "Unknown"
+      "availability": {
+        "onSale": "Available",
+        "soldOut": "Filled"
       },
       "channels": {
         "website": "Website",
@@ -2139,7 +2124,6 @@
         "returnLabel": "Return date",
         "variantsTitle": "Hotel options (optional)",
         "variantsHelp": "Choose the tour’s hotel from the hotel list; for a tour with several hotels, add each option. The tour price is calculated as “from … to …” from these options.",
-        "capacityLabel": "Capacity status",
         "cancel": "Cancel",
         "submit": "Submit tour",
         "agencyRequired": "Selecting an agency is required.",
@@ -2829,6 +2813,8 @@
         "help": "Seats you can sell on monno. Left empty, bookings are not limited by a seat count.",
         "forDate": "Seats for {date}",
         "notSet": "No limit set",
+        "markedSoldOut": "This date is marked sold out and takes no bookings.",
+        "undated": "No date announced",
         "viewBookings": "View bookings for this date"
       },
       "title": "My tours",
@@ -2859,8 +2845,8 @@
       "filters": {
         "active": "Active tours",
         "attention": "Needs attention",
-        "available": "Seats available",
-        "filled": "Sold out",
+        "onSale": "Seats available",
+        "soldOut": "Sold out",
         "closed": "Closed"
       },
       "empty": {
@@ -2874,10 +2860,9 @@
       },
       "unknown": "Not stated",
       "untitled": "Untitled tour",
-      "capacity": {
-        "available": "Available",
-        "filled": "Sold out",
-        "unknown": "Not stated"
+      "availability": {
+        "onSale": "Available",
+        "soldOut": "Sold out"
       },
       "priceBasis": {
         "per_person": "Per person",
@@ -3006,10 +2991,11 @@
             "offBody": "Every booking reaches you first so you can give the final price; the traveler pays after that."
           },
           "blockers": {
+            "date": "No departure date is announced.",
             "basis": "The price is not per person: it is per room, for the whole tour, or unknown.",
             "price": "The tour has no single price, only a price range.",
             "rate": "There is no current exchange rate for this price; this clears itself once the rate updates.",
-            "filled": "The option, or every upcoming date, is filled."
+            "sold_out": "The hotel, or every upcoming date, is sold out."
           },
           "fixEdit": "Fix the price",
           "fixWebsite": "Set the default price basis",
@@ -4159,9 +4145,8 @@
           "capacityLabel": "Capacity",
           "capacity": {
             "all": "Any capacity",
-            "available": "Available",
-            "filled": "Full",
-            "unknown": "Capacity unknown"
+            "onSale": "Available",
+            "soldOut": "Full"
           },
           "results": "{count, plural, one {# tour} other {# tours}}",
           "empty": "No tours match this search.",
@@ -4189,9 +4174,8 @@
           }
         },
         "capacity": {
-          "available": "Available",
-          "filled": "Full",
-          "unknown": "Capacity unknown"
+          "onSale": "Available",
+          "soldOut": "Full"
         },
         "detail": {
           "loadError": "This tour could not be loaded.",
@@ -4205,7 +4189,6 @@
           "unknownDate": "Unknown",
           "unknownNights": "Nights not stated",
           "tourCapacity": "Whole-tour capacity",
-          "capacityConflict": "The tour and its options record different capacity — check before answering the customer.",
           "options": "Hotel and room options",
           "noOptions": "This tour has no separate hotel options.",
           "tourPrice": "Tour price",
@@ -5518,11 +5501,8 @@
         "total": "total price",
         "unknown": "price basis not stated"
       },
-      "capacity": {
-        "available": "Seats available",
-        "filled": "Sold out",
-        "unknown": "Capacity not stated"
-      },
+      "onSale": "Seats available",
+      "soldOut": "Sold out",
       "commission": "{rate} commission",
       "earningsLabel": "Estimated earnings per traveler",
       "earningsUnknown": "Earnings can't be calculated until the tour's price can be expressed in toman (its price or today's exchange rate is missing).",

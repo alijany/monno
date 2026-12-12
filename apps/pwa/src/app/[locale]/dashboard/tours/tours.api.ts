@@ -1,11 +1,17 @@
 import { useSwrHelper, useSwrMutationHelper } from '@/libs/api/api.hook.use-swr-helper';
-import { fetcher, patchFetcher, postFetcher } from '@/libs/api/api.util.fetcher';
+import {
+  fetcher,
+  patchFetcher,
+  postFetcher,
+  putFetcher,
+} from '@/libs/api/api.util.fetcher';
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
 import {
   AgenciesResponse,
   CreateTourDto,
-  SetCapacityDto,
+  SetDeparturesAvailabilityDto,
+  SetVariantAvailabilityDto,
   Tour,
   TourHotelReview,
   ToursResponse,
@@ -14,7 +20,7 @@ import {
 
 export interface TourFilters {
   agencyId?: number;
-  capacityStatus?: string;
+  soldOut?: boolean;
   /** Structured destination filter — set by the city picker. */
   destinationCityId?: number;
   /**
@@ -28,7 +34,7 @@ export interface TourFilters {
 export function useTours(filters: TourFilters = {}) {
   const params = new URLSearchParams();
   if (filters.agencyId) params.set('agencyId', String(filters.agencyId));
-  if (filters.capacityStatus) params.set('capacityStatus', filters.capacityStatus);
+  if (filters.soldOut != null) params.set('soldOut', String(filters.soldOut));
   if (filters.destinationCityId != null) {
     params.set('destinationCityId', String(filters.destinationCityId));
   }
@@ -60,11 +66,11 @@ export function useCreateTour() {
   return useSwrMutationHelper(swr);
 }
 
-/** One-step "این تور پر شد / تمدید شد" flip (E1-4). */
-export function useSetTourCapacity(tourId: number) {
+/** Marks dates full, or puts them back on sale (E1-4). */
+export function useSetDeparturesAvailability(tourId: number) {
   const swr = useSWRMutation(
-    `/tours/${tourId}/capacity`,
-    postFetcher<SetCapacityDto, Tour>,
+    `/tours/${tourId}/availability`,
+    putFetcher<SetDeparturesAvailabilityDto, { success: boolean }>,
   );
   return useSwrMutationHelper(swr);
 }
@@ -78,11 +84,11 @@ export function useUpdateTour(tourId: number) {
   return useSwrMutationHelper(swr);
 }
 
-/** Per-option "این آپشن پر شد / تمدید شد" flip (M2.5). */
-export function useSetVariantCapacity(tourId: number, variantId: number) {
+/** One hotel option, on every date (M2.5). */
+export function useSetVariantAvailability(tourId: number, variantId: number) {
   const swr = useSWRMutation(
-    `/tours/${tourId}/variants/${variantId}/capacity`,
-    postFetcher<SetCapacityDto, Tour>,
+    `/tours/${tourId}/variants/${variantId}/availability`,
+    putFetcher<SetVariantAvailabilityDto, { success: boolean }>,
   );
   return useSwrMutationHelper(swr);
 }

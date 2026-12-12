@@ -8,7 +8,6 @@ import type { TourFreshness } from '@/libs/format/format.tour';
  */
 
 export type TourPriceBasis = 'per_person' | 'per_room' | 'total' | 'unknown';
-export type TourCapacityStatus = 'available' | 'filled' | 'unknown';
 export type TourSourcePresence = 'seen' | 'missing_once' | 'removed';
 
 export interface ReferenceTourOption {
@@ -24,8 +23,8 @@ export interface ReferenceTourOption {
   priceAddOnAmount?: number;
   priceAddOnCurrency?: string;
   priceBasis: TourPriceBasis;
-  capacityStatus: TourCapacityStatus;
-  capacityConfirmedAt?: string;
+  soldOut: boolean;
+  soldOutConfirmedAt?: string;
 }
 
 export interface ReferenceTour {
@@ -52,8 +51,7 @@ export interface ReferenceTour {
   priceAddOnCurrency?: string;
   priceToAddOnAmount?: number;
   priceBasis: TourPriceBasis;
-  capacityStatus: TourCapacityStatus;
-  capacityConfirmedAt?: string;
+  soldOut: boolean;
   freshness: TourFreshness;
   variants: ReferenceTourOption[];
   listedPublicly: boolean;
@@ -69,12 +67,11 @@ export interface ReferenceTourList {
 export type ReferenceTourView = 'active' | 'closed';
 export const REFERENCE_TOUR_VIEWS: ReferenceTourView[] = ['active', 'closed'];
 
-export type ReferenceCapacityFilter = 'all' | TourCapacityStatus;
+export type ReferenceCapacityFilter = 'all' | 'onSale' | 'soldOut';
 export const REFERENCE_CAPACITY_FILTERS: ReferenceCapacityFilter[] = [
   'all',
-  'available',
-  'filled',
-  'unknown',
+  'onSale',
+  'soldOut',
 ];
 
 export const REFERENCE_PAGE_SIZE = 10;
@@ -98,11 +95,4 @@ export const INITIAL_TOUR_REFERENCE: TourReferenceState = {
   capacity: 'all',
   page: 0,
   tourId: null,
-};
-
-/** Capacity tones from the shared semantic set (`DESIGN_LANGUAGE.md`). */
-export const CAPACITY_TONES: Record<TourCapacityStatus, string> = {
-  available: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-100',
-  filled: 'bg-red-50 text-red-700 ring-1 ring-red-100',
-  unknown: 'bg-slate-50 text-slate-600 ring-1 ring-slate-200',
 };

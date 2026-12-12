@@ -6,7 +6,7 @@ import {
   departureWindowToFilter,
 } from '@/app/[locale]/tours/tours.component.filters';
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
-import { capacityTones } from '@/libs/format/format.tour';
+import { onSaleTone, soldOutTone } from '@/libs/format/format.tour';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button } from '@/ui/atoms';
 import { DataView } from '@/ui/molecules';
@@ -232,10 +232,10 @@ function OfferCard({ item, slug }: { item: PartnerCatalogItem; slug: string }) {
         <span
           className={cn(
             'absolute top-3 start-3 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 backdrop-blur',
-            capacityTones[item.capacityStatus],
+            item.soldOut ? soldOutTone : onSaleTone,
           )}
         >
-          {tTour(`capacity.${item.capacityStatus}`)}
+          {item.soldOut ? tTour('soldOut') : tTour('onSale')}
         </span>
         {nights && (
           <span className="absolute top-3 end-3 flex items-center gap-1 rounded-lg bg-slate-950/55 px-2.5 py-1 text-[11px] text-white backdrop-blur-sm">

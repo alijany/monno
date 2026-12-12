@@ -235,20 +235,21 @@
         <div class="exit refuse"><span class="arrow">خیر ←</span><span>رد می‌شود · <code>tour_order.not_bookable</code></span></div>
       </li>
       <li>
-        <div class="box check"><span class="n">بررسی ۲</span>اگر تور تاریخ و گزینهٔ هتل دارد، انتخاب شده‌اند و معتبرند؟</div>
+        <div class="box check"><span class="n">بررسی ۲</span>تاریخ حرکت و، اگر تور گزینهٔ هتل دارد، هتل انتخاب شده‌اند و معتبرند؟
+          <span class="ref">تور بدون تاریخ اعلام‌شده یک ردیف «بدون تاریخ» دارد و همان انتخاب می‌شود.</span></div>
         <div class="exit refuse"><span class="arrow">خیر ←</span><span>رد می‌شود · <code>departure_required</code>، <code>departure_invalid</code>، <code>variant_required</code> یا <code>variant_invalid</code></span></div>
       </li>
       <li>
-        <div class="box check"><span class="n">بررسی ۳</span>تور هنوز تاریخ پیش‌رویی دارد که ظرفیتش تکمیل نشده باشد؟
-          <span class="ref">توری که همهٔ تاریخ‌های پیش‌رویش تکمیل است، بدون تاریخ رزرو می‌شود.</span></div>
-        <div class="exit quote"><span class="arrow">خیر ←</span><span>اعلام قیمت آژانس</span></div>
+        <div class="box check"><span class="n">بررسی ۳</span>تاریخ و هتل انتخاب‌شده هنوز باز هستند؟
+          <span class="ref">تاریخ وقتی تکمیل است که آژانس آن را «تکمیل» علامت زده باشد یا صندلی ثبت‌شده‌ای باقی نمانده باشد. مسافر همچنان می‌تواند درخواست اطلاعات بفرستد.</span></div>
+        <div class="exit refuse"><span class="arrow">خیر ←</span><span>رد می‌شود · <code>tour_order.sold_out</code> یا <code>variant_sold_out</code></span></div>
       </li>
       <li>
         <div class="box check"><span class="n">بررسی ۴</span>پرداخت فوری برای این تور روشن است؟ <span class="ref">بخش ۲ را ببینید.</span></div>
         <div class="exit quote"><span class="arrow">خیر ←</span><span>اعلام قیمت آژانس</span></div>
       </li>
       <li>
-        <div class="box check"><span class="n">بررسی ۵</span>گزینهٔ انتخاب‌شده باز است و «تکمیل» علامت نخورده؟</div>
+        <div class="box check"><span class="n">بررسی ۵</span>تاریخ حرکت اعلام شده است؟</div>
         <div class="exit quote"><span class="arrow">خیر ←</span><span>اعلام قیمت آژانس</span></div>
       </li>
       <li>
@@ -267,7 +268,7 @@
 
     <div class="merge">
       <div class="outcome pay">مسیر: پرداخت فوری<small>همهٔ بررسی‌ها «بله» · قیمت هر نفر × تعداد مسافران، به تومان</small></div>
-      <div class="outcome quote">مسیر: اعلام قیمت آژانس<small>هر «خیر» در بررسی‌های ۳ تا ۸</small></div>
+      <div class="outcome quote">مسیر: اعلام قیمت آژانس<small>هر «خیر» در بررسی‌های ۴ تا ۸</small></div>
     </div>
     <p class="down" aria-hidden="true">↓ هر دو مسیر ↓</p>
     <div class="final">
@@ -422,8 +423,8 @@
     <ul class="plain">
       <li><strong>آژانس، بخش «نحوهٔ ثبت رزرو» در صفحهٔ تور.</strong>
         «پرداخت فوری»، «پرداخت فوری برای N از M گزینه»، «فعلاً اعلام قیمت آژانس» یا «اعلام قیمت آژانس»،
-        همراه با دلیل هر انتخابی که به اعلام قیمت نیاز دارد (<code>basis</code>، <code>price</code>،
-        <code>rate</code>، <code>filled</code>) و پیوند اصلاح، هرجا که اصلاحی ممکن باشد.</li>
+        همراه با دلیل هر انتخابی که پرداخت فوری ندارد (<code>date</code>، <code>basis</code>،
+        <code>price</code>، <code>rate</code>، <code>sold_out</code>) و پیوند اصلاح، هرجا که اصلاحی ممکن باشد.</li>
       <li><strong>همکار فروش، کاتالوگ و تورهای انتخاب‌شده.</strong> نشانی فقط‌خواندنی:
         <span class="badge pay">پرداخت فوری</span> (<code>pay_now</code>) برای همهٔ انتخاب‌ها،
         <span class="badge pay">پرداخت فوری در برخی گزینه‌ها</span> (<code>mixed</code>)،

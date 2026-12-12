@@ -22,8 +22,9 @@ import {
   MyTourPayload,
   PartnerOfferState,
   PutPartnerOfferPayload,
-  SetCapacityPayload,
+  SetDeparturesAvailabilityPayload,
   SetSeatsPayload,
+  SetVariantAvailabilityPayload,
 } from './my-tours.types';
 
 const MY_TOURS_KEY = '/tours/me';
@@ -32,7 +33,6 @@ export interface MyTourFilters {
   q?: string;
   view?: MyToursView;
   sort?: MyToursSort;
-  capacityStatus?: string;
   source?: string;
   /** Grows as the agency asks for more; the server pages from the top. */
   limit?: number;
@@ -43,9 +43,6 @@ export function useMyTours(filters: MyTourFilters = {}) {
   if (filters.q) params.set('q', filters.q);
   if (filters.view) params.set('view', filters.view);
   if (filters.sort) params.set('sort', filters.sort);
-  if (filters.capacityStatus) {
-    params.set('capacityStatus', filters.capacityStatus);
-  }
   // The panel calls it a source, the tour store calls it a channel — the server
   // owns the vocabulary, so the translation happens here rather than leaking
   // `channel` into the agency-facing types.
@@ -92,12 +89,12 @@ export function useUpdateMyTour(tourId: number) {
   );
 }
 
-/** "این تور پر شد / تمدید شد" — allowed on crawled tours too (E4-4). */
-export function useSetMyTourCapacity(tourId: number) {
+/** Marks dates full, or puts them back on sale — on crawled tours too (E4-4). */
+export function useSetMyDeparturesAvailability(tourId: number) {
   return useSwrMutationHelper(
     useSWRMutation(
-      `${MY_TOURS_KEY}/${tourId}/capacity`,
-      postFetcher<SetCapacityPayload, { tour: MyTour }>,
+      `${MY_TOURS_KEY}/${tourId}/availability`,
+      putFetcher<SetDeparturesAvailabilityPayload, { tour: MyTour }>,
     ),
   );
 }
@@ -112,12 +109,12 @@ export function useSetMyTourSeats(tourId: number) {
   );
 }
 
-/** "این آپشن پر شد" — also allowed on crawled tours (E4-4). */
-export function useSetMyVariantCapacity(tourId: number, variantId: number) {
+/** One hotel option on every date — also allowed on crawled tours (E4-4). */
+export function useSetMyVariantAvailability(tourId: number, variantId: number) {
   return useSwrMutationHelper(
     useSWRMutation(
-      `${MY_TOURS_KEY}/${tourId}/variants/${variantId}/capacity`,
-      postFetcher<SetCapacityPayload, { tour: MyTour }>,
+      `${MY_TOURS_KEY}/${tourId}/variants/${variantId}/availability`,
+      putFetcher<SetVariantAvailabilityPayload, { tour: MyTour }>,
     ),
   );
 }

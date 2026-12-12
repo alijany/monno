@@ -29,14 +29,14 @@ const PAGE_SIZE = 30;
 interface TourFilterOption {
   id: MyToursView;
   /** Key under `dashboard.myTours.filters`. */
-  labelKey: 'active' | 'attention' | 'available' | 'filled' | 'closed';
+  labelKey: 'active' | 'attention' | 'onSale' | 'soldOut' | 'closed';
 }
 
 const filters: TourFilterOption[] = [
   { id: 'active', labelKey: 'active' },
   { id: 'attention', labelKey: 'attention' },
-  { id: 'available', labelKey: 'available' },
-  { id: 'filled', labelKey: 'filled' },
+  { id: 'on-sale', labelKey: 'onSale' },
+  { id: 'sold-out', labelKey: 'soldOut' },
   { id: 'closed', labelKey: 'closed' },
 ];
 
@@ -239,7 +239,11 @@ export default function MyToursPage() {
                   filterLabel={
                     debouncedSearch
                       ? t('searchResult', { query: debouncedSearch })
-                      : t(`filters.${view}`)
+                      : t(
+                          `filters.${
+                            filters.find(({ id }) => id === view)!.labelKey
+                          }`
+                        )
                   }
                   onShowAll={showAll}
                 />

@@ -1,13 +1,12 @@
 'use client';
 
 import {
-  capacityTones,
   formatStars,
   addOnText,
   formatTourPrice,
   needsReconfirmation,
-  presentableCapacity,
   reconfirmTone,
+  soldOutTone,
 } from '@/libs/format/format.tour';
 import { useCurrencyFormatter } from '@/libs/format/format.util';
 import { cn } from '@/libs/style/style.util.helpers';
@@ -64,7 +63,7 @@ export function TourCard({
     amount: (value) => format.number(value, 'integer'),
     currency: currencyName,
   });
-  const isFilled = tour.capacityStatus === 'filled';
+  const isFilled = tour.soldOut;
   const departure = formatCardDate(
     tour.departureDate,
     tour.departureDateRaw,
@@ -81,14 +80,12 @@ export function TourCard({
       : departure ?? returning;
   const nights =
     tour.nights == null ? undefined : t('nights', { count: tour.nights });
-  const confirmedAt = formatConfirmedAt(tour.capacityConfirmedAt, format, now);
   // Old or undated crawled facts stay listed, but nothing on the card reads
   // as current availability.
   const reconfirm = needsReconfirmation(tour.freshness);
-  const capacity = presentableCapacity(tour.capacityStatus, tour.freshness);
   const lastSeen =
     tour.freshness.basis === 'source'
-      ? formatConfirmedAt(tour.freshness.lastObservedAt, format, now)
+      ? formatPastTime(tour.freshness.lastObservedAt, format, now)
       : undefined;
   const optionCount = tour.variants.length;
   // The date line is the next departure; the rest are counted beside it.
@@ -135,14 +132,18 @@ export function TourCard({
                 {t('bookable')}
               </span>
             )}
-            <span
-              className={cn(
-                'rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-sm ring-1 backdrop-blur',
-                capacity ? capacityTones[capacity] : reconfirmTone,
-              )}
-            >
-              {capacity ? t(`capacity.${capacity}`) : t('reconfirm')}
-            </span>
+            {/* Nothing is said of a tour still on sale: it is the ordinary
+                case, and "available" would be a claim nobody made. */}
+            {(isFilled || reconfirm) && (
+              <span
+                className={cn(
+                  'rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-sm ring-1 backdrop-blur',
+                  isFilled ? soldOutTone : reconfirmTone,
+                )}
+              >
+                {isFilled ? t('soldOut') : t('reconfirm')}
+              </span>
+            )}
           </div>
 
           {nights && (
@@ -270,19 +271,10 @@ export function TourCard({
               <span className="block max-w-[9rem] truncate text-[11px] font-semibold text-slate-700">
                 {tour.agency.name}
               </span>
-              {reconfirm ? (
-                lastSeen && (
-                  <span className="block text-[11px] text-slate-500">
-                    {t('lastSeen', { relative: lastSeen })}
-                  </span>
-                )
-              ) : (
-                confirmedAt && (
-                  <span className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-emerald-700">
-                    <span className="size-1.5 rounded-full bg-emerald-500" />
-                    {t('confirmed', { relative: confirmedAt })}
-                  </span>
-                )
+              {reconfirm && lastSeen && (
+                <span className="block text-[11px] text-slate-500">
+                  {t('lastSeen', { relative: lastSeen })}
+                </span>
               )}
             </div>
           </div>
@@ -306,15 +298,15 @@ function formatCardDate(
   return format.dateTime(new Date(iso), { day: 'numeric', month: 'long' });
 }
 
-function formatConfirmedAt(
+function formatPastTime(
   iso: string | undefined,
   format: ReturnType<typeof useFormatter>,
   now: Date,
 ): string | undefined {
   if (!iso) return undefined;
-  const confirmedAt = new Date(iso);
-  if (confirmedAt.getTime() > now.getTime()) return undefined;
-  return format.relativeTime(confirmedAt, now);
+  const at = new Date(iso);
+  if (at.getTime() > now.getTime()) return undefined;
+  return format.relativeTime(at, now);
 }
 
 /** Grid-shaped skeleton — keeps the page from jumping while SWR loads. */

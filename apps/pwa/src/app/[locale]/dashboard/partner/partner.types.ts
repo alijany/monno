@@ -95,7 +95,6 @@ export const partnerStatusMeta: Record<PartnerStatus, { tone: string }> = {
 
 /** Mirrors `PartnerOfferPolicy` on the API. */
 export type PartnerOfferPolicy = 'standard_package_v1';
-export type PartnerTourCapacity = 'available' | 'filled' | 'unknown';
 export type PartnerTourPriceBasis = 'per_person' | 'per_room' | 'total' | 'unknown';
 
 export interface PartnerTourPlace {
@@ -149,7 +148,8 @@ export interface PartnerCatalogItem {
   tour: PartnerTourSummary;
   agencyName: string;
   price: PartnerOfferPrice;
-  capacityStatus: PartnerTourCapacity;
+  /** No upcoming date or no hotel option is left to sell. */
+  soldOut: boolean;
   services?: string[] | null;
   cancellationPolicy: PartnerOfferPolicy;
   commissionBasisPoints: number;

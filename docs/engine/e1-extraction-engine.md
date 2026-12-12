@@ -420,10 +420,8 @@ Implemented 2026-11-09 (E1-16).
   `sourceSeenAt`. No new read is invented.
 - **One derivation** (`tour.freshness.ts`) answers public and agency reads alike:
   `current`, `stale` or `unknown` with `lastObservedAt`/`confirmBy`, or `agency` with
-  `updatedAt`. Stale or unknown crawled tours stay listed. Their pages replace any
-  "available" claim, including per-option ones, with a "Confirm with agency" notice
-  beside price and capacity, and keep the recorded capacity as a labelled past record.
-  Sold-out and unknown capacity show as recorded.
+  `updatedAt`. Stale or unknown crawled tours stay listed. Their pages, options included,
+  show a "Confirm with agency" notice. Sold-out marks show as recorded.
 - **Monitor.** It carries `coverage` (`current`/`overdue`/`unknown`, last complete
   refresh, due time) beside health and schedule. An overdue source counts under Needs
   attention whatever its health verdict; the summary counts partition the rows.
@@ -489,7 +487,7 @@ One schema, one engine (Invariant 2). All services read only this:
 | What | `destination`, `origin`, `hotelName`, `hotelStars`, `flightType`, `nights`, `services[]` |
 | When | `departureDate`, `returnDate` (ISO + original source string — Jalali round-trip safety) |
 | Price | `priceAmount`, `priceCurrency`, `priceBasis` (per-person/room) |
-| Capacity/freshness (E8 depends on these) | `capacityStatus: available|filled|unknown`, `capacityConfirmedAt`, `sourceSeenAt` |
+| Capacity/freshness (E8 depends on these) | Recipes emit `capacityStatus: available|filled|unknown`; stored as `soldOut` per date and option (`tour-variants-and-pricing.md` §11). `sourceSeenAt` |
 | Provenance | `agency` FK, `channel` (website/telegram/manual), `externalId`, `sourceUrl`, `images[]`, `rawRef` |
 | Dedup (E1-8) | `fingerprint` — normalized hash of (destination, hotel, dates, nights, flightType) |
 

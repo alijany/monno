@@ -54,7 +54,7 @@ export class CreateTourOrderDto {
   @Min(1)
   variantId?: number;
 
-  /** Required on a tour with bookable departures. */
+  /** Always required, also for the one row of a tour without a date. */
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -96,7 +96,7 @@ export class TourOrderPreviewQueryDto {
   @Min(1)
   variantId?: number;
 
-  /** Required on a tour with bookable departures. */
+  /** Always required, also for the one row of a tour without a date. */
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -370,7 +370,7 @@ export interface AgencyTourOrderSummary
   status: TourOrderStatus;
   path: TourOrderPath;
   tour: TourOrderTour;
-  /** The booked date's row; null on a tour without departure rows. */
+  /** The booked date's row; null once that row is gone. */
   departureId: number | null;
   variantLabel: string | null;
   /** The account's name; the agency reads it on every row to know who it is. */
@@ -416,7 +416,8 @@ export interface AgencyTourOrderListResponse {
   /** The filter as the agency named it, so the page can say what it shows. */
   scope: {
     tour: { id: number; title: string | null };
-    departure: { id: number; departureDate: string } | null;
+    /** `departureDate` is null on a tour that announces no date. */
+    departure: { id: number; departureDate: string | null } | null;
   } | null;
 }
 

@@ -11,11 +11,11 @@ import { toast } from 'react-toastify';
 import { bookingsListPath } from '../bookings/bookings.links';
 import { useSetMyTourSeats } from './my-tours.api';
 import { useMyTourFormat } from './my-tours.format';
-import { MY_TOUR_SEATS_MAX, MyTour, MyTourSeats } from './my-tours.types';
+import { MY_TOUR_SEATS_MAX, MyTour, MyTourDeparture } from './my-tours.types';
 
 /**
- * Seat counts for Monno bookings (E10-7), one row per upcoming date on a tour
- * with departures, else one row for the tour. Seats, not an allotment: the
+ * Seat counts for Monno bookings (E10-7), one row per upcoming date; a tour
+ * that announces no date has one undated row. Seats, not an allotment: the
  * agency still sells elsewhere and revises the count as availability changes.
  * An empty field saves "unknown", which leaves bookings unlimited by a seat
  * count; zero means sold out. Existing holds are never affected by a change,
@@ -34,45 +34,21 @@ export function MyTourSeatsList({
   const t = useTranslations('dashboard.myTours.seats');
   const fmt = useMyTourFormat();
 
-  // A departure row carries no return date of its own; the tour's list of
-  // dates does, keyed by the same departure day.
-  const returnFor = (departureDate: string) =>
-    tour.departures.find((departure) => departure.departureDate === departureDate)
-      ?.returnDate;
-
-  const rows = tour.departureSeats.length
-    ? tour.departureSeats.map((departure) => ({
-        key: departure.departureId,
-        departureId: departure.departureId,
-        seats: departure as MyTourSeats,
-        date: fmt.dateRange(
-          { iso: departure.departureDate },
-          { iso: returnFor(departure.departureDate) },
-        ),
-      }))
-    : [
-        {
-          key: 0,
-          departureId: undefined,
-          seats: tour.seats,
-          date: fmt.dateRange(
-            { iso: tour.departureDate, raw: tour.departureDateRaw },
-            { iso: tour.returnDate, raw: tour.returnDateRaw },
-          ),
-        },
-      ];
-
   return (
     <div>
       <p className="text-[12px] leading-5 text-slate-500">{t('help')}</p>
       <ul className="mt-2 divide-y divide-line rounded-xl border border-line">
-        {rows.map((row) => (
+        {tour.departures.map((departure) => (
           <SeatsRow
-            key={row.key}
+            key={departure.id}
             tourId={tour.id}
-            departureId={row.departureId}
-            seats={row.seats}
-            date={row.date ?? fmt.unknown}
+            departure={departure}
+            date={
+              fmt.dateRange(
+                { iso: departure.departureDate, raw: departure.departureDateRaw },
+                { iso: departure.returnDate, raw: departure.returnDateRaw },
+              ) ?? t('undated')
+            }
             onChanged={onChanged}
           />
         ))}
@@ -83,14 +59,12 @@ export function MyTourSeatsList({
 
 function SeatsRow({
   tourId,
-  departureId,
-  seats,
+  departure,
   date,
   onChanged,
 }: {
   tourId: number;
-  departureId?: number;
-  seats: MyTourSeats;
+  departure: MyTourDeparture;
   date: string;
   onChanged: () => void;
 }) {
@@ -99,7 +73,7 @@ function SeatsRow({
   const errorMessage = useApiErrorMessage();
   const id = useId();
   const { submit, isLoading } = useSetMyTourSeats(tourId);
-  const saved = seats.capacity;
+  const saved = departure.capacity;
   const [value, setValue] = useState<number | null>(saved);
   const [error, setError] = useState<string | null>(null);
   const [from, setFrom] = useState(saved);
@@ -118,7 +92,7 @@ function SeatsRow({
     }
     setError(null);
     try {
-      await submit({ capacity: value, departureId });
+      await submit({ departureId: departure.id, capacity: value });
       onChanged();
       toast.success(value == null ? t('cleared') : t('saved'));
     } catch (cause) {
@@ -126,9 +100,10 @@ function SeatsRow({
     }
   };
 
-  const { remaining, held } = seats;
-  const status =
-    saved == null
+  const { remaining, held } = departure;
+  const status = departure.markedSoldOut
+    ? t('markedSoldOut')
+    : saved == null
       ? t('notSet')
       : remaining === 0
         ? t('soldOut', { held: format.number(held) })
@@ -163,7 +138,7 @@ function SeatsRow({
             {/* Who holds them: the bookings of this date. */}
             {held > 0 && (
               <Link
-                href={bookingsListPath({ tourId, departureId })}
+                href={bookingsListPath({ tourId, departureId: departure.id })}
                 className="inline-flex min-h-8 items-center text-[12px] font-medium text-primary-700 underline decoration-primary-200 underline-offset-4 hover:decoration-primary-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 {t('viewBookings')}

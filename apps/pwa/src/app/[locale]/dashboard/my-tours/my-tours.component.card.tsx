@@ -53,8 +53,8 @@ export function MyTourCard({
   // Its own part rather than folded into the date: a date read as raw text
   // from the agency's site is isolated, and the count must not reorder into it.
   const moreDates =
-    nextDate && tour.departureCount > 1
-      ? t('moreDates', { count: tour.departureCount - 1 })
+    nextDate && tour.departures.length > 1
+      ? t('moreDates', { count: tour.departures.length - 1 })
       : undefined;
   const price = fmt.priceText(tour);
   const basis = fmt.priceBasisLabel(tour.priceBasis);
@@ -62,15 +62,17 @@ export function MyTourCard({
   // and stops asking for capacity.
   const isSettled = isTerminalBlocker(tour.listingBlocker);
 
-  // The seats left on the next date (or the tour, without dates), only once
-  // the agency has stated a count.
-  const nextSeats = tour.departureSeats[0] ?? tour.seats;
+  // The seats left on the next date, only once the agency has stated a count.
+  // Seats left on a date or tour marked full can't be sold, so they aren't shown.
+  const next = tour.departures[0];
   const seats =
-    isSettled || nextSeats.capacity == null
+    isSettled || next?.remaining == null
       ? undefined
-      : nextSeats.remaining === 0
+      : next.remaining === 0
       ? t('seatsSoldOut')
-      : t('seatsLeft', { count: nextSeats.remaining ?? 0 });
+      : tour.soldOut || next.soldOut
+      ? undefined
+      : t('seatsLeft', { count: next.remaining });
 
   const meta = [
     route,
@@ -112,7 +114,7 @@ export function MyTourCard({
                 {fmt.blockerLabel(tour.listingBlocker)}
               </span>
             ) : (
-              <CapacityChip status={tour.capacityStatus} />
+              <CapacityChip soldOut={tour.soldOut} />
             )}
             {tour.qualityIssues.length > 0 && (
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-amber-100">

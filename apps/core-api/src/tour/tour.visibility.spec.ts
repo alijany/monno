@@ -14,7 +14,13 @@ describe('tour visibility across the removal lifecycle', () => {
   const tour = (
     sourceStatus: TourSourceStatus,
     departureDate?: Date,
-    departures: ReturnType<typeof departure>[] = [],
+    departures: ReturnType<typeof departure>[] = [
+      {
+        departureDate,
+        sourceStatus: TourSourceStatus.ACTIVE,
+        returnDateRaw: '',
+      },
+    ],
   ) =>
     ({
       sourceStatus,
@@ -80,7 +86,13 @@ describe('tour visibility across the removal lifecycle', () => {
     expect(tourListingBlocker(over)).toBe('departed');
   });
 
-  it('judges rows, not the tour date, once a tour has any', () => {
+  it('lists a tour that announces no date', () => {
+    const undated = tour(TourSourceStatus.ACTIVE, undefined);
+    expect(tourListingBlocker(undated)).toBeNull();
+    expect(upcomingDepartures(undated.departures.getItems())).toHaveLength(1);
+  });
+
+  it('judges rows, not the tour date', () => {
     // A stored future date cannot keep a tour whose every date was dropped.
     const dropped = tour(TourSourceStatus.ACTIVE, daysFromNow(7), [
       departure(7, TourSourceStatus.REMOVED),

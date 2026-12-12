@@ -1,7 +1,7 @@
 /**
  * Tour rendering rules, shared by the public listing and the operator panel.
  *
- * The reason this lives in `libs/`: a null price or capacity must render as an
+ * The reason this lives in `libs/`: a null price or date must render as an
  * explicit unknown, never a guess or a placeholder zero (Invariant 4 — the same
  * rule the engagement agent obeys when it answers a DM). Two domains render
  * tours now, and that rule must not drift between them.
@@ -11,8 +11,6 @@
  * domain that renders it (`my-tours.format.ts`), because the wording and the
  * calendar both follow the active locale.
  */
-
-export type TourCapacity = 'available' | 'filled' | 'unknown';
 
 /**
  * How current a tour's facts are, as the backend derives it for every read
@@ -35,20 +33,6 @@ export type TourFreshness =
  */
 export function needsReconfirmation(freshness: TourFreshness): boolean {
   return freshness.basis === 'source' && freshness.state !== 'current';
-}
-
-/**
- * The capacity a page may present as current. A sold-out or unknown capacity
- * is never an availability claim and shows as recorded; an "available" the
- * evidence can no longer vouch for shows as nothing at all.
- */
-export function presentableCapacity(
-  capacity: TourCapacity,
-  freshness: TourFreshness,
-): TourCapacity | undefined {
-  return capacity === 'available' && needsReconfirmation(freshness)
-    ? undefined
-    : capacity;
 }
 
 /** The reconfirmation notice's tone, distinct from every capacity tone. */
@@ -137,12 +121,9 @@ export function addOnText(addOn: FormattedAddOn): string {
   return `+ ${addOn.amount} ${addOn.currency}`;
 }
 
-export const capacityTones: Record<TourCapacity, string> = {
-  // The shared status tones (`DESIGN_LANGUAGE.md`).
-  available: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
-  filled: 'bg-red-50 text-red-700 ring-red-100',
-  unknown: 'bg-slate-50 text-slate-600 ring-slate-200',
-};
+/** Chip tones for a tour, date or hotel option (`DESIGN_LANGUAGE.md`). */
+export const soldOutTone = 'bg-red-50 text-red-700 ring-red-100';
+export const onSaleTone = 'bg-emerald-50 text-emerald-700 ring-emerald-100';
 
 /** Hotel rating as stars, capped at five and never invented. */
 export function formatStars(stars?: number): string | undefined {

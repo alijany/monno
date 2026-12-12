@@ -83,7 +83,7 @@ its status. The menu is navigation only; the API enforces access.
 ## 2. Decisions of record (founder, 2026-08-04)
 
 - **Sold-out tours stay visible, marked `تکمیل`, sorted last. Departed tours are
-  hidden.** Showing filled tours demonstrates the capacity-flip agencies get; showing
+  hidden.** Showing sold-out tours demonstrates the capacity-flip agencies get; showing
   departed ones would make the directory less relevant. A tour with an *unknown*
   departure date is **not** hidden — unknown is not
   "past" (Invariant 4: explicit unknown, never inferred).
@@ -201,11 +201,12 @@ its status. The menu is navigation only; the API enforces access.
 | `/dashboard/inquiries` | Admin follow-up inbox | Filter by new/contacted/closed/all, call the submitted number, read the request, keep one internal note, and move the request through reversible follow-up states. Carries public demo/contact requests and panel-raised `support` requests in one oldest-first list, separated by the kind badge's tone rather than by a filter axis. |
 | `/privacy`, `/terms`, `/data-deletion` | Compliance | Stable URLs shared by the public footer, with `/terms` also linked from booking checkout and the data deletion instructions available for Meta review. Shared shell in `src/components/legal/`. |
 
-**Rendering invariant (same rule as the DM agent, third home):** a null price or capacity
-renders as `نامشخص` / `برای قیمت تماس بگیرید` — never a guessed number, never a
-placeholder zero. The dashboard list already implements this
+**Rendering invariant (same rule as the DM agent, third home):** a null price renders as
+`نامشخص` / `برای قیمت تماس بگیرید` — never a guessed number, never a placeholder zero.
+Capacity is stated only when it is «تکمیل»: a tour still on sale carries no label, because
+"available" would be a claim nobody made. The dashboard list already implements this
 (`apps/pwa/src/app/[locale]/dashboard/tours/tours.component.list.tsx`); its price-range, locale-aware
-date and capacity-label formatters move to `src/libs/format/` now that two domains
+date formatters move to `src/libs/format/` now that two domains
 render tours.
 
 ## 4. Backend build surface
@@ -215,16 +216,16 @@ New public read surface in `src/tour/`, alongside (never replacing) the admin on
 - **`tour.public.controller.ts`** — unauthenticated `GET /public/tours` (filters +
   pagination) and `GET /public/tours/:id`. No `JwtAuthGuard`, no `RolesGuard`.
 - **`dtos/public-tour.dto.ts`** — the whitelist. Exposes: id, title, destination, origin,
-  nights, departure/return (ISO + raw), price range + currency + basis, capacity status
-  and `capacityConfirmedAt`, images, services, active variants (hotel, stars, room basis,
-  price, capacity), the tour's own agency-site `sourceUrl`, and an agency block of
+  nights, departure/return (ISO + raw), price range + currency + basis, `soldOut`,
+  images, services, active variants (hotel, stars, room basis, price, `soldOut`), upcoming
+  departures (`tour-variants-and-pricing.md` §11), the tour's own agency-site `sourceUrl`, and an agency block of
   **name + public contact** (phone plus the Instagram handle from
   `AgencyChannelEntity.address`). Never exposes: `raw`,
   `fingerprint`, `externalId`, `sourceChannel`, `licenseNumber`, `notes`,
   internal ids of channels/targets.
 - **Visibility rules, in the service, in one place:** agency `ACTIVE`; tour still present
   at its source — `sourceStatus` in `active` **or** `candidate_removed`;
-  `departureDate` null **or** in the future. Ordering: available/unknown before `filled`,
+  `departureDate` null **or** in the future. Ordering: sold-out tours last,
   then departure date ascending with unknown-date tours last.
 - **A tour missing from one complete crawl stays on the site.** `candidate_removed` is a
   question, not an answer, and hiding live inventory on a single miss costs the agency real
@@ -320,11 +321,11 @@ retains stable detail URLs. Async states render through `DataView`.
 - **Search is the homepage, not a marketing hand-off.** The visitor can filter live
   inventory immediately; explanatory material belongs on `/about`. The unreleased
   `/tours` listing route was removed rather than redirected.
-- **Claims follow recorded evidence.** “Confirmed” appears only when
-  `capacityConfirmedAt` exists. The UI does not call static destination choices popular,
+- **Claims follow recorded evidence.** The UI does not call a tour "available" or its
+  capacity confirmed, call static destination choices popular,
   label departure-ordered rows latest, or guarantee that agency-provided prices are
   current.
-- **Sold-out is a visual state, not a filter.** Filled tours greyscale their photo, mute
+- **Sold-out is a visual state, not a filter.** Sold-out tours greyscale their photo, mute
   their price, swap the CTA to "مشاهده جزئیات تور", and sort last — visible proof the
   data is live without spending the traveler's attention.
 - **Unknowns are designed, not blank.** A null price renders as
@@ -353,7 +354,7 @@ retains stable detail URLs. Async states render through `DataView`.
   exact promise the product is built on. The capacity flip must be reflected on the
   public listing, and the freshness stamp makes staleness visible rather than hidden.
   Since E1-16, a crawled tour past its reconfirmation deadline, or with none, shows
-  "Confirm with agency" and its last observation instead of any "available" claim
+  "Confirm with agency" and its last observation
   (`e1-extraction-engine.md` §Source coverage and tour freshness).
 - **Consent wording** for public display is assumed-covered by agency activation; confirm
   in the agency agreement before founding agencies onboard (§2).
@@ -376,7 +377,7 @@ An ordinary contact link remains usable without submitting this form.
 
 Resolve eligibility and target agency from the tour on the server. A new submission for
 a departed/removed tour or inactive agency is refused without losing entered work;
-filled, stale and unknown-capacity tours can receive an honestly labelled information
+sold-out and stale tours can receive an honestly labelled information
 request. Never broadcast it to other agencies or trust a submitted target agency/price.
 Use bounded fields, existing form/phone normalization, coded public throttling and an
 idempotent client key. Return only an opaque receipt and recorded time; no public request

@@ -21,7 +21,7 @@ import {
   VariantDraft,
   VariantRowFields,
 } from './tours.component.variant-row';
-import { CreateTourDto, TourCapacityStatus } from './tours.types';
+import { CreateTourDto } from './tours.types';
 
 interface CreateTourModalProps {
   isOpen: boolean;
@@ -40,7 +40,6 @@ export function CreateTourModal({
 }: CreateTourModalProps) {
   const t = useTranslations('dashboard.tours.createModal');
   const tVariant = useTranslations('dashboard.tours.variantFields');
-  const tCapacity = useTranslations('dashboard.tours.capacity');
   const { data: agencies } = useAgencies();
   const createTour = useCreateTour();
   const errorMessage = useApiErrorMessage();
@@ -57,8 +56,6 @@ export function CreateTourModal({
   const [priceAmount, setPriceAmount] = useState('');
   const [priceCurrency, setPriceCurrency] = useState('IRT');
   const [priceAddOn, setPriceAddOn] = useState<PriceAddOn>(NO_ADD_ON);
-  const [capacityStatus, setCapacityStatus] =
-    useState<TourCapacityStatus>('available');
   const [variants, setVariants] = useState<VariantDraft[]>([]);
   const [hint, setHint] = useState<string | undefined>();
 
@@ -117,7 +114,6 @@ export function CreateTourModal({
             priceCurrency,
             ...addOnPayload(priceAmount ? priceAddOn : NO_ADD_ON),
           }),
-      capacityStatus,
       variants: variantDtos.length ? variantDtos : undefined,
     };
     try {
@@ -257,21 +253,6 @@ export function CreateTourModal({
               onRemove={() => removeVariant(row.key)}
             />
           ))}
-        </div>
-
-        <div>
-          <div className="text-sm text-slate-500 mb-1">{t('capacityLabel')}</div>
-          <select
-            className={selectClass}
-            value={capacityStatus}
-            onChange={(e) =>
-              setCapacityStatus(e.target.value as TourCapacityStatus)
-            }
-          >
-            <option value="available">{tCapacity('available')}</option>
-            <option value="filled">{tCapacity('filled')}</option>
-            <option value="unknown">{tCapacity('unknown')}</option>
-          </select>
         </div>
 
         {hint && <div className="text-sm text-rose-500">{hint}</div>}

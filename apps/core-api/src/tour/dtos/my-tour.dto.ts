@@ -1,9 +1,10 @@
 import type { MyTourPartnerOffer } from 'src/partner-offer/dtos/partner-offer.dto';
 import type { PartnerOfferEntity } from 'src/partner-offer/partner-offer.entity';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsDateString,
   IsEnum,
   IsIn,
@@ -20,19 +21,21 @@ import {
 } from 'class-validator';
 import { AgencyChannelType, AgencyStatus } from 'src/agency/agency.constants';
 import { CONVERTIBLE_CURRENCIES } from 'src/exchange-rate/exchange-rate.constants';
-import {
-  TourCapacityStatus,
-  TourPriceBasis,
-  TourSourceStatus,
-} from '../tour.constants';
+import { TourPriceBasis, TourSourceStatus } from '../tour.constants';
 import { TourEntity } from '../tour.entity';
 import { TourVariantEntity } from '../tour-variant.entity';
+import {
+  activeVariants,
+  departureSeatsLeft,
+  isDepartureSoldOut,
+  isTourSoldOut,
+} from '../tour.availability';
 import { upcomingDepartures } from '../tour.departure';
 import { TourListingBlocker, tourListingBlocker } from '../tour.visibility';
 import { TourFreshness, tourFreshnessOf } from '../tour.freshness';
 import { effectivePriceBasis } from '../tour.price';
-import { remainingSeats } from 'src/tour-order/tour-order.constants';
 import type { HeldSeats } from 'src/tour-order/tour-order.seats';
+import { queryBoolean } from './tour.dto';
 import type { CatalogHotel } from 'src/hotel/dtos/hotel-catalog.dto';
 import { toCatalogHotel } from 'src/hotel/hotel-catalog.service';
 
@@ -42,8 +45,8 @@ export const MY_TOUR_SEATS_MAX = 10_000;
 export enum MyToursView {
   ACTIVE = 'active',
   ATTENTION = 'attention',
-  AVAILABLE = 'available',
-  FILLED = 'filled',
+  ON_SALE = 'on-sale',
+  SOLD_OUT = 'sold-out',
   CLOSED = 'closed',
 }
 
@@ -240,14 +243,10 @@ export class MyTourFieldsDto {
   @IsOptional()
   priceBasis?: TourPriceBasis;
 
-  @IsEnum(TourCapacityStatus)
-  @IsOptional()
-  capacityStatus?: TourCapacityStatus;
-
   /**
    * The tour's hotel options, as a complete set. Present ⇒ the tour's options
    * become exactly this (rows that vanish are deleted, rows whose hotel+room
-   * pair is unchanged keep their id **and their capacity confirmation**). Omit
+   * pair is unchanged keep their id **and their sold-out switch**). Omit
    * the key to leave them alone; send `[]` to clear them.
    *
    * When any of them carries a price, the tour's own price stops being a field
@@ -264,13 +263,7 @@ export class CreateMyTourDto extends MyTourFieldsDto {}
 
 export class UpdateMyTourDto extends MyTourFieldsDto {}
 
-/** The "پر شد / تمدید شد" flip — the one write allowed on a crawled tour. */
-export class SetMyTourCapacityDto {
-  @IsEnum(TourCapacityStatus)
-  status: TourCapacityStatus;
-}
-
-/** Seats this departure can sell on Monno; null clears it back to unknown. */
+/** Seats this date can sell on Monno; null clears the count. */
 export class SetMyTourSeatsDto {
   // Null clears; an absent key is refused rather than read as a clear.
   @ValidateIf((dto: SetMyTourSeatsDto) => dto.capacity !== null)
@@ -279,11 +272,9 @@ export class SetMyTourSeatsDto {
   @Max(MY_TOUR_SEATS_MAX)
   capacity: number | null;
 
-  /** The date counted; absent edits the count of a tour without departures. */
-  @IsOptional()
   @IsInt()
   @Min(1)
-  departureId?: number;
+  departureId: number;
 }
 
 /**
@@ -311,9 +302,11 @@ export class MyToursQueryDto {
   @IsOptional()
   sort?: MyToursSort;
 
-  @IsEnum(TourCapacityStatus)
+  /** Computed from the tour's dates and hotel options (`tour.availability.ts`). */
+  @Transform(queryBoolean)
+  @IsBoolean()
   @IsOptional()
-  capacityStatus?: TourCapacityStatus;
+  soldOut?: boolean;
 
   @IsEnum(AgencyChannelType)
   @IsOptional()
@@ -334,8 +327,7 @@ export class MyToursQueryDto {
 }
 
 /**
- * One hotel option as its agency sees it. Its capacity is always theirs to
- * flip; the rest is content, so it follows {@link MyTour.canEditContent}.
+ * One hotel option as its agency sees it. Its sold-out switch is always theirs; the rest is content, so it follows {@link MyTour.canEditContent}.
  */
 export interface MyTourVariant {
   id: number;
@@ -354,8 +346,10 @@ export interface MyTourVariant {
   priceAddOnCurrency?: string;
   /** What this option's own price covers — never borrowed from the tour. */
   priceBasis: TourPriceBasis;
-  capacityStatus: TourCapacityStatus;
-  capacityConfirmedAt?: string;
+  /** Cannot be booked, on any date. */
+  soldOut: boolean;
+  /** When a person last set it; the crawl no longer writes it. */
+  soldOutConfirmedAt?: string;
 }
 
 /**
@@ -410,27 +404,18 @@ export interface MyTour {
   priceToAddOnAmount?: number;
   priceBasis: TourPriceBasis;
 
-  capacityStatus: TourCapacityStatus;
-  capacityConfirmedAt?: string;
+  /** Every upcoming date, or every hotel option, is sold out. */
+  soldOut: boolean;
   /** The same answer travelers get (`tour.freshness.ts`). */
   freshness: TourFreshness;
 
   variants: MyTourVariant[];
   /**
-   * How many dates can still be taken, on a tour with departure rows;
-   * `departureDate` is the next of them. Zero for a tour without rows.
+   * The dates that can still be taken, soonest first, each with its capacity.
+   * A tour that announces no date has one entry without `departureDate`; a
+   * departed tour has none.
    */
-  departureCount: number;
-  /** Those dates, soonest first: what the edit form shows and sends back. */
-  departures: { departureDate: string; returnDate?: string }[];
-  /**
-   * Those dates with their seat counts for Monno bookings, soonest first.
-   * Empty for a tour without departures, which uses `seats`.
-   */
-  departureSeats: (MyTourSeats & {
-    departureId: number;
-    departureDate: string;
-  })[];
+  departures: MyTourDeparture[];
 
   /**
    * Whether the agency owns this tour's **content** — its fields, its hotel
@@ -468,19 +453,29 @@ export interface MyTour {
    */
   partnerOffer: MyTourPartnerOffer | null;
 
-  /**
-   * The agency's seat count for Monno bookings (E10-7): `capacity` null is
-   * unknown; `remaining` is capacity less the seats orders hold, floored at
-   * zero, and null with it.
-   */
-  seats: MyTourSeats;
-
   updatedAt: string;
 }
 
-export interface MyTourSeats {
+/** One date and everything that decides whether it can be sold (E10-7). */
+export interface MyTourDeparture {
+  id: number;
+  /** Absent on a tour that announces no date. */
+  departureDate?: string;
+  returnDate?: string;
+  /** The source's own date text, when it is not a date we could read. */
+  departureDateRaw?: string;
+  returnDateRaw?: string;
+  /** The agency's or the source's own switch. */
+  markedSoldOut: boolean;
+  /** When a person last set the switch; the crawl no longer writes it. */
+  soldOutConfirmedAt?: string;
+  /** What booking obeys: the switch, or no counted seat left. */
+  soldOut: boolean;
+  /** Seats to sell on Monno; null is no count. */
   capacity: number | null;
+  /** Seats bookings hold now. */
   held: number;
+  /** `capacity` less `held`, floored at zero; null with it. */
   remaining: number | null;
 }
 
@@ -494,8 +489,8 @@ export interface MyToursResponse {
 export function toMyTour(
   tour: TourEntity,
   agencyActive: boolean,
-  partnerOffer?: PartnerOfferEntity | null,
-  held?: HeldSeats,
+  partnerOffer: PartnerOfferEntity | null | undefined,
+  held: HeldSeats,
 ): MyTour {
   const blocker = tourListingBlocker(tour);
   const qualityIssues: MyTourQualityIssue[] = [];
@@ -504,13 +499,6 @@ export function toMyTour(
   }
   if (tour.priceAmount == null) qualityIssues.push('missing-price');
   if (!(tour.images?.length ?? 0)) qualityIssues.push('missing-image');
-
-  const departures = upcomingDepartures(tour.departures.getItems());
-  const seats = (capacity: number | null | undefined, heldSeats = 0) => ({
-    capacity: capacity ?? null,
-    held: heldSeats,
-    remaining: remainingSeats(capacity, heldSeats),
-  });
 
   return {
     id: tour.id,
@@ -542,31 +530,33 @@ export function toMyTour(
     priceToAddOnAmount: tour.priceToAddOnAmount ?? undefined,
     priceBasis: effectivePriceBasis(tour, tour),
 
-    capacityStatus: tour.capacityStatus,
-    capacityConfirmedAt: tour.capacityConfirmedAt?.toISOString(),
+    soldOut: isTourSoldOut(tour, held),
     freshness: tourFreshnessOf(tour),
 
-    variants: tour.variants
-      .getItems()
-      .filter((variant) => variant.sourceStatus === TourSourceStatus.ACTIVE)
-      .map((variant) => toMyTourVariant(variant, tour)),
-    departureCount: departures.length,
-    departures: departures.map((departure) => ({
-      departureDate: departure.departureDate.toISOString(),
-      returnDate: departure.returnDate?.toISOString(),
-    })),
-    departureSeats: departures.map((departure) => ({
-      departureId: departure.id,
-      departureDate: departure.departureDate.toISOString(),
-      ...seats(departure.seatCapacity, held?.byDeparture.get(departure.id)),
-    })),
+    variants: activeVariants(tour).map((variant) =>
+      toMyTourVariant(variant, tour),
+    ),
+    departures: upcomingDepartures(tour.departures.getItems()).map(
+      (departure) => ({
+        id: departure.id,
+        departureDate: departure.departureDate?.toISOString(),
+        returnDate: departure.returnDate?.toISOString(),
+        departureDateRaw: departure.departureDateRaw ?? undefined,
+        returnDateRaw: departure.returnDateRaw ?? undefined,
+        markedSoldOut: departure.soldOut,
+        soldOutConfirmedAt: departure.soldOutConfirmedAt?.toISOString(),
+        soldOut: isDepartureSoldOut(departure, held),
+        capacity: departure.seatCapacity ?? null,
+        held: held.get(departure.id) ?? 0,
+        remaining: departureSeatsLeft(departure, held),
+      }),
+    ),
 
     canEditContent: isAgencyOwned(tour),
     listedPublicly: agencyActive && blocker === null,
     listingBlocker: blocker ?? undefined,
     sourcePresence: isAgencyOwned(tour) ? undefined : toSourcePresence(tour),
     qualityIssues,
-    seats: seats(tour.seatCapacity, held?.byTour.get(tour.id)),
     partnerOffer: partnerOffer
       ? {
           status: partnerOffer.status,
@@ -617,7 +607,7 @@ function toMyTourVariant(
     priceAddOnAmount: variant.priceAddOnAmount ?? undefined,
     priceAddOnCurrency: variant.priceAddOnCurrency ?? undefined,
     priceBasis: effectivePriceBasis(variant, tour),
-    capacityStatus: variant.capacityStatus,
-    capacityConfirmedAt: variant.capacityConfirmedAt?.toISOString(),
+    soldOut: variant.soldOut,
+    soldOutConfirmedAt: variant.soldOutConfirmedAt?.toISOString(),
   };
 }

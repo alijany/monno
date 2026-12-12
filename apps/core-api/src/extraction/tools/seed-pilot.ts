@@ -123,7 +123,6 @@ async function main(): Promise<void> {
         departureDate: tour.departureDate,
         nights: tour.nights,
         destination: tour.destination,
-        capacityStatus: tour.capacityStatus,
         fingerprint: tour.fingerprint,
         images: tour.images?.length,
       }),

@@ -28,11 +28,14 @@ import {
   MyToursQueryDto,
   MyToursResponse,
   RemoveTourImageDto,
-  SetMyTourCapacityDto,
   SetMyTourSeatsDto,
   toMyTour,
   UpdateMyTourDto,
 } from './dtos/my-tour.dto';
+import {
+  SetDeparturesAvailabilityDto,
+  SetVariantAvailabilityDto,
+} from './dtos/tour.dto';
 import { TourAssetService } from './tour.asset.service';
 import { TOUR_IMAGE_MAX_BYTES, TOUR_IMAGE_MAX_COUNT } from './tour.constants';
 import { TourService } from './tour.service';
@@ -138,30 +141,29 @@ export class TourMeController {
   }
 
   /**
-   * "این تور پر شد / تمدید شد" (E4-4). Allowed on crawled tours too: capacity
-   * is a fact about *now* that a site usually doesn't carry, and once the agency
-   * states it the crawl stops overwriting it (`tour.sink.ts`).
+   * Mark dates full, or put them back on sale (E4-4). Allowed on crawled tours
+   * too: capacity is a fact about *now* that a site usually doesn't carry, and
+   * once the agency states it the crawl stops overwriting it (`tour.sink.ts`).
    */
-  @Post(':id/capacity')
-  async setCapacity(
+  @Put(':id/availability')
+  async setDeparturesAvailability(
     @CurrentAgency() agency: AgencyEntity,
     @Param('id', ParseIntPipe) id: number,
-    @Body(...formPipes) dto: SetMyTourCapacityDto,
+    @Body(...formPipes) dto: SetDeparturesAvailabilityDto,
   ): Promise<{ tour: MyTour }> {
-    const tour = await this.tourService.setOwnCapacity(
+    await this.tourService.setOwnDeparturesSoldOut(
       agency.id,
       id,
-      dto.status,
+      dto.departureIds,
+      dto.soldOut,
     );
-
-    return this.present(agency, tour.id);
+    return this.present(agency, id);
   }
 
   /**
-   * A seat count for Monno bookings (E10-7); null clears it. With
-   * `departureId` it is that date's; without, the count of a tour that has no
-   * departures. A member's job like the status flip, on crawled and
-   * hand-entered tours alike: the crawl never writes it.
+   * A date's seat count for Monno bookings (E10-7); null clears it. A member's
+   * job like the sold-out switch, on crawled and hand-entered tours alike: the
+   * crawl never writes it.
    */
   @Put(':id/seats')
   async setSeats(
@@ -172,31 +174,30 @@ export class TourMeController {
     await this.tourService.setOwnSeatCapacity(
       agency.id,
       id,
-      dto.capacity,
       dto.departureId,
+      dto.capacity,
     );
     return this.present(agency, id);
   }
 
   /**
-   * The same flip, one hotel option deep. Allowed on crawled tours for the same
-   * reason the tour-level one is: capacity is the agency's on every tour of
-   * theirs — the channel decides who owns *content*, nothing else.
+   * The sold-out switch of one hotel option, for every date. Allowed on
+   * crawled tours for the same reason the dates are: the channel decides who
+   * owns *content*, nothing else.
    */
-  @Post(':id/variants/:variantId/capacity')
-  async setVariantCapacity(
+  @Put(':id/variants/:variantId/availability')
+  async setVariantAvailability(
     @CurrentAgency() agency: AgencyEntity,
     @Param('id', ParseIntPipe) id: number,
     @Param('variantId', ParseIntPipe) variantId: number,
-    @Body(...formPipes) dto: SetMyTourCapacityDto,
+    @Body(...formPipes) dto: SetVariantAvailabilityDto,
   ): Promise<{ tour: MyTour }> {
-    await this.tourService.setOwnVariantCapacity(
+    await this.tourService.setOwnVariantSoldOut(
       agency.id,
       id,
       variantId,
-      dto.status,
+      dto.soldOut,
     );
-
     return this.present(agency, id);
   }
 

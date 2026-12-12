@@ -11,6 +11,7 @@ import { PartnerEntity } from 'src/partner/partner.entity';
 import { PartnerAttributionService } from 'src/partner/partner-attribution.service';
 import { listedOfferWhere } from 'src/partner-offer/partner-offer.listing';
 import { PartnerSelectionEntity } from 'src/partner-selection/partner-selection.entity';
+import { HeldSeats, heldSeatsOfTours } from 'src/tour-order/tour-order.seats';
 import { publicTourWhere, toPublicTour } from 'src/tour/tour.public.service';
 import { TourEntity } from 'src/tour/tour.entity';
 import { StorefrontPageService } from './storefront-page.service';
@@ -113,8 +114,10 @@ export class StorefrontService {
       },
     );
 
+    const tours = rows.map((row) => row.offer.tour);
+    const held = await heldSeatsOfTours(this.em, tours);
     return {
-      items: rows.map((row) => toStorefrontTour(row.offer.tour)),
+      items: tours.map((tour) => toStorefrontTour(tour, held)),
       total,
       ...(await this.choices(partner.id, language)),
     };
@@ -145,8 +148,9 @@ export class StorefrontService {
         { tourId },
       );
     }
+    const held = await heldSeatsOfTours(this.em, [row.offer.tour]);
     return {
-      ...toStorefrontTour(row.offer.tour),
+      ...toStorefrontTour(row.offer.tour, held),
       handoffToken: this.attributions.issueToken(partner.id, row.offer.id),
     };
   }
@@ -223,9 +227,14 @@ export class StorefrontService {
  * shared projection and then narrowed field by field, so the storefront gains
  * every new public fact without ever gaining a contact path.
  */
-function toStorefrontTour(tour: TourEntity): StorefrontTour {
+function toStorefrontTour(tour: TourEntity, held: HeldSeats): StorefrontTour {
   // Every storefront tour passes `listedOfferWhere()`, so it has an open offer.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { sourceUrl, agency, ...rest } = toPublicTour(tour, undefined, true);
+  const { sourceUrl, agency, ...rest } = toPublicTour(
+    tour,
+    held,
+    undefined,
+    true,
+  );
   return { ...rest, agency: { name: agency.name } };
 }

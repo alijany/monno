@@ -4,12 +4,10 @@ import {
   toToman,
 } from 'src/exchange-rate/exchange-rate.convert';
 import type { AgencyEntity } from 'src/agency/agency.entity';
-import {
-  TourCapacityStatus,
-  TourPriceBasis,
-  TourSourceStatus,
-} from 'src/tour/tour.constants';
-import { bookableDepartures } from 'src/tour/tour.departure';
+import type { HeldSeats } from 'src/tour-order/tour-order.seats';
+import { activeVariants, isDepartureSoldOut } from 'src/tour/tour.availability';
+import { TourPriceBasis } from 'src/tour/tour.constants';
+import { upcomingDepartures } from 'src/tour/tour.departure';
 import type { TourDepartureEntity } from 'src/tour/tour-departure.entity';
 import type { TourEntity } from 'src/tour/tour.entity';
 import type { TourVariantEntity } from 'src/tour/tour-variant.entity';
@@ -33,18 +31,25 @@ export function instantCheckoutOn(
 /**
  * Why a choice needs the agency's quote even with instant checkout on, in the
  * order the agency should fix them:
+ * - `date`: no departure date is announced, so there is nothing to pay for yet.
  * - `basis`: the price is per room, a total, or of unknown basis.
  * - `price`: no single price — a range on a tour without options, or none.
  * - `rate`: a foreign or mixed-currency price with no current exchange rate.
- * - `filled`: the option, or every upcoming date, is filled.
+ * - `sold_out`: the option, or every upcoming date, is sold out.
  */
-export type InstantCheckoutBlocker = 'basis' | 'price' | 'rate' | 'filled';
+export type InstantCheckoutBlocker =
+  | 'date'
+  | 'basis'
+  | 'price'
+  | 'rate'
+  | 'sold_out';
 
 const BLOCKER_ORDER: InstantCheckoutBlocker[] = [
+  'date',
   'basis',
   'price',
   'rate',
-  'filled',
+  'sold_out',
 ];
 
 /**
@@ -55,12 +60,11 @@ const BLOCKER_ORDER: InstantCheckoutBlocker[] = [
 export function instantUnitPrice(
   tour: TourEntity,
   variant: TourVariantEntity | null,
-  departure: TourDepartureEntity | null,
+  departure: TourDepartureEntity,
   rates: RateTable,
 ): { price: TomanPrice } | { blocker: InstantCheckoutBlocker } {
-  if (variant?.capacityStatus === TourCapacityStatus.FILLED) {
-    return { blocker: 'filled' };
-  }
+  if (variant?.soldOut) return { blocker: 'sold_out' };
+  if (!departure.departureDate) return { blocker: 'date' };
   if (
     effectivePriceBasis(variant ?? tour, tour) !== TourPriceBasis.PER_PERSON
   ) {
@@ -75,7 +79,7 @@ export function instantUnitPrice(
 /**
  * How a tour's bookings arrive (docs/engine/partner-sales.md §Bookings).
  * `choices` counts what a traveler can pick — each active hotel option, or
- * without options each bookable date — and `payable` those paid at once.
+ * without options each date still on sale — and `payable` those paid at once.
  */
 export interface InstantCheckoutReadiness {
   /** Whether instant checkout applies to this tour at all. */
@@ -97,25 +101,25 @@ export function instantCheckoutReadiness(
   tour: TourEntity,
   offer: Pick<PartnerOfferEntity, 'instantCheckout'> | null | undefined,
   rates: RateTable,
+  held: HeldSeats,
 ): InstantCheckoutReadiness {
   const on = instantCheckoutOn(offer, tour.agency);
-  const variants = tour.variants
-    .getItems()
-    .filter((variant) => variant.sourceStatus === TourSourceStatus.ACTIVE);
-  const dated = tour.departures.getItems();
-  const departures = bookableDepartures(dated);
-  const allFilled = dated.length > 0 && departures.length === 0;
+  const variants = activeVariants(tour);
+  const departures = upcomingDepartures(tour.departures.getItems()).filter(
+    (departure) => !isDepartureSoldOut(departure, held),
+  );
 
-  const results = variants.length
-    ? variants.map((variant) =>
-        allFilled
-          ? ({ blocker: 'filled' } as const)
-          : // With options a departure's price is display-only.
-            instantUnitPrice(tour, variant, null, rates),
+  const results = !departures.length
+    ? (variants.length ? variants : [null]).map(
+        () => ({ blocker: 'sold_out' } as const),
       )
-    : allFilled
-    ? [{ blocker: 'filled' } as const]
-    : (departures.length ? departures : [null]).map((departure) =>
+    : variants.length
+    ? // With options a departure's price is display-only, so any one date
+      // answers for all of them.
+      variants.map((variant) =>
+        instantUnitPrice(tour, variant, departures[0], rates),
+      )
+    : departures.map((departure) =>
         instantUnitPrice(tour, null, departure, rates),
       );
 

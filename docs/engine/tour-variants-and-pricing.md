@@ -63,7 +63,7 @@ flightType?    string                          only when it differs per variant
 priceAmount?   bigint
 priceCurrency  string  default 'IRT'           via detectCurrency, never const (M2 lesson)
 priceBasis     enum    (reuse TourPriceBasis)
-capacityStatus enum    (reuse TourCapacityStatus, default UNKNOWN)  per-variant "این آپشن پر شد"
+soldOut        boolean default false            per-variant "این آپشن پر شد", for every date (§11)
 sortOrder      number                          source page order (sites rank by price)
 fingerprint?   string                          cross-agency SKU identity — see §4
 sourceSeenAt   timestamp                       same freshness semantics as tours
@@ -90,8 +90,8 @@ it into the tour-level price instead of inventing an anonymous SKU.
   has exactly one hotel** (single-variant tours get it denormalized by the sink for cheap
   list rendering; multi-variant tours keep them null). This preserves every existing read
   path and the tours list UI unchanged.
-- Everything else (identity, capacity, dates, freshness) is untouched — those are genuinely
-  product-level on all three pilot sites.
+- Identity and freshness are untouched — those are genuinely product-level on all three
+  pilot sites. Dates and capacity moved to the departure rows (§11).
 
 ## 3. DSL v2: the repeated-group construct
 
@@ -470,41 +470,55 @@ answers for them (founder, 2026-12-05).
 A source that offers one tour on several dates is still one tour (identity stays
 `(agency, channel, externalId)`; dates never create tours). Its dates are
 `TourDepartureEntity` rows, unique per `(tour, departureDate)`, each with its raw date
-texts, an optional return date, an optional price (mixed prices as in §9), a
-`capacityStatus` and a `sourceStatus`. Recipes without a `departures` group, and tours an
-admin enters, have no rows and keep the tour's own dates.
+texts, an optional return date, an optional price (mixed prices as in §9), its capacity
+and a `sourceStatus`. Every tour has at least one row. A tour that announces no date has one
+undated row (`departureDate` null, any raw date text kept), which counts as upcoming.
 
 - **Agency-entered tours.** The agency form sends every departure date as a complete set,
   each with a return of that date plus the tour's `nights` (one trip length per tour).
   `TourService.applyDepartures` merges by date like the sink: a listed date is created or
   reactivated; an upcoming date left out is deleted, or marked `removed` when a booking
   references it, so the booking keeps its date. Past rows are never touched. Omitting
-  `departures` leaves the rows as they are.
+  `departures` leaves the rows as they are; an empty set leaves the undated row.
 
-- **Next departure.** When a tour has rows, its `departureDate`/`returnDate` (and raw
-  texts) are derived, never extracted: the earliest active departure today or later, else
+- **Next departure.** The tour's `departureDate`/`returnDate` (and raw texts) are derived
+  from its rows: the earliest active departure today or later, else
   the latest active one, else the latest of all. Sorting, cards and both fingerprints (§4)
   use it. The sink derives it on each crawl; `TourDepartureService` also moves it at
   midnight and at startup, so a tour does not advertise a past date while it waits for the
   next crawl.
-- **Listing and filters.** A tour with rows is listed while one active departure is today or
-  later. `departureFrom`/`departureTo` match any such departure in the range. A tour without
-  rows follows its own date, and an unknown date stays listed. The query and predicate
+- **Listing and filters.** A tour is listed while one active departure is undated, or today
+  or later. `departureFrom`/`departureTo` match any dated one in the range. The query and predicate
   forms are in `tour.visibility.ts`; a caller of `tourListingBlocker` must load
   `departures`.
 - **Removal.** A date the page no longer lists becomes `removed` on the first complete run
   (no `candidate_removed` step), and returns to `active` when listed again. An incomplete
   run removes nothing. A page yielding no parsed date at all also removes nothing: that is
-  an extraction gap, such as a redesigned date picker.
-- **Price and capacity.** A departure price is stored only when the source states one on
-  the departure itself. Hotel options and their prices are shared by all dates, because no
-  source has proven date-specific hotel prices, so with options a departure price is
-  display-only; without options it is what a booking of that date charges. A departure's
-  `capacityStatus` is the source's alone (no stated marker means `unknown`). The agency's
-  per-date `seatCapacity` is a separate seat count for Monno bookings, which the crawl never
-  writes.
-- **Display.** The public payload carries upcoming active departures, soonest first. The
-  tour page lists them, the card adds «+N تاریخ دیگر», and my-tours and the admin list show
+  an extraction gap, such as a redesigned date picker. Two cases retire a row without a
+  complete run: the undated row once the page states dates, and the only date of a tour
+  whose page now states one other date.
+- **Price.** A departure price is stored only when the source states one on the departure
+  itself. Hotel options and their prices are shared by all dates, because no source has
+  proven date-specific hotel prices, so with options a departure price is display-only;
+  without options it is what a booking of that date charges.
+- **Capacity lives on the date** (founder, 2026-12-12; `tour.availability.ts` holds the rule
+  as a predicate and as SQL). A row has `soldOut` and an optional `seatCapacity`, the seats
+  for sale on Monno, which the crawl never writes. A date is sold out when it is flagged or
+  when orders hold every counted seat; null means no count, and the agency confirms seats.
+- **A hotel option has only `soldOut`**, for every date. A hotel full on one date alone cannot
+  be stated: 2 of 31 tours had several dates and several hotels when this was decided.
+  Revisit with more agencies.
+- **The tour stores no capacity.** It is sold out when every upcoming date is, or every
+  active option is. Marking "the tour" full marks its open dates.
+- **Who owns a flag.** `soldOutConfirmedAt` is set when a person states it, on a date or an
+  option, and the crawl stops writing that flag for good. If the undated row of a tour
+  carries a person's flag when its dates are first found, the new dates inherit it; a seat
+  count is not inherited.
+- **Source vocabulary.** Recipes emit `capacityStatus` (`available`, `filled`, `unknown`),
+  and only the sink reads it: `filled` is sold out. A page-level `filled` covers every date
+  the page does not call `available`.
+- **Display.** The public payload carries upcoming active departures, soonest first, with
+  `soldOut` and, only at 1 to 5, `seatsLeft`. The tour page lists two or more, the card adds «+N تاریخ دیگر», and my-tours and the admin list show
   the count.
 - **Booking** chooses a departure, counts seats per date and snapshots the booked dates
   ([partner-sales.md](partner-sales.md) §Bookings).

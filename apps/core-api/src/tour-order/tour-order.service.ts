@@ -44,7 +44,7 @@ import {
 } from 'src/payment/payment.constants';
 import type { PayableSettledEvent } from 'src/payment/payment.types';
 import { PaymentProviderRegistry } from 'src/payment/providers/payment-provider.registry';
-import { TourPriceBasis, TourSourceStatus } from 'src/tour/tour.constants';
+import { TourPriceBasis } from 'src/tour/tour.constants';
 import { TourDepartureEntity } from 'src/tour/tour-departure.entity';
 import { TourVariantEntity } from 'src/tour/tour-variant.entity';
 import { TourEntity } from 'src/tour/tour.entity';
@@ -55,7 +55,13 @@ import {
   tourPriceParts,
   variantPriceParts,
 } from 'src/tour/tour.price';
-import { bookableDepartures } from 'src/tour/tour.departure';
+import {
+  activeVariants,
+  departureSeatsLeft,
+  isDepartureSoldOut,
+  isTourSoldOut,
+} from 'src/tour/tour.availability';
+import { upcomingDepartures } from 'src/tour/tour.departure';
 import { publicVisibilityWhere, startOfToday } from 'src/tour/tour.visibility';
 import { UserEntity } from 'src/user/user.entity';
 import {
@@ -93,7 +99,6 @@ import {
   CHECKOUT_HOLD_MINUTES,
   EXPIRING_STATUSES,
   FINAL_DECISION_HOURS,
-  remainingSeats,
   TOUR_ORDER_CURRENCY,
   TOUR_ORDER_PAGE_SIZE,
   TOUR_ORDER_PAYABLE_PURPOSE,
@@ -115,7 +120,7 @@ import {
   TourOrderTransitionEntity,
 } from './tour-order.entity';
 import { partnerCommission } from './tour-order.commission';
-import { heldSeatsForDeparture, heldSeatsForTour } from './tour-order.seats';
+import { heldSeatsByDeparture, heldSeatsOfTours } from './tour-order.seats';
 
 const payoutDue: FilterQuery<TourOrderEntity> = {
   status: TourOrderStatus.PAID,
@@ -211,9 +216,9 @@ interface BookingTerms {
   tour: TourEntity;
   offer: PartnerOfferEntity;
   variant: TourVariantEntity | null;
-  departure: TourDepartureEntity | null;
-  /** Entered seats for the chosen date, or the tour's without departures. */
-  seatCapacity: number | null;
+  departure: TourDepartureEntity;
+  /** On the chosen date; null when the agency entered no count. */
+  seatsLeft: number | null;
   path: TourOrderPath;
   /** Immediate path only. */
   amountMinor: number | null;
@@ -261,12 +266,7 @@ export class TourOrderService implements OnModuleInit {
   async preview(query: TourOrderPreviewQueryDto): Promise<TourOrderPreview> {
     const em = this.em.fork();
     const terms = await this.terms(em, query);
-    const remaining = remainingSeats(
-      terms.seatCapacity,
-      terms.departure
-        ? await heldSeatsForDeparture(em, terms.departure.id)
-        : await heldSeatsForTour(em, terms.tour.id),
-    );
+    const remaining = terms.seatsLeft;
     return {
       path: terms.path,
       amountMinor: terms.amountMinor,
@@ -317,7 +317,8 @@ export class TourOrderService implements OnModuleInit {
     try {
       order = await em.transactional(async (tx) => {
         const tour = await this.lockTour(tx, terms.tour.id);
-        const remaining = await this.seatsLeft(tx, tour, terms.departure?.id);
+        await this.requireOnSale(tx, terms);
+        const remaining = await this.seatsLeft(tx, terms.departure.id);
         if (remaining != null && remaining < dto.travelerCount) {
           throw this.insufficientSeats(remaining);
         }
@@ -331,10 +332,9 @@ export class TourOrderService implements OnModuleInit {
           contactPhone: traveler.phone!,
           tour,
           tourTitle: tour.title ?? null,
-          departure: terms.departure
-            ? tx.getReference(TourDepartureEntity, terms.departure.id)
-            : null,
-          ...this.bookedDates(terms),
+          departure: tx.getReference(TourDepartureEntity, terms.departure.id),
+          departureDate: terms.departure.departureDate ?? null,
+          returnDate: terms.departure.returnDate ?? null,
           variant: terms.variant
             ? tx.getReference(TourVariantEntity, terms.variant.id)
             : null,
@@ -645,7 +645,7 @@ export class TourOrderService implements OnModuleInit {
       departure: departure
         ? {
             id: departure.id,
-            departureDate: departure.departureDate.toISOString(),
+            departureDate: departure.departureDate?.toISOString() ?? null,
           }
         : null,
     };
@@ -679,9 +679,7 @@ export class TourOrderService implements OnModuleInit {
         { order: order.id },
         { populate: ['actor'], orderBy: { created_at: 'ASC', id: 'ASC' } },
       ),
-      order.tour
-        ? this.seatsLeft(em, order.tour, order.departure?.id)
-        : Promise.resolve(null),
+      this.seatsLeft(em, order.departure?.id),
     ]);
 
     return {
@@ -770,8 +768,8 @@ export class TourOrderService implements OnModuleInit {
           'This tour no longer exists, so the booking cannot be confirmed.',
         );
       }
-      const tour = await this.lockTour(em, order.tour.id);
-      const remaining = await this.seatsLeft(em, tour, order.departure?.id);
+      await this.lockTour(em, order.tour.id);
+      const remaining = await this.seatsLeft(em, order.departure?.id);
       if (remaining != null && remaining < order.travelerCount) {
         throw this.insufficientSeats(remaining);
       }
@@ -1402,26 +1400,27 @@ export class TourOrderService implements OnModuleInit {
       );
     }
 
-    const dated = tour.departures.getItems();
-    const departures = bookableDepartures(dated);
-    const departure =
-      departures.find((item) => item.id === input.departureId) ?? null;
-    if (departures.length && !input.departureId) {
+    const held = await heldSeatsOfTours(em, [tour]);
+    if (isTourSoldOut(tour, held)) throw this.soldOut();
+
+    if (!input.departureId) {
       throw new CodedBadRequestException(
         'tour_order.departure_required',
         'Choose a departure date to book.',
       );
     }
-    if (input.departureId && !departure) {
+    const departure = upcomingDepartures(tour.departures.getItems()).find(
+      (item) => item.id === input.departureId,
+    );
+    if (!departure) {
       throw new CodedBadRequestException(
         'tour_order.departure_invalid',
         'That date can no longer be booked on this tour.',
       );
     }
+    if (isDepartureSoldOut(departure, held)) throw this.soldOut();
 
-    const variants = tour.variants
-      .getItems()
-      .filter((variant) => variant.sourceStatus === TourSourceStatus.ACTIVE);
+    const variants = activeVariants(tour);
     let variant: TourVariantEntity | null = null;
     if (variants.length) {
       if (!input.variantId) {
@@ -1442,32 +1441,27 @@ export class TourOrderService implements OnModuleInit {
       );
     }
 
-    // A dated tour whose upcoming dates are all filled has no date to choose:
-    // the agency answers, and its tour-level seat count no longer applies.
-    const noDate = dated.length > 0 && !departure;
-    const seatCapacity =
-      (dated.length ? departure?.seatCapacity : tour.seatCapacity) ?? null;
+    if (variant?.soldOut) throw this.variantSoldOut();
 
     // Immediate needs instant checkout on for this tour — its own setting,
-    // else the agency's — and a final price. An unknown seat count does not
-    // block it: the agency still decides after payment. An entered one has
-    // to seat the party.
+    // else the agency's — an announced date, and a final price. A date without
+    // a seat count does not block it: the agency still decides after payment.
+    // One with a count has to seat the party.
     const rates = await this.exchangeRates.currentRates();
     const listed = listedParts(tour, variant, departure);
-    const result = noDate
-      ? null
-      : instantUnitPrice(tour, variant, departure, rates);
-    const unit = result && 'price' in result ? result.price : null;
+    const result = instantUnitPrice(tour, variant, departure, rates);
+    const unit = 'price' in result ? result.price : null;
     const immediate =
       instantCheckoutOn(offer, tour.agency) &&
       unit != null &&
-      (seatCapacity == null || seatCapacity >= input.travelerCount);
+      (departure.seatCapacity == null ||
+        departure.seatCapacity >= input.travelerCount);
     return {
       tour,
       offer,
       variant,
       departure,
-      seatCapacity,
+      seatsLeft: departureSeatsLeft(departure, held),
       path: immediate ? TourOrderPath.IMMEDIATE : TourOrderPath.QUOTE,
       amountMinor: immediate ? unit.amount * input.travelerCount : null,
       listed,
@@ -1475,40 +1469,46 @@ export class TourOrderService implements OnModuleInit {
     };
   }
 
-  /** The dates the order records; a dateless order on a dated tour has none. */
-  private bookedDates({ tour, departure }: BookingTerms) {
-    const source = departure ?? (tour.departures.length ? null : tour);
-    return {
-      departureDate: source?.departureDate ?? null,
-      returnDate: source?.returnDate ?? null,
-    };
+  /**
+   * The chosen date and hotel are still on sale, read again under the tour
+   * row's write lock: the agency can mark either full between `terms` and here,
+   * and every such change takes that lock.
+   */
+  private async requireOnSale(
+    em: EntityManager,
+    { departure, variant }: BookingTerms,
+  ): Promise<void> {
+    const dateOnSale = await em.count(TourDepartureEntity, {
+      id: departure.id,
+      soldOut: false,
+    });
+    if (!dateOnSale) throw this.soldOut();
+    if (!variant) return;
+    const variantOnSale = await em.count(TourVariantEntity, {
+      id: variant.id,
+      soldOut: false,
+    });
+    if (!variantOnSale) throw this.variantSoldOut();
   }
 
   /**
-   * Remaining seats for the order's date, or for a tour without departure
-   * rows. Null when no count applies. A caller that decides on the answer must
-   * hold the tour row's write lock in `em`'s transaction.
+   * Seats left on the order's date, or null when no count applies. A caller
+   * that decides on the answer must hold the tour row's write lock in `em`'s
+   * transaction.
    */
   private async seatsLeft(
     em: EntityManager,
-    tour: TourEntity,
     departureId: number | undefined,
   ): Promise<number | null> {
-    if (departureId != null) {
-      const departure = await em.findOneOrFail(
-        TourDepartureEntity,
-        { id: departureId },
-        { refresh: true },
-      );
-      return remainingSeats(
-        departure.seatCapacity,
-        await heldSeatsForDeparture(em, departureId),
-      );
-    }
-    if (await em.count(TourDepartureEntity, { tour: tour.id })) return null;
-    return remainingSeats(
-      tour.seatCapacity,
-      await heldSeatsForTour(em, tour.id),
+    if (departureId == null) return null;
+    const departure = await em.findOneOrFail(
+      TourDepartureEntity,
+      { id: departureId },
+      { refresh: true },
+    );
+    return departureSeatsLeft(
+      departure,
+      await heldSeatsByDeparture(em, [departureId]),
     );
   }
 
@@ -1985,12 +1985,25 @@ export class TourOrderService implements OnModuleInit {
   }
 
   private insufficientSeats(remaining: number) {
+    if (remaining === 0) return this.soldOut();
     return new CodedConflictException(
-      remaining === 0 ? 'tour_order.sold_out' : 'tour_order.insufficient_seats',
-      remaining === 0
-        ? 'This departure is sold out.'
-        : `Only ${remaining} seats remain on this departure.`,
+      'tour_order.insufficient_seats',
+      `Only ${remaining} seats remain on this departure.`,
       { remaining },
+    );
+  }
+
+  private soldOut() {
+    return new CodedConflictException(
+      'tour_order.sold_out',
+      'This departure is sold out.',
+    );
+  }
+
+  private variantSoldOut() {
+    return new CodedConflictException(
+      'tour_order.variant_sold_out',
+      'This hotel option is sold out.',
     );
   }
 

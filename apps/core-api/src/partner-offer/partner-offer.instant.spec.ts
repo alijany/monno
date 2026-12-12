@@ -1,8 +1,4 @@
-import {
-  TourCapacityStatus,
-  TourPriceBasis,
-  TourSourceStatus,
-} from 'src/tour/tour.constants';
+import { TourPriceBasis, TourSourceStatus } from 'src/tour/tour.constants';
 import type { TourDepartureEntity } from 'src/tour/tour-departure.entity';
 import type { TourEntity } from 'src/tour/tour.entity';
 import type { TourVariantEntity } from 'src/tour/tour-variant.entity';
@@ -15,13 +11,24 @@ const option = (
   priceAmount: 2_000_000,
   priceCurrency: 'IRT',
   sourceStatus: TourSourceStatus.ACTIVE,
-  capacityStatus: TourCapacityStatus.UNKNOWN,
+  soldOut: false,
+  ...overrides,
+});
+
+const date = (
+  overrides: Partial<TourDepartureEntity> = {},
+): Partial<TourDepartureEntity> => ({
+  id: 11,
+  departureDate: new Date('2099-01-01T00:00:00Z'),
+  sourceStatus: TourSourceStatus.ACTIVE,
+  soldOut: false,
   ...overrides,
 });
 
 function readiness({
   variants = [] as Partial<TourVariantEntity>[],
-  departures = [] as Partial<TourDepartureEntity>[],
+  departures = [date()],
+  held = new Map<number, number>(),
   basis = TourPriceBasis.PER_PERSON,
   currency = 'IRT',
   agencyInstant = true,
@@ -43,6 +50,7 @@ function readiness({
     tour,
     { instantCheckout: offerInstant },
     new Map(),
+    held,
   );
 }
 
@@ -62,7 +70,7 @@ describe('instant checkout readiness', () => {
         variants: [
           option(),
           option({ priceBasis: TourPriceBasis.PER_ROOM }),
-          option({ capacityStatus: TourCapacityStatus.FILLED }),
+          option({ soldOut: true }),
           option({ priceCurrency: 'USD' }),
         ],
       }),
@@ -70,7 +78,7 @@ describe('instant checkout readiness', () => {
       on: true,
       choices: 4,
       payable: 1,
-      blockers: ['basis', 'rate', 'filled'],
+      blockers: ['basis', 'rate', 'sold_out'],
     });
   });
 
@@ -93,18 +101,22 @@ describe('instant checkout readiness', () => {
     });
   });
 
-  it('needs a quote when every upcoming date is filled', () => {
+  it.each<[string, Partial<TourDepartureEntity>, Map<number, number>]>([
+    ['marked full', { soldOut: true }, new Map()],
+    ['out of counted seats', { seatCapacity: 4 }, new Map([[11, 4]])],
+  ])('pays nothing on a date %s', (_, overrides, held) => {
     expect(
       readiness({
         variants: [option()],
-        departures: [
-          {
-            departureDate: new Date('2099-01-01T00:00:00Z'),
-            sourceStatus: TourSourceStatus.ACTIVE,
-            capacityStatus: TourCapacityStatus.FILLED,
-          },
-        ],
+        departures: [date(overrides)],
+        held,
       }),
-    ).toMatchObject({ choices: 1, payable: 0, blockers: ['filled'] });
+    ).toMatchObject({ choices: 1, payable: 0, blockers: ['sold_out'] });
+  });
+
+  it('never pays for a tour that announces no date', () => {
+    expect(
+      readiness({ departures: [date({ departureDate: null })] }),
+    ).toMatchObject({ on: true, payable: 0, blockers: ['date'] });
   });
 });

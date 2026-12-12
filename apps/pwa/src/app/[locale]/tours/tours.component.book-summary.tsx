@@ -60,7 +60,9 @@ export function BookingSummary({
 
   const departureText = departure
     ? (() => {
-        const from = format.dateTime(new Date(departure.departureDate), 'short');
+        const from = departure.departureDate
+          ? format.dateTime(new Date(departure.departureDate), 'short')
+          : departure.departureDateRaw || tForm('dateByAgency');
         const to = departure.returnDate
           ? format.dateTime(new Date(departure.returnDate), 'short')
           : departure.returnDateRaw;

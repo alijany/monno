@@ -92,7 +92,7 @@ export class TourOrderEntity extends BaseEntity<
 
   /**
    * The date the traveler chose, whose seats this order counts against. Null
-   * on a tour without departure rows.
+   * once the tour, and so its dates, is gone.
    */
   @ManyToOne(() => TourDepartureEntity, {
     nullable: true,
@@ -102,8 +102,8 @@ export class TourOrderEntity extends BaseEntity<
   departure?: TourDepartureEntity | null;
 
   /**
-   * The booked dates, copied at creation from the chosen departure (or from a
-   * tour without departure rows). A later crawl never changes them.
+   * The booked dates, copied at creation from the chosen departure; null when it
+   * announced none. A later crawl never changes them.
    */
   @Property({ type: 'timestamp', nullable: true })
   departureDate?: Date | null;

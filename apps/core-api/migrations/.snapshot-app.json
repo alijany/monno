@@ -5560,7 +5560,7 @@
         },
         {
           "name": "hotels_location_pair_check",
-          "columnName": "latitude",
+          "columnName": "longitude",
           "definition": "CHECK (((latitude IS NULL) = (longitude IS NULL)))",
           "expression": "(latitude IS NULL) = (longitude IS NULL)"
         },
@@ -14933,7 +14933,7 @@
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
-          "nullable": false,
+          "nullable": true,
           "unique": false,
           "length": 6,
           "precision": null,
@@ -15055,26 +15055,6 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "capacity_status": {
-          "name": "capacity_status",
-          "type": "text",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": "'unknown'",
-          "comment": null,
-          "enumItems": [
-            "available",
-            "filled",
-            "unknown"
-          ],
-          "mappedType": "enum"
-        },
         "source_status": {
           "name": "source_status",
           "type": "text",
@@ -15126,6 +15106,38 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "integer"
+        },
+        "sold_out": {
+          "name": "sold_out",
+          "type": "bool",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "false",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "boolean"
+        },
+        "sold_out_confirmed_at": {
+          "name": "sold_out_confirmed_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "datetime"
         }
       },
       "name": "tour_departure_entity",
@@ -15705,42 +15717,6 @@
           ],
           "mappedType": "enum"
         },
-        "capacity_status": {
-          "name": "capacity_status",
-          "type": "text",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": "'unknown'",
-          "comment": null,
-          "enumItems": [
-            "available",
-            "filled",
-            "unknown"
-          ],
-          "mappedType": "enum"
-        },
-        "capacity_confirmed_at": {
-          "name": "capacity_confirmed_at",
-          "type": "timestamptz(6)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": 6,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
         "source_seen_at": {
           "name": "source_seen_at",
           "type": "timestamptz(6)",
@@ -15824,22 +15800,6 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "datetime"
-        },
-        "seat_capacity": {
-          "name": "seat_capacity",
-          "type": "int4",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": null,
-          "precision": 32,
-          "scale": 0,
-          "default": null,
-          "comment": null,
-          "enumItems": [],
-          "mappedType": "integer"
         },
         "price_add_on_amount": {
           "name": "price_add_on_amount",
@@ -17697,28 +17657,8 @@
           ],
           "mappedType": "enum"
         },
-        "capacity_status": {
-          "name": "capacity_status",
-          "type": "text",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": "'unknown'",
-          "comment": null,
-          "enumItems": [
-            "available",
-            "filled",
-            "unknown"
-          ],
-          "mappedType": "enum"
-        },
-        "capacity_confirmed_at": {
-          "name": "capacity_confirmed_at",
+        "sold_out_confirmed_at": {
+          "name": "sold_out_confirmed_at",
           "type": "timestamptz(6)",
           "unsigned": false,
           "autoincrement": false,
@@ -17890,6 +17830,22 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "string"
+        },
+        "sold_out": {
+          "name": "sold_out",
+          "type": "bool",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "false",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "boolean"
         }
       },
       "name": "tour_variant_entity",

@@ -1,4 +1,4 @@
-import { EntityRepository, raw } from '@mikro-orm/core';
+import { EntityRepository } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs/mikro-orm.common';
 import { Injectable } from '@nestjs/common';
 import { AgencyChannelEntity } from 'src/agency/agency-channel.entity';
@@ -13,7 +13,14 @@ import {
   PublicToursResponse,
 } from './dtos/public-tour.dto';
 import { TourDepartureEntity } from './tour-departure.entity';
-import { TourCapacityStatus, TourSourceStatus } from './tour.constants';
+import {
+  activeVariants,
+  departureSeatsLeft,
+  isDepartureSoldOut,
+  isTourSoldOut,
+  PUBLIC_SEATS_LEFT_MAX,
+  soldOutLast,
+} from './tour.availability';
 import { upcomingDepartures } from './tour.departure';
 import { TourEntity } from './tour.entity';
 import { tourFreshnessOf } from './tour.freshness';
@@ -28,6 +35,7 @@ import { CodedNotFoundException } from 'src/libs/error/error.exception.coded';
 import { resolveLocale } from 'src/libs/i18n/i18n.constants';
 import { PartnerOfferStatus } from 'src/partner-offer/partner-offer.constants';
 import { PartnerOfferEntity } from 'src/partner-offer/partner-offer.entity';
+import { HeldSeats, heldSeatsOfTours } from 'src/tour-order/tour-order.seats';
 
 const DEFAULT_PAGE_SIZE = 12;
 
@@ -74,15 +82,8 @@ export class TourPublicService {
         ],
         orderBy: [
           // Sold-out tours stay visible but sink to the bottom (founder,
-          // 2026-08-04). Enum values don't sort usefully, hence the CASE.
-          // The alias callback is required: variants are joined and carry a
-          // `capacity_status` column too, so a bare name is ambiguous.
-          {
-            [raw(
-              (alias) =>
-                `case when ${alias}.capacity_status = '${TourCapacityStatus.FILLED}' then 1 else 0 end`,
-            )]: 'ASC',
-          },
+          // 2026-08-04).
+          soldOutLast(),
           // Soonest departures first; Postgres sorts NULLs last on ASC, which
           // is what we want — unknown-date tours trail the dated ones.
           { departureDate: 'ASC' },
@@ -93,7 +94,8 @@ export class TourPublicService {
       },
     );
 
-    const [instagramByAgency, bookable] = await Promise.all([
+    const [held, instagramByAgency, bookable] = await Promise.all([
+      heldSeatsOfTours(this.tourRepository.getEntityManager(), items),
       this.instagramHandles(items),
       this.bookableTourIds(items),
     ]);
@@ -101,6 +103,7 @@ export class TourPublicService {
       items: items.map((tour) =>
         toPublicTour(
           tour,
+          held,
           instagramByAgency.get(tour.agency.id),
           bookable.has(tour.id),
         ),
@@ -140,12 +143,14 @@ export class TourPublicService {
         },
       );
     }
-    const [instagramByAgency, bookable] = await Promise.all([
+    const [held, instagramByAgency, bookable] = await Promise.all([
+      heldSeatsOfTours(this.tourRepository.getEntityManager(), [tour]),
       this.instagramHandles([tour]),
       this.bookableTourIds([tour]),
     ]);
     return toPublicTour(
       tour,
+      held,
       instagramByAgency.get(tour.agency.id),
       bookable.has(tour.id),
     );
@@ -229,6 +234,7 @@ export class TourPublicService {
  */
 export function toPublicTour(
   tour: TourEntity,
+  held: HeldSeats,
   instagram?: string,
   bookable = false,
 ): PublicTour {
@@ -261,16 +267,14 @@ export function toPublicTour(
     priceToAddOnAmount: tour.priceToAddOnAmount ?? undefined,
     priceBasis: effectivePriceBasis(tour, tour),
 
-    capacityStatus: tour.capacityStatus,
-    capacityConfirmedAt: tour.capacityConfirmedAt?.toISOString(),
+    soldOut: isTourSoldOut(tour, held),
     freshness: tourFreshnessOf(tour),
 
-    variants: tour.variants
-      .getItems()
-      .filter((variant) => variant.sourceStatus === TourSourceStatus.ACTIVE)
-      .map((variant) => toPublicVariant(variant, tour)),
+    variants: activeVariants(tour).map((variant) =>
+      toPublicVariant(variant, tour),
+    ),
     departures: upcomingDepartures(tour.departures.getItems()).map(
-      toPublicDeparture,
+      (departure) => toPublicDeparture(departure, held),
     ),
 
     agency: {
@@ -350,10 +354,13 @@ export function toPublicPlace(tour: TourEntity): PublicTourPlace | undefined {
 
 function toPublicDeparture(
   departure: TourDepartureEntity,
+  held: HeldSeats,
 ): PublicTourDeparture {
+  const soldOut = isDepartureSoldOut(departure, held);
+  const left = departureSeatsLeft(departure, held);
   return {
     id: departure.id,
-    departureDate: departure.departureDate.toISOString(),
+    departureDate: departure.departureDate?.toISOString(),
     returnDate: departure.returnDate?.toISOString(),
     departureDateRaw: departure.departureDateRaw ?? undefined,
     returnDateRaw: departure.returnDateRaw ?? undefined,
@@ -361,7 +368,11 @@ function toPublicDeparture(
     priceCurrency: departure.priceCurrency ?? undefined,
     priceAddOnAmount: departure.priceAddOnAmount ?? undefined,
     priceAddOnCurrency: departure.priceAddOnCurrency ?? undefined,
-    capacityStatus: departure.capacityStatus,
+    soldOut,
+    seatsLeft:
+      !soldOut && left != null && left <= PUBLIC_SEATS_LEFT_MAX
+        ? left
+        : undefined,
   };
 }
 
@@ -380,6 +391,6 @@ function toPublicVariant(
     priceAddOnAmount: variant.priceAddOnAmount ?? undefined,
     priceAddOnCurrency: variant.priceAddOnCurrency ?? undefined,
     priceBasis: effectivePriceBasis(variant, tour),
-    capacityStatus: variant.capacityStatus,
+    soldOut: variant.soldOut,
   };
 }

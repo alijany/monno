@@ -12,7 +12,7 @@ import {
 
 import { AppLocale, SUPPORTED_LOCALES } from 'src/libs/i18n/i18n.constants';
 
-import { TourCapacityStatus, TourPriceBasis } from '../tour.constants';
+import { TourPriceBasis } from '../tour.constants';
 import { TourFreshness } from '../tour.freshness';
 
 /**
@@ -99,13 +99,17 @@ export interface PublicTourVariant {
   priceAddOnAmount?: number;
   priceAddOnCurrency?: string;
   priceBasis: TourPriceBasis;
-  capacityStatus: TourCapacityStatus;
+  /** Cannot be booked, on any date. */
+  soldOut: boolean;
 }
 
-/** One date a multi-date tour can still be taken on. */
+/**
+ * One date the tour can still be taken on, or the single entry of a tour that
+ * announces no date.
+ */
 export interface PublicTourDeparture {
   id: number;
-  departureDate: string;
+  departureDate?: string;
   returnDate?: string;
   departureDateRaw?: string;
   returnDateRaw?: string;
@@ -114,7 +118,12 @@ export interface PublicTourDeparture {
   priceCurrency?: string;
   priceAddOnAmount?: number;
   priceAddOnCurrency?: string;
-  capacityStatus: TourCapacityStatus;
+  soldOut: boolean;
+  /**
+   * Seats left, sent only when few are (`PUBLIC_SEATS_LEFT_MAX`): an agency's
+   * full inventory is not public.
+   */
+  seatsLeft?: number;
 }
 
 /**
@@ -195,13 +204,10 @@ export interface PublicTour {
   priceBasis: TourPriceBasis;
 
   /**
-   * The capacity as recorded — by the source or by the agency. A recorded
-   * fact, not a current one: whether it may be shown as current availability
-   * is {@link freshness}'s answer.
+   * Every upcoming date, or every hotel option, is sold out. The opposite is
+   * not a promise of seats: the agency confirms them on each booking.
    */
-  capacityStatus: TourCapacityStatus;
-  /** When the agency itself last confirmed that capacity. */
-  capacityConfirmedAt?: string;
+  soldOut: boolean;
   /**
    * How current these facts are: the tour's own last observation in its
    * source and when it is due for reconfirmation, or that the agency entered
@@ -211,8 +217,8 @@ export interface PublicTour {
 
   variants: PublicTourVariant[];
   /**
-   * Upcoming departures, soonest first. Empty for a tour with one stated date,
-   * which is `departureDate` above.
+   * Upcoming departures, soonest first; never empty. A tour that announces no
+   * date has one entry without `departureDate`.
    */
   departures: PublicTourDeparture[];
   agency: PublicTourAgency;

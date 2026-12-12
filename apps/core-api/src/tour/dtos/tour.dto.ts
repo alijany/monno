@@ -1,5 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMinSize,
   IsArray,
   IsBoolean,
   IsDateString,
@@ -16,7 +17,6 @@ import {
 } from 'class-validator';
 import { CONVERTIBLE_CURRENCIES } from 'src/exchange-rate/exchange-rate.constants';
 import {
-  TourCapacityStatus,
   TourLocationResolution,
   TourPriceBasis,
   TourSourceStatus,
@@ -74,10 +74,6 @@ export class TourVariantDto {
   @IsEnum(TourPriceBasis)
   @IsOptional()
   priceBasis?: TourPriceBasis;
-
-  @IsEnum(TourCapacityStatus)
-  @IsOptional()
-  capacityStatus?: TourCapacityStatus;
 }
 
 class TourFieldsDto {
@@ -131,22 +127,6 @@ class TourFieldsDto {
   @IsOptional()
   services?: string[];
 
-  @IsDateString()
-  @IsOptional()
-  departureDate?: string;
-
-  @IsDateString()
-  @IsOptional()
-  returnDate?: string;
-
-  @IsString()
-  @IsOptional()
-  departureDateRaw?: string;
-
-  @IsString()
-  @IsOptional()
-  returnDateRaw?: string;
-
   @IsNumber()
   @IsOptional()
   priceAmount?: number;
@@ -177,10 +157,6 @@ class TourFieldsDto {
   @IsOptional()
   priceBasis?: TourPriceBasis;
 
-  @IsEnum(TourCapacityStatus)
-  @IsOptional()
-  capacityStatus?: TourCapacityStatus;
-
   @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
   @MaxLength(255)
   @IsOptional()
@@ -197,6 +173,15 @@ export class CreateTourDto extends TourFieldsDto {
   @IsInt()
   @Type(() => Number)
   agencyId: number;
+
+  /** The tour's one date; absent enters a tour whose date is not announced. */
+  @IsDateString()
+  @IsOptional()
+  departureDate?: string;
+
+  @IsDateString()
+  @IsOptional()
+  returnDate?: string;
 
   /** Optional hotel options — operators transcribing a post see them often. */
   @IsArray()
@@ -219,10 +204,29 @@ export class UpdateTourDto extends TourFieldsDto {
   variants?: TourVariantDto[];
 }
 
-/** The one-step "این تور پر شد / تمدید شد" action (E1-4 groundwork). */
-export class SetTourCapacityDto {
-  @IsEnum(TourCapacityStatus)
-  status: TourCapacityStatus;
+/** Mark dates full, or put them back on sale. */
+export class SetDeparturesAvailabilityDto {
+  /** The dates to change, all on this tour. */
+  @IsArray()
+  @ArrayMinSize(1)
+  @IsInt({ each: true })
+  departureIds: number[];
+
+  @IsBoolean()
+  soldOut: boolean;
+}
+
+/** Mark one hotel option full on every date, or put it back on sale. */
+export class SetVariantAvailabilityDto {
+  @IsBoolean()
+  soldOut: boolean;
+}
+
+/** `@Type(() => Boolean)` would turn the query string "false" into `true`. */
+export function queryBoolean({ value }: { value: unknown }): unknown {
+  if (value === 'true' || value === '1') return true;
+  if (value === 'false' || value === '0') return false;
+  return value;
 }
 
 export class ListToursQueryDto {
@@ -231,9 +235,11 @@ export class ListToursQueryDto {
   @IsOptional()
   agencyId?: number;
 
-  @IsEnum(TourCapacityStatus)
+  /** Computed from the tour's dates and hotel options (`tour.availability.ts`). */
+  @Transform(queryBoolean)
+  @IsBoolean()
   @IsOptional()
-  capacityStatus?: TourCapacityStatus;
+  soldOut?: boolean;
 
   @IsEnum(TourSourceStatus)
   @IsOptional()
@@ -263,17 +269,7 @@ export class ListToursQueryDto {
    * place (ambiguous or unmatched). These are the ones a human has to look at
    * — see docs/engine/tour-destination-resolution.md §3.
    */
-  // `@Type(() => Boolean)` would turn the string "false" into `true`; parse it
-  // explicitly, same as notification.get.dto.ts does.
-  @Transform(({ value }) => {
-    if (typeof value === 'boolean') return value;
-    if (typeof value === 'string') {
-      const lower = value.toLowerCase();
-      if (lower === 'true' || lower === '1') return true;
-      if (lower === 'false' || lower === '0') return false;
-    }
-    return value;
-  })
+  @Transform(queryBoolean)
   @IsBoolean()
   @IsOptional()
   needsDestinationReview?: boolean;

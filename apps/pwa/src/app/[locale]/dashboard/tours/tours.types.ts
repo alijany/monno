@@ -1,6 +1,5 @@
 import type { CatalogHotel, HotelMatchReason } from '@/libs/hotels/hotels.types';
 
-export type TourCapacityStatus = 'available' | 'filled' | 'unknown';
 export type TourSourceStatus = 'active' | 'candidate_removed' | 'removed';
 export type TourChannel =
   | 'website'
@@ -36,8 +35,16 @@ export interface TourVariant {
   priceAddOnAmount?: number;
   priceAddOnCurrency?: string;
   priceBasis: string;
-  capacityStatus: TourCapacityStatus;
+  soldOut: boolean;
   sortOrder?: number;
+  sourceStatus: TourSourceStatus;
+}
+
+export interface TourDeparture {
+  id: number;
+  departureDate?: string | null;
+  /** Marked full; a date whose counted seats are gone is not marked. */
+  soldOut: boolean;
   sourceStatus: TourSourceStatus;
 }
 
@@ -96,8 +103,11 @@ export interface Tour {
   returnDate?: string;
   departureDateRaw?: string;
   returnDateRaw?: string;
-  /** Every date row, past and removed ones included; none on a manual tour. */
-  departures?: { departureDate: string; sourceStatus: TourSourceStatus }[];
+  /**
+   * Every date row, past and removed ones included. A tour that announces no
+   * date has one row without `departureDate`.
+   */
+  departures?: TourDeparture[];
   /** Starting price ("از قیمت") — the cheapest variant when variants exist. */
   priceAmount?: number;
   /** Top of the price range (dearest variant). Absent when no range exists. */
@@ -108,8 +118,8 @@ export interface Tour {
   priceAddOnCurrency?: string;
   priceToAddOnAmount?: number;
   priceBasis: string;
-  capacityStatus: TourCapacityStatus;
-  capacityConfirmedAt?: string;
+  /** Worked out by the server from its dates and hotel options. */
+  soldOut: boolean;
   sourceSeenAt: string;
   sourceStatus: TourSourceStatus;
   fingerprint?: string;
@@ -182,13 +192,17 @@ export interface CreateTourDto {
   /** Mixed-currency price's second part; null clears it. */
   priceAddOnAmount?: number | null;
   priceAddOnCurrency?: string | null;
-  capacityStatus?: TourCapacityStatus;
   /** When given, the tour's price becomes the min→max range over these. */
   variants?: CreateTourVariantDto[];
 }
 
-export interface SetCapacityDto {
-  status: TourCapacityStatus;
+export interface SetDeparturesAvailabilityDto {
+  departureIds: number[];
+  soldOut: boolean;
+}
+
+export interface SetVariantAvailabilityDto {
+  soldOut: boolean;
 }
 
 /**
@@ -223,10 +237,7 @@ export interface UpdateTourDto {
   hotelStars?: number;
   flightType?: string;
   nights?: number;
-  departureDate?: string;
-  returnDate?: string;
   priceAmount?: number;
   priceToAmount?: number;
-  capacityStatus?: TourCapacityStatus;
   variants?: CreateTourVariantDto[];
 }

@@ -120,25 +120,31 @@ interface MappedVariant {
   priceAddOnAmount?: number | null;
   priceAddOnCurrency?: string | null;
   priceBasis: TourPriceBasis;
-  capacityStatus: TourCapacityStatus;
+  soldOut: boolean;
   sortOrder?: number;
   raw: Record<string, unknown>;
 }
 
-/** A departure coerced into typed fields; its date is its identity. */
-type MappedDeparture = Pick<
-  TourDepartureEntity,
-  | 'departureDate'
-  | 'returnDate'
-  | 'departureDateRaw'
-  | 'returnDateRaw'
-  | 'priceAmount'
-  | 'priceCurrency'
-  | 'priceAddOnAmount'
-  | 'priceAddOnCurrency'
-  | 'capacityStatus'
-  | 'sortOrder'
->;
+/**
+ * A departure coerced into typed fields; its date is its identity, null for a
+ * tour that announces none. An absent key is a value the page did not state.
+ */
+type MappedDeparture = Pick<TourDepartureEntity, 'departureDate'> &
+  Partial<
+    Pick<
+      TourDepartureEntity,
+      | 'returnDate'
+      | 'departureDateRaw'
+      | 'returnDateRaw'
+      | 'priceAmount'
+      | 'priceCurrency'
+      | 'priceAddOnAmount'
+      | 'priceAddOnCurrency'
+      | 'soldOut'
+      | 'soldOutConfirmedAt'
+      | 'sortOrder'
+    >
+  >;
 
 /**
  * Persists crawled tours (E1-9 → E1-1). Resolves the owning agency through
@@ -567,6 +573,14 @@ export class TourSink implements CrawlResultSink {
    * date is an extraction gap (a recipe without the group, a redesigned date
    * picker), which removes nothing. New rows are returned for the caller to
    * persist once the tour exists.
+   *
+   * Once a person has set a row's sold-out flag, extraction stops writing it
+   * (E4-4). The agency's "پر شد" and a sold-out badge on their own site are
+   * both claims about the same fact, and theirs is the one they were asked to
+   * make: a crawl that silently reverted it would turn the panel's one-tap
+   * switch into a lie the agency only discovers from a traveler. The rule
+   * holds from then on rather than for one crawl — an expiring guard is a
+   * revert with a delay (docs/engine/e4-agency-shell.md §2.7).
    */
   private async mergeDepartures(
     tour: TourEntity | null,
@@ -577,18 +591,23 @@ export class TourSink implements CrawlResultSink {
     changed: boolean;
     tourDates: ReturnType<typeof nextDepartureDates>;
   }> {
-    const mapped = this.mapDepartures(item);
     const existing = tour
       ? await this.departureRepository.find({ tour: tour.id })
       : [];
+    const active = existing.filter(
+      (row) => row.sourceStatus === TourSourceStatus.ACTIVE,
+    );
+    const listed = this.mapDepartures(item);
+    const mapped = listed.length ? listed : this.mapOwnDeparture(item, active);
+
     const unseen = new Map(
-      existing.map((row) => [row.departureDate.getTime(), row]),
+      existing.map((row) => [row.departureDate?.getTime() ?? null, row]),
     );
     const added: MappedDeparture[] = [];
     let changed = false;
 
     for (const departure of mapped) {
-      const key = departure.departureDate.getTime();
+      const key = departure.departureDate?.getTime() ?? null;
       const row = unseen.get(key);
       if (!row) {
         added.push(departure);
@@ -599,6 +618,7 @@ export class TourSink implements CrawlResultSink {
         ...departure,
         sourceStatus: TourSourceStatus.ACTIVE,
       });
+      if (row.soldOutConfirmedAt) delete next.soldOut;
       for (const [field, value] of Object.entries(next) as [
         keyof TourDepartureEntity,
         unknown,
@@ -610,12 +630,28 @@ export class TourSink implements CrawlResultSink {
       }
     }
 
-    if (completeRun && mapped.length) {
-      for (const row of unseen.values()) {
-        if (row.sourceStatus === TourSourceStatus.REMOVED) continue;
-        row.sourceStatus = TourSourceStatus.REMOVED;
-        changed = true;
+    const undated = active.find((row) => !row.departureDate);
+    const dated = mapped.some((departure) => departure.departureDate);
+    if (undated && dated && undated.soldOutConfirmedAt) {
+      // The agency said this tour is full before its dates were known, so the
+      // dates start full rather than open behind its back.
+      for (const departure of added) {
+        departure.soldOut = undated.soldOut;
+        departure.soldOutConfirmedAt = undated.soldOutConfirmedAt;
       }
+    }
+
+    for (const row of unseen.values()) {
+      if (row.sourceStatus === TourSourceStatus.REMOVED) continue;
+      const replaced =
+        // Announced dates take over from "no date yet".
+        (dated && row === undated) ||
+        // The page states one date and stated another before: it moved.
+        (dated && !listed.length && active.length === 1) ||
+        (completeRun && listed.length > 0);
+      if (!replaced) continue;
+      row.sourceStatus = TourSourceStatus.REMOVED;
+      changed = true;
     }
 
     return {
@@ -635,6 +671,9 @@ export class TourSink implements CrawlResultSink {
   private mapDepartures(item: RawCrawlItem): MappedDeparture[] {
     const data = (item.data ?? {}) as TourItemData;
     const raw = Array.isArray(data.departures) ? data.departures : [];
+    // "Sold out" said once for the whole page covers every date not said to be
+    // available, an explicit "unknown" included.
+    const pageSoldOut = statedSoldOut(data.capacityStatus) ?? false;
     const byDate = new Map<number, MappedDeparture>();
     raw.forEach((departure, index) => {
       const departureDate = asDate(departure.departureDate);
@@ -651,14 +690,47 @@ export class TourSink implements CrawlResultSink {
             ? undefined
             : priceAmount && (asString(departure.priceCurrency) ?? 'IRT'),
         ...mapAddOn(departure),
-        capacityStatus:
-          asEnum(departure.capacityStatus, TourCapacityStatus) ??
-          TourCapacityStatus.UNKNOWN,
+        soldOut:
+          statedSoldOut(departure.capacityStatus) ||
+          (pageSoldOut &&
+            departure.capacityStatus !== TourCapacityStatus.AVAILABLE),
         sortOrder:
           typeof departure.sortOrder === 'number' ? departure.sortOrder : index,
       });
     });
     return [...byDate.values()];
+  }
+
+  /**
+   * The departures of a page that lists none: the one date it states for the
+   * tour itself, else the single undated row every dateless tour has. When
+   * dates are already stored and none parsed this time, that is an extraction
+   * gap: the stored dates stand, and only what the page says about capacity
+   * reaches them.
+   */
+  private mapOwnDeparture(
+    item: RawCrawlItem,
+    active: TourDepartureEntity[],
+  ): MappedDeparture[] {
+    const data = (item.data ?? {}) as TourItemData;
+    const soldOut = statedSoldOut(data.capacityStatus);
+    const departureDate = asDate(data.departureDate);
+    const stored = active.filter((row) => row.departureDate);
+    if (!departureDate && stored.length) {
+      return stored.map((row) => ({
+        departureDate: row.departureDate,
+        soldOut,
+      }));
+    }
+    return [
+      {
+        departureDate: departureDate ?? null,
+        returnDate: asDate(data.returnDate),
+        departureDateRaw: asString(data.departureDateRaw),
+        returnDateRaw: asString(data.returnDateRaw),
+        soldOut,
+      },
+    ];
   }
 
   /**
@@ -699,21 +771,10 @@ export class TourSink implements CrawlResultSink {
     item: RawCrawlItem,
   ): boolean {
     let changed = false;
-    // Once a human has confirmed capacity, extraction stops writing it (E4-4).
-    // The agency's "پر شد" flip and a sold-out badge on their own site are both
-    // claims about the same fact, and theirs is the one they were asked to
-    // make: a crawl that silently reverted it would turn the panel's one-tap
-    // button into a lie the agency only discovers from a traveler. The rule
-    // holds from then on rather than for one crawl — an expiring guard is a
-    // revert with a delay — and the panel says so on the card
-    // (docs/engine/e4-agency-shell.md §2.7).
-    const capacityIsAgencyOwned = tour.capacityConfirmedAt != null;
-
     for (const [key, value] of Object.entries(fields) as [
       keyof TourEntity,
       unknown,
     ][]) {
-      if (key === 'capacityStatus' && capacityIsAgencyOwned) continue;
       if (!isSameValue(tour[key], value)) {
         Object.assign(tour, { [key]: value });
         changed = true;
@@ -744,17 +805,13 @@ export class TourSink implements CrawlResultSink {
       flightType: asString(data.flightType),
       nights: asInt(data.nights),
       services: asStringArray(data.services),
-      departureDate: asDate(data.departureDate),
-      returnDate: asDate(data.returnDate),
-      departureDateRaw: asString(data.departureDateRaw),
-      returnDateRaw: asString(data.returnDateRaw),
+      // Its dates and its capacity are the departure rows' (`mergeDepartures`).
       // `null` survives stripUndefined on purpose: an unstorable price clears
       // the stored one instead of leaving a stale amount looking current.
       priceAmount: asAmount(data.priceAmount) as number | undefined,
       priceCurrency: asString(data.priceCurrency) ?? 'IRT',
       ...mapAddOn(data),
       priceBasis: asEnum(data.priceBasis, TourPriceBasis),
-      capacityStatus: asEnum(data.capacityStatus, TourCapacityStatus),
       sourceUrl: asString(item.sourceUrl),
     });
   }
@@ -777,9 +834,7 @@ export class TourSink implements CrawlResultSink {
         ...mapAddOn(variant),
         priceBasis:
           asEnum(variant.priceBasis, TourPriceBasis) ?? TourPriceBasis.UNKNOWN,
-        capacityStatus:
-          asEnum(variant.capacityStatus, TourCapacityStatus) ??
-          TourCapacityStatus.UNKNOWN,
+        soldOut: statedSoldOut(variant.capacityStatus) ?? false,
         sortOrder:
           typeof variant.sortOrder === 'number' ? variant.sortOrder : index,
         raw: variant as Record<string, unknown>,
@@ -837,7 +892,7 @@ export class TourSink implements CrawlResultSink {
           priceAddOnAmount: mapped.priceAddOnAmount ?? null,
           priceAddOnCurrency: mapped.priceAddOnCurrency ?? null,
           priceBasis: mapped.priceBasis,
-          capacityStatus: mapped.capacityStatus,
+          soldOut: mapped.soldOut,
           sortOrder: mapped.sortOrder,
           fingerprint,
           sourceSeenAt: seenAt,
@@ -887,16 +942,8 @@ export class TourSink implements CrawlResultSink {
       prev.priceAddOnCurrency = mapped.priceAddOnCurrency ?? null;
     }
     if (mapped.priceBasis !== undefined) prev.priceBasis = mapped.priceBasis;
-    // Same rule as the tour's own capacity: a human's confirmation is not
-    // overwritten by extraction, permanently. Capacity belongs to the agency on
-    // every tour of theirs; only content follows the channel
-    // (docs/engine/e4-agency-shell.md §2.7).
-    if (
-      mapped.capacityStatus !== undefined &&
-      prev.capacityConfirmedAt == null
-    ) {
-      prev.capacityStatus = mapped.capacityStatus;
-    }
+    // The same rule as a date's flag (`mergeDepartures`).
+    if (prev.soldOutConfirmedAt == null) prev.soldOut = mapped.soldOut;
     if (mapped.sortOrder !== undefined) prev.sortOrder = mapped.sortOrder;
   }
 
@@ -954,6 +1001,16 @@ function mapAddOn(data: {
   return amount != null && currency
     ? { priceAddOnAmount: amount, priceAddOnCurrency: currency }
     : { priceAddOnAmount: null, priceAddOnCurrency: null };
+}
+
+/**
+ * Whether the source calls something sold out; undefined when it says nothing
+ * about capacity. Recipes keep their three-value vocabulary, and an explicit
+ * "unknown" is not a claim that it is full.
+ */
+function statedSoldOut(value: unknown): boolean | undefined {
+  const stated = asEnum(value, TourCapacityStatus);
+  return stated && stated === TourCapacityStatus.FILLED;
 }
 
 function asString(value: unknown): string | undefined {

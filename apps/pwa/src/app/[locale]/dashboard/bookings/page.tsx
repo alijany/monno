@@ -261,7 +261,7 @@ function ScopeChip({
   const t = useTranslations('dashboard.bookings.scope');
   const format = useFormatter();
   const title = scope?.tour.title ?? t('tourFallback');
-  const date = scope?.departure
+  const date = scope?.departure?.departureDate
     ? format.dateTime(new Date(scope.departure.departureDate), 'full')
     : null;
 

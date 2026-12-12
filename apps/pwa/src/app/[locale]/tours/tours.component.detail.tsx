@@ -2,13 +2,12 @@
 
 import { Link } from '@/i18n/i18n.navigation';
 import {
-  capacityTones,
   formatStars,
   addOnText,
   formatTourPrice,
   needsReconfirmation,
-  presentableCapacity,
   reconfirmTone,
+  soldOutTone,
   type FormattedPrice,
 } from '@/libs/format/format.tour';
 import { useCurrencyFormatter } from '@/libs/format/format.util';
@@ -77,7 +76,6 @@ export function TourDetail({
   const t = useTranslations('tours.detail');
   const copy = useDetailCopy(storefrontHref, tour.bookable);
   const format = useFormatter();
-  const now = useNow({ updateInterval: 60_000 });
   const locale = useLocale();
   const destination = tourDestinationLabel(tour, locale);
   const currencyName = useCurrencyFormatter();
@@ -85,7 +83,7 @@ export function TourDetail({
     amount: (value) => format.number(value, 'integer'),
     currency: currencyName,
   });
-  const isFilled = tour.capacityStatus === 'filled';
+  const isFilled = tour.soldOut;
   // Detail view carries the year — a traveler comparing departures needs it.
   const departure = formatLocalizedDate(
     tour.departureDate,
@@ -97,11 +95,6 @@ export function TourDetail({
     tour.returnDateRaw,
     format,
   );
-  const confirmedAt = formatLocalizedRelativeTime(
-    tour.capacityConfirmedAt,
-    format,
-    now,
-  );
   const basis =
     tour.priceBasis === 'per_person'
       ? t('priceBasis.perPerson')
@@ -110,18 +103,8 @@ export function TourDetail({
       : tour.priceBasis === 'total'
       ? t('priceBasis.total')
       : undefined;
-  // Old or undated crawled facts stay visible, but "available" is not
-  // presented as current; the recorded value is kept in the notice below.
+  // Old or undated crawled facts stay visible, marked for reconfirmation.
   const reconfirm = needsReconfirmation(tour.freshness);
-  const capacity = presentableCapacity(tour.capacityStatus, tour.freshness);
-  const capacityLabel = capacity
-    ? {
-        available: t('capacity.available'),
-        filled: t('capacity.filled'),
-        unknown: t('capacity.unknown'),
-      }[capacity]
-    : copy.reconfirmShort;
-
   return (
     <div className="container mx-auto max-w-6xl px-4 pb-32 pt-5 sm:px-6 md:px-8 lg:pb-20 lg:pt-7">
       <Breadcrumb destination={destination} rootLabel={copy.browseTours} />
@@ -139,28 +122,16 @@ export function TourDetail({
             <bdi>{tour.title}</bdi>
           </p>
         )}
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        {(isFilled || reconfirm) && (
           <span
             className={cn(
-              'rounded-full px-3 py-1 text-xs font-semibold ring-1',
-              capacity ? capacityTones[capacity] : reconfirmTone,
+              'mt-3 inline-flex rounded-full px-3 py-1 text-xs font-semibold ring-1',
+              isFilled ? soldOutTone : reconfirmTone,
             )}
           >
-            {capacityLabel}
+            {isFilled ? t('soldOut') : copy.reconfirmShort}
           </span>
-          {confirmedAt &&
-            (reconfirm ? (
-              // A recorded declaration, not a current one: no live dot.
-              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600 ring-1 ring-slate-500/15">
-                {t('confirmed', { relative: confirmedAt })}
-              </span>
-            ) : (
-              <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs text-emerald-700 ring-1 ring-emerald-600/15">
-                <span className="size-1.5 rounded-full bg-emerald-500" />
-                {t('confirmed', { relative: confirmedAt })}
-              </span>
-            ))}
-        </div>
+        )}
       </header>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10">
@@ -171,7 +142,8 @@ export function TourDetail({
 
           <QuickFacts tour={tour} departure={departure} returning={returning} />
 
-          {tour.departures.length > 0 && (
+          {/* A single date is already among the facts above. */}
+          {tour.departures.length > 1 && (
             <Departures departures={tour.departures} />
           )}
 
@@ -267,7 +239,7 @@ function Gallery({ tour }: { tour: PublicTour }) {
   const destination = tourDestinationLabel(tour, locale);
   const images = tour.images ?? [];
   const [active, setActive] = useState(0);
-  const isFilled = tour.capacityStatus === 'filled';
+  const isFilled = tour.soldOut;
 
   return (
     <div className="space-y-2">
@@ -418,16 +390,17 @@ function Departures({ departures }: { departures: PublicTourDeparture[] }) {
     >
       <ul className="divide-y divide-line rounded-3xl border border-line bg-white px-5">
         {departures.map((departure) => {
-          const from = format.dateTime(
-            new Date(departure.departureDate),
-            'full',
+          const from = formatLocalizedDate(
+            departure.departureDate,
+            departure.departureDateRaw,
+            format,
           );
           const to = formatLocalizedDate(
             departure.returnDate,
             departure.returnDateRaw,
             format,
           );
-          const isFilled = departure.capacityStatus === 'filled';
+          const isFilled = departure.soldOut;
           return (
             <li
               key={departure.id}
@@ -439,7 +412,7 @@ function Departures({ departures }: { departures: PublicTourDeparture[] }) {
                   isFilled ? 'text-slate-500' : 'text-brand-ink',
                 )}
               >
-                {to ? t('departureSpan', { from, to }) : from}
+                {from && to ? t('departureSpan', { from, to }) : from ?? t('unknown')}
               </span>
               {(isFilled || departure.priceAmount != null) && (
                 <div className="ms-auto flex items-center gap-3">
@@ -447,10 +420,10 @@ function Departures({ departures }: { departures: PublicTourDeparture[] }) {
                     <span
                       className={cn(
                         'rounded-full px-2.5 py-0.5 text-xs ring-1',
-                        capacityTones.filled,
+                        soldOutTone,
                       )}
                     >
-                      {t('capacity.filledShort')}
+                      {t('soldOutShort')}
                     </span>
                   )}
                   {departure.priceAmount != null && (
@@ -552,25 +525,13 @@ function VariantRow({
   reconfirmLabel,
 }: {
   variant: PublicTourVariant;
-  /** The tour's facts are overdue or undated: no option reads as available. */
+  /** The tour's facts are overdue or undated. */
   reconfirm: boolean;
   reconfirmLabel: string;
 }) {
   const t = useTranslations('tours.detail');
   const stars = formatStars(variant.hotelStars);
-  const isFilled = variant.capacityStatus === 'filled';
-  const capacity =
-    reconfirm && variant.capacityStatus === 'available'
-      ? undefined
-      : variant.capacityStatus;
-  const capacityLabel = capacity
-    ? {
-        available: t('capacity.availableShort'),
-        filled: t('capacity.filledShort'),
-        unknown: t('capacity.unknownShort'),
-      }[capacity]
-    : reconfirmLabel;
-
+  const isFilled = variant.soldOut;
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-4">
       {/* On a phone the name takes its own line rather than being cut short. */}
@@ -596,14 +557,16 @@ function VariantRow({
       </div>
 
       <div className="flex w-full items-center justify-between gap-3 sm:w-auto">
-        <span
-          className={cn(
-            'rounded-full px-2.5 py-0.5 text-xs ring-1',
-            capacity ? capacityTones[capacity] : reconfirmTone,
-          )}
-        >
-          {capacityLabel}
-        </span>
+        {(isFilled || reconfirm) && (
+          <span
+            className={cn(
+              'rounded-full px-2.5 py-0.5 text-xs ring-1',
+              isFilled ? soldOutTone : reconfirmTone,
+            )}
+          >
+            {isFilled ? t('soldOutShort') : reconfirmLabel}
+          </span>
+        )}
         {variant.priceAmount != null ? (
           <RowPrice
             amount={variant.priceAmount}
@@ -625,8 +588,7 @@ function VariantRow({
 /**
  * How current the facts beside it are. Crawled facts carry their own last
  * observation; when that is overdue or undated the traveler is told to
- * confirm with the agency, and the recorded capacity is kept readable as what
- * it is — a past record. Agency-entered facts carry their edit time instead.
+ * confirm with the agency. Agency-entered facts carry their edit time instead.
  */
 function FreshnessNote({
   tour,
@@ -669,11 +631,6 @@ function FreshnessNote({
       <div className="space-y-1 text-[13px] leading-6">
         <p className="font-semibold">{reconfirmTitle}</p>
         <p>{t('reconfirmBody', { relative: seen })}</p>
-        {tour.capacityStatus === 'available' && (
-          <p className="text-amber-800">
-            {t('recordedCapacity', { capacity: t('capacity.available') })}
-          </p>
-        )}
       </div>
     </div>
   );

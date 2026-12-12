@@ -2,7 +2,12 @@
 
 import { Link } from '@/i18n/i18n.navigation';
 import type { ApiError } from '@/libs/api/api.types.error';
-import { addOnText, needsReconfirmation } from '@/libs/format/format.tour';
+import {
+  addOnText,
+  needsReconfirmation,
+  onSaleTone,
+  soldOutTone,
+} from '@/libs/format/format.tour';
 import { useCurrencyFormatter } from '@/libs/format/format.util';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button, Modal } from '@/ui/atoms';
@@ -31,7 +36,6 @@ import {
   TourPriceSummary,
 } from './leads.tour.price';
 import {
-  CAPACITY_TONES,
   INITIAL_TOUR_REFERENCE,
   REFERENCE_CAPACITY_FILTERS,
   REFERENCE_PAGE_SIZE,
@@ -40,7 +44,6 @@ import {
   ReferenceTour,
   ReferenceTourOption,
   ReferenceTourView,
-  TourCapacityStatus,
   TourPriceBasis,
   TourReferenceState,
 } from './leads.tour.types';
@@ -341,7 +344,7 @@ function TourRow({ tour, onOpen }: { tour: ReferenceTour; onOpen: () => void }) 
             <span className="min-w-0 font-semibold text-slate-900">
               <bdi>{tour.title || t('detail.untitled')}</bdi>
             </span>
-            <CapacityChip status={tour.capacityStatus} />
+            <CapacityChip soldOut={tour.soldOut} />
           </div>
           <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-slate-500">
             <Route tour={tour} />
@@ -444,17 +447,6 @@ function TourFacts({
     needsReconfirmation(tour.freshness) && t('warnings.reconfirm'),
   ].filter((warning): warning is string => !!warning);
 
-  const optionCapacities = new Set(
-    tour.variants
-      .map((option) => option.capacityStatus)
-      .filter((status) => status !== 'unknown'),
-  );
-  // Recorded separately on purpose: a disagreement is shown, not reconciled.
-  const capacityConflict =
-    tour.capacityStatus !== 'unknown' &&
-    optionCapacities.size > 0 &&
-    !(optionCapacities.size === 1 && optionCapacities.has(tour.capacityStatus));
-
   return (
     <article className="flex flex-col gap-4">
       <div>
@@ -498,7 +490,7 @@ function TourFacts({
             : t('detail.unknownNights')}
         </Fact>
         <Fact label={t('detail.tourCapacity')}>
-          <CapacityChip status={tour.capacityStatus} />
+          <CapacityChip soldOut={tour.soldOut} />
         </Fact>
         {!tour.variants.length && (
           <>
@@ -512,12 +504,6 @@ function TourFacts({
           {tour.flightType ? <bdi>{tour.flightType}</bdi> : t('detail.flightUnstated')}
         </Fact>
       </dl>
-
-      {capacityConflict && (
-        <p className="rounded-xl bg-amber-50 px-3 py-2.5 text-sm leading-6 text-amber-800">
-          {t('detail.capacityConflict')}
-        </p>
-      )}
 
       {/* 2. Each option with only its own facts. */}
       <section>
@@ -611,11 +597,6 @@ function TourFacts({
             </li>
           )}
           <li>{t('detail.updated', { time: time.dateTime(tour.updatedAt) })}</li>
-          <li>
-            {tour.capacityConfirmedAt
-              ? t('detail.capacityConfirmed', { time: time.dateTime(tour.capacityConfirmedAt) })
-              : t('detail.capacityNotConfirmed')}
-          </li>
           <li className="text-slate-500">{t('detail.notValidity')}</li>
         </ul>
       </Disclosure>
@@ -662,7 +643,7 @@ function OptionCard({
             {'★'.repeat(Math.min(option.hotelStars, 5))}
           </span>
         ) : null}
-        <CapacityChip status={option.capacityStatus} />
+        <CapacityChip soldOut={option.soldOut} />
       </div>
       <p className="mt-1 text-[13px] font-medium text-slate-800">{price(optionPrice)}</p>
       <p className="mt-0.5 flex flex-wrap gap-x-1.5 text-[12px] text-slate-500">
@@ -681,8 +662,8 @@ function OptionCard({
         </span>
         <span aria-hidden>·</span>
         <span>
-          {option.capacityConfirmedAt
-            ? t('detail.capacityConfirmed', { time: time.dateTime(option.capacityConfirmedAt) })
+          {option.soldOutConfirmedAt
+            ? t('detail.capacityConfirmed', { time: time.dateTime(option.soldOutConfirmedAt) })
             : t('detail.capacityNotConfirmed')}
         </span>
       </p>
@@ -716,16 +697,16 @@ function Disclosure({ title, children }: { title: string; children: React.ReactN
   );
 }
 
-function CapacityChip({ status }: { status: TourCapacityStatus }) {
+function CapacityChip({ soldOut }: { soldOut: boolean }) {
   const t = useTranslations('dashboard.leads.tourReference.capacity');
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium',
-        CAPACITY_TONES[status],
+        'inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1',
+        soldOut ? soldOutTone : onSaleTone,
       )}
     >
-      {t(status)}
+      {soldOut ? t('soldOut') : t('onSale')}
     </span>
   );
 }

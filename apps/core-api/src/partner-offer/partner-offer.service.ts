@@ -11,6 +11,7 @@ import {
 } from 'src/libs/error/error.exception.coded';
 import { RateTable, toToman } from 'src/exchange-rate/exchange-rate.convert';
 import { ExchangeRateService } from 'src/exchange-rate/exchange-rate.service';
+import { heldSeatsOfTours } from 'src/tour-order/tour-order.seats';
 import { TourEntity } from 'src/tour/tour.entity';
 import { tourPriceParts } from 'src/tour/tour.price';
 import { TourService } from 'src/tour/tour.service';
@@ -247,7 +248,12 @@ export class PartnerOfferService {
           : null,
       instantCheckout: {
         agencyDefault: tour.agency.instantCheckout,
-        ...instantCheckoutReadiness(tour, offer, rates),
+        ...instantCheckoutReadiness(
+          tour,
+          offer,
+          rates,
+          await heldSeatsOfTours(this.em, [tour]),
+        ),
       },
     };
   }

@@ -1,7 +1,7 @@
 "use client";
 
 import { Link } from "@/i18n/i18n.navigation";
-import { priceText } from "@/libs/format/format.tour";
+import { onSaleTone, priceText, soldOutTone } from "@/libs/format/format.tour";
 import { useCurrencyFormatter } from "@/libs/format/format.util";
 import { cn } from "@/libs/style/style.util.helpers";
 import { Button } from "@/ui/atoms";
@@ -12,11 +12,10 @@ import {
 } from "@tabler/icons-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { useSetTourCapacity, useSetVariantCapacity, useTourHotelReviews } from "./tours.api";
+import { useSetDeparturesAvailability, useSetVariantAvailability, useTourHotelReviews } from "./tours.api";
 import { VariantEditor } from "./tours.component.variant-editor";
 import {
   Tour,
-  TourCapacityStatus,
   TourHotelReview,
   TourLocationResolution,
   TourVariant,
@@ -25,25 +24,20 @@ import {
   tourHotelLinkCounts,
 } from "./tours.types";
 
-const capacityStyles: Record<TourCapacityStatus, string> = {
-  available: "bg-emerald-50 text-emerald-700 ring-emerald-100",
-  filled: "bg-rose-50 text-rose-700 ring-rose-100",
-  unknown: "bg-slate-50 text-slate-500 ring-slate-200",
-};
 const resolutionStyles: Partial<Record<TourLocationResolution, string>> = {
   ambiguous: "bg-amber-50 text-amber-700 ring-amber-100",
   unmatched: "bg-slate-50 text-slate-500 ring-slate-200",
 };
-function StatusChip({ status }: { status: TourCapacityStatus }) {
+function StatusChip({ soldOut }: { soldOut: boolean }) {
   const t = useTranslations("dashboard.tours");
   return (
     <span
       className={cn(
         "inline-flex rounded-full px-2.5 py-1 text-[11px] font-medium ring-1",
-        capacityStyles[status]
+        soldOut ? soldOutTone : onSaleTone
       )}
     >
-      {t("fields.capacity", { value: t(`capacity.${status}`) })}
+      {t("fields.capacity", { value: t(soldOut ? "availability.soldOut" : "availability.onSale") })}
     </span>
   );
 }
@@ -63,11 +57,9 @@ function VariantRow({
   const reason = useTranslations("dashboard.hotels.crawled.reasons");
   const format = useFormatter();
   const currencyName = useCurrencyFormatter();
-  const setVariantCapacity = useSetVariantCapacity(tourId, variant.id);
+  const setAvailability = useSetVariantAvailability(tourId, variant.id);
   const flip = async () => {
-    await setVariantCapacity.submit({
-      status: variant.capacityStatus === "filled" ? "available" : "filled",
-    });
+    await setAvailability.submit({ soldOut: !variant.soldOut });
     onChanged?.();
   };
   return (
@@ -127,15 +119,15 @@ function VariantRow({
         ) : null}
       </div>
       <div className="flex items-center gap-2">
-        <StatusChip status={variant.capacityStatus} />
+        <StatusChip soldOut={variant.soldOut} />
         <Button
           variant="outline"
           size="sm"
           onClick={flip}
-          disabled={setVariantCapacity.isLoading}
+          disabled={setAvailability.isLoading}
         >
           {t(
-            variant.capacityStatus === "filled"
+            variant.soldOut
               ? "actions.renew"
               : "actions.full"
           )}
@@ -218,17 +210,25 @@ export function TourRow({
   const locale = useLocale();
   const format = useFormatter();
   const currencyName = useCurrencyFormatter();
-  const setCapacity = useSetTourCapacity(tour.id);
+  const setAvailability = useSetDeparturesAvailability(tour.id);
   const [expanded, setExpanded] = useState(false);
   const variants = activeTourVariants(tour);
   const destination = tourDestinationLabel(tour, locale);
   // Departure dates are UTC midnights of a calendar day.
   const today = new Date().setHours(0, 0, 0, 0);
-  const departureCount = (tour.departures ?? []).filter(
-    (departure) =>
-      departure.sourceStatus === "active" &&
-      Date.parse(departure.departureDate) >= today
+  const departures = (tour.departures ?? []).filter(
+    ({ sourceStatus, departureDate }) =>
+      sourceStatus === "active" &&
+      (!departureDate || Date.parse(departureDate) >= today)
+  );
+  const departureCount = departures.filter(
+    ({ departureDate }) => departureDate
   ).length;
+  // Marks every open date full, or clears the marks. A tour sold out by its
+  // bookings or its hotel options has no mark to clear.
+  const flipIds = departures
+    .filter(({ soldOut }) => soldOut === tour.soldOut)
+    .map(({ id }) => id);
   const resolution =
     tour.destinationResolution === "ambiguous" ||
     tour.destinationResolution === "unmatched"
@@ -237,8 +237,9 @@ export function TourRow({
   const hasVariants = variants.length > 0;
   const links = tourHotelLinkCounts(variants);
   const flip = async () => {
-    await setCapacity.submit({
-      status: tour.capacityStatus === "filled" ? "available" : "filled",
+    await setAvailability.submit({
+      departureIds: flipIds,
+      soldOut: !tour.soldOut,
     });
     onChanged?.();
   };
@@ -286,7 +287,7 @@ export function TourRow({
                 <IconExternalLink className="size-4" />
               </a>
             )}
-            <StatusChip status={tour.capacityStatus} />
+            <StatusChip soldOut={tour.soldOut} />
             {resolution && resolutionStyles[resolution] && (
               <span
                 title={t(`resolutionHelp.${resolution}`)}
@@ -303,16 +304,16 @@ export function TourRow({
             {tour.agency?.name} · {t(`channels.${tour.channel}`)}
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={flip}
-          disabled={setCapacity.isLoading}
-        >
-          {t(
-            tour.capacityStatus === "filled" ? "actions.renew" : "actions.full"
-          )}
-        </Button>
+        {flipIds.length > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={flip}
+            disabled={setAvailability.isLoading}
+          >
+            {t(tour.soldOut ? "actions.renew" : "actions.full")}
+          </Button>
+        )}
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-500">
         <span>

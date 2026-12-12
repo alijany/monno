@@ -7,6 +7,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -17,7 +18,8 @@ import { Role } from 'src/roles/roles.constants';
 import {
   CreateTourDto,
   ListToursQueryDto,
-  SetTourCapacityDto,
+  SetDeparturesAvailabilityDto,
+  SetVariantAvailabilityDto,
   UpdateTourDto,
 } from './dtos/tour.dto';
 import {
@@ -90,23 +92,29 @@ export class TourController {
     return this.tourService.updateAdminTour(id, dto);
   }
 
-  /** One-step capacity flip — "این تور پر شد / تمدید شد" (E1-4 groundwork). */
-  @Post(':id/capacity')
-  setCapacity(
+  /** Dates full, or back on sale — "پر شد / باز شد". */
+  @Put(':id/availability')
+  async setDeparturesAvailability(
     @Param('id', ParseIntPipe) id: number,
-    @Body(...formPipes) dto: SetTourCapacityDto,
+    @Body(...formPipes) dto: SetDeparturesAvailabilityDto,
   ) {
-    return this.tourService.setCapacity(id, dto.status);
+    await this.tourService.setDeparturesSoldOut(
+      id,
+      dto.departureIds,
+      dto.soldOut,
+    );
+    return { success: true };
   }
 
-  /** Per-option capacity flip — "این آپشن پر شد / تمدید شد" (M2.5). */
-  @Post(':id/variants/:variantId/capacity')
-  setVariantCapacity(
+  /** The same for one hotel option, on every date. */
+  @Put(':id/variants/:variantId/availability')
+  async setVariantAvailability(
     @Param('id', ParseIntPipe) id: number,
     @Param('variantId', ParseIntPipe) variantId: number,
-    @Body(...formPipes) dto: SetTourCapacityDto,
+    @Body(...formPipes) dto: SetVariantAvailabilityDto,
   ) {
-    return this.tourService.setVariantCapacity(id, variantId, dto.status);
+    await this.tourService.setVariantSoldOut(id, variantId, dto.soldOut);
+    return { success: true };
   }
 
   @Delete(':id')

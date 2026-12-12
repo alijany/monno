@@ -20,6 +20,8 @@ import {
   listedOfferWhere,
   partnerEarningsRange,
 } from 'src/partner-offer/partner-offer.listing';
+import { HeldSeats, heldSeatsOfTours } from 'src/tour-order/tour-order.seats';
+import { isTourSoldOut } from 'src/tour/tour.availability';
 import { TourEntity } from 'src/tour/tour.entity';
 import { effectivePriceBasis, hasPriceRange } from 'src/tour/tour.price';
 import { publicTourWhere, toPublicPlace } from 'src/tour/tour.public.service';
@@ -101,14 +103,20 @@ export class PartnerSelectionService {
         )
       : new Set<number>();
 
-    const rates = await this.exchangeRates.currentRates();
+    const [rates, held] = await Promise.all([
+      this.exchangeRates.currentRates(),
+      heldSeatsOfTours(
+        this.em,
+        offers.map((offer) => offer.tour),
+      ),
+    ]);
     return {
       items: offers.map((offer) => ({
         offerId: offer.id,
         tour: toTourSummary(offer.tour),
         agencyName: offer.tour.agency.name,
         price: toPrice(offer.tour),
-        capacityStatus: offer.tour.capacityStatus,
+        soldOut: isTourSoldOut(offer.tour, held),
         services: offer.tour.services,
         cancellationPolicy: offer.cancellationPolicy,
         commissionBasisPoints: offer.commissionBasisPoints,
@@ -118,7 +126,7 @@ export class PartnerSelectionService {
           offer.commissionBasisPoints,
           rates,
         ),
-        bookingPath: bookingPath(offer, rates),
+        bookingPath: bookingPath(offer, rates, held),
         selected: selected.has(offer.id),
       })),
       total,
@@ -261,7 +269,13 @@ export class PartnerSelectionService {
       ).map((offer) => offer.id),
     );
 
-    const rates = await this.exchangeRates.currentRates();
+    const [rates, held] = await Promise.all([
+      this.exchangeRates.currentRates(),
+      heldSeatsOfTours(
+        this.em,
+        rows.map((row) => row.offer.tour),
+      ),
+    ]);
     return {
       items: rows.map((row) => {
         const { offer } = row;
@@ -281,7 +295,7 @@ export class PartnerSelectionService {
             offer.commissionBasisPoints,
             rates,
           ),
-          bookingPath: bookingPath(offer, rates),
+          bookingPath: bookingPath(offer, rates, held),
         };
       }),
     };
@@ -311,11 +325,13 @@ function unavailableReason(
 function bookingPath(
   offer: PartnerOfferEntity,
   rates: RateTable,
+  held: HeldSeats,
 ): PartnerBookingPath {
   const { payable, choices } = instantCheckoutReadiness(
     offer.tour,
     offer,
     rates,
+    held,
   );
   if (!payable) return 'quote';
   return payable === choices ? 'pay_now' : 'mixed';

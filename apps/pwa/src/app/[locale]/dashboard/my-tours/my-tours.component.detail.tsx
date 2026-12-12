@@ -440,7 +440,13 @@ function Availability({
   const t = useTranslations('dashboard.myTours.detail');
   const tCard = useTranslations('dashboard.myTours.card');
   const fmt = useMyTourFormat();
-  const confirmedAgo = fmt.relativeTime(tour.capacityConfirmedAt);
+  // The latest statement about any date; ISO strings sort as time.
+  const confirmedAgo = fmt.relativeTime(
+    tour.departures
+      .flatMap((departure) => departure.soldOutConfirmedAt ?? [])
+      .sort()
+      .at(-1)
+  );
 
   if (isSettled) {
     const dates = fmt.dateRange(
@@ -466,7 +472,7 @@ function Availability({
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-800">
             {t('capacity')}
-            <CapacityChip status={tour.capacityStatus} />
+            <CapacityChip soldOut={tour.soldOut} />
           </p>
           <p className="mt-1 text-[12px] leading-5 text-slate-500">
             {confirmedAgo

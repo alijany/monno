@@ -14,20 +14,14 @@ import { useState } from "react";
 import { useAgencies, useTours } from "./tours.api";
 import { CreateTourModal } from "./tours.component.create-modal";
 import { TourList } from "./tours.component.list";
-import { activeTourVariants, TourCapacityStatus, tourHotelLinkCounts } from "./tours.types";
+import { activeTourVariants, tourHotelLinkCounts } from "./tours.types";
 
-const CAPACITY_FILTERS: Array<TourCapacityStatus | "all"> = [
-  "all",
-  "available",
-  "filled",
-  "unknown",
-];
+const AVAILABILITY_FILTERS = ["all", "onSale", "soldOut"] as const;
 
 export default function ToursPage() {
   const t = useTranslations("dashboard.tours");
-  const [capacityStatus, setCapacityStatus] = useState<
-    TourCapacityStatus | "all"
-  >("all");
+  const [availability, setAvailability] =
+    useState<(typeof AVAILABILITY_FILTERS)[number]>("all");
   const [city, setCity] = useState<LocationCity | null>(null);
   const [agencyId, setAgencyId] = useState("");
   const [needsReview, setNeedsReview] = useState(false);
@@ -35,7 +29,7 @@ export default function ToursPage() {
   const agencies = useAgencies();
   const { data, error, isLoading, refresh } = useTours({
     agencyId: agencyId ? Number(agencyId) : undefined,
-    capacityStatus: capacityStatus === "all" ? undefined : capacityStatus,
+    soldOut: availability === "all" ? undefined : availability === "soldOut",
     destinationCityId: city?.id,
     needsDestinationReview: needsReview || undefined,
   });
@@ -75,15 +69,15 @@ export default function ToursPage() {
               <option value="">{t("filters.allAgencies")}</option>
               {agencies.data?.items.map((agency) => <option key={agency.id} value={agency.id}>{agency.name}</option>)}
             </select>
-            {CAPACITY_FILTERS.map((filter) => (
+            {AVAILABILITY_FILTERS.map((filter) => (
               <button
                 key={filter}
                 type="button"
-                aria-pressed={capacityStatus === filter}
-                onClick={() => setCapacityStatus(filter)}
+                aria-pressed={availability === filter}
+                onClick={() => setAvailability(filter)}
                 className={cn(
                   "rounded-xl px-3 py-1.5 text-[13px] font-medium transition-colors",
-                  capacityStatus === filter
+                  availability === filter
                     ? "bg-primary text-primary-ink"
                     : "text-slate-500 hover:bg-slate-50"
                 )}
@@ -121,7 +115,7 @@ export default function ToursPage() {
                 error={error}
                 isLoading={isLoading}
                 isEmpty={(loaded) => !loaded?.items.length}
-                emptyMessage={t(agencyId || city || needsReview || capacityStatus !== "all" ? "filteredEmpty" : "empty")}
+                emptyMessage={t(agencyId || city || needsReview || availability !== "all" ? "filteredEmpty" : "empty")}
                 onRetry={refresh}
               >
                 {data?.items && (

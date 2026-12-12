@@ -339,7 +339,7 @@ another one.
   `{ tour: MyTour }` through `getOwnOrThrow`. It requires agency read, not `TOUR_WRITE`,
   because lead staff read tours. List and detail share one projection. That projection
   carries stated `services` (absent when none were stated, which is not "none included"),
-  and each option's own `flightType` and `priceBasis` beside its currency and capacity.
+  and each option's own `flightType` and `priceBasis` beside its currency and sold-out flag.
   Options never inherit tour-level flight, price or basis. The source-observation time is
   `freshness.lastObservedAt` on reread tours. Manual tours have none.
 - **A tour we stopped finding is reported, not hidden.** Crawled rows carry a bounded
@@ -362,15 +362,17 @@ form refused hotel options. The rule is simpler than the exception was:
 | Owner of… | Crawled tour | Hand-entered tour |
 |---|---|---|
 | **Content** — fields, the set of hotel options, photos | the sink | the agency |
-| **Capacity** — the tour's, and each option's | **the agency** | the agency |
+| **Capacity** — each date's, and each option's sold-out flag | **the agency** | the agency |
 
 **The tour's channel decides who owns its content. Nothing else.** Capacity is never the
 sink's, at either level. Two consequences that are now structural rather than incidental:
 
 - Content writes go through **`getOwnEditableOrThrow`** (404 if not theirs, 409 if the
   crawl owns it) — `PATCH /tours/me/:id` and both photo endpoints. Capacity writes go
-  through plain `getOwnOrThrow`, on both kinds: `POST /tours/me/:id/capacity` and
-  `POST /tours/me/:id/variants/:variantId/capacity`.
+  through plain `getOwnOrThrow`, on both kinds: `PUT /tours/me/:id/availability`
+  (`{departureIds, soldOut}`), `PUT /tours/me/:id/seats` (`{departureId, capacity}`) and
+  `PUT /tours/me/:id/variants/:variantId/availability` (`{soldOut}`). What they store, and how
+  a tour's own answer follows from it, is `tour-variants-and-pricing.md` §11.
 - The projection carries **`canEditContent`** (was `editable`) and deliberately has **no**
   companion flag for capacity — a second flag would only invite a caller to check the wrong
   one. If it is your tour, its capacity is yours.
@@ -383,21 +385,17 @@ sink's, at either level. Two consequences that are now structural rather than in
   task may surface a defined **extraction discrepancy**; generic change notifications and a
   per-field override layer are not the chosen model.
 
-- **The bug that made the flip a lie, at both levels.** `tour.sink.ts` overwrote
-  `capacityStatus` on every crawl — for the tour (found 2026-08-09) and for each variant
-  (2026-08-10) — and `mahbantour.recipe.json` genuinely extracts it, so «پر شد» would have
-  been silently reverted on the next run. **Fix: once `capacityConfirmedAt` is set,
-  extraction stops writing that capacity, permanently.** Not "for one crawl" — an expiring
-  guard is a revert with a delay. `TourVariantEntity` gained the same column
-  (`Migration20260810041721`) so the rule reads identically at both levels, which also
-  closes the same hole under the *admin's* per-option flip. It states in one sentence what
-  the agency can rely on: *if you set the capacity, the automatic reading no longer changes
-  it.* Everything else on the row keeps following the site — verified at both levels.
+- **A flag the agency set is never reverted.** The sink once overwrote capacity on every
+  crawl, so «پر شد» would have been undone by the next run (found 2026-08-09). Once
+  `soldOutConfirmedAt` is set on a date or an option, extraction stops writing that flag,
+  permanently. Not "for one crawl" — an expiring guard is a revert with a delay. The rule the
+  agency can rely on: *if you set the capacity, the automatic reading no longer changes it.*
+  Everything else on the row keeps following the site.
 - **Editing hotel options merges, it does not rebuild.** `syncVariants` matches on
   `variantKey` — the normalized `(hotelName, roomBasis)` pair that is already unique per
   tour and already how the sink's `upsertVariants` merges. The obvious delete-and-recreate
   implementation silently cost three things: the row ids (so the per-option capacity route
-  would 404 after any edit), each option's `capacityStatus`, and its `capacityConfirmedAt`
+  would 404 after any edit), each option's sold-out flag, and its confirmation time
   — an agency fixing a price would have wiped every «پر شد» they had set. This was a live
   defect in the **admin** variant editor too, which sends only four fields back. Capacity is
   never touched on an existing row: it is not content. Since options can select a shared
@@ -413,11 +411,8 @@ sink's, at either level. Two consequences that are now structural rather than in
   search, read and write alike. An option saved before the catalog keeps its text and shows
   that it is not linked until the agency picks the hotel. Duplicating a tour copies its hotel
   links through the same checks.
-- **A hand-entered option inherits the tour's stated capacity** rather than defaulting to
-  «نامشخص». Someone has just described this tour and said whether it is available; its
-  options are part of that description, so an option claiming unknown beside an available
-  tour would be a gap nobody created. Stating it is a confirmation, so it is stamped as one.
-  (This is not the same as inferring a *missing* value — Invariant 4 governs extraction.)
+- **A hand-entered date or option starts on sale.** The form asks nothing about capacity;
+  the agency states it on the tour's page.
 - **Manual capacity and website-derived capacity stay distinct.** Once an agency confirms
   capacity, the crawler no longer owns that value. There is no action to hand it back to the
   site; add one only if the product later introduces an explicit ownership transition.
@@ -844,23 +839,25 @@ the bar's width equally and keep their labels on one line.
     (admin projection incl. `notes`, decision history, website review state; `ReviewWebsiteDto`
     uses `@ValidateIf` for the approve/reject asymmetry).
 - `src/tour/` (E4-4) —
-  - `tour.me.controller.ts` — `/tours/me` (list, create, `PATCH :id`, `POST :id/capacity`,
-    `POST :id/variants/:variantId/capacity`, `POST :id/images`, `DELETE :id/images`),
+  - `tour.me.controller.ts` — `/tours/me` (list, create, `PATCH :id`, `PUT :id/availability`,
+    `PUT :id/seats`, `PUT :id/variants/:variantId/availability`, `POST :id/images`,
+    `DELETE :id/images`),
     agency-scoped; registered ahead of `TourController` in `tour.module.ts`.
   - `tour.service.ts` — the two gates are the model in code: `getOwnOrThrow` for capacity
     (both kinds), `getOwnEditableOrThrow` for content (409 on crawled). Then
-    `listForAgency` / `createOwnManual` / `updateOwnManual` / `setOwnCapacity` /
-    `setOwnVariantCapacity` / `addImage` / `removeImage`, each delegating to the existing
+    `listForAgency` / `createOwnManual` / `updateOwnManual` /
+    `setOwnDeparturesSoldOut` / `setOwnVariantSoldOut` / `setOwnSeatCapacity` /
+    `addImage` / `removeImage`, each delegating to the existing
     write path so manual entry and admin entry can't diverge. `syncVariants` is the
     merge-by-`variantKey` that replaced the old destroy-and-rebuild.
-  - `tour-variant.entity.ts` — `capacityConfirmedAt`, mirroring the tour's.
+  - `tour.availability.ts` — whether a date or tour is sold out, as a predicate and as SQL.
   - `tour.asset.service.ts` — validate, store under `tours/agency-{id}/`, and a delete that
     provably stays inside the caller's folder. `TOUR_IMAGE_*` constants in `tour.constants.ts`.
   - `tour.visibility.ts` — the public-listing rule in both its forms; `tour.public.service.ts`
     now reads its query from here.
   - `dtos/my-tour.dto.ts` — `MyTour` projection + `MyTourFieldsDto` (what an agency may set).
-  - `tour.sink.ts` — capacity guard: extraction stops writing `capacityStatus` once
-    `capacityConfirmedAt` is set.
+  - `tour.sink.ts` — capacity guard: extraction stops writing `soldOut` once
+    `soldOutConfirmedAt` is set.
 - `src/instagram/` — `instagram-account.entity.ts`, `instagram.constants.ts`,
   `instagram.account.service.ts` (connect/disconnect/token read),
   `instagram.account.controller.ts`, `instagram.oauth.service.ts` (state + exchange),
@@ -982,7 +979,7 @@ Implemented E4 slices have type-check/lint and focused development coverage for:
   website/agency decisions, and link-only-after-approval;
 - registered-agency channel → crawler target → crawl time/tour count end to end;
 - own-tour projection/isolation, manual-content versus crawled-content guards, public
-  visibility, and confirmed capacity surviving recrawls at tour and variant level;
+  visibility, and confirmed capacity surviving recrawls at date and variant level;
 - variant merge preserving IDs/capacity, owned image storage and deletion boundaries,
   mirrored-image reuse/failure isolation.
 

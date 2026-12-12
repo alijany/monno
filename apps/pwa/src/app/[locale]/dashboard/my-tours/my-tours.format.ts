@@ -10,7 +10,6 @@ import { useFormatter, useTranslations } from 'next-intl';
 import {
   MyTour,
   MyTourSource,
-  TourCapacity,
   TourListingBlocker,
   TourPriceBasis,
 } from './my-tours.types';
@@ -27,7 +26,7 @@ import {
  *
  * It lives in the domain rather than `libs/` because my-tours is the only
  * reader. What genuinely is shared with the public listing — price assembly,
- * capacity tones, stars — stays in `libs/format/format.tour.ts`.
+ * availability tones, stars — stays in `libs/format/format.tour.ts`.
  */
 export function useMyTourFormat() {
   const t = useTranslations('dashboard.myTours');
@@ -68,7 +67,8 @@ export function useMyTourFormat() {
     headline: (tour: MyTour) =>
       tour.title?.trim() || tour.destination?.trim() || t('untitled'),
 
-    capacityLabel: (status: TourCapacity) => t(`capacity.${status}`),
+    availabilityLabel: (soldOut: boolean) =>
+      soldOut ? t('availability.soldOut') : t('availability.onSale'),
 
     /** Undefined when the source never said — the caller then omits the line. */
     priceBasisLabel: (basis?: TourPriceBasis) =>

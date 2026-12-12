@@ -80,8 +80,8 @@ snapshot is available for loading and coverage measurement. See the
 - `apps/core-api/src/tour/` owns tours, variants, pricing, fingerprints, destination
   resolution, visibility, agency-scoped APIs, and media storage.
 - The channel owns tour **content** (fields, variants, photos). The agency always owns
-  capacity at both tour and variant level. Once `capacityConfirmedAt` is set, extraction
-  must not overwrite it.
+  capacity, on each date and each variant; the tour stores none. Once `soldOutConfirmedAt`
+  is set, extraction must not overwrite that flag.
 - Extraction gaps never erase previously known values. Unknown data stays explicit and is
   reported through crawl field health.
 - Safe source removal is implemented, not parked: the provider reports whether a run's
@@ -161,9 +161,11 @@ activate) and the target is crawled again. The version published in local develo
 has not been through the validation gate.
 
 Bookings choose a departure date and count seats per date (`partner-sales.md` §Bookings).
-Release this together with the departures recipe for any bookable multi-date tour. A
-tour-level seat count entered earlier no longer applies once a tour has departure rows, so
-the agency enters it again per date.
+Release this together with the departures recipe for any bookable multi-date tour.
+
+Before deploying `Migration20261212184425` (capacity moves to the date), count the tours,
+dates and options marked sold out in production and compare afterwards. A full tour marks
+all its dates, so no mark may be lost.
 
 The validation surface in `apps/pwa/src/app/[locale]/dashboard/crawler/` is built (gate
 status and per-field accuracy, the validate action with its `VALIDATING → DRAFT/REJECTED`
@@ -215,7 +217,7 @@ source-onboarding or maintenance needs, not prerequisites for the no-Instagram l
 - Prefer the most specific capacity signal. Generic “available” badges can coexist with a
   sold-out banner.
 - A human capacity confirmation permanently outranks later crawls. Check
-  `capacityConfirmedAt` before treating unchanged capacity as an extraction bug.
+  `soldOutConfirmedAt` before treating unchanged capacity as an extraction bug.
 - Multi-hotel tours are variants. Do not flatten them into one tour or infer structured
   variants from unreliable prose.
 - The executor emits items from detail pages; listing-only fields are not expressible in

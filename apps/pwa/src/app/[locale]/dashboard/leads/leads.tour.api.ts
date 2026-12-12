@@ -26,7 +26,9 @@ export function useReferenceTours(
     offset: String(state.page * REFERENCE_PAGE_SIZE),
   });
   if (state.q) params.set('q', state.q);
-  if (state.capacity !== 'all') params.set('capacityStatus', state.capacity);
+  if (state.capacity !== 'all') {
+    params.set('soldOut', String(state.capacity === 'soldOut'));
+  }
 
   const swr = useSWR<{ items: ReferenceTour[]; total: number }>(
     enabled ? `/tours/me?${params.toString()}` : null,

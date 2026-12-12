@@ -1,4 +1,4 @@
-import { TourCapacity, TourFreshness } from '@/libs/format/format.tour';
+import { TourFreshness } from '@/libs/format/format.tour';
 import type { CatalogHotel } from '@/libs/hotels/hotels.types';
 import {
   priceBasisValues,
@@ -8,7 +8,7 @@ import {
 export { priceBasisValues };
 export type { TourPriceBasis };
 
-export type { CatalogHotel, TourCapacity };
+export type { CatalogHotel };
 
 /**
  * The agency's own tours (E4-4). Mirrors `MyTour` on the server — the
@@ -31,8 +31,8 @@ export type MyTourQualityIssue =
 export type MyToursView =
   | 'active'
   | 'attention'
-  | 'available'
-  | 'filled'
+  | 'on-sale'
+  | 'sold-out'
   | 'closed';
 
 export type MyToursSort = 'departure' | 'newest' | 'updated';
@@ -50,9 +50,10 @@ export interface MyTourVariant {
   /** Mixed-currency price: the "+ 149,900,000 تومان" part, in its own currency. */
   priceAddOnAmount?: number;
   priceAddOnCurrency?: string;
-  capacityStatus: TourCapacity;
-  /** Set once a human has stated this option's capacity; the crawl then leaves it alone. */
-  capacityConfirmedAt?: string;
+  /** Switched off for every date. */
+  soldOut: boolean;
+  /** Set once a person has stated it; the crawl then leaves it alone. */
+  soldOutConfirmedAt?: string;
 }
 
 /** One hotel option as the agency enters it — capacity has its own door. */
@@ -96,21 +97,18 @@ export interface MyTour {
   priceToAddOnAmount?: number;
   priceBasis: TourPriceBasis;
 
-  capacityStatus: TourCapacity;
-  capacityConfirmedAt?: string;
+  /** Worked out by the server: no upcoming date or no hotel option is left. */
+  soldOut: boolean;
   /** The same freshness answer travelers get for this tour. */
   freshness: TourFreshness;
 
   variants: MyTourVariant[];
-  /** Upcoming dates on a tour with departure rows; `departureDate` is the next. */
-  departureCount: number;
-  /** Those dates, soonest first: what the edit form starts from. */
+  /**
+   * Its upcoming dates, soonest first, each with its own capacity; a tour that
+   * announces no date has one entry without `departureDate`. Empty once every
+   * date has passed.
+   */
   departures: MyTourDeparture[];
-  /** Seat counts per upcoming date; empty for a tour without departures. */
-  departureSeats: (MyTourSeats & {
-    departureId: number;
-    departureDate: string;
-  })[];
 
   /**
    * Whether the agency owns this tour's **content** — fields, hotel options and
@@ -125,17 +123,24 @@ export interface MyTour {
   qualityIssues: MyTourQualityIssue[];
   /** The tour's offer to sales partners, or null when it was never opened. */
   partnerOffer: MyTourPartnerOffer | null;
-  /** The agency's seat count for Monno bookings (E10-7). */
-  seats: MyTourSeats;
 
   updatedAt: string;
 }
 
-/**
- * Mirrors core-api `MyTourSeats`: `capacity` null is unknown; `remaining` is
- * capacity less the seats orders hold, floored at zero, and null with it.
- */
-export interface MyTourSeats {
+/** Mirrors core-api `MyTourDeparture`: one date and everything known of its capacity. */
+export interface MyTourDeparture {
+  id: number;
+  departureDate?: string;
+  returnDate?: string;
+  departureDateRaw?: string;
+  returnDateRaw?: string;
+  /** The flag the agency, or its own website, set. */
+  markedSoldOut: boolean;
+  /** Set once a person stated the flag; the crawl then leaves it alone. */
+  soldOutConfirmedAt?: string;
+  /** Flagged, or every counted seat is held. */
+  soldOut: boolean;
+  /** Seats Monno may sell; null is no count. `remaining` is null with it. */
   capacity: number | null;
   held: number;
   remaining: number | null;
@@ -145,9 +150,8 @@ export interface MyTourSeats {
 export const MY_TOUR_SEATS_MAX = 10_000;
 
 export interface SetSeatsPayload {
+  departureId: number;
   capacity: number | null;
-  /** Absent edits the count of a tour without departures. */
-  departureId?: number;
 }
 
 // --- partner offers (E10-2; mirrors core-api `partner-offer`) ---
@@ -192,7 +196,7 @@ export interface PartnerOfferState {
  * Why a choice needs the agency's quote even with instant checkout on
  * (core-api `InstantCheckoutBlocker`), in the order to fix them.
  */
-export type InstantCheckoutBlocker = 'basis' | 'price' | 'rate' | 'filled';
+export type InstantCheckoutBlocker = 'date' | 'basis' | 'price' | 'rate' | 'sold_out';
 
 /**
  * How the tour's bookings arrive (core-api `OfferInstantCheckoutState`).
@@ -242,8 +246,8 @@ export interface MyToursResponse {
   total: number;
 }
 
-/** One date a tour leaves on; ISO instants pinned to the business day. */
-export interface MyTourDeparture {
+/** One date as the form sends it; ISO instants pinned to the business day. */
+export interface MyTourDeparturePayload {
   departureDate: string;
   returnDate?: string;
 }
@@ -265,7 +269,7 @@ export interface MyTourPayload {
    * Every date the tour leaves on, as a complete set; the server keeps the
    * rows of dates still listed, so their seats and bookings survive an edit.
    */
-  departures?: MyTourDeparture[];
+  departures?: MyTourDeparturePayload[];
   priceAmount?: number;
   /** The tour's currency; every option is priced in it too. */
   priceCurrency?: string;
@@ -273,17 +277,21 @@ export interface MyTourPayload {
   priceAddOnAmount?: number | null;
   priceAddOnCurrency?: string | null;
   priceBasis?: TourPriceBasis;
-  capacityStatus?: TourCapacity;
   /**
    * The complete set of hotel options. Present ⇒ they become exactly this;
-   * unchanged rows keep their id and their capacity confirmation, because the
+   * unchanged rows keep their id and their sold-out switch, because the
    * server merges on the hotel+room pair rather than rebuilding.
    */
   variants?: MyTourVariantPayload[];
 }
 
-export interface SetCapacityPayload {
-  status: TourCapacity;
+export interface SetDeparturesAvailabilityPayload {
+  departureIds: number[];
+  soldOut: boolean;
+}
+
+export interface SetVariantAvailabilityPayload {
+  soldOut: boolean;
 }
 
 /**

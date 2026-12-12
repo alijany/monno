@@ -168,9 +168,12 @@ const nightsBetween = (departure?: string, returning?: string) => {
 };
 
 const fromTour = (tour: MyTour): FormState => {
-  // A tour saved before it had departure rows still has its one date.
-  const departures = tour.departures.length
-    ? tour.departures
+  // With no date left to come, the last one it had is still its date.
+  const upcoming = tour.departures.filter(
+    ({ departureDate }) => departureDate
+  );
+  const departures = upcoming.length
+    ? upcoming
     : tour.departureDate
     ? [{ departureDate: tour.departureDate, returnDate: tour.returnDate }]
     : [];
@@ -441,8 +444,6 @@ export function MyTourFormModal({
     ...addOnPayload(hasPrice ? form.priceAddOn : NO_ADD_ON),
     hotelName: undefined,
     hotelStars: undefined,
-    // A tour the agency just described is a tour they are confirming.
-    capacityStatus: tour ? undefined : 'available',
     // Sent as a complete set — including `[]`, which is how the agency
     // removes the last option and goes back to a single-price tour.
     variants: realVariants.map((row) => ({

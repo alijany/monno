@@ -10,8 +10,6 @@ import type { TourFreshness } from '@/libs/format/format.tour';
  * internals) and the two must be free to diverge.
  */
 
-export type PublicTourCapacity = 'available' | 'filled' | 'unknown';
-
 /** The languages an agency's channel can publish in — mirrors `AppLocale`. */
 export type PublicTourLanguage = 'fa' | 'en';
 
@@ -36,13 +34,15 @@ export interface PublicTourVariant {
   priceAddOnAmount?: number;
   priceAddOnCurrency?: string;
   priceBasis: string;
-  capacityStatus: PublicTourCapacity;
+  /** Not offered on any date. */
+  soldOut: boolean;
 }
 
-/** One date a multi-date tour can still be taken on. */
+/** One date the tour can still be taken on. */
 export interface PublicTourDeparture {
   id: number;
-  departureDate: string;
+  /** Absent while the agency has announced no date. */
+  departureDate?: string;
   returnDate?: string;
   departureDateRaw?: string;
   returnDateRaw?: string;
@@ -51,7 +51,9 @@ export interface PublicTourDeparture {
   priceCurrency?: string;
   priceAddOnAmount?: number;
   priceAddOnCurrency?: string;
-  capacityStatus: PublicTourCapacity;
+  soldOut: boolean;
+  /** Stated by the server only when few are left; absent otherwise. */
+  seatsLeft?: number;
 }
 
 /**
@@ -107,16 +109,14 @@ export interface PublicTour {
   priceToAddOnAmount?: number;
   priceBasis: string;
 
-  /** As recorded; {@link freshness} decides whether it may read as current. */
-  capacityStatus: PublicTourCapacity;
-  /** When the agency itself last confirmed that capacity. */
-  capacityConfirmedAt?: string;
+  /** No upcoming date, or no hotel option, is left to sell. */
+  soldOut: boolean;
   freshness: TourFreshness;
 
   variants: PublicTourVariant[];
   /**
    * Upcoming departures, soonest first; `departureDate` is the first of them.
-   * Empty for a tour with one stated date.
+   * A tour that announces no date has one entry without `departureDate`.
    */
   departures: PublicTourDeparture[];
   agency: PublicTourAgency;

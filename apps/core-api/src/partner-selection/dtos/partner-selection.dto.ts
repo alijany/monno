@@ -8,10 +8,7 @@ import {
   PublicToursQueryDto,
   type PublicTourPlace,
 } from 'src/tour/dtos/public-tour.dto';
-import type {
-  TourCapacityStatus,
-  TourPriceBasis,
-} from 'src/tour/tour.constants';
+import type { TourPriceBasis } from 'src/tour/tour.constants';
 import type { TourListingBlocker } from 'src/tour/tour.visibility';
 
 /**
@@ -75,7 +72,8 @@ export interface PartnerCatalogItem {
   tour: PartnerTourSummary;
   agencyName: string;
   price: PartnerOfferPrice;
-  capacityStatus: TourCapacityStatus;
+  /** No upcoming date or no hotel option is left to sell. */
+  soldOut: boolean;
   services?: string[];
   cancellationPolicy: PartnerOfferPolicy;
   commissionBasisPoints: number;

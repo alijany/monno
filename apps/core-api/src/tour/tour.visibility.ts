@@ -42,77 +42,49 @@ export function startOfToday(): Date {
   return today;
 }
 
-/** A departure a traveler can still take: on the source and not yet past. */
+/**
+ * A departure a traveler can still take: on the source and not yet past. An
+ * unannounced date is not "past": such a tour stays listed rather than being
+ * inferred into the past (Invariant 4).
+ */
 export function isUpcomingDeparture(departure: {
   sourceStatus: TourSourceStatus;
-  departureDate: Date;
+  departureDate?: Date | null;
 }): boolean {
   return (
     departure.sourceStatus === TourSourceStatus.ACTIVE &&
-    departure.departureDate >= startOfToday()
+    (!departure.departureDate || departure.departureDate >= startOfToday())
   );
 }
 
-/**
- * "The tour departs within this range": one of its active departure rows does,
- * or — for a tour without rows — its own date does.
- */
+/** {@link isUpcomingDeparture} as a condition on a departure row. */
+function upcomingDepartureWhere(): Record<string, unknown> {
+  return {
+    sourceStatus: TourSourceStatus.ACTIVE,
+    $or: [{ departureDate: null }, { departureDate: { $gte: startOfToday() } }],
+  };
+}
+
+/** "The tour departs within this range": one of its active dates does. */
 export function departsWithin(range: {
   $gte: Date;
   $lte?: Date;
 }): Record<string, unknown> {
   return {
-    $or: [
-      {
-        departures: {
-          $some: {
-            sourceStatus: TourSourceStatus.ACTIVE,
-            departureDate: range,
-          },
-        },
-      },
-      { departures: { $none: {} }, departureDate: range },
-    ],
+    departures: {
+      $some: { sourceStatus: TourSourceStatus.ACTIVE, departureDate: range },
+    },
   };
 }
 
-/**
- * Not departed: an upcoming departure row, or — for a tour without rows — a
- * date that is today, later or unknown. Unknown is not "past": such a tour
- * stays listed rather than being inferred into the past (Invariant 4).
- */
+/** Not departed: some departure can still be taken. */
 export function notDepartedWhere(): Record<string, unknown> {
-  const today = startOfToday();
-  return {
-    $or: [
-      {
-        departures: {
-          $some: {
-            sourceStatus: TourSourceStatus.ACTIVE,
-            departureDate: { $gte: today },
-          },
-        },
-      },
-      {
-        departures: { $none: {} },
-        $or: [{ departureDate: null }, { departureDate: { $gte: today } }],
-      },
-    ],
-  };
+  return { departures: { $some: upcomingDepartureWhere() } };
 }
 
 /** The exact complement of {@link notDepartedWhere}. */
 export function departedWhere(): Record<string, unknown> {
-  const today = startOfToday();
-  return {
-    departures: {
-      $none: {
-        sourceStatus: TourSourceStatus.ACTIVE,
-        departureDate: { $gte: today },
-      },
-    },
-    $or: [{ departures: { $some: {} } }, { departureDate: { $lt: today } }],
-  };
+  return { departures: { $none: upcomingDepartureWhere() } };
 }
 
 /**
@@ -140,9 +112,7 @@ export function tourListingBlocker(
   tour: TourEntity,
 ): TourListingBlocker | null {
   if (tour.sourceStatus === TourSourceStatus.REMOVED) return 'source-removed';
-  const departures = tour.departures.getItems();
-  const departed = departures.length
-    ? !departures.some(isUpcomingDeparture)
-    : !!tour.departureDate && tour.departureDate < startOfToday();
-  return departed ? 'departed' : null;
+  return tour.departures.getItems().some(isUpcomingDeparture)
+    ? null
+    : 'departed';
 }

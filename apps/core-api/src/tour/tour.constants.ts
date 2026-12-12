@@ -1,3 +1,7 @@
+/**
+ * What a source says about capacity, in the recipes' own vocabulary. Never
+ * stored: the sink turns it into a sold-out flag (`tour.availability.ts`).
+ */
 export enum TourCapacityStatus {
   AVAILABLE = 'available',
   FILLED = 'filled',

@@ -1,21 +1,24 @@
 'use client';
 
 import { useApiErrorMessage } from '@/libs/api/api.hook.use-error-message';
-import { capacityTones, formatStars } from '@/libs/format/format.tour';
+import { formatStars, onSaleTone, soldOutTone } from '@/libs/format/format.tour';
 import { cn } from '@/libs/style/style.util.helpers';
 import { Button } from '@/ui/atoms';
 import { useTranslations } from 'next-intl';
 import { toast } from 'react-toastify';
-import { useSetMyTourCapacity, useSetMyVariantCapacity } from './my-tours.api';
+import {
+  useSetMyDeparturesAvailability,
+  useSetMyVariantAvailability,
+} from './my-tours.api';
 import { useMyTourFormat } from './my-tours.format';
-import { MyTour, MyTourVariant, TourCapacity } from './my-tours.types';
+import { MyTour, MyTourVariant } from './my-tours.types';
 
 /** The shared capacity chip: one shape for the list row and the tour page. */
 export function CapacityChip({
-  status,
+  soldOut,
   className,
 }: {
-  status: TourCapacity;
+  soldOut: boolean;
   className?: string;
 }) {
   const fmt = useMyTourFormat();
@@ -23,11 +26,11 @@ export function CapacityChip({
     <span
       className={cn(
         'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1',
-        capacityTones[status],
+        soldOut ? soldOutTone : onSaleTone,
         className,
       )}
     >
-      {fmt.capacityLabel(status)}
+      {fmt.availabilityLabel(soldOut)}
     </span>
   );
 }
@@ -36,6 +39,10 @@ export function CapacityChip({
  * «پر شد» / «ظرفیت باز شد» for the whole tour — the one act an agency comes to
  * the list for, so it is the one action the row keeps. Capacity is a member's
  * job on every tour, crawled or not, so it never asks for `tour:write`.
+ *
+ * A tour keeps no capacity of its own: «پر شد» marks every open date full, and
+ * reopening clears the marks. A tour sold out by its bookings or its hotel
+ * options has no mark to clear, so it offers nothing here.
  */
 export function CapacityToggle({
   tour,
@@ -51,14 +58,18 @@ export function CapacityToggle({
 }) {
   const t = useTranslations('dashboard.myTours.card');
   const errorMessage = useApiErrorMessage();
-  const setCapacity = useSetMyTourCapacity(tour.id);
-  const isFilled = tour.capacityStatus === 'filled';
+  const setAvailability = useSetMyDeparturesAvailability(tour.id);
+  const reopens = tour.soldOut;
+  const departureIds = tour.departures
+    .filter((departure) => departure.markedSoldOut === reopens)
+    .map((departure) => departure.id);
+  if (!departureIds.length) return null;
 
   const flip = async () => {
     try {
-      await setCapacity.submit({ status: isFilled ? 'available' : 'filled' });
+      await setAvailability.submit({ departureIds, soldOut: !reopens });
       onChanged();
-      toast.success(isFilled ? t('toastAvailable') : t('toastFilled'));
+      toast.success(reopens ? t('toastAvailable') : t('toastFilled'));
     } catch (error) {
       toast.error(errorMessage(error, t('toastError')));
     }
@@ -67,16 +78,16 @@ export function CapacityToggle({
   return (
     <Button
       size="sm"
-      variant={isFilled || quiet ? 'outline' : 'primary'}
+      variant={reopens || quiet ? 'outline' : 'primary'}
       onClick={flip}
-      disabled={setCapacity.isLoading}
+      disabled={setAvailability.isLoading}
       className={cn(
         'min-h-11',
-        (isFilled || quiet) && 'border-line text-slate-700 hover:bg-canvas',
+        (reopens || quiet) && 'border-line text-slate-700 hover:bg-canvas',
         className,
       )}
     >
-      {isFilled ? t('markAvailable') : t('markFilled')}
+      {reopens ? t('markAvailable') : t('markFilled')}
     </Button>
   );
 }
@@ -127,15 +138,15 @@ function VariantRow({
   const t = useTranslations('dashboard.myTours.card');
   const errorMessage = useApiErrorMessage();
   const fmt = useMyTourFormat();
-  const setCapacity = useSetMyVariantCapacity(tourId, variant.id);
-  const isFilled = variant.capacityStatus === 'filled';
+  const setAvailability = useSetMyVariantAvailability(tourId, variant.id);
+  const { soldOut } = variant;
 
   const flip = async () => {
     try {
-      await setCapacity.submit({ status: isFilled ? 'available' : 'filled' });
+      await setAvailability.submit({ soldOut: !soldOut });
       onChanged();
       toast.success(
-        isFilled ? t('toastVariantAvailable') : t('toastVariantFilled'),
+        soldOut ? t('toastVariantAvailable') : t('toastVariantFilled'),
       );
     } catch (error) {
       toast.error(errorMessage(error, t('toastError')));
@@ -170,15 +181,15 @@ function VariantRow({
       </div>
 
       <div className="ms-auto flex items-center gap-2">
-        <CapacityChip status={variant.capacityStatus} />
+        <CapacityChip soldOut={soldOut} />
         {!isSettled && (
           <Button
             size="sm"
             variant="outline"
             onClick={flip}
-            disabled={setCapacity.isLoading}
+            disabled={setAvailability.isLoading}
             aria-label={t('variantFlipLabel', {
-              action: isFilled
+              action: soldOut
                 ? t('variantMarkAvailable')
                 : t('variantMarkFilled'),
               hotel:
@@ -188,7 +199,7 @@ function VariantRow({
             })}
             className="min-h-11 border-line text-slate-600 hover:bg-canvas"
           >
-            {isFilled ? t('variantMarkAvailable') : t('variantMarkFilled')}
+            {soldOut ? t('variantMarkAvailable') : t('variantMarkFilled')}
           </Button>
         )}
       </div>

@@ -95,7 +95,7 @@ export interface AgencyBookingListResponse {
   /** The tour and date the list is filtered to, as the API read them. */
   scope: {
     tour: { id: number; title: string | null };
-    departure: { id: number; departureDate: string } | null;
+    departure: { id: number; departureDate: string | null } | null;
   } | null;
 }
 

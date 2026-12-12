@@ -22,7 +22,6 @@ import {
   SUPPORTED_LOCALES,
 } from 'src/libs/i18n/i18n.constants';
 import {
-  TourCapacityStatus,
   TourLocationResolution,
   TourPriceBasis,
   TourSourceStatus,
@@ -175,9 +174,8 @@ export class TourEntity extends BaseEntity {
   // --- when (ISO + original source string, Jalali round-trip safety) ---
 
   /**
-   * On a tour with {@link departures}, these four are its *next* departure,
-   * derived from the rows (tour.departure.ts) rather than extracted. Without
-   * rows they are the tour's one stated departure.
+   * These four are the tour's *next* departure, derived from its
+   * {@link departures} (tour.departure.ts) and never written on their own.
    */
   @Property({ type: 'timestamp', nullable: true })
   departureDate?: Date;
@@ -191,7 +189,7 @@ export class TourEntity extends BaseEntity {
   @Property({ nullable: true })
   returnDateRaw?: string;
 
-  /** Every date the source offers this tour on; none for a manual tour. */
+  /** Every date this tour is offered on; always at least one row. */
   @OneToMany(() => TourDepartureEntity, (departure) => departure.tour, {
     orderBy: { departureDate: 'ASC' },
   })
@@ -243,28 +241,14 @@ export class TourEntity extends BaseEntity {
   })
   variants = new Collection<TourVariantEntity>(this);
 
-  // --- capacity & freshness (E1-4 / E8 depend on these) ---
-
-  @Enum({
-    items: () => TourCapacityStatus,
-    default: TourCapacityStatus.UNKNOWN,
-  })
-  capacityStatus: TourCapacityStatus = TourCapacityStatus.UNKNOWN;
-
-  /** Last explicit confirmation by the agency ("تایید شده‌ی ۱ ساعت پیش"). */
-  @Property({ type: 'timestamp', nullable: true })
-  capacityConfirmedAt?: Date;
-
   /**
-   * The seats the agency says this departure can sell on Monno (E10-7),
-   * shared by every hotel option. Null is unknown, which sends bookings to the
-   * agency-quote path; zero is sold out. Only the agency sets it — the crawl
-   * never does — and changing it never touches existing holds: remaining
-   * seats are this less the seats orders currently hold, floored at zero
-   * (docs/engine/partner-sales.md §Bookings).
+   * Computed for the admin's reads, never stored: a tour has no capacity of its
+   * own, only its dates and hotel options do (`tour.availability.ts`).
    */
-  @Property({ type: 'integer', nullable: true })
-  seatCapacity?: number | null;
+  @Property({ persist: false })
+  soldOut?: boolean;
+
+  // --- freshness (E1-4 / E8 depend on these) ---
 
   /** Last time the tour was seen in its source channel. */
   @Property({ type: 'timestamp' })
